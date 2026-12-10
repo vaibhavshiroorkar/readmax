@@ -26,12 +26,12 @@ step "Frontend build"
 npm run build
 
 step "Rust format check"
-cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 
 step "Clippy"
-cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+cargo clippy --manifest-path src-tauri/Cargo.toml --locked --workspace --all-targets -- -D warnings
 
 step "Rust tests"
-cargo test --manifest-path src-tauri/Cargo.toml --locked
+cargo test --manifest-path src-tauri/Cargo.toml --locked --workspace
 
 printf '\nAll CI steps passed.\n'

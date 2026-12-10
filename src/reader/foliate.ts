@@ -1,0 +1,50 @@
+// Typed surface over foliate-js's <foliate-view> element. Only what ReadMax
+// uses is declared here; add members as features need them.
+import "foliate-js/view.js";
+
+/** Progress through the book, as foliate-js reports it on every relocate. */
+export interface RelocateDetail {
+  /** 0 to 1 through the whole book. */
+  fraction?: number;
+  /** Position as an EPUB CFI. Stable across screen sizes and fonts. */
+  cfi: string;
+  /** Spine section index (0-based) and section count. */
+  section?: { current: number; total: number };
+}
+
+export interface FoliateView extends HTMLElement {
+  open(book: Blob | File | string): Promise<void>;
+  init(options: {
+    lastLocation?: string;
+    showTextStart?: boolean;
+  }): Promise<void>;
+  next(distance?: number): Promise<void>;
+  prev(distance?: number): Promise<void>;
+  close(): void;
+  readonly lastLocation: RelocateDetail | null;
+  readonly renderer: HTMLElement;
+}
+
+export type RelocateEvent = CustomEvent<RelocateDetail>;
+
+export function createFoliateView(): FoliateView {
+  return document.createElement("foliate-view") as FoliateView;
+}
+
+/** Resolves with the next relocate event, or rejects after `timeoutMs`. */
+export function nextRelocate(
+  view: FoliateView,
+  timeoutMs: number,
+): Promise<RelocateDetail> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      view.removeEventListener("relocate", onRelocate);
+      reject(new Error(`No relocate event within ${timeoutMs} ms`));
+    }, timeoutMs);
+    function onRelocate(event: Event) {
+      clearTimeout(timer);
+      resolve((event as RelocateEvent).detail);
+    }
+    view.addEventListener("relocate", onRelocate, { once: true });
+  });
+}

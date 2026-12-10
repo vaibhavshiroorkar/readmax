@@ -2,7 +2,17 @@
 
 A reader for EPUB, PDF and comics on Android and Windows. Your library and reading progress sync through your own Google Drive, for free.
 
-Status: early setup (v0.1.0). Nothing reads books yet. See [docs/PENDING.md](docs/PENDING.md) for what comes next.
+Status: measuring the stack (M1). The app opens a generated test book in a benchmark screen, but cannot open your own books yet. See [docs/PENDING.md](docs/PENDING.md) for what comes next.
+
+## Get the code
+
+foliate-js is a git submodule, so clone with it:
+
+```
+git clone --recurse-submodules https://github.com/vaibhavshiroorkar/readmax.git
+```
+
+In an existing clone: `git submodule update --init`.
 
 ## Run
 
@@ -27,10 +37,26 @@ To run it before every push:
 git config core.hooksPath .githooks
 ```
 
+## Benchmarks
+
+Dev builds show a "Benchmarks (dev)" button on the home screen. Each run writes one log line (`BENCH_RESULT` or `SCAN_RESULT`) with the full JSON result: stdout on Windows, logcat on Android.
+
+On Windows, `npm run tauri dev`, then open the benchmark screen.
+
+On an Android device or emulator (needs the Android SDK, NDK and `ANDROID_HOME`, `NDK_HOME` set), build an APK with the benchmark included and running on start:
+
+```
+VITE_BENCH=1 VITE_BENCH_AUTORUN=1 npm run tauri android build -- --debug --apk
+adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+adb logcat | grep -E "BENCH_RESULT|SCAN_RESULT"
+```
+
+For the folder-scan test, `bash scripts/bench/push-scan-folder.sh` puts a 500-file tree in `Download/ReadMaxScanTest`. In the app, open Folder scan and pick that folder.
+
 ## Docs
 
 - [docs/PENDING.md](docs/PENDING.md): open work, in order.
 - [docs/CHANGELOG.md](docs/CHANGELOG.md): finished work by version.
-- [docs/DECISIONS.md](docs/DECISIONS.md): what was decided and why.
+- [docs/DECISIONS.md](docs/DECISIONS.md): what was decided and why, including measurements.
 - [docs/SECURITY.md](docs/SECURITY.md): what needs protecting and how.
 - [docs/COMPETITORS.md](docs/COMPETITORS.md): what other readers do, what users say, and what ReadMax takes from each.

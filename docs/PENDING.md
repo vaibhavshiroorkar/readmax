@@ -4,12 +4,11 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 
 ## M1: Spikes, measured before building on them (v0.2.0)
 
-Throwaway code. Done when the numbers are in [DECISIONS.md](DECISIONS.md) with a go or no-go on the stack.
+Done when the numbers are in [DECISIONS.md](DECISIONS.md) with a go or no-go on the stack. Windows and the emulator are measured. The real-device runs below decide Android.
 
-- [ ] Open an EPUB with foliate-js in the Tauri WebView on Windows. Measure page-turn time.
-- [ ] Same on the Android phone. Needs `ANDROID_HOME` and `NDK_HOME` set (SDK is at `%LOCALAPPDATA%\Android\Sdk`, NDK 30 installed).
+- [ ] Measure page turns and folder scans on the user's phone (needs USB debugging). Steps are in the README under Benchmarks.
 - [ ] Same on an e-ink device, if one is available.
-- [ ] Measure a Storage Access Framework scan of a 500-file folder on the phone.
+- [ ] Bump to 0.2.0, tag `v0.2.0`.
 
 ## M2: Reader on Windows (v0.3.0)
 
@@ -31,7 +30,9 @@ Throwaway code. Done when the numbers are in [DECISIONS.md](DECISIONS.md) with a
 
 ## M4: Android (v0.5.0)
 
-- [ ] Android build. SAF folder picker and fast listing through a Kotlin plugin.
+- [ ] Grow the `library` plugin into the real scanner: background `DocumentsContract` walk, index, rescan only folders whose last-modified time changed (check that SAF reports it reliably).
+- [ ] Respect system bar insets. With targetSdk 35 and up, Android draws the app edge to edge, and the top bar sits under the status bar today.
+- [ ] Android build job in CI.
 - [ ] Volume-key paging.
 - [ ] E-ink mode: no animation, contrast theme, full refresh every N turns.
 

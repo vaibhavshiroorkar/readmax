@@ -3,3 +3,6 @@
 *.png binary
 *.ico binary
 *.icns binary
+# cmd.exe misreads goto labels in batch files with LF endings.
+*.bat text eol=crlf
+*.jar binary
