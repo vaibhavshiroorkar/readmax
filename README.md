@@ -33,3 +33,4 @@ git config core.hooksPath .githooks
 - [docs/CHANGELOG.md](docs/CHANGELOG.md): finished work by version.
 - [docs/DECISIONS.md](docs/DECISIONS.md): what was decided and why.
 - [docs/SECURITY.md](docs/SECURITY.md): what needs protecting and how.
+- [docs/COMPETITORS.md](docs/COMPETITORS.md): what other readers do, what users say, and what ReadMax takes from each.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `docs/COMPETITORS.md`: competitor research (apps, user opinion, media, sources) and a living table of what ReadMax takes from each app.
+
 ## 0.1.0 (2026-12-11)
 
 - Tauri 2 + React + Vite + TypeScript app that opens an empty ReadMax window.

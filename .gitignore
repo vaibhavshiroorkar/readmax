@@ -28,5 +28,3 @@ dist-ssr
 .env.*
 samples/
 
-# Local research snapshots, kept out of git (decisions live in docs/DECISIONS.md)
-research/

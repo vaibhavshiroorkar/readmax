@@ -1,0 +1,407 @@
+# Competitors
+
+What other readers do, what users and reviewers say about them, and what ReadMax takes from each.
+
+This is a living doc. When a feature ships, update its row in the "In ReadMax now" column, in the same commit. Research first done 2026-12-10.
+
+How sure each claim is:
+
+- **Verified:** the source was read during research. Where only a search snippet was seen, it says "snippet".
+- **Assumed:** background knowledge, not checked. It says what would check it.
+- **Unknown:** not checked, no basis to guess.
+
+## ReadMax today (v0.1.0)
+
+| Platform | Works now? | What you get                                                           | Reading arrives in |
+| -------- | ---------- | ---------------------------------------------------------------------- | ------------------ |
+| Windows  | Partly     | A window that says "Your library is empty". It cannot open a book yet. | M2 (v0.3.0)        |
+| Android  | No         | Nothing yet: the Android project has not been generated.               | M4 (v0.5.0)        |
+
+Until M2, every "In ReadMax now" cell below says "No".
+
+## What ReadMax takes from each app
+
+| App            | Best ideas ReadMax takes                                                                                                                                                    | Milestone   | In ReadMax now | What ReadMax will still lack compared with it                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Moon+ Reader   | Deep reading settings (themes, fonts, spacing, margins), tap zones, volume-key paging, reading statistics                                                                   | M2, M4, 1.x | No             | Auto-scroll, many extra formats (MOBI, FB2, DjVu, CHM, DOCX), TTS in v1, shelf widgets, OPDS before 1.x            |
+| ReadEra        | One-time pricing for all devices, series and collections in the library, duplicate detection, a central list of quotes and notes                                            | M3, M6, 1.x | No             | DjVu, DOC/DOCX, RTF and ODT support                                                                                |
+| Lithium        | Clean, modern UI with no clutter                                                                                                                                            | M2          | No             | Nothing material (Lithium reads only EPUB)                                                                         |
+| Librera        | Free Google Drive sync of progress, bookmarks and tags                                                                                                                      | M5          | No             | Wide format list (DjVu, FB2, RTF, MOBI, AZW), a free F-Droid build                                                 |
+| Readest        | Same engines (foliate-js, PDF.js); content-hash book matching; shelves, bulk tags, multi-key sort; highlight export; e-ink full refresh every N turns; per-ABI Android APKs | M2 to M6    | No             | iOS, macOS, Linux and web; translation; AI; audiobooks and read-along; web-novel import; Parallel Read; OPDS; DjVu |
+| KOReader       | E-ink first design (no animations, true night theme, partial refresh), partial-MD5 book identity, KOSync progress sync (later)                                              | M3, M4, 1.x | No             | PDF reflow (post-1.0 spike), 200+ gestures, plugins, runs on Kindle, Kobo and PocketBook devices, DjVu             |
+| Kindle         | Position and highlight sync across devices                                                                                                                                  | M5, M6      | No             | A bookstore, X-Ray, Kindle Unlimited, DRM books                                                                    |
+| Play Books     | Upload once, read on any device                                                                                                                                             | M5          | No             | Cloud copies of book files (ReadMax v1 syncs data, not files), a store                                             |
+| PocketBook     | Free cloud sync of library, positions and settings                                                                                                                          | M5          | No             | iOS app, PocketBook e-ink device support                                                                           |
+| Mihon          | Comic modes: RTL, LTR, vertical, long strip; crop borders; smart fit; tap-zone presets; e-ink flash on page change                                                          | 1.x         | No             | Online sources and extensions, tracker sync (AniList and similar)                                                  |
+| Kavita, Komga  | ComicInfo.xml metadata, series from folders, glob exclude rules, spreads with a cover-offset toggle (Komga style)                                                           | M3, 1.x     | No             | A web server for several users                                                                                     |
+| Calibre        | Series from Calibre tags, a metadata source chain (Open Library, Google Books)                                                                                              | M3, 1.x     | No             | Format conversion, a full library manager                                                                          |
+| Boox NeoReader | Fast PDF crop                                                                                                                                                               | 1.x         | No             | Handwritten notes, Boox account sync                                                                               |
+| Foliate        | foliate-js itself, which ReadMax uses as its engine                                                                                                                         | M2          | No             | Linux desktop app                                                                                                  |
+| Thorium        | Accessibility focus (screen readers, keyboard navigation)                                                                                                                   | 1.x         | No             | LCP DRM, macOS and Linux                                                                                           |
+
+## Feature matrix
+
+Status of each app comes from the sections below. "Paid" means the feature needs a paid tier.
+
+| Feature                          | Moon+                        | ReadEra       | Librera      | Readest                      | KOReader            | ReadMax plan                | In ReadMax now |
+| -------------------------------- | ---------------------------- | ------------- | ------------ | ---------------------------- | ------------------- | --------------------------- | -------------- |
+| Android                          | Yes                          | Yes           | Yes          | Yes                          | Yes                 | M4                          | No             |
+| Windows                          | No                           | No            | No           | Yes                          | No (desktop: Linux) | M2                          | No             |
+| EPUB                             | Yes                          | Yes           | Yes          | Yes                          | Yes                 | M2                          | No             |
+| PDF                              | Yes                          | Yes           | Yes          | Yes                          | Yes, with reflow    | M2                          | No             |
+| CBZ                              | Yes                          | Unknown       | Yes          | Yes                          | Yes                 | M2                          | No             |
+| CBR                              | Yes                          | Unknown       | Yes          | No                           | Yes (since 2025.08) | 1.x                         | No             |
+| Android to Windows sync          | No                           | No            | No           | Yes (500 MB, 3 devices free) | No                  | M5, free                    | No             |
+| Sync through your own cloud      | Paid (Dropbox, WebDAV)       | Paid (Drive)  | Free (Drive) | Paid ($4.99/mo and up)       | Progress only       | M5, free                    | No             |
+| Book matching for sync           | Filename                     | Filename/path | Filename     | Content hash                 | Content hash        | Content hash (M3)           | No             |
+| Scan only folders you choose     | Unknown                      | Yes (assumed) | Unknown      | Yes                          | File browser        | M3                          | No             |
+| Exclude rules and import preview | No (assumed)                 | No (assumed)  | No (assumed) | Hidden folders only          | No                  | M3                          | No             |
+| Series grouping                  | Paid, metadata only          | Paid          | Unknown      | Grouping and field search    | Via plugin          | M3, fallback chain          | No             |
+| Shelves and tags                 | Yes                          | Collections   | Tags         | Yes                          | Collections         | M3                          | No             |
+| Duplicate detection              | No (users report duplicates) | Yes           | Unknown      | Unknown                      | No                  | M3                          | No             |
+| Highlights and notes             | Yes                          | Yes           | Yes          | Yes                          | Yes                 | M6                          | No             |
+| E-ink mode                       | Unknown                      | Unknown       | Unknown      | Yes (since Sep 2026)         | Best in class       | M4                          | No             |
+| TTS                              | Paid extras                  | Unknown       | Yes          | Yes                          | Yes                 | 1.x                         | No             |
+| Ads in free version              | Yes                          | No (assumed)  | Yes          | No                           | No                  | Never                       | n/a            |
+| Open source                      | No                           | No            | Yes          | Yes (AGPL)                   | Yes (AGPL)          | License decided pre-release | n/a            |
+
+## The apps in detail
+
+### Moon+ Reader (Android only)
+
+- **Features:**
+  - 10+ themes, day and night switch, line spacing, font scale, justified text with hyphenation, 5 auto-scroll modes, reading statistics.
+  - Offline and online dictionaries, translation.
+  - Formats: EPUB, PDF, TXT, HTML, MOBI, AZW/AZW3, FB2, DOCX, DjVu, CHM, CBR/CBZ, Markdown, MHT, OPDS.
+  - Verified, [moondownload.com](https://www.moondownload.com/).
+- **Sync:** position, bookmarks, highlights and notes through Dropbox or WebDAV, between Android devices only. Pro only. Verified, same source.
+  - Every device needs the same cloud account and the same book file. Verified (snippet), [user blog](https://raymondlamsk.blogspot.com/2018/03/moon-reader-how-to-sync-bookmark-bet-devices.html).
+  - Google Drive sync reportedly broke after version 10.5. Verified (snippet), [CloudsPress](https://www.cloudspress.com/moon-reader-pro-the-complete-guide/).
+- **Pricing:**
+  - Pro removes ads and adds TTS extras, Bluetooth key control, password lock, sync and widgets. Verified, [moondownload.com](https://www.moondownload.com/).
+  - Pro is a separate app, not an in-app upgrade. Pro v10.3 shipped Dec 2025. Verified, [MobileRead, Jan 2026](https://www.mobileread.com/forums/showthread.php?p=4563430).
+- **Ratings:** 3.8 from about 271k reviews (free), 4.3 from about 106k (Pro). Verified (aggregator), [grand-screen](https://grand-screen.com/apps/moon-reader/reviews/).
+- **Users praise:**
+  - Many features. Complex, but easier once set up. A cheap one-time purchase that lasts for years. Verified, [MobileRead](https://www.mobileread.com/forums/showthread.php?p=4563430).
+  - Scrolling modes most readers lack. Verified (aggregator), [grand-screen](https://grand-screen.com/apps/moon-reader/reviews/).
+- **Users complain:**
+  - A user could not find how to remove ads. The answer was a separate paid app. Verified, [MobileRead](https://www.mobileread.com/forums/showthread.php?p=4563430).
+  - Pro sometimes refused to open books while offline. One user switched apps over it; another could not reproduce it. Verified, disputed, same thread.
+  - "Crashes and freezes", "features unintuitive". Verified (low-quality aggregator), [grand-screen](https://grand-screen.com/apps/moon-reader/reviews/).
+  - Duplicate files and duplicate books on the shelf. Verified (aggregator), [grand-screen Pro](https://grand-screen.com/apps/moon-reader-pro/reviews/).
+  - Old-looking UI, library auto-scan that pulls in every PDF, and no Windows sync. These are the ReadMax founder's own complaints. No public source checked them. Unknown.
+
+### ReadEra (Android)
+
+- **Pricing:** Premium is a one-time payment for all your devices. Verified, [readera.org/premium](https://readera.org/premium). About £14.49 in one UK listing; rated 4.8 from about 63k ratings. Verified (aggregator), [android-stats](https://android-stats.com/d/org.readera.premium/reviews).
+- **Premium features:**
+  - Google Drive sync of books, documents, progress, bookmarks and quotes.
+  - One list of all quotes, notes and reviews.
+  - Extra highlight colors, page thumbnails, custom fonts, library display modes.
+  - Verified, [readera.org/premium](https://readera.org/premium).
+- **Library:**
+  - Groups by authors, series and collections. "About Document" helps find duplicates. Verified (snippet, from a competitor's comparison page), [readest.com](https://readest.com/compare/readest-vs-readera).
+  - A user suggested setting its auto-scan to specific folders, which implies you can choose them. Verified (snippet), [MobileRead](https://www.mobileread.com/forums/showthread.php?p=3972178).
+- **Users praise:** one reviewer prefers it to all alternatives, Kindle included. Verified (aggregator), [android-stats](https://android-stats.com/d/org.readera.premium/reviews).
+- **Users complain:**
+  - Some books grouped into the wrong series, with no way to see where the series came from. Verified, [MobileRead, 2023](https://www.mobileread.com/forums/showthread.php?t=352419).
+  - The first scan showed "phantom" entries for long-deleted files, which broke sync until removed. Verified (snippet), [LinLog](https://linlog.skepticats.com/entries/2021/10/readera-finally-has-synchronization.php), [MobileRead](https://www.mobileread.com/forums/showthread.php?t=357653).
+  - Backup turned on by mistake tried to copy whole libraries to Google Drive. Verified (snippet), same sources.
+  - Sync breaks across different accounts or file locations. Verified (snippet), [MobileRead](https://www.mobileread.com/forums/showthread.php?t=357653).
+  - Users want more customization. Verified (aggregator), [android-stats](https://android-stats.com/d/org.readera.premium/reviews).
+
+### Lithium (Android)
+
+- EPUB only: no PDF, MOBI or comics. Verified (aggregator), [AlternativeTo](https://alternativeto.net/software/lithium-epub-reader/about).
+- Pro is an unlock key. It adds Google Drive sync of progress, highlights, notes and bookmarks, but not the book files. Verified (third-party listing), [APKPure](https://apkpure.net/lithium-pro/com.faultexception.reader.pro/amp).
+- A community "lithiumpatch" project adds features. Verified, [GitHub](https://github.com/Ed9en/lithiumpatch).
+- Still updated in 2025. Verified (aggregators, dates inconsistent), [APKMirror](https://www.apkmirror.com/?p=8246592), [SourceForge](https://sourceforge.net/app/lithium-epub-reader/).
+- Clean Material UI, no ads. Assumed (check the Play listing).
+- Complaint: permission issues on some newer devices. Verified (third-party listing), [APKPure](https://apkpure.net/lithium-pro/com.faultexception.reader.pro/amp).
+
+### Librera (Android, open source)
+
+- Formats: PDF, EPUB, MOBI, DjVu, FB2, TXT, RTF, AZW, AZW3, HTML, CBZ, CBR. Verified (aggregator), [AlternativeTo](https://alternativeto.net/software/librera-reader/about).
+- Pricing:
+  - The free app has ads.
+  - PRO costs $5.99 one-time.
+  - The F-Droid build is free with no ads.
+  - Verified (aggregators), [TechBloat](https://www.techbloat.com/software/librera-reader/), [IzzyOnDroid](https://apt.izzysoft.de/fdroid/index/apk/com.foobnix.pro.pdf.reader?repo=main).
+- Free Google Drive sync of progress, bookmarks, recents, favorites and tags. Filenames must match on every device. Verified, [librera.mobi 8.1](https://librera.mobi/what-is-new/8.1/).
+- Users praise the range of reading settings: rated 4.6 from 5,709 reviews. Verified (aggregator), [android-stats](https://android-stats.com/d/com.foobnix.pdf.reader/reviews).
+- Users complain:
+  - Ads are "a little intrusive".
+  - TTS could be better.
+  - Occasional crashes.
+  - Verified (aggregators), [TechBloat](https://www.techbloat.com/software/librera-reader/), [android-stats](https://android-stats.com/d/com.foobnix.pdf.reader/reviews).
+
+### Readest (Windows, Android, macOS, iOS, Linux, web)
+
+ReadMax's closest rival: it uses the same stack.
+
+- **Stack:**
+  - Tauri 2, Next.js 16, foliate-js, PDF.js, zip.js, fflate.
+  - AGPL-3.0, about 27.2k stars.
+  - Calls itself a rewrite of Foliate.
+  - Windows needs WebView2.
+  - Verified, [GitHub](https://github.com/readest/readest).
+- **Features:**
+  - Formats: EPUB, PDF, MOBI, AZW3, FB2, CBZ, TXT, HTML, Markdown. No CBR.
+  - Paged or scrolled reading. Full-text search in a book or a shelf.
+  - Highlights, notes and bookmarks.
+  - Dictionaries (including Yomitan and RDICT imports), Wikipedia, DeepL and Yandex translation.
+  - TTS, audiobooks, and read-along with EPUB media overlays or a local audio file.
+  - Parallel Read, reading ruler, speed reading.
+  - OPDS and Calibre integration, web clipping, web-novel import.
+  - Keyboard and screen-reader support.
+  - Planned: AI summaries, reading stats, handwriting.
+  - Verified, [GitHub](https://github.com/readest/readest).
+- **Pricing:** Verified, [readest.com/pricing](https://readest.com/pricing).
+
+  | Plan               | Price           | Cloud storage | Devices   |
+  | ------------------ | --------------- | ------------- | --------- |
+  | Free               | $0              | 500 MB        | 3         |
+  | Plus               | $4.99/mo        | 5 GB          | Unlimited |
+  | Pro                | $9.99/mo        | 20 GB         | Unlimited |
+  | Full Customization | $19.99 one-time | n/a           | Unlimited |
+
+  Lifetime storage packs cost $9.99 to $49.99. Syncing through your own WebDAV, Google Drive, OneDrive, iCloud or S3 needs Plus, Pro or Full Customization. The 3-device cap on Free arrived in 0.12.26 (26 Nov 2026). Verified, [releases](https://github.com/readest/readest/releases).
+
+- **Self-hosting:**
+  - A Docker stack (Supabase, MinIO, Kong) runs the web client.
+  - Migrations are manual.
+  - Its docs do not say whether the native apps can use a self-hosted backend. Unknown.
+  - Verified, [docker README](https://github.com/readest/readest/blob/main/docker/README.md).
+- **KOReader sync:**
+  - Option 1: progress only, through a kosync server.
+  - Option 2: Readest's own server through a plugin. It syncs progress, notes and files, matched by content hash, but has no backward sync.
+  - Verified, [Readest wiki](https://github.com/readest/readest/wiki/Sync-with-Koreader-devices).
+- **Library, from release notes in late 2026:**
+  - Bookshelves and bulk tags (0.12.10).
+  - Folder scanning that skips hidden folders (0.12.12).
+  - Page-count sort and natural sort (0.12.16).
+  - Multi-key sort, drag to reorder, author and series field search, automatic grouping (0.12.26).
+  - Highlight export to Notion, Readwise, Obsidian and others.
+  - Verified, [releases](https://github.com/readest/readest/releases).
+- **E-ink and Android work:**
+  - E-ink mode (0.12.8).
+  - Launch freezes fixed (0.12.10).
+  - Full refresh every few turns, volume-key paging; the APK shrank from 90 MB to 57 MB (0.12.12).
+  - Per-ABI APKs (0.12.16).
+  - Pen page turns and a Contrast theme (0.12.26).
+  - Verified, [releases](https://github.com/readest/readest/releases).
+- **Recent bugs:** Verified, [issues](https://github.com/readest/readest/issues?q=is%3Aissue+e-ink+OR+eink+OR+boox+OR+slow+OR+lag).
+  - Long TTS caching got the app killed for low memory (#8395).
+  - Covers pop in slowly; startup loaded full-size covers (#8223, #8230).
+  - Slow repeat searches in large EPUBs (#8114).
+  - BOOX volume keys turned the page and changed the volume (#8091).
+- **Most-wanted open issues:** Verified, [issues by reactions](https://github.com/readest/readest/issues?q=is%3Aissue+is%3Aopen+sort%3Areactions-%2B1-desc).
+  - SumatraPDF-style features (#996).
+  - Android nav bar on center tap (#6795).
+  - PDF reflow on mobile (#556).
+  - DjVu (#819) and importing annotations (#715).
+  - Tagging notes (#1740) and book settings inside the reader (#5296).
+  - Page numbers by device layout (#7123).
+  - End-to-end encrypted sync (#2795) and a global annotation library (#5080).
+  - Tabs (#5984) and PDF margin crop (#4021).
+  - Kobo sync (#4411).
+- **Users praise:** feature-rich, easy, no ads. Verified, [AlternativeTo](https://alternativeto.net/software/readest/about). One review says sync makes it ideal for reading on several devices. Verified (snippet), [MakeTechEasier](https://maketecheasier.com/readest-ebook-reader/).
+- **Users complain:** too little found to say. A MobileRead reply recommended it for non-e-ink devices only. Verified, [MobileRead, Jul 2026](https://www.mobileread.com/forums/showthread.php?p=4599597).
+
+### KOReader (Kindle, Kobo, PocketBook, reMarkable, Android, Linux)
+
+- **Formats:** PDF, DjVu, CBT, CBZ, EPUB, FB2, MOBI, DOC, RTF, HTML, CHM, TXT. CBR since v2025.08. AGPL-3.0, about 31.7k stars. Verified, [GitHub](https://github.com/koreader/koreader), [releases](https://github.com/koreader/koreader/releases).
+- **Features:**
+  - PDF reflow and margin crop (k2pdfopt), OCR on image-only pages.
+  - Partial refresh and night mode.
+  - Calibre and OPDS, Wikipedia, StarDict, reading statistics, plugins.
+  - Verified, [features list](https://github.com/koreader/koreader/wiki/Features-list).
+- **Sync:**
+  - kosync syncs progress only, keyed by a partial MD5 of the file. The server stores no file names. Verified, [koreader-sync-server](https://github.com/koreader/koreader-sync-server).
+  - It keeps the furthest position. Replacing a book file left a stale hash. Verified (snippet), [MobileRead](https://www.mobileread.com/forums/showthread.php?p=4548705).
+  - v2026.07 added a Cloud storage plugin with better WebDAV. Verified, [releases](https://github.com/koreader/koreader/releases).
+- **Users praise:**
+  - 200+ gesture actions. Verified, [todoereaders](https://en.todoereaders.com/Complete-guide-to-koreader-for-e-readers.html).
+  - User patches and CSS tweaks. Verified, [informatecdigital](https://informatecdigital.com/en/Complete-guide-to-Koreader-plugins-and-customization/).
+  - A true night theme, per-book hyphenation, and highlights stored next to each book. Verified, [futurion, Aug 2026](https://futurion.blog/koreader-vs-boox-neoreader-sideloaded-libraries-when-the-vendor-app-fights-epub/).
+- **Users complain:**
+  - Hard to install on some devices, with no formal support. Verified, [AlternativeTo](https://alternativeto.net/software/koreader/about).
+  - Only partial CSS support. Verified, [futurion](https://futurion.blog/koreader-vs-boox-neoreader-sideloaded-libraries-when-the-vendor-app-fights-epub/).
+  - The official guide itself says to learn the interface first. Verified, [user guide](https://koreader.rocks/user_guide/).
+
+### Amazon Kindle app
+
+- Amazon removed book downloads from its website in Feb 2025. Old Android app versions lost downloads on May 26, 2025. Verified, [The eBook Reader](https://blog.the-ebook-reader.com/2025/05/05/amazon-closing-android-loophole-that-allows-backing-up-kindle-ebooks/).
+- Books got harder to back up in Sep 2025. Verified (headline only), [Android Authority](https://www.androidauthority.com/amazon-kindle-e-books-drm-harder-to-backup-3601341).
+- Kindle for PC shut down on June 30, 2026. Its replacement runs on Windows 11 only, from the Microsoft Store. Verified, [BGR, Apr 2026](https://bgr.com/2156691/kindle-for-pc-app-discontinued-replacement/).
+- Users complain about lock-in, lost local copies and always-online fears. Verified, comments on [The eBook Reader](https://blog.the-ebook-reader.com/2025/05/05/amazon-closing-android-loophole-that-allows-backing-up-kindle-ebooks/).
+- Whispersync, Send to Kindle and X-Ray. Assumed (check Amazon's help pages).
+
+### Google Play Books
+
+- You can upload EPUB and PDF and read them on any signed-in device. Verified, [Google help](https://support.google.com/googleplay/answer/11012086?hl=en).
+- PDF bookmarks, highlights and notes sync only for uploads after Jan 20, 2026. Verified, same source.
+- Limits: 100 MB per file and 2,000 uploads. Verified (snippet, secondary sources), [Xataka](https://www.xatakandroid.com/aplicaciones-android/google-play-books-ahora-permite-subir-libros-de-hasta-100-mb-por-archivo-el-doble-que-antes).
+
+### PocketBook Reader app (Android, iOS)
+
+- Free PocketBook Cloud syncs library, positions and settings with PocketBook e-ink devices. Verified (vendor), [pocketbook.ch](https://pocketbook.ch/en-ch/news/unlock-the-full-potential-of-your-pocketbook-ch).
+- Still updated in late 2025. Verified, [APKMirror](https://www.apkmirror.com/apk/pocketbook-sa/pocketbook-reader-pdf-epub-fb2-mobi-audio/pocketbook-reader-pdf-epub-fb2-mobi-audio-2-07-15219-release-release).
+- iOS reviewers praise it, but also call its sync "completely terrible" and say an update made it unusable. Verified, [App Store](https://apps.apple.com/us/app/id805488884).
+
+### Apple Books
+
+Not researched: ReadMax does not target Apple devices. Reviewers widely criticized iOS 26's Liquid Glass design for legibility, though not Books in particular. Verified, [MacRumors](https://www.macrumors.com/2025/09/17/ios-26-liquid-glass-critiques/).
+
+### Boox NeoReader (Boox e-ink devices)
+
+- Faster PDF crop and reflow than KOReader for one-off scans.
+- Weak EPUB styling: it ignores publisher fonts and CSS, clamps margins, and its dark mode inverts the page and leaves ghosting.
+- Its watched-folder import creates duplicates and keeps entries for deleted files. Highlights sync through a Boox account.
+- Verified, [futurion, Aug 2026](https://futurion.blog/koreader-vs-boox-neoreader-sideloaded-libraries-when-the-vendor-app-fights-epub/).
+
+### Foliate (Linux) and Thorium (Windows, macOS, Linux)
+
+- **Foliate:**
+  - GTK4 app on foliate-js, GPL-3.0.
+  - 3.0 dropped continuous scroll and CBR, CBT and CB7.
+  - 3.2.0 improved PDF. No sync.
+  - Verified, [GitHub](https://github.com/johnfactotum/foliate), [releases](https://github.com/johnfactotum/foliate/releases).
+- **Thorium:**
+  - Electron app on Readium, BSD-3.
+  - Built for accessibility (NVDA, JAWS, Narrator) and supports LCP DRM.
+  - Telemetry on by default. No sync.
+  - Verified, [GitHub](https://github.com/edrlab/thorium-reader).
+  - One reviewer calls its settings "scattered and obscure". Verified, [MacUpdate](https://thorium-reader.macupdate.com/).
+
+### Calibre and its viewer
+
+- Metadata sources: Amazon, Google, Open Library, Edelweiss and plugins. Verified (snippet), [DeepWiki](https://deepwiki.com/kovidgoyal/calibre/5.4-metadata-sources), [plugin index](https://plugins.calibre-ebook.com/).
+- Calibre cannot skip folders or file types while it scans a device; it scans first and excludes afterwards. Verified (snippet), [MobileRead](https://www.mobileread.com/forums/showthread.php?p=3972159).
+- Its viewer reads aloud with word highlighting and has a highlights panel. Verified, [manual](https://manual.calibre-ebook.com/viewer.html). Older bugs: lost highlights, read-aloud glitches. Verified, [Launchpad](https://bugs.launchpad.net/bugs/2033981).
+- Calibre-Web Automated adds an ingest folder, duplicate detection, KOReader sync, Kobo sync and Hardcover progress. Verified (snippet), [CWA README](https://raw.githubusercontent.com/crocodilestick/Calibre-Web-Automated/main/README.md).
+
+### Comic readers: Mihon, Kavita, Komga, others
+
+- **Mihon:**
+  - Modes: paged RTL, LTR or vertical, long strip, long strip with gaps.
+  - Page handling: crop borders, split or rotate wide pages, six scale types including smart fit.
+  - Six tap-zone presets, volume keys, an e-ink flash.
+  - Verified, [Mihon reader settings](https://mihon.app/docs/guides/reader-settings).
+  - No dual-page view. Images sometimes fail to load. Verified, [FAQ](https://mihon.app/docs/faq/reader).
+  - Recommends folders or CBZ over RAR for speed. Verified, [local source guide](https://mihon.app/docs/guides/local-source/).
+- **Kavita:**
+  - Every series must have its own folder. Glob excludes, cover file names, and minute-precision change detection, which can miss renames. Verified, [Kavita scanner](https://wiki.kavitareader.com/guides/scanner/).
+  - Users say its double-page mode pairs pages wrong and point to Komga's "with cover" and "no cover" modes as better. Verified (snippet), [Kavita #2750](https://www.github.com/Kareadita/Kavita/discussions/2750).
+- **Komga:**
+  - Each subfolder becomes a series.
+  - Metadata comes from ComicInfo.xml, EPUB OPF and series.json. ComicInfo also gives collections and read lists.
+  - A deep scan catches what a normal scan misses.
+  - Verified, [Komga docs](https://komga.org/docs/guides/scan-analysis-refresh).
+  - Optional duplicate detection by file hash. Verified, [Komga duplicates](https://komga.org/docs/guides/duplicate-files).
+- **Others:** Perfect Viewer (Android, "very fast"), CDisplayEx (Windows and Android, freemium) and YACReader (desktop, free; one user says the UI is lacking). Verified (snippet, weak source), [AlternativeTo](https://alternativeto.net/software/perfect-viewer/).
+
+## Technical findings that shape ReadMax
+
+### Engines and licenses
+
+- **foliate-js:**
+  - MIT. Reads EPUB, MOBI, AZW3, FB2 and CBZ, with experimental PDF through PDF.js. Verified, [README](https://github.com/johnfactotum/foliate-js).
+  - Its CBZ reader keeps image files, sorts them naturally, and uses the first as the cover. It has no ComicInfo.xml, no spread or direction settings and no webtoon mode. Verified, [comic-book.js](https://github.com/johnfactotum/foliate-js/blob/main/comic-book.js).
+  - Its image extension match may be case sensitive, which would skip `.JPG` files. Assumed: check the code in M2.
+- **CBR and CB7:** Verified (snippets).
+  - libarchive-wasm is MIT and reads RAR4, RAR5 and 7z.
+  - rar-stream is MIT, with RAR5.
+  - The RARLAB UnRAR license is not free software and conflicts with the GPL. See [SPDX](https://spdx.org/licenses/UnRAR.html), [Fedora](https://fedoraproject.org/wiki/Licensing/Unrar).
+- **PDF engines:** Verified (snippets, anecdotes rather than benchmarks).
+  - **Speed:** MuPDF is fastest, then PDFium, then PDF.js ([PDFium group](https://groups.google.com/g/pdfium/c/_zi2mMDiyjo), [Bugzilla](https://bugzilla.mozilla.org/show_bug.cgi?id=1875547), [Dropbox](https://dropbox.tech/infrastructure/improving-document-preview-performance)).
+  - **Licenses:** MuPDF is AGPL or paid ([Artifex](https://artifex.com/licensing)).
+  - **PDF.js limits:** it draws each page onto one canvas with no tiling, so huge pages can fail ([Apryse](https://apryse.com/blog/pdf-js/pdf-js-reliability-benchmark)).
+  - **PDF.js annotations:** it can save highlights, ink, text and stamps into the PDF ([Mozilla](https://support.mozilla.org/kb/view-pdf-files-firefox)). An old FAQ that says otherwise is **false** today.
+  - **pdfium-render on Android:** it must ship its own libpdfium, and it serializes calls ([docs](https://docs.rs/crate/pdfium-render)).
+  - **Zotero users** report slow PDF.js rendering and slow freehand drawing on big files ([Zotero forum](https://forums.zotero.org/discussion/comment/478961/)).
+
+### Sync
+
+- **Positions:**
+  - An EPUB CFI does not depend on pagination. Verified, [IDPF spec](https://idpf.org/epub/linking/cfi/).
+  - Saving a new CFI after every resize, with last-write-wins, let a phone overwrite newer PC reading. Verified (snippet), [PR](https://github.com/mariusq/tmw-lib-reader/pull/1).
+  - Converting percentages between apps made positions drift back. Verified (snippet), [omnibus #2699](https://github.com/omnibus-library/omnibus/issues/2699).
+  - Different apps lay out pages differently, so positions land about one page off. Verified (snippet), [crosspoint #61](https://github.com/crosspoint-reader/crosspoint-reader/discussions/61).
+- **Google Drive app-data folder:**
+  - Hidden from the user and other apps. Uses a non-sensitive scope. Verified, [guide](https://developers.google.com/workspace/drive/api/guides/appdata).
+  - Rate limit: 325k quota units per user per minute. Going over returns 403 or 429, and the app must retry with backoff. Verified, [limits](https://developers.google.com/workspace/drive/api/guides/limits).
+  - The data counts against the user's 15 GB. Verified (snippet).
+- **OneDrive app folder:**
+  - Visible to the user. Supports delta queries for change tracking. Verified, [Microsoft docs](https://learn.microsoft.com/en-us/onedrive/developer/rest-api/concepts/special-folders-appfolder).
+  - The free plan has 5 GB. Assumed.
+- **Dropbox app folder:** an app in development can link 500 users. Production review is needed within two weeks of reaching 50. Verified, [Dropbox guide](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide).
+- **Syncthing:** the official Android app stopped in Dec 2024; a fork continues. Verified (snippet), [repo](https://github.com/syncthing/syncthing-android).
+
+### Android storage
+
+- **All-files access:**
+  - Play allows it for file managers, backup apps and similar, but does not list ebook readers. Verified, [Play policy](https://support.google.com/googleplay/android-developer/answer/10467955).
+  - The permission reaches all shared storage, but not `Android/data`. Verified, [Android docs](https://developer.android.com/training/data-storage/manage-all-files).
+- **SAF listing is slow:**
+  - About 45 s for 1,000 files on a Galaxy S8. Verified (snippet), [CommonsWare](https://commonsware.com/blog/2019/12/14/scoped-storage-stories-listfiles-woe.html).
+  - The fix is `DocumentsContract` queries instead of `DocumentFile` loops. Verified (snippet), [CommonsWare](https://commonsware.com/blog/2019/11/23/scoped-storage-stories-documentscontract.html).
+- **Persisted folder grants:** apps can keep up to 512 on Android 11+. Assumed (check the ContentResolver docs).
+
+### E-ink
+
+- **A user wishlist** for another reader, with reasons: Verified, [bookorbit #7](https://github.com/bookorbit/bookorbit-android-support/issues/7).
+  - A pure black-and-white UI.
+  - No animations, because they cause "severe ghosting and slow refresh cycles".
+  - Hardware and volume keys that suppress the volume overlay.
+  - A full refresh every N turns through the Onyx EpdController.
+- **Boox:** Boox lets users set the refresh mode per app, and the Onyx SDK has a WebView contrast option. Verified (snippet), [FineNotes PR](https://github.com/Joost-8/FineNotes/pull/313).
+- **A Tauri reader on a Boox Go 6:**
+  - Stalled for over 1 s on JavaScript unzip and hashing work.
+  - Took about 1.5 s to inflate one 870 KB image.
+  - Native browser APIs fixed it.
+  - Verified, [maibuk PR #918](https://github.com/M4ss1ck/maibuk/pull/918).
+- **General:** apps built for LCD screens feel slow on e-ink. Verified, [Android Authority](https://www.androidauthority.com/my-e-ink-hot-take-3597945/).
+
+### Newer readers to watch
+
+- **Torto:** Windows, macOS and Android, with a focus mode. v0.11.0 shipped Dec 2026. Verified (snippet), [GitHub](https://github.com/TortoTech/torto).
+- **LightRead:** many formats, TTS, PDF translation and multi-device sync. Verified (title only), [GitHub](https://github.com/yzfly/LightRead).
+- **maibuk:** a Tauri Android reader, the same stack class as ReadMax. Verified, [PR #918](https://github.com/M4ss1ck/maibuk/pull/918).
+- **CrossPoint Reader:** open firmware for ESP32 e-ink devices, with its own sync. Verified, [crosspoint-sync](https://github.com/crosspoint-reader/crosspoint-sync).
+
+## Media coverage used
+
+| Outlet                | Date     | Topic                                              | Link                                                                                                                                                                                                                               |
+| --------------------- | -------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BGR                   | Apr 2026 | Kindle for PC shut down; Windows 11-only successor | [bgr.com](https://bgr.com/2156691/kindle-for-pc-app-discontinued-replacement/)                                                                                                                                                     |
+| The eBook Reader blog | May 2025 | Amazon closing Kindle backup routes                | [the-ebook-reader.com](https://blog.the-ebook-reader.com/2025/05/05/amazon-closing-android-loophole-that-allows-backing-up-kindle-ebooks/)                                                                                         |
+| Android Authority     | 2025     | Kindle DRM loophole, harder backups, e-ink apps    | [1](https://www.androidauthority.com/kindle-app-drm-loophole-3554844/), [2](https://www.androidauthority.com/amazon-kindle-e-books-drm-harder-to-backup-3601341), [3](https://www.androidauthority.com/my-e-ink-hot-take-3597945/) |
+| Tom's Guide           | Unknown  | No in-app book purchases in Kindle on Android      | [tomsguide.com](https://www.tomsguide.com/news/amazon-just-made-the-kindle-app-on-android-worse-heres-how)                                                                                                                         |
+| futurion blog         | Aug 2026 | KOReader vs Boox NeoReader                         | [futurion.blog](https://futurion.blog/koreader-vs-boox-neoreader-sideloaded-libraries-when-the-vendor-app-fights-epub/)                                                                                                            |
+| MakeTechEasier        | Unknown  | Readest review                                     | [maketecheasier.com](https://maketecheasier.com/readest-ebook-reader/)                                                                                                                                                             |
+| MacRumors             | Sep 2025 | iOS 26 Liquid Glass criticism                      | [macrumors.com](https://www.macrumors.com/2025/09/17/ios-26-liquid-glass-critiques/)                                                                                                                                               |
+| It's FOSS             | 2024     | Syncthing Android app discontinued                 | [itsfoss.com](https://itsfoss.com/news/syncthing-android-app-no-more/)                                                                                                                                                             |
+| Xataka                | Unknown  | Play Books 100 MB upload limit                     | [xatakandroid.com](https://www.xatakandroid.com/aplicaciones-android/google-play-books-ahora-permite-subir-libros-de-hasta-100-mb-por-archivo-el-doble-que-antes)                                                                  |
+| opensource.com        | Oct 2019 | Open-source Android readers (older)                | [opensource.com](https://opensource.com/article/19/10/open-source-ereaders-android)                                                                                                                                                |
+
+Listicles such as itechguides, shopsavvy, softwaretestinghelp and a sponsored drfone page came up in searches. They were not used as evidence.
+
+## User voice: where opinions came from
+
+| Source                        | What it gave                                                                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| MobileRead forums             | Moon+ ads and offline check, series grouping pain, ReadEra phantoms and sync, Calibre scan limits, KOReader hash issues          |
+| Play Store review aggregators | Ratings and recurring themes for Moon+, ReadEra and Librera                                                                      |
+| App Store reviews             | PocketBook sync complaints                                                                                                       |
+| GitHub issues and discussions | Readest's most-wanted features and recent bugs, Kavita spread pairing, sync position bugs in several projects, an e-ink wishlist |
+| Zotero forums                 | PDF.js speed on large files                                                                                                      |
+| AlternativeTo                 | Short reviews of Readest, KOReader, YACReader and others                                                                         |
+| The ReadMax founder           | Moon+'s old UI, its scan of every PDF, no Windows sync                                                                           |
+
+## Gaps in this research
+
+- **Reddit:** the research tools could not reach it, so no Reddit threads are included and there are no counts of how often each complaint appears. A follow-up pass in a browser could fill this.
+- **Apps barely covered:** no checked feature lists for Xodo, Adobe Acrobat, Perfect Viewer, CDisplayEx or ComiCat.
+- **No measurements:** no page-turn or battery numbers for WebView readers on e-ink. M1 measures this for ReadMax.
+- **Readest:** its yearly prices, and whether its native apps work with a self-hosted backend, are unknown.

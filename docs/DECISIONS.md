@@ -13,7 +13,7 @@ ReadMax is a new codebase on Tauri 2, with foliate-js (MIT) for EPUB and CBZ and
 
 ## 2026-12-10: Where ReadMax competes
 
-Competitor research found four gaps:
+Competitor research found four gaps (full research in [COMPETITORS.md](COMPETITORS.md)):
 
 1. **Free sync through the user's own cloud.** Android readers sync only Android to Android. Readest charges $4.99/mo or more to use your own cloud (verified, [readest.com/pricing](https://readest.com/pricing)).
 2. **A library that copes with a messy phone.** Common failures elsewhere: junk files from blind scans, ghost entries, wrong series, no exclude rules (verified, [MobileRead](https://www.mobileread.com/forums/showthread.php?t=352419)).
