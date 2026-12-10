@@ -1,0 +1,33 @@
+:root {
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  color: #1c1b1f;
+  background: #fafafa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #e6e1e5;
+    background: #121212;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+.shell {
+  display: grid;
+  place-content: center;
+  min-height: 100vh;
+  text-align: center;
+}
+
+.shell h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  letter-spacing: -0.02em;
+}
+
+.hint {
+  opacity: 0.6;
+}
