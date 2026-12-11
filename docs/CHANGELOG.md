@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.0 (2026-12-11)
+
 - The start screen is now the library: a cover grid with search, sort, series, shelves, tags, "Continue reading", duplicates and missing files. Each book has a details panel for its series, shelves, tags and files.
 - Add the folders where your books live. ReadMax reads nothing else. Before importing, a preview shows what it found and what it will leave out, with examples for each rule.
 - Exclude rules in gitignore syntax, globally and in a `.readmaxignore` file per folder. Defaults leave out hidden folders, `Android/`, `WhatsApp/`, `Telegram/`, invoices, receipts, PDFs under 50 KB and PDFs under 5 pages.
