@@ -46,6 +46,12 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 - Progress slider, PDF zoom beyond the two fit modes, dark mode for PDF and comic pages.
 - In two-page spreads the bar shows one page number; show both.
 
+## Release follow-ups (suggestions)
+
+- Code-sign the Windows installer so SmartScreen stops warning. Needs a paid certificate, so it waits for the public release and your OK on the cost.
+- Make publishing fully automatic with a fine-grained token scoped to readmax-releases, if the local `release:publish` step becomes a chore.
+- On Android, show "a new version is available" in the app for people who do not use Obtainium.
+
 ## After 1.0 (suggestions, in priority order)
 
 - WebDAV and OneDrive sync providers.

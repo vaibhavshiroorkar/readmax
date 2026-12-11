@@ -69,3 +69,29 @@
   padding: 0.4rem 0.8rem;
   opacity: 0.6;
 }
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #8ab4f8;
+  border-radius: 8px;
+}
+
+.home .update-banner button {
+  padding: 0.35rem 0.8rem;
+  font-weight: 600;
+}
+
+.update-failed {
+  border-color: #c0392b;
+}
+
+.home-version {
+  margin-top: 2.5rem;
+  font-size: 0.8rem;
+  opacity: 0.5;
+}

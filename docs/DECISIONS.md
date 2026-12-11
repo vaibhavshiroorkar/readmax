@@ -109,3 +109,12 @@ Both methods counted 500 files and 60 folders.
 - **Reader settings are per device, in localStorage.** A phone and a PC want different fonts and margins, so they are not synced.
 - **PDF.js files are served from `public/pdfjs/`.** foliate-js locates them with a `new URL()` pattern that Vite cannot bundle. A small Vite plugin rewrites that one line, and fails the build if foliate-js changes it.
 - **The CSP allows scripts only from the app itself (`script-src 'self'`).** Verified 2026-12-11 in an embedded debug build: a test EPUB's inline script, external script, `onerror` handler and `javascript:` link were all blocked, while EPUB, PDF and CBZ still rendered. False in dev: `tauri dev` does not apply the CSP, and the `onerror` handler ran there.
+
+## 2026-12-11: auto-update on Windows and Android
+
+- **Update files live in a public repo, [readmax-releases](https://github.com/vaibhavshiroorkar/readmax-releases); the source stays private.** An installed app cannot read a private repo without a token inside it, and anyone with the installer could pull that token out. User choice, 2026-12-11.
+- **Windows uses the Tauri updater.** It reads `latest.json` from the latest release, checks the minisign signature, and runs the NSIS installer in passive mode. NSIS installs per user, so updates need no admin prompt.
+- **Android uses Obtainium, not an in-app updater.** The Tauri updater plugin supports desktop only (verified: its README marks Android and iOS unsupported). Obtainium watches GitHub releases and installs new APKs. The Play Store would cost a $25 fee. User choice, 2026-12-11.
+- **CI builds and signs; publishing is a local step.** Writing to another repo from Actions needs a token in a secret. `npm run release:publish` uses the local `gh` login instead. Runner-up: a fine-grained token scoped to readmax-releases, which would make releases fully automatic. Switch if the manual step becomes a chore.
+- **Cost.** The repo is private, so Actions draws on the free $12 a month (verified 2026-12-11, GitHub billing docs: Windows $0.010 and Linux $0.006 a minute). A release costs about 15 Windows and 10 Linux minutes, roughly $0.21 (assumed from build times). When the allowance runs out, jobs are blocked until the next month: nothing is charged without a payment method.
+- **The Android APK is arm64 only,** to keep it small. Assumed to cover all of the user's devices.

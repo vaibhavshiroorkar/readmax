@@ -1,6 +1,8 @@
 // Start screen until the library arrives in M3: open a file, or reopen a recent one.
 import { useEffect, useState } from "react";
 import { pickBook, recentBooks, type BookEntry } from "../library/books";
+import { UpdateBanner } from "../update/UpdateBanner";
+import { useUpdate } from "../update/useUpdate";
 import { logFailure } from "../util/log";
 import "./HomeScreen.css";
 
@@ -13,6 +15,7 @@ interface HomeScreenProps {
 export function HomeScreen({ onOpen, onBench }: HomeScreenProps) {
   const [recent, setRecent] = useState<BookEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const update = useUpdate();
 
   useEffect(() => {
     recentBooks()
@@ -32,6 +35,7 @@ export function HomeScreen({ onOpen, onBench }: HomeScreenProps) {
 
   return (
     <main className="home">
+      <UpdateBanner state={update.state} onInstall={update.install} />
       <header className="home-header">
         <h1>ReadMax</h1>
         <button className="home-open" onClick={openFromDialog}>
@@ -62,6 +66,10 @@ export function HomeScreen({ onOpen, onBench }: HomeScreenProps) {
       )}
       {recent?.length === 0 && (
         <p className="hint">Books you open show up here.</p>
+      )}
+
+      {update.version && (
+        <p className="home-version">Version {update.version}</p>
       )}
 
       {onBench && (

@@ -2,7 +2,13 @@
 
 A reader for EPUB, PDF and comics on Android and Windows. Your library and reading progress sync through your own Google Drive, for free.
 
-Status: v0.3.0. On Windows, ReadMax opens EPUB, PDF and CBZ files and remembers your place. The library (M3) and Android reading (M4) come next: see [docs/PENDING.md](docs/PENDING.md).
+Status: v0.3.1. On Windows, ReadMax opens EPUB, PDF and CBZ files and remembers your place. The library (M3) and Android reading (M4) come next: see [docs/PENDING.md](docs/PENDING.md).
+
+## Install
+
+Installers live in the public [readmax-releases](https://github.com/vaibhavshiroorkar/readmax-releases) repo, which also says how to install on Windows and Android. Installed copies update themselves on Windows; on Android, Obtainium updates them.
+
+To make a release: bump the version and changelog, tag `vX.Y.Z` and push the tag. When the Release workflow passes, run `npm run release:publish -- vX.Y.Z`. Signing keys live in `%USERPROFILE%\\.readmax-keys` (see its README.txt).
 
 ## Get the code
 

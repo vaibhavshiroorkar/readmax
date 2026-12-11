@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.3.1 (2026-12-11)
+
+- Windows installer that updates itself. On start, ReadMax checks the public [readmax-releases](https://github.com/vaibhavshiroorkar/readmax-releases) repo and offers "Install and restart". The update must carry the ReadMax updater signature.
+- Signed Android APK in each release, for install and updates through Obtainium.
+- The home screen shows the app version.
+- Release workflow: a version tag builds and signs both, and `npm run release:publish -- vX.Y.Z` uploads them.
+
 ## 0.3.0 (2026-12-11)
 
 - Open EPUB, PDF and CBZ from a file dialog on Windows. The home screen lists recent books.
