@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.6 (2026-12-11)
+
 - Reader: Garamond (EB Garamond, bundled) is the default font on every device. "Book" still uses the publisher's font. On a phone the four font choices wrap below their label.
 
 ## 0.4.5 (2026-12-11)
