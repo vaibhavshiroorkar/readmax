@@ -26,13 +26,42 @@ Research still open for M4:
 
 ## Requested 2026-12-12 (to plan and schedule)
 
-The user asked for these. Each needs a short plan before building; the open choices are marked.
+The user asked for these. Focus: text books (comics on hold). Proposed order, smallest and most reused first; each milestone ships as its own test build.
 
-- [ ] **Settings and options.** A real settings screen, with the depth of Moon+ and Readest where it helps. The hands-on sections in COMPETITORS.md list what each app offers; the user picks what ReadMax keeps.
-- [ ] **Online catalogs to browse and download books.** Decided 2026-12-12 (DECISIONS.md, "online catalogs"): legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive), and the user can add any source, Anna's Archive included. OPDS for catalogs that have it (Calibre, Kavita, Komga too); a browser page plus the Download folder for sources without it. Check Google Play's policy before the Play release.
-- [ ] **Windows: a setting to quit on close.** The tray (close hides to it) shipped; some users will want the X to quit instead.
-- [ ] **Word meaning on long press.** Hands-on finding (2026-12-12): Moon+, ReadEra and Lithium only hand the word to another app or a web search, which leaves the book. Readest shows a definition in a sheet over the page (Wiktionary, online), with a word list. Lean: a sheet like Readest's, with the Android text-action hand-off as a fallback. Still to research, as sources: Android's "Look up" hand-off (`ACTION_PROCESS_TEXT`) to an installed dictionary app; an online source (Wiktionary REST, dictionaryapi.dev, free); an offline dictionary (WordNet, or Wiktionary extracts from kaikki.org, CC BY-SA) downloaded on first use; user-supplied StarDict files like Moon+. Decides: offline first or online first, and the size cost.
-- [ ] **More reading fonts.** Literata is done (0.4.9). Bookerly cannot ship (DECISIONS.md, "fonts"). Next: let the user add their own font file, which covers Bookerly for anyone who has it. Candidates to bundle after that: Bitter, Merriweather, Source Serif, Charis SIL, Atkinson Hyperlegible (all SIL OFL; check each licence before bundling).
+1. **Your own fonts** (0.4.10)
+   - [ ] Add a font file (TTF, OTF, WOFF2) from the Text sheet. ReadMax copies it into its app data, so it survives the file moving. It covers Bookerly for anyone who has it.
+   - [ ] Remove a font; a book set to a removed font falls back to Garamond.
+   - Checks: a test font loads on Windows and Android; a removed font falls back.
+2. **Settings screen** (0.4.11)
+   - [ ] One Settings page from the menu drawer, grouped: Reading (defaults for font, size, spacing, margins, theme, page turn), Controls (tap zones, volume keys, swipe), Library (folders, rescan), App (theme, Windows: quit on close instead of hiding to the tray), About.
+   - [ ] The reader's sheets stay for quick changes; Settings holds the defaults and everything else.
+   - [ ] Moon+ and Readest options worth adding, one line each, for the user to keep or drop: first-line indent, paragraph spacing, letter spacing, use or ignore the book's fonts, footer items (clock, battery, time left), keep screen on, brightness by swiping the left edge, custom book CSS.
+   - Checks: each setting survives a restart; defaults apply to a new book.
+3. **Word meaning on long press** (0.4.12)
+   - Hands-on finding (2026-12-12): Moon+, ReadEra and Lithium only hand the word to another app or a web search, which leaves the book. Readest shows a definition in a sheet over the page (Wiktionary, online), with a word list.
+   - Sources (researched 2026-12-12):
+
+     | Source                                       | Offline            | Size                                                                        | Licence                                                              | Notes                                                                                                 |
+     | -------------------------------------------- | ------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+     | Open English WordNet 2025                    | yes                | about 10 MB zipped (verified, [en-word.net](https://en-word.net/downloads)) | CC BY 4.0 for 2024 (verified, Oxford archive); 2025 assumed the same | Short, plain definitions; no pronunciation                                                            |
+     | Wiktionary REST `page/definition`            | no                 | none                                                                        | CC BY-SA 4.0                                                         | Free, no key; Wikimedia calls the endpoint experimental (assumed from third-party docs); rich entries |
+     | dictionaryapi.dev                            | no                 | none                                                                        | unknown                                                              | Free, no published rate limit (assumed); community-run, uptime unknown                                |
+     | kaikki.org (Wiktionary extracts)             | yes                | 254 MB to 1.5 GB (reports conflict)                                         | unknown for the extracts                                             | Too big to ship whole                                                                                 |
+     | Android text actions (`ACTION_PROCESS_TEXT`) | depends on the app | none                                                                        | n/a                                                                  | Leaves the book; Android only                                                                         |
+
+   - Plan: a sheet over the page like Readest's. Offline WordNet, downloaded once on first use (about 10 MB), so lookup works without internet on both platforms; Wiktionary added when online for richer entries; "Open in another app" as a button on Android.
+   - [ ] Long press selects a word and opens the sheet; tap outside closes it.
+   - [ ] WordNet download, unzip into app data, word lookup with plural and tense forms ("ran" finds "run").
+   - [ ] Wiktionary section when online, credited CC BY-SA.
+   - Checks: lookup with the network off; a word that is not in WordNet says so; attribution shows.
+4. **Online catalogs** (0.4.13)
+   - Decided 2026-12-12 (DECISIONS.md, "online catalogs"): legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive), and the user can add any source, Anna's Archive included. OPDS for catalogs that have it (Calibre, Kavita, Komga too); a browser page plus the Download folder for sources without it.
+   - [ ] Browse an OPDS feed, search it, download a book into a library folder.
+   - [ ] Add and remove sources.
+   - [ ] Check Google Play's policy before the Play release.
+   - Checks: a Gutenberg book downloads and opens; a broken feed shows an error, not a blank page.
+
+Later font work: bundle more open fonts (Bitter, Merriweather, Source Serif, Charis SIL, Atkinson Hyperlegible; check each licence first).
 
 ## M5: Sync (v0.6.0)
 
