@@ -168,3 +168,8 @@ Criteria, in order: scan speed on a big folder; allowed on Google Play; the rule
 - **Would change it:** a first scan of 1,000 files on the user's phone taking over 30 seconds.
 - **Files are identified** by their document URI. The folder picker refuses the storage root and `Download` on Android 11+ (verified, [Android docs](https://developer.android.com/training/data-storage/shared/documents-files)), so users pick real book folders.
 - **Persisted grants** are capped per app: 128, raised to 512 in Android 11 (assumed, a 2020 [CommonsWare post](https://commonsware.com/blog/2020/06/13/count-your-saf-uri-permission-grants.html)). One grant per folder keeps ReadMax far below it.
+
+## 2026-12-11: phone navigation keeps the sidebar
+
+- The user prefers a sidebar to a top bar on phones ("it's more appealing").
+- So on narrow screens the sidebar stays, hidden behind a menu button and sliding in from the left. Books fill the first screen.

@@ -5,6 +5,7 @@
 use super::hash::{partial_md5, partial_md5_of};
 use super::models::{BookEntry, Locator, Position};
 use crate::error::{Error, Result};
+use crate::library::source::{self, format_of};
 use crate::store::Store;
 use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
@@ -37,19 +38,42 @@ pub(crate) async fn blocking<T: Send + 'static>(
 }
 
 /// Size and modified time (ms), which rescans use to skip unchanged files.
-pub(crate) fn file_stamp(path: &Path) -> Result<(i64, i64)> {
-    let meta = std::fs::metadata(path)?;
-    let mtime = meta
-        .modified()?
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0);
-    Ok((meta.len() as i64, mtime))
+/// What the library keeps about a file opened on its own.
+#[derive(Debug, PartialEq)]
+pub(crate) struct FileInfo {
+    pub size: i64,
+    pub mtime: i64,
+    pub format: String,
+}
+
+/// The format comes from the file's name as its provider gives it, since an
+/// Android URI may hold no name at all.
+pub(crate) fn file_info(path: &Path) -> Result<FileInfo> {
+    let entry = source::stat(&path.to_string_lossy())?;
+    let format = format_of(&entry.name);
+    if !super::BOOK_FORMATS.contains(&format.as_str()) {
+        return Err(Error::Internal(format!(
+            "ReadMax opens EPUB, PDF and CBZ files, and cannot tell what \"{}\" is",
+            entry.name
+        )));
+    }
+    Ok(FileInfo {
+        size: entry.size,
+        mtime: entry.mtime,
+        format,
+    })
 }
 
 fn register(store: &State<'_, SharedStore>, path: &Path, hash: &str) -> Result<BookEntry> {
-    let (size, mtime) = file_stamp(path)?;
-    Ok(lock(store)?.upsert_book(hash, &path.to_string_lossy(), size, mtime, now_ms())?)
+    let info = file_info(path)?;
+    Ok(lock(store)?.upsert_book(
+        hash,
+        &path.to_string_lossy(),
+        &info.format,
+        info.size,
+        info.mtime,
+        now_ms(),
+    )?)
 }
 
 /// Shows the system file dialog. Returns None when the user cancels.
@@ -115,7 +139,7 @@ pub async fn read_book(hash: String, store: State<'_, SharedStore>) -> Result<Re
         let mut changed = None;
         for p in paths {
             // Opened once: the hash check and the read see the same file.
-            let mut file = match crate::library::source::open(&p) {
+            let mut file = match source::open(&p) {
                 Ok(f) => f,
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                     gone.push(p);
@@ -167,4 +191,26 @@ pub fn get_position(hash: String, store: State<'_, SharedStore>) -> Result<Optio
 #[tauri::command]
 pub fn save_position(hash: String, locator: Locator, store: State<'_, SharedStore>) -> Result<()> {
     Ok(lock(&store)?.save_position(&hash, &locator, now_ms())?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::library::source::testing;
+
+    #[test]
+    fn a_picked_android_file_is_described_by_its_provider() {
+        let base = testing::provider().join("picked");
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(base.join("Dune.epub"), b"hello").unwrap();
+        // The Downloads provider's ids carry no file name.
+        let uri = testing::alias("msf:42", "picked/Dune.epub");
+        let info = file_info(Path::new(&uri)).unwrap();
+        assert_eq!((info.size, info.format.as_str()), (5, "epub"));
+
+        std::fs::write(base.join("notes.txt"), b"x").unwrap();
+        let uri = testing::alias("msf:43", "picked/notes.txt");
+        let err = file_info(Path::new(&uri)).unwrap_err().to_string();
+        assert!(err.contains("notes.txt"), "{err}");
+    }
 }

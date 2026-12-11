@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.4 (2026-12-11)
+
+- New app icon: a white R on a black tile, drawn like NoteMax's N. Android gets an adaptive icon with a themed (monochrome) layer. The sources are in `src-tauri/app-icon/`; `npm run icons` makes every size.
+- Android: "Open a file" failed with "file error". It read the picked file's size with a desktop-only call, and took the format from the URI, which may hold no name. It now asks the file's provider for its name, size and date.
+
 ## 0.4.3 (2026-12-11)
 
 Test build for Android folder scanning.

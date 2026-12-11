@@ -5,7 +5,9 @@ use std::marker::PhantomData;
 use serde::de::DeserializeOwned;
 use tauri::{AppHandle, Runtime, plugin::PluginApi};
 
-use crate::{DirListing, Error, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing};
+use crate::{
+    DirListing, DocEntry, Error, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing,
+};
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
     _app: &AppHandle<R>,
@@ -31,6 +33,10 @@ impl<R: Runtime> Library<R> {
 
     pub fn open_file(&self, _uri: &str) -> Result<OpenedFile> {
         Err(Error::Unsupported("Opening content files"))
+    }
+
+    pub fn stat_file(&self, _uri: &str) -> Result<DocEntry> {
+        Err(Error::Unsupported("Reading content files"))
     }
 
     pub fn release_folder(&self, _uri: &str) -> Result<()> {

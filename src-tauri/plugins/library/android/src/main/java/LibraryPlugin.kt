@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
@@ -102,6 +103,38 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
                 val pfd = activity.contentResolver.openFileDescriptor(Uri.parse(args.uri), "r")
                     ?: throw IllegalStateException("Provider returned no file for ${args.uri}")
                 invoke.resolve(JSObject().apply { put("fd", pfd.detachFd()) })
+            } catch (e: FileNotFoundException) {
+                invoke.reject("not found: ${e.message}")
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: e.toString())
+            }
+        }
+    }
+
+    /**
+     * Name, size and date of one document. Any provider answers the
+     * OpenableColumns; LAST_MODIFIED only comes from document providers.
+     */
+    @Command
+    fun statFile(invoke: Invoke) {
+        val args = invoke.parseArgs(UriArgs::class.java)
+        worker.execute {
+            try {
+                val uri = Uri.parse(args.uri)
+                activity.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    if (!c.moveToFirst()) throw FileNotFoundException(args.uri)
+                    fun column(name: String): Int? =
+                        c.getColumnIndex(name).takeIf { it >= 0 && !c.isNull(it) }
+                    invoke.resolve(JSObject().apply {
+                        put("uri", args.uri)
+                        put("name", column(OpenableColumns.DISPLAY_NAME)?.let { c.getString(it) }
+                            ?: uri.lastPathSegment ?: "")
+                        put("isDir", column(Document.COLUMN_MIME_TYPE)
+                            ?.let { c.getString(it) == Document.MIME_TYPE_DIR } ?: false)
+                        put("size", column(OpenableColumns.SIZE)?.let { c.getLong(it) } ?: 0L)
+                        put("mtime", column(Document.COLUMN_LAST_MODIFIED)?.let { c.getLong(it) } ?: 0L)
+                    })
+                } ?: throw IllegalStateException("Provider returned no cursor for $uri")
             } catch (e: FileNotFoundException) {
                 invoke.reject("not found: ${e.message}")
             } catch (e: Exception) {

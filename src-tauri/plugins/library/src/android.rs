@@ -4,7 +4,9 @@ use tauri::{
     plugin::{PluginApi, PluginHandle},
 };
 
-use crate::{DirListing, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing, UriArgs};
+use crate::{
+    DirListing, DocEntry, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing, UriArgs,
+};
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
 
@@ -39,6 +41,13 @@ impl<R: Runtime> Library<R> {
         Ok(self
             .0
             .run_mobile_plugin("openFile", UriArgs { uri: uri.into() })?)
+    }
+
+    /// Name, size and date of one document, from its provider.
+    pub fn stat_file(&self, uri: &str) -> Result<DocEntry> {
+        Ok(self
+            .0
+            .run_mobile_plugin("statFile", UriArgs { uri: uri.into() })?)
     }
 
     /// Gives back the persisted read grant on a tree.

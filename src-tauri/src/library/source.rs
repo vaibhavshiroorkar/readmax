@@ -34,6 +34,7 @@ pub struct Listing {
 pub trait ContentFiles: Send + Sync {
     fn list(&self, dir: &str) -> io::Result<Listing>;
     fn open(&self, file: &str) -> io::Result<File>;
+    fn stat(&self, file: &str) -> io::Result<Entry>;
 }
 
 static CONTENT: OnceLock<Box<dyn ContentFiles>> = OnceLock::new();
@@ -103,6 +104,25 @@ pub fn open(file: &str) -> io::Result<File> {
     }
 }
 
+/// Name, size and date of one file. A URI need not contain the file's name
+/// (Downloads hands out ids like `msf:42`), so only this gives the real one.
+pub fn stat(file: &str) -> io::Result<Entry> {
+    if is_content(file) {
+        return content()?.stat(file);
+    }
+    let meta = std::fs::metadata(file)?;
+    Ok(Entry {
+        name: Path::new(file)
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        is_dir: meta.is_dir(),
+        size: meta.len() as i64,
+        mtime: meta.modified().map(unix_ms).unwrap_or(0),
+        id: file.to_owned(),
+    })
+}
+
 /// `open` for callers that hold a `Path`. A URI kept in a `Path` comes back
 /// out unchanged.
 pub fn open_path(file: &Path) -> io::Result<File> {
@@ -129,6 +149,14 @@ pub fn logical(id: &str) -> PathBuf {
         .or_else(|| id.rsplit_once("/tree/"))
         .map_or(id, |(_, doc)| doc);
     PathBuf::from(percent_decode(doc))
+}
+
+/// The lower-case extension of a file name: "epub", "pdf", "cbz".
+pub fn format_of(name: &str) -> String {
+    Path::new(name)
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default()
 }
 
 fn percent_decode(s: &str) -> String {
@@ -165,8 +193,21 @@ pub mod testing {
     //! A stand-in for the Android provider, backed by a real folder, so the
     //! `content://` paths run in desktop tests. Document ids look like the
     //! real external storage ones: `primary:<path under the base>`.
+    //! `alias` adds ids with no name in them, like the Downloads provider's.
 
     use super::*;
+    use std::sync::Mutex;
+
+    static ALIASES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+    /// A single-document URI for `doc_id` that reaches `rel` under the base.
+    pub fn alias(doc_id: &str, rel: &str) -> String {
+        ALIASES
+            .lock()
+            .unwrap()
+            .push((doc_id.to_owned(), rel.to_owned()));
+        format!("content://test.documents/document/{}", encode(doc_id))
+    }
 
     const TREE: &str = "content://test.documents/tree/";
 
@@ -193,6 +234,10 @@ pub mod testing {
     impl FakeProvider {
         fn real(&self, id: &str) -> PathBuf {
             let doc = logical(id).to_string_lossy().into_owned();
+            let aliases = ALIASES.lock().unwrap();
+            if let Some((_, rel)) = aliases.iter().find(|(d, _)| *d == doc) {
+                return self.base.join(rel);
+            }
             self.base.join(doc.trim_start_matches("primary:"))
         }
 
@@ -214,6 +259,14 @@ pub mod testing {
 
         fn open(&self, file: &str) -> io::Result<File> {
             File::open(self.real(file))
+        }
+
+        fn stat(&self, file: &str) -> io::Result<Entry> {
+            let entry = stat(&self.real(file).display().to_string())?;
+            Ok(Entry {
+                id: file.to_owned(),
+                ..entry
+            })
         }
     }
 
@@ -249,6 +302,12 @@ mod tests {
             logical("C:\\Books\\a.epub"),
             PathBuf::from("C:\\Books\\a.epub")
         );
+    }
+
+    #[test]
+    fn formats_come_from_the_extension() {
+        assert_eq!(format_of("A.CBZ"), "cbz");
+        assert_eq!(format_of("noext"), "");
     }
 
     #[test]

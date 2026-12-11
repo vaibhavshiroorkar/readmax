@@ -11,10 +11,11 @@ You test by installing APKs on your phone, with no USB. Each step is checked on 
 - [ ] **Reader on the phone.** Volume-key paging, the back button closes the reader, tap zones checked on a touch screen.
 - [ ] **E-ink mode.** No animation, contrast theme, full refresh every N turns.
 - [ ] Android build job in CI.
-- [ ] **Phone layout.** On a phone the sidebar fills the first screen. Make it a compact top bar or a drawer, so books show first.
+- [ ] **Phone layout.** On a phone the sidebar fills the first screen. Keep the sidebar (the user's choice, not a top bar), but on narrow screens hide it behind a menu button and slide it in from the left, so books show first.
 - [ ] Check that the folder picker accepts a subfolder of `Download` (assumed: only the `Download` root is refused). If many books sit loose in `Download`, say on the welcome screen to move them into a subfolder.
 - [ ] A folder that is picked and then cancelled in the preview keeps its read grant. Release it on cancel.
 - [ ] "Open a file" on Android: check whether the book still opens after a restart. The dialog plugin's grant may last only until then (unknown).
+- [ ] Books opened with "Open a file" from Android's Recent or Downloads views have a URI with no name in it (`document:42`), so their file name in Book details shows that id. Store the provider's display name with the file.
 
 Research still open for M4:
 

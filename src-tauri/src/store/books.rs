@@ -23,11 +23,12 @@ impl Store {
         &self,
         hash: &str,
         path: &str,
+        format: &str,
         size: i64,
         mtime: i64,
         now: i64,
     ) -> rusqlite::Result<BookEntry> {
-        self.ensure_book(hash, &format_of(path), now)?;
+        self.ensure_book(hash, format, now)?;
         self.upsert_file(path, hash, None, size, mtime, now)?;
         self.touch_book(hash, now)?;
         self.book(hash)?.ok_or(rusqlite::Error::QueryReturnedNoRows)
@@ -137,13 +138,6 @@ impl Store {
 }
 
 /// Lower-case extension of a path, or "" when it has none.
-pub fn format_of(path: &str) -> String {
-    crate::library::source::logical(path)
-        .extension()
-        .map(|e| e.to_string_lossy().to_lowercase())
-        .unwrap_or_default()
-}
-
 fn row_to_book(row: &Row) -> rusqlite::Result<BookEntry> {
     let path: Option<String> = row.get(1)?;
     let path = path.unwrap_or_default();
@@ -194,12 +188,15 @@ mod tests {
     #[test]
     fn moved_book_keeps_meta_and_position() {
         let s = Store::in_memory().unwrap();
-        s.upsert_book("h1", "C:/a/book.epub", 10, 1, 1).unwrap();
+        s.upsert_book("h1", "C:/a/book.epub", "epub", 10, 1, 1)
+            .unwrap();
         s.set_book_meta("h1", Some("Title"), Some("Author"))
             .unwrap();
         s.save_position("h1", &cfi("epubcfi(/6/4)"), 2).unwrap();
 
-        let moved = s.upsert_book("h1", "D:/b/renamed.epub", 10, 1, 3).unwrap();
+        let moved = s
+            .upsert_book("h1", "D:/b/renamed.epub", "epub", 10, 1, 3)
+            .unwrap();
         assert_eq!(moved.file_name, "renamed.epub");
         assert_eq!(moved.title.as_deref(), Some("Title"));
         assert_eq!(moved.progress, Some(0.25));
@@ -212,7 +209,7 @@ mod tests {
     #[test]
     fn reader_meta_does_not_erase_known_fields() {
         let s = Store::in_memory().unwrap();
-        s.upsert_book("h", "p.epub", 1, 1, 1).unwrap();
+        s.upsert_book("h", "p.epub", "epub", 1, 1, 1).unwrap();
         s.set_book_meta("h", Some("T"), Some("A")).unwrap();
         s.set_book_meta("h", None, None).unwrap();
         let b = s.book("h").unwrap().unwrap();
@@ -225,7 +222,7 @@ mod tests {
     #[test]
     fn position_round_trips_both_kinds() {
         let s = Store::in_memory().unwrap();
-        s.upsert_book("h", "p.pdf", 1, 1, 1).unwrap();
+        s.upsert_book("h", "p.pdf", "pdf", 1, 1, 1).unwrap();
         let page = Locator::Page {
             index: 41,
             total: 200,
@@ -246,9 +243,9 @@ mod tests {
     #[test]
     fn recent_books_newest_first_and_skips_never_opened() {
         let s = Store::in_memory().unwrap();
-        s.upsert_book("old", "p1.epub", 1, 1, 1).unwrap();
-        s.upsert_book("new", "p2.epub", 1, 1, 5).unwrap();
-        s.upsert_book("mid", "p3.epub", 1, 1, 3).unwrap();
+        s.upsert_book("old", "p1.epub", "epub", 1, 1, 1).unwrap();
+        s.upsert_book("new", "p2.epub", "epub", 1, 1, 5).unwrap();
+        s.upsert_book("mid", "p3.epub", "epub", 1, 1, 3).unwrap();
         s.ensure_book("unread", "epub", 9).unwrap();
         let order: Vec<_> = s
             .recent_books(10)
@@ -266,11 +263,5 @@ mod tests {
         let s = Store::in_memory().unwrap();
         assert_eq!(s.position("nope").unwrap(), None);
         assert_eq!(s.book("nope").unwrap(), None);
-    }
-
-    #[test]
-    fn format_is_the_lower_case_extension() {
-        assert_eq!(format_of("C:/x/A.CBZ"), "cbz");
-        assert_eq!(format_of("noext"), "");
     }
 }

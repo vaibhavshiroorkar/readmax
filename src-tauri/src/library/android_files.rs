@@ -40,6 +40,17 @@ impl ContentFiles for AndroidFiles {
         })
     }
 
+    fn stat(&self, file: &str) -> io::Result<Entry> {
+        let e = self.0.library().stat_file(file).map_err(to_io)?;
+        Ok(Entry {
+            name: e.name,
+            is_dir: e.is_dir,
+            size: e.size,
+            mtime: e.mtime,
+            id: e.uri,
+        })
+    }
+
     fn open(&self, file: &str) -> io::Result<File> {
         let fd = self.0.library().open_file(file).map_err(to_io)?.fd;
         // SAFETY: Kotlin detached this descriptor from its ParcelFileDescriptor

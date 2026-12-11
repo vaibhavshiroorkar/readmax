@@ -91,7 +91,7 @@ fn visit(dir: &str, logical: &Path, rules: &Rules, matcher: &mut Matcher, out: &
 
 fn visit_entry(entry: Entry, parent: &Path, rules: &Rules, matcher: &mut Matcher, out: &mut Walk) {
     let path = parent.join(&entry.name);
-    let format = format_of(&entry.name);
+    let format = source::format_of(&entry.name);
     if !entry.is_dir && !BOOK_FORMATS.contains(&format.as_str()) {
         return;
     }
@@ -128,13 +128,6 @@ fn read_text(id: &str) -> std::io::Result<String> {
     let mut text = String::new();
     source::open(id)?.read_to_string(&mut text)?;
     Ok(text)
-}
-
-fn format_of(name: &str) -> String {
-    Path::new(name)
-        .extension()
-        .map(|e| e.to_string_lossy().to_lowercase())
-        .unwrap_or_default()
 }
 
 #[cfg(test)]
