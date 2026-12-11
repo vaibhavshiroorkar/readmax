@@ -1,0 +1,274 @@
+//! Books, their files and reading positions.
+
+use super::Store;
+use crate::books::models::{BookEntry, Locator, Position};
+use rusqlite::{OptionalExtension, Row, params};
+
+/// One row per book. `path` is a present file if any, else the newest seen.
+const BOOK_SELECT: &str = "
+    SELECT b.hash,
+        (SELECT path FROM files WHERE hash = b.hash ORDER BY missing, seen_at DESC LIMIT 1),
+        b.title, b.author, b.format, b.series, b.series_index, b.series_source,
+        b.page_count, b.cover_version, b.added_at, b.last_opened,
+        (SELECT count(*) FROM files WHERE hash = b.hash AND missing = 0),
+        json_extract(p.locator, '$.fraction'),
+        (SELECT group_concat(shelf_id) FROM shelf_books WHERE hash = b.hash),
+        (SELECT group_concat(tag, char(31)) FROM book_tags WHERE hash = b.hash)
+    FROM books b LEFT JOIN positions p ON p.hash = b.hash";
+
+impl Store {
+    /// Records a file the user opened from the file dialog. A book seen before
+    /// at another path (moved or renamed) keeps its id, title and position.
+    pub fn upsert_book(
+        &self,
+        hash: &str,
+        path: &str,
+        size: i64,
+        mtime: i64,
+        now: i64,
+    ) -> rusqlite::Result<BookEntry> {
+        self.ensure_book(hash, &format_of(path), now)?;
+        self.upsert_file(path, hash, None, size, mtime, now)?;
+        self.touch_book(hash, now)?;
+        self.book(hash)?.ok_or(rusqlite::Error::QueryReturnedNoRows)
+    }
+
+    /// Adds a book row if the hash is new. Returns true when it was added.
+    pub fn ensure_book(&self, hash: &str, format: &str, now: i64) -> rusqlite::Result<bool> {
+        let added = self.conn.execute(
+            "INSERT INTO books (hash, format, added_at, last_opened) VALUES (?1, ?2, ?3, 0)
+             ON CONFLICT(hash) DO NOTHING",
+            params![hash, format, now],
+        )?;
+        Ok(added > 0)
+    }
+
+    pub fn book(&self, hash: &str) -> rusqlite::Result<Option<BookEntry>> {
+        self.conn
+            .query_row(
+                &format!("{BOOK_SELECT} WHERE b.hash = ?1"),
+                [hash],
+                row_to_book,
+            )
+            .optional()
+    }
+
+    pub fn recent_books(&self, limit: u32) -> rusqlite::Result<Vec<BookEntry>> {
+        let mut stmt = self.conn.prepare(&format!(
+            "{BOOK_SELECT} WHERE b.last_opened > 0 ORDER BY b.last_opened DESC LIMIT ?1"
+        ))?;
+        stmt.query_map([limit], row_to_book)?.collect()
+    }
+
+    /// Every book. Sorting and filtering happen in the page, which holds the
+    /// list anyway; a few thousand rows is well under a megabyte.
+    pub fn all_books(&self) -> rusqlite::Result<Vec<BookEntry>> {
+        let mut stmt = self.conn.prepare(BOOK_SELECT)?;
+        stmt.query_map([], row_to_book)?.collect()
+    }
+
+    /// Present paths for a book, newest seen first.
+    pub fn present_paths(&self, hash: &str) -> rusqlite::Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT path FROM files WHERE hash = ?1 AND missing = 0 ORDER BY seen_at DESC",
+        )?;
+        stmt.query_map([hash], |r| r.get(0))?.collect()
+    }
+
+    pub fn touch_book(&self, hash: &str, now: i64) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE books SET last_opened = ?2 WHERE hash = ?1",
+            params![hash, now],
+        )?;
+        Ok(())
+    }
+
+    /// Title and author as the reader found them when opening the book.
+    pub fn set_book_meta(
+        &self,
+        hash: &str,
+        title: Option<&str>,
+        author: Option<&str>,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE books SET title = coalesce(?2, title), author = coalesce(?3, author)
+             WHERE hash = ?1",
+            params![hash, title, author],
+        )?;
+        Ok(())
+    }
+
+    pub fn save_position(&self, hash: &str, locator: &Locator, now: i64) -> rusqlite::Result<()> {
+        let json = serde_json::to_string(locator)
+            .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+        self.conn.execute(
+            "INSERT INTO positions (hash, locator, updated_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(hash) DO UPDATE SET
+                locator = excluded.locator, updated_at = excluded.updated_at",
+            params![hash, json, now],
+        )?;
+        Ok(())
+    }
+
+    pub fn position(&self, hash: &str) -> rusqlite::Result<Option<Position>> {
+        let row: Option<(String, i64)> = self
+            .conn
+            .query_row(
+                "SELECT locator, updated_at FROM positions WHERE hash = ?1",
+                [hash],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        row.map(|(json, updated_at)| {
+            let locator = serde_json::from_str(&json).map_err(|e| {
+                rusqlite::Error::FromSqlConversionFailure(
+                    0,
+                    rusqlite::types::Type::Text,
+                    Box::new(e),
+                )
+            })?;
+            Ok(Position {
+                locator,
+                updated_at,
+            })
+        })
+        .transpose()
+    }
+}
+
+/// Lower-case extension of a path, or "" when it has none.
+pub fn format_of(path: &str) -> String {
+    std::path::Path::new(path)
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default()
+}
+
+fn row_to_book(row: &Row) -> rusqlite::Result<BookEntry> {
+    let path: Option<String> = row.get(1)?;
+    let path = path.unwrap_or_default();
+    let file_name = std::path::Path::new(&path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let shelves: Option<String> = row.get(14)?;
+    let tags: Option<String> = row.get(15)?;
+    Ok(BookEntry {
+        hash: row.get(0)?,
+        path,
+        file_name,
+        title: row.get(2)?,
+        author: row.get(3)?,
+        format: row.get(4)?,
+        series: row.get(5)?,
+        series_index: row.get(6)?,
+        series_source: row.get(7)?,
+        page_count: row.get(8)?,
+        cover_version: row.get(9)?,
+        added_at: row.get(10)?,
+        last_opened: row.get(11)?,
+        copies: row.get(12)?,
+        progress: row.get(13)?,
+        shelves: shelves
+            .map(|s| s.split(',').filter_map(|id| id.parse().ok()).collect())
+            .unwrap_or_default(),
+        tags: tags
+            .map(|s| s.split('\u{1f}').map(str::to_owned).collect())
+            .unwrap_or_default(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cfi(c: &str) -> Locator {
+        Locator::Cfi {
+            cfi: c.into(),
+            fraction: 0.25,
+            snippet: Some("It was a dark".into()),
+        }
+    }
+
+    #[test]
+    fn moved_book_keeps_meta_and_position() {
+        let s = Store::in_memory().unwrap();
+        s.upsert_book("h1", "C:/a/book.epub", 10, 1, 1).unwrap();
+        s.set_book_meta("h1", Some("Title"), Some("Author"))
+            .unwrap();
+        s.save_position("h1", &cfi("epubcfi(/6/4)"), 2).unwrap();
+
+        let moved = s
+            .upsert_book("h1", "D:/b/renamed.epub", 10, 1, 3)
+            .unwrap();
+        assert_eq!(moved.file_name, "renamed.epub");
+        assert_eq!(moved.title.as_deref(), Some("Title"));
+        assert_eq!(moved.progress, Some(0.25));
+        assert_eq!(
+            s.position("h1").unwrap().unwrap().locator,
+            cfi("epubcfi(/6/4)")
+        );
+    }
+
+    #[test]
+    fn reader_meta_does_not_erase_known_fields() {
+        let s = Store::in_memory().unwrap();
+        s.upsert_book("h", "p.epub", 1, 1, 1).unwrap();
+        s.set_book_meta("h", Some("T"), Some("A")).unwrap();
+        s.set_book_meta("h", None, None).unwrap();
+        let b = s.book("h").unwrap().unwrap();
+        assert_eq!((b.title.as_deref(), b.author.as_deref()), (Some("T"), Some("A")));
+    }
+
+    #[test]
+    fn position_round_trips_both_kinds() {
+        let s = Store::in_memory().unwrap();
+        s.upsert_book("h", "p.pdf", 1, 1, 1).unwrap();
+        let page = Locator::Page {
+            index: 41,
+            total: 200,
+            fraction: 0.205,
+        };
+        s.save_position("h", &page, 10).unwrap();
+        assert_eq!(
+            s.position("h").unwrap(),
+            Some(Position {
+                locator: page,
+                updated_at: 10
+            })
+        );
+        s.save_position("h", &cfi("x"), 11).unwrap();
+        assert_eq!(s.position("h").unwrap().unwrap().updated_at, 11);
+    }
+
+    #[test]
+    fn recent_books_newest_first_and_skips_never_opened() {
+        let s = Store::in_memory().unwrap();
+        s.upsert_book("old", "p1.epub", 1, 1, 1).unwrap();
+        s.upsert_book("new", "p2.epub", 1, 1, 5).unwrap();
+        s.upsert_book("mid", "p3.epub", 1, 1, 3).unwrap();
+        s.ensure_book("unread", "epub", 9).unwrap();
+        let order: Vec<_> = s
+            .recent_books(10)
+            .unwrap()
+            .into_iter()
+            .map(|b| b.hash)
+            .collect();
+        assert_eq!(order, ["new", "mid", "old"]);
+        s.touch_book("old", 9).unwrap();
+        assert_eq!(s.recent_books(1).unwrap()[0].hash, "old");
+    }
+
+    #[test]
+    fn unknown_book_has_no_position() {
+        let s = Store::in_memory().unwrap();
+        assert_eq!(s.position("nope").unwrap(), None);
+        assert_eq!(s.book("nope").unwrap(), None);
+    }
+
+    #[test]
+    fn format_is_the_lower_case_extension() {
+        assert_eq!(format_of("C:/x/A.CBZ"), "cbz");
+        assert_eq!(format_of("noext"), "");
+    }
+}

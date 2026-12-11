@@ -2,10 +2,10 @@
 //! from the file dialog or the recent list, and reads them by hash. So scripts in
 //! a book cannot ask Rust for arbitrary files.
 
-use super::error::{Error, Result};
+use crate::error::{Error, Result};
 use super::hash::partial_md5;
 use super::models::{BookEntry, Locator, Position};
-use super::store::Store;
+use crate::store::Store;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -14,34 +14,39 @@ use tauri_plugin_dialog::DialogExt;
 
 pub type SharedStore = Mutex<Store>;
 
-/// Formats foliate-js opens that M2 supports and tests.
-const BOOK_EXTENSIONS: &[&str] = &["epub", "pdf", "cbz"];
-
-fn lock<'a>(store: &'a State<'_, SharedStore>) -> Result<MutexGuard<'a, Store>> {
+pub(crate) fn lock<'a>(store: &'a State<'_, SharedStore>) -> Result<MutexGuard<'a, Store>> {
     store
         .lock()
         .map_err(|_| Error::Internal("book store lock poisoned".into()))
 }
 
-fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
 }
 
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+pub(crate) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| Error::Internal(format!("background task failed: {e}")))?
 }
 
+/// Size and modified time (ms), which rescans use to skip unchanged files.
+pub(crate) fn file_stamp(path: &Path) -> Result<(i64, i64)> {
+    let meta = std::fs::metadata(path)?;
+    let mtime = meta
+        .modified()?
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    Ok((meta.len() as i64, mtime))
+}
+
 fn register(store: &State<'_, SharedStore>, path: &Path, hash: &str) -> Result<BookEntry> {
-    let file_name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    Ok(lock(store)?.upsert_book(hash, &path.to_string_lossy(), &file_name, now_ms())?)
+    let (size, mtime) = file_stamp(path)?;
+    Ok(lock(store)?.upsert_book(hash, &path.to_string_lossy(), size, mtime, now_ms())?)
 }
 
 /// Shows the system file dialog. Returns None when the user cancels.
@@ -51,7 +56,7 @@ pub async fn pick_book(app: AppHandle, store: State<'_, SharedStore>) -> Result<
         Ok(app
             .dialog()
             .file()
-            .add_filter("Books", BOOK_EXTENSIONS)
+            .add_filter("Books", super::BOOK_FORMATS)
             .blocking_pick_file())
     })
     .await?;
@@ -87,25 +92,46 @@ pub fn recent_books(limit: u32, store: State<'_, SharedStore>) -> Result<Vec<Boo
     Ok(lock(&store)?.recent_books(limit)?)
 }
 
-/// Returns the file's bytes. Fails if the file moved away or its content changed.
+/// Returns the file's bytes from the first present copy whose content still
+/// matches. A copy that is gone is flagged missing; one whose content changed
+/// is skipped (the next scan files it under its new hash).
 #[tauri::command]
 pub async fn read_book(hash: String, store: State<'_, SharedStore>) -> Result<Response> {
-    let entry = lock(&store)?
-        .book(&hash)?
-        .ok_or_else(|| Error::UnknownBook(hash.clone()))?;
-    let path = PathBuf::from(&entry.path);
+    let paths = {
+        let s = lock(&store)?;
+        if s.book(&hash)?.is_none() {
+            return Err(Error::UnknownBook(hash));
+        }
+        s.present_paths(&hash)?
+    };
     let expected = hash.clone();
-    let bytes = blocking(move || {
-        if !path.is_file() {
-            return Err(Error::Missing(path.display().to_string()));
+    let (bytes, gone) = blocking(move || {
+        let mut gone = Vec::new();
+        let mut changed = None;
+        for p in paths {
+            let path = PathBuf::from(&p);
+            if !path.is_file() {
+                gone.push(p);
+            } else if partial_md5(&path)? != expected {
+                changed = Some(p);
+            } else {
+                return Ok((Some(std::fs::read(&path)?), gone));
+            }
         }
-        if partial_md5(&path)? != expected {
-            return Err(Error::Changed(path.display().to_string()));
+        match changed {
+            Some(p) => Err(Error::Changed(p)),
+            None => Ok((None, gone)),
         }
-        Ok(std::fs::read(&path)?)
     })
     .await?;
-    lock(&store)?.touch_book(&hash, now_ms())?;
+    let s = lock(&store)?;
+    for p in &gone {
+        s.set_file_missing(p, true)?;
+    }
+    let Some(bytes) = bytes else {
+        return Err(Error::Missing(gone.join(", ")));
+    };
+    s.touch_book(&hash, now_ms())?;
     Ok(Response::new(bytes))
 }
 
