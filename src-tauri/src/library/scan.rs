@@ -114,7 +114,7 @@ pub fn preview(root: &Path, rules: &Rules, known: &HashMap<String, FileState>) -
             }),
         }
     }
-    groups.sort_by(|a, b| b.count.cmp(&a.count));
+    groups.sort_by_key(|g| std::cmp::Reverse(g.count));
     p.skipped = groups;
     Ok(p)
 }
@@ -186,7 +186,9 @@ pub fn import(
                 hashes.push((f, hash));
             }
             Ok(None) => report.skipped_pages += 1,
-            Err(e) => report.problems.push(format!("{}: {e}", relative(root, &f.path))),
+            Err(e) => report
+                .problems
+                .push(format!("{}: {e}", relative(root, &f.path))),
         }
     }
     progress(total, total);
@@ -243,7 +245,9 @@ fn import_file(
         }
         if f.format == "pdf"
             && rules.min_pdf_pages > 0
-            && meta.page_count.is_some_and(|n| n < i64::from(rules.min_pdf_pages))
+            && meta
+                .page_count
+                .is_some_and(|n| n < i64::from(rules.min_pdf_pages))
         {
             let reason = serde_json::to_string(&Reason::PdfTooFewPages {
                 min: rules.min_pdf_pages,
@@ -316,7 +320,8 @@ mod tests {
         let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
         doc.trailer.set("Root", catalog);
         // Pad past the 50 KB size rule.
-        doc.trailer.set("Pad", Object::string_literal(vec![b' '; 60 * 1024]));
+        doc.trailer
+            .set("Pad", Object::string_literal(vec![b' '; 60 * 1024]));
         doc.save(path).unwrap();
     }
 
@@ -324,7 +329,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let books = dir.path().join("Books");
         std::fs::create_dir_all(books.join("Saga")).unwrap();
-        write_zip(&books.join("Saga/Saga 01.cbz"), &[("1.png", &crate::library::meta::testing_png())]);
+        write_zip(
+            &books.join("Saga/Saga 01.cbz"),
+            &[("1.png", &crate::library::meta::testing_png())],
+        );
         write_zip(&books.join("Saga/Saga 02.cbz"), &[("1.png", b"x")]);
         pdf(&books.join("Real Book.pdf"), 40);
         pdf(&books.join("Boarding pass.pdf"), 1);
@@ -351,19 +359,32 @@ mod tests {
         assert_eq!((r.added, r.skipped_pages), (3, 1), "{r:?}");
 
         let books = store.lock().unwrap().all_books().unwrap();
-        let saga: Vec<_> = books.iter().filter(|b| b.series.as_deref() == Some("Saga")).collect();
+        let saga: Vec<_> = books
+            .iter()
+            .filter(|b| b.series.as_deref() == Some("Saga"))
+            .collect();
         assert_eq!(saga.len(), 2);
         assert_eq!(saga[0].series_source.as_deref(), Some("filename"));
         let with_cover = books.iter().find(|b| b.cover_version > 0).unwrap();
         assert!(covers::path(&covers, &with_cover.hash).is_file());
         // The second comic's "cover" is not an image: flagged, not fatal.
-        assert!(r.problems.iter().any(|p| p.contains("bad cover")), "{:?}", r.problems);
+        assert!(
+            r.problems.iter().any(|p| p.contains("bad cover")),
+            "{:?}",
+            r.problems
+        );
         let pdf = books.iter().find(|b| b.format == "pdf").unwrap();
         assert_eq!(pdf.page_count, Some(40));
-        assert_eq!(store.lock().unwrap().pdfs_without_cover().unwrap(), [pdf.hash.clone()]);
+        assert_eq!(
+            store.lock().unwrap().pdfs_without_cover().unwrap(),
+            std::slice::from_ref(&pdf.hash)
+        );
 
         let again = import(&store, &folder, &Rules::default(), &covers, 20, |_, _| {}).unwrap();
-        assert_eq!((again.added, again.unchanged, again.skipped_pages), (0, 3, 1));
+        assert_eq!(
+            (again.added, again.unchanged, again.skipped_pages),
+            (0, 3, 1)
+        );
 
         std::fs::remove_file(Path::new(&folder.path).join("Saga/Saga 02.cbz")).unwrap();
         let third = import(&store, &folder, &Rules::default(), &covers, 30, |_, _| {}).unwrap();

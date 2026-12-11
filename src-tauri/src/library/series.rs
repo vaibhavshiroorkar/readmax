@@ -43,7 +43,10 @@ fn leading_number(file_name: &str) -> Option<f64> {
 }
 
 fn key(name: &str) -> String {
-    name.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+    name.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }
 
 /// `siblings` are the book file names in the same folder, including this one.
@@ -78,26 +81,59 @@ pub fn guess(file_name: &str, siblings: &[&str], folder: Option<&str>) -> Option
 mod tests {
     use super::*;
 
-    fn g(file: &str, siblings: &[&str], folder: Option<&str>) -> Option<(String, Option<f64>, &'static str)> {
+    fn g(
+        file: &str,
+        siblings: &[&str],
+        folder: Option<&str>,
+    ) -> Option<(String, Option<f64>, &'static str)> {
         guess(file, siblings, folder).map(|s| (s.name, s.index, s.source))
     }
 
     #[test]
     fn numbered_files_with_a_shared_name() {
-        let files = ["Saga 01 (2012) (Digital).cbz", "Saga 02.cbz", "Batman v3 #1.cbz", "Batman v3 #2.cbz"];
-        assert_eq!(g(files[0], &files, None), Some(("Saga".into(), Some(1.0), "filename")));
-        assert_eq!(g(files[3], &files, Some("Comics")), Some(("Batman v3".into(), Some(2.0), "filename")));
+        let files = [
+            "Saga 01 (2012) (Digital).cbz",
+            "Saga 02.cbz",
+            "Batman v3 #1.cbz",
+            "Batman v3 #2.cbz",
+        ];
+        assert_eq!(
+            g(files[0], &files, None),
+            Some(("Saga".into(), Some(1.0), "filename"))
+        );
+        assert_eq!(
+            g(files[3], &files, Some("Comics")),
+            Some(("Batman v3".into(), Some(2.0), "filename"))
+        );
     }
 
     #[test]
     fn one_numbered_file_is_not_a_series() {
-        assert_eq!(g("Catch 22.epub", &["Catch 22.epub", "Dune.epub"], Some("Novels")), None);
-        assert_eq!(g("1984.epub", &["1984.epub", "Animal Farm.epub"], Some("Orwell")), None);
+        assert_eq!(
+            g(
+                "Catch 22.epub",
+                &["Catch 22.epub", "Dune.epub"],
+                Some("Novels")
+            ),
+            None
+        );
+        assert_eq!(
+            g(
+                "1984.epub",
+                &["1984.epub", "Animal Farm.epub"],
+                Some("Orwell")
+            ),
+            None
+        );
     }
 
     #[test]
     fn folder_of_numbered_books() {
-        let files = ["01 The Eye of the World.epub", "02 - The Great Hunt.epub", "3. The Dragon Reborn.epub"];
+        let files = [
+            "01 The Eye of the World.epub",
+            "02 - The Great Hunt.epub",
+            "3. The Dragon Reborn.epub",
+        ];
         assert_eq!(
             g(files[1], &files, Some("Wheel of Time")),
             Some(("Wheel of Time".into(), Some(2.0), "folder"))
@@ -111,7 +147,10 @@ mod tests {
 
     #[test]
     fn number_shapes() {
-        assert_eq!(trailing_number("Name - Vol. 3.epub"), Some(("Name".into(), 3.0)));
+        assert_eq!(
+            trailing_number("Name - Vol. 3.epub"),
+            Some(("Name".into(), 3.0))
+        );
         assert_eq!(trailing_number("Name_#4.5.cbz"), Some(("Name".into(), 4.5)));
         assert_eq!(trailing_number("Report 2026.pdf"), None);
         assert_eq!(leading_number("1984.epub"), None);

@@ -48,12 +48,21 @@ impl Default for Rules {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Reason {
     /// A line from the user's rules.
-    Rule { pattern: String },
+    Rule {
+        pattern: String,
+    },
     /// A line from a `.readmaxignore` file.
-    IgnoreFile { pattern: String, file: String },
+    IgnoreFile {
+        pattern: String,
+        file: String,
+    },
     #[serde(rename_all = "camelCase")]
-    PdfTooSmall { min_kb: u64 },
-    PdfTooFewPages { min: u32 },
+    PdfTooSmall {
+        min_kb: u64,
+    },
+    PdfTooFewPages {
+        min: u32,
+    },
 }
 
 /// The user's rules plus the `.readmaxignore` files found on the way down.
@@ -127,9 +136,7 @@ mod tests {
     use std::fs;
 
     fn rule(p: &str) -> Option<Reason> {
-        Some(Reason::Rule {
-            pattern: p.into(),
-        })
+        Some(Reason::Rule { pattern: p.into() })
     }
 
     #[test]
@@ -137,7 +144,10 @@ mod tests {
         let root = Path::new("C:/phone");
         let m = Matcher::new(root, &Rules::default()).unwrap();
         assert_eq!(m.excluded(&root.join("WhatsApp"), true), rule("WhatsApp/"));
-        assert_eq!(m.excluded(&root.join("Download/.thumbnails"), true), rule(".*"));
+        assert_eq!(
+            m.excluded(&root.join("Download/.thumbnails"), true),
+            rule(".*")
+        );
         assert_eq!(
             m.excluded(&root.join("Download/Amazon invoice 2026.pdf"), false),
             rule("*invoice*")

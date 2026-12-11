@@ -15,7 +15,11 @@ pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
     }
     let m = lopdf::Document::load_metadata(path)?;
     Ok(BookMeta {
-        title: m.title.as_deref().and_then(clean).filter(|t| !is_junk_title(t)),
+        title: m
+            .title
+            .as_deref()
+            .and_then(clean)
+            .filter(|t| !is_junk_title(t)),
         authors: m.author.as_deref().and_then(clean).into_iter().collect(),
         series: None,
         page_count: Some(i64::from(m.page_count)),
@@ -41,6 +45,8 @@ mod tests {
     fn junk_titles_are_dropped() {
         assert!(is_junk_title("Microsoft Word - thesis.docx"));
         assert!(is_junk_title("main.tex"));
-        assert!(!is_junk_title("Structure and Interpretation of Computer Programs"));
+        assert!(!is_junk_title(
+            "Structure and Interpretation of Computer Programs"
+        ));
     }
 }

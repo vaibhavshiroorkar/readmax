@@ -45,7 +45,11 @@ fn visit(dir: &Path, rules: &Rules, matcher: &mut Matcher, out: &mut Walk) {
     let pushed = match matcher.enter(dir) {
         Ok(p) => p,
         Err(e) => {
-            out.warnings.push(format!("{}: bad {}: {e}", dir.display(), super::rules::IGNORE_FILE));
+            out.warnings.push(format!(
+                "{}: bad {}: {e}",
+                dir.display(),
+                super::rules::IGNORE_FILE
+            ));
             false
         }
     };
@@ -64,7 +68,9 @@ fn visit(dir: &Path, rules: &Rules, matcher: &mut Matcher, out: &mut Walk) {
     for entry in entries {
         let path = entry.path();
         // Symlinks and junctions are not followed: they can loop or leave the folder.
-        let Ok(kind) = entry.file_type() else { continue };
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
         if kind.is_symlink() {
             continue;
         }
@@ -171,7 +177,11 @@ mod tests {
         let w = walk(root, &Rules::default()).unwrap();
         assert_eq!(
             names(w.found.iter().map(|f| f.path.clone()), root),
-            ["Books/Dune.EPUB", "Comics/Saga/Saga 01.cbz", "Download/Big Book.pdf"]
+            [
+                "Books/Dune.EPUB",
+                "Comics/Saga/Saga 01.cbz",
+                "Download/Big Book.pdf"
+            ]
         );
         assert_eq!(w.found[0].format, "epub");
         assert_eq!(

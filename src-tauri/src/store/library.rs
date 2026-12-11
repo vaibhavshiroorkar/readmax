@@ -37,20 +37,27 @@ impl Store {
     }
 
     pub fn folders(&self) -> rusqlite::Result<Vec<Folder>> {
-        let mut stmt = self.conn.prepare(&format!("{FOLDER_SELECT} ORDER BY f.path"))?;
+        let mut stmt = self
+            .conn
+            .prepare(&format!("{FOLDER_SELECT} ORDER BY f.path"))?;
         stmt.query_map([], row_to_folder)?.collect()
     }
 
     pub fn folder(&self, id: i64) -> rusqlite::Result<Option<Folder>> {
         self.conn
-            .query_row(&format!("{FOLDER_SELECT} WHERE f.id = ?1"), [id], row_to_folder)
+            .query_row(
+                &format!("{FOLDER_SELECT} WHERE f.id = ?1"),
+                [id],
+                row_to_folder,
+            )
             .optional()
     }
 
     /// Forgets the folder and its files. Books that then have no file and no
     /// user data (position, shelf, tag) go too.
     pub fn remove_folder(&self, id: i64) -> rusqlite::Result<()> {
-        self.conn.execute("DELETE FROM folders WHERE id = ?1", [id])?;
+        self.conn
+            .execute("DELETE FROM folders WHERE id = ?1", [id])?;
         self.prune_orphans()?;
         Ok(())
     }
@@ -65,9 +72,9 @@ impl Store {
 
     /// Files recorded under a folder, by path.
     pub fn folder_files(&self, folder_id: i64) -> rusqlite::Result<HashMap<String, FileState>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT path, hash, size, mtime, missing FROM files WHERE folder_id = ?1",
-        )?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT path, hash, size, mtime, missing FROM files WHERE folder_id = ?1")?;
         stmt.query_map([folder_id], |r| {
             Ok((
                 r.get(0)?,
@@ -288,13 +295,16 @@ impl Store {
     }
 
     pub fn rename_shelf(&self, id: i64, name: &str) -> rusqlite::Result<()> {
-        self.conn
-            .execute("UPDATE shelves SET name = ?2 WHERE id = ?1", params![id, name])?;
+        self.conn.execute(
+            "UPDATE shelves SET name = ?2 WHERE id = ?1",
+            params![id, name],
+        )?;
         Ok(())
     }
 
     pub fn delete_shelf(&self, id: i64) -> rusqlite::Result<()> {
-        self.conn.execute("DELETE FROM shelves WHERE id = ?1", [id])?;
+        self.conn
+            .execute("DELETE FROM shelves WHERE id = ?1", [id])?;
         self.prune_orphans()?;
         Ok(())
     }
@@ -343,7 +353,9 @@ impl Store {
 
     pub fn setting(&self, key: &str) -> rusqlite::Result<Option<String>> {
         self.conn
-            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0))
+            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| {
+                r.get(0)
+            })
             .optional()
     }
 
@@ -452,7 +464,10 @@ mod tests {
             ..Default::default()
         };
         s.apply_meta("h", &guess).unwrap();
-        assert_eq!(s.book("h").unwrap().unwrap().series.as_deref(), Some("Guess"));
+        assert_eq!(
+            s.book("h").unwrap().unwrap().series.as_deref(),
+            Some("Guess")
+        );
         assert!(!s.needs_meta("h").unwrap());
 
         s.set_series("h", Some("Mine"), Some(2.0)).unwrap();
@@ -475,7 +490,10 @@ mod tests {
             source: "filename",
         };
         s.set_guessed_series("a", Some(&guess)).unwrap();
-        assert_eq!(s.book("a").unwrap().unwrap().series.as_deref(), Some("Saga"));
+        assert_eq!(
+            s.book("a").unwrap().unwrap().series.as_deref(),
+            Some("Saga")
+        );
         s.set_guessed_series("a", None).unwrap();
         assert_eq!(s.book("a").unwrap().unwrap().series, None);
 
@@ -486,7 +504,10 @@ mod tests {
         };
         s.apply_meta("b", &embedded).unwrap();
         s.set_guessed_series("b", Some(&guess)).unwrap();
-        assert_eq!(s.book("b").unwrap().unwrap().series.as_deref(), Some("Real"));
+        assert_eq!(
+            s.book("b").unwrap().unwrap().series.as_deref(),
+            Some("Real")
+        );
     }
 
     #[test]
@@ -495,8 +516,16 @@ mod tests {
         import(&s, f, "C:/Books/x.epub", "h");
         let shelf = s.create_shelf("Favourites", 1).unwrap();
         s.set_on_shelf(shelf.id, "h", true).unwrap();
-        s.set_tags("h", &[" sci-fi ".into(), "".into(), "classic".into(), "sci-fi".into()])
-            .unwrap();
+        s.set_tags(
+            "h",
+            &[
+                " sci-fi ".into(),
+                "".into(),
+                "classic".into(),
+                "sci-fi".into(),
+            ],
+        )
+        .unwrap();
         let b = s.book("h").unwrap().unwrap();
         assert_eq!(b.shelves, [shelf.id]);
         let mut tags = b.tags.clone();

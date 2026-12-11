@@ -2,9 +2,9 @@
 //! from the file dialog or the recent list, and reads them by hash. So scripts in
 //! a book cannot ask Rust for arbitrary files.
 
-use crate::error::{Error, Result};
 use super::hash::partial_md5;
 use super::models::{BookEntry, Locator, Position};
+use crate::error::{Error, Result};
 use crate::store::Store;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
@@ -27,7 +27,9 @@ pub(crate) fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
-pub(crate) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+pub(crate) async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
     tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| Error::Internal(format!("background task failed: {e}")))?

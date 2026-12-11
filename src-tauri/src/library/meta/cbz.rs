@@ -92,7 +92,10 @@ mod tests {
         assert_eq!(m.title.as_deref(), Some("Chapter One"));
         assert_eq!(m.authors, ["Brian K. Vaughan", "Fiona Staples"]);
         let s = m.series.unwrap();
-        assert_eq!((s.name.as_str(), s.index, s.source), ("Saga", Some(1.0), "comicinfo"));
+        assert_eq!(
+            (s.name.as_str(), s.index, s.source),
+            ("Saga", Some(1.0), "comicinfo")
+        );
         assert_eq!(m.page_count, Some(2));
         assert_eq!(m.cover, Some(cover));
     }

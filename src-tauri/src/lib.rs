@@ -22,7 +22,10 @@ pub fn run() {
         // Used from Rust only (the book file dialog), so it needs no JS permission.
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_library::init())
-        .setup(books::setup)
+        .setup(|app| {
+            books::setup(app)?;
+            library::setup(app)
+        })
         .invoke_handler(tauri::generate_handler![
             books::commands::pick_book,
             books::commands::debug_open_path,
@@ -31,6 +34,30 @@ pub fn run() {
             books::commands::set_book_meta,
             books::commands::get_position,
             books::commands::save_position,
+            library::commands::library_books,
+            library::commands::library_folders,
+            library::commands::pick_library_folder,
+            library::commands::add_picked_folder,
+            library::commands::debug_add_folder,
+            library::commands::preview_folder,
+            library::commands::rescan_folder,
+            library::commands::remove_folder,
+            library::commands::get_rules,
+            library::commands::set_rules,
+            library::commands::default_rules,
+            library::commands::book_files,
+            library::commands::forget_book,
+            library::commands::set_series,
+            library::commands::set_tags,
+            library::commands::list_shelves,
+            library::commands::create_shelf,
+            library::commands::rename_shelf,
+            library::commands::delete_shelf,
+            library::commands::set_on_shelf,
+            library::commands::covers_dir,
+            library::commands::pdfs_without_cover,
+            library::commands::save_cover,
+            library::commands::mark_no_cover,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

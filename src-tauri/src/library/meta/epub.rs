@@ -49,7 +49,12 @@ fn parse_opf(text: &str) -> Result<Package, MetaError> {
     };
     let text_of = |n: &Node| {
         // descendants() includes the node itself, so take text nodes only.
-        clean(&n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect::<String>())
+        clean(
+            &n.descendants()
+                .filter(|d| d.is_text())
+                .filter_map(|d| d.text())
+                .collect::<String>(),
+        )
     };
 
     let title = named("title").first().and_then(text_of);
@@ -242,13 +247,19 @@ mod tests {
         let p = parse_opf(opf).unwrap();
         assert_eq!(p.authors, ["James S. A. Corey"]);
         let s = p.series.unwrap();
-        assert_eq!((s.name.as_str(), s.index, s.source), ("The Expanse", Some(1.5), "calibre"));
+        assert_eq!(
+            (s.name.as_str(), s.index, s.source),
+            ("The Expanse", Some(1.5), "calibre")
+        );
         assert_eq!(p.cover_href.as_deref(), Some("../cover.jpg"));
     }
 
     #[test]
     fn resolves_hrefs_inside_the_archive() {
-        assert_eq!(resolve("OEBPS/content.opf", "images/a%20b.png"), "OEBPS/images/a b.png");
+        assert_eq!(
+            resolve("OEBPS/content.opf", "images/a%20b.png"),
+            "OEBPS/images/a b.png"
+        );
         assert_eq!(resolve("OEBPS/content.opf", "../cover.jpg"), "cover.jpg");
         assert_eq!(resolve("content.opf", "./x.png#frag"), "x.png");
         assert_eq!(resolve("content.opf", "%é%2"), "%é%2");

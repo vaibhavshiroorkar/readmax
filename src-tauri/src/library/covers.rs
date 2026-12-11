@@ -36,7 +36,9 @@ pub fn thumbnail(bytes: &[u8]) -> Result<Vec<u8>, image::ImageError> {
         img
     };
     let mut out = Vec::new();
-    small.to_rgb8().write_with_encoder(JpegEncoder::new_with_quality(&mut out, 82))?;
+    small
+        .to_rgb8()
+        .write_with_encoder(JpegEncoder::new_with_quality(&mut out, 82))?;
     Ok(out)
 }
 

@@ -198,9 +198,7 @@ mod tests {
             .unwrap();
         s.save_position("h1", &cfi("epubcfi(/6/4)"), 2).unwrap();
 
-        let moved = s
-            .upsert_book("h1", "D:/b/renamed.epub", 10, 1, 3)
-            .unwrap();
+        let moved = s.upsert_book("h1", "D:/b/renamed.epub", 10, 1, 3).unwrap();
         assert_eq!(moved.file_name, "renamed.epub");
         assert_eq!(moved.title.as_deref(), Some("Title"));
         assert_eq!(moved.progress, Some(0.25));
@@ -217,7 +215,10 @@ mod tests {
         s.set_book_meta("h", Some("T"), Some("A")).unwrap();
         s.set_book_meta("h", None, None).unwrap();
         let b = s.book("h").unwrap().unwrap();
-        assert_eq!((b.title.as_deref(), b.author.as_deref()), (Some("T"), Some("A")));
+        assert_eq!(
+            (b.title.as_deref(), b.author.as_deref()),
+            (Some("T"), Some("A"))
+        );
     }
 
     #[test]
