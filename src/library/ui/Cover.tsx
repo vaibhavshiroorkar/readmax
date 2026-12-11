@@ -1,0 +1,18 @@
+import type { BookEntry } from "../books";
+import { coverUrl } from "../library";
+import { coverTone, displayTitle } from "../query";
+
+/** The cached cover, or a typographic one in the book's own tone. */
+export function Cover({ book, dir }: { book: BookEntry; dir: string }) {
+  const url = coverUrl(dir, book);
+  if (url) return <img className="cover" src={url} alt="" loading="lazy" />;
+  return (
+    <div
+      className="cover cover-made"
+      style={{ background: coverTone(book.hash) }}
+    >
+      <span className="cover-made-title">{displayTitle(book)}</span>
+      {book.author && <span className="cover-made-author">{book.author}</span>}
+    </div>
+  );
+}

@@ -20,6 +20,8 @@ export interface EpubSpec {
   resources?: { href: string; mediaType: string; data: string }[];
   /** Marks chapters as scripted content (EPUB 3 "scripted" property). */
   scripted?: boolean;
+  /** Written as Calibre series tags, which ReadMax reads for series. */
+  series?: { name: string; index: number };
 }
 
 export const FIXED_DATE = new Date("2026-01-01T00:00:00Z");
@@ -92,7 +94,7 @@ function packageOpf(spec: EpubSpec): string {
     <dc:creator>${escapeXml(spec.author)}</dc:creator>
     <dc:language>en</dc:language>
     <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
-  </metadata>
+${spec.series ? `    <meta name="calibre:series" content="${escapeXml(spec.series.name)}"/>\n    <meta name="calibre:series_index" content="${spec.series.index}"/>\n` : ""}  </metadata>
   <manifest>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="css" href="style.css" media-type="text/css"/>

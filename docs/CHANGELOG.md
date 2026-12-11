@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The start screen is now the library: a cover grid with search, sort, series, shelves, tags, "Continue reading", duplicates and missing files. Each book has a details panel for its series, shelves, tags and files.
+- Add the folders where your books live. ReadMax reads nothing else. Before importing, a preview shows what it found and what it will leave out, with examples for each rule.
+- Exclude rules in gitignore syntax, globally and in a `.readmaxignore` file per folder. Defaults leave out hidden folders, `Android/`, `WhatsApp/`, `Telegram/`, invoices, receipts, PDFs under 50 KB and PDFs under 5 pages.
+- Import runs in the background with progress. It reads title, author and series from EPUB, ComicInfo.xml and PDF metadata, makes cover thumbnails (PDF covers drawn with PDF.js), and on a rescan skips files whose size and modified time did not change.
+- Series come from book metadata first, then from numbered file names, then from numbered folders. Each book shows where its series came from, and you can set it yourself.
+- Library folders are watched on Windows: new, changed and deleted files show up within a few seconds. All folders are rescanned on start.
+- Database schema v2: one book can live at several paths, so moving a file keeps your place. Existing books and positions carry over, and the old database is kept as `readmax.db.v1.bak`.
+- `npm run samples` also writes `samples/generated/library/`, a messy folder for testing the import.
+
 ## 0.3.1 (2026-12-11)
 
 - Windows installer that updates itself. On start, ReadMax checks the public [readmax-releases](https://github.com/vaibhavshiroorkar/readmax-releases) repo and offers "Install and restart". The update must carry the ReadMax updater signature.

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { BENCH_AUTORUN } from "./bench/flags";
-import { HomeScreen } from "./home/HomeScreen";
 import type { BookEntry } from "./library/books";
+import { LibraryScreen } from "./library/ui/LibraryScreen";
 import { ReaderScreen } from "./reader/ReaderScreen";
 import "./App.css";
 
@@ -12,13 +12,15 @@ const BenchScreen = __BENCH_ENABLED__
   : null;
 
 type Screen =
-  { kind: "home" } | { kind: "reader"; entry: BookEntry } | { kind: "bench" };
+  | { kind: "library" }
+  | { kind: "reader"; entry: BookEntry }
+  | { kind: "bench" };
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>(
-    BenchScreen && BENCH_AUTORUN ? { kind: "bench" } : { kind: "home" },
+    BenchScreen && BENCH_AUTORUN ? { kind: "bench" } : { kind: "library" },
   );
-  const home = () => setScreen({ kind: "home" });
+  const home = () => setScreen({ kind: "library" });
 
   if (screen.kind === "bench" && BenchScreen) {
     return (
@@ -37,7 +39,7 @@ export default function App() {
     );
   }
   return (
-    <HomeScreen
+    <LibraryScreen
       onOpen={(entry) => setScreen({ kind: "reader", entry })}
       onBench={BenchScreen ? () => setScreen({ kind: "bench" }) : undefined}
     />

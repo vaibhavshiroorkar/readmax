@@ -2,7 +2,7 @@
 
 A reader for EPUB, PDF and comics on Android and Windows. Your library and reading progress sync through your own Google Drive, for free.
 
-Status: v0.3.1. On Windows, ReadMax opens EPUB, PDF and CBZ files and remembers your place. The library (M3) and Android reading (M4) come next: see [docs/PENDING.md](docs/PENDING.md).
+Status: v0.4.0. On Windows, ReadMax keeps a library of the folders you choose, with series, shelves, tags and covers, and opens EPUB, PDF and CBZ files where you left off. Android reading (M4) comes next: see [docs/PENDING.md](docs/PENDING.md).
 
 ## Install
 
@@ -45,11 +45,11 @@ git config core.hooksPath .githooks
 
 ## Sample books
 
-`npm run samples` writes test books to `samples/generated/`: a novel, a PDF, a comic, and `scripted.epub`, whose scripts must not run. Open them with "Open a book".
+`npm run samples` writes test books to `samples/generated/`: a novel, a PDF, a comic, and `scripted.epub`, whose scripts must not run. Open them with "Open a file". It also writes `samples/generated/library/`, a messy folder to add with "Add a folder": it holds junk the rules leave out, a duplicate, and series found three different ways.
 
 ## Benchmarks
 
-Dev builds show a "Benchmarks (dev)" button on the home screen. Each run writes one log line (`BENCH_RESULT` or `SCAN_RESULT`) with the full JSON result: stdout on Windows, logcat on Android.
+Dev builds show a "Benchmarks (dev)" button in the library sidebar. Each run writes one log line (`BENCH_RESULT` or `SCAN_RESULT`) with the full JSON result: stdout on Windows, logcat on Android.
 
 On Windows, `npm run tauri dev`, then open the benchmark screen.
 

@@ -1,0 +1,205 @@
+// Typed calls into the Rust library commands (src-tauri/src/library/commands.rs).
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { BookEntry } from "./books";
+
+export interface Folder {
+  id: number;
+  path: string;
+  addedAt: number;
+  lastScanAt: number | null;
+  books: number;
+}
+
+export interface Shelf {
+  id: number;
+  name: string;
+  createdAt: number;
+}
+
+export interface FileEntry {
+  path: string;
+  folderId: number | null;
+  missing: boolean;
+}
+
+export interface Rules {
+  /** Gitignore-style lines applied to every folder. */
+  exclude: string[];
+  minPdfKb: number;
+  minPdfPages: number;
+}
+
+export type Reason =
+  | { kind: "rule"; pattern: string }
+  | { kind: "ignoreFile"; pattern: string; file: string }
+  | { kind: "pdfTooSmall"; minKb: number }
+  | { kind: "pdfTooFewPages"; min: number };
+
+export interface SkipGroup {
+  reason: Reason;
+  count: number;
+  examples: string[];
+}
+
+export interface Preview {
+  path: string;
+  byFormat: Record<string, number>;
+  new: number;
+  changed: number;
+  unchanged: number;
+  gone: number;
+  skipped: SkipGroup[];
+  warnings: string[];
+  minPdfPages: number;
+}
+
+export interface ImportReport {
+  folderId: number;
+  added: number;
+  updated: number;
+  unchanged: number;
+  missing: number;
+  skippedPages: number;
+  problems: string[];
+}
+
+export interface ScanProgress {
+  folderId: number;
+  done: number;
+  total: number;
+}
+
+export interface ScanResult {
+  folderId: number;
+  report: ImportReport | null;
+  error: string | null;
+}
+
+export const libraryBooks = (): Promise<BookEntry[]> => invoke("library_books");
+export const libraryFolders = (): Promise<Folder[]> =>
+  invoke("library_folders");
+/** Shows the folder dialog and previews the import. Null when cancelled. */
+/** Dev builds: a path stored under this key stands in for the folder dialog,
+ *  so automated checks can drive the real "Add a folder" flow. */
+export const DEBUG_FOLDER_KEY = "readmax.debugFolder";
+
+export function pickLibraryFolder(): Promise<Preview | null> {
+  const path = import.meta.env.DEV
+    ? sessionStorage.getItem(DEBUG_FOLDER_KEY)
+    : null;
+  return path
+    ? invoke("debug_pick_folder", { path })
+    : invoke("pick_library_folder");
+}
+export const addPickedFolder = (): Promise<Folder> =>
+  invoke("add_picked_folder");
+export const previewFolder = (id: number): Promise<Preview> =>
+  invoke("preview_folder", { id });
+/** Rescans one folder, or all when id is null. */
+export const rescanFolder = (id: number | null): Promise<void> =>
+  invoke("rescan_folder", { id });
+export const removeFolder = (id: number): Promise<void> =>
+  invoke("remove_folder", { id });
+export const getRules = (): Promise<Rules> => invoke("get_rules");
+export const setRules = (rules: Rules): Promise<void> =>
+  invoke("set_rules", { rules });
+export const defaultRules = (): Promise<Rules> => invoke("default_rules");
+export const bookFiles = (hash: string): Promise<FileEntry[]> =>
+  invoke("book_files", { hash });
+export const forgetBook = (hash: string): Promise<void> =>
+  invoke("forget_book", { hash });
+export const setSeries = (
+  hash: string,
+  series: string | null,
+  index: number | null,
+): Promise<void> => invoke("set_series", { hash, series, index });
+export const setTags = (hash: string, tags: string[]): Promise<void> =>
+  invoke("set_tags", { hash, tags });
+export const listShelves = (): Promise<Shelf[]> => invoke("list_shelves");
+export const createShelf = (name: string): Promise<Shelf> =>
+  invoke("create_shelf", { name });
+export const renameShelf = (id: number, name: string): Promise<void> =>
+  invoke("rename_shelf", { id, name });
+export const deleteShelf = (id: number): Promise<void> =>
+  invoke("delete_shelf", { id });
+export const setOnShelf = (
+  shelfId: number,
+  hash: string,
+  on: boolean,
+): Promise<void> => invoke("set_on_shelf", { shelfId, hash, on });
+export const coversDir = (): Promise<string> => invoke("covers_dir");
+export const pdfsWithoutCover = (): Promise<string[]> =>
+  invoke("pdfs_without_cover");
+export const saveCover = async (hash: string, image: Blob): Promise<number> =>
+  invoke("save_cover", new Uint8Array(await image.arrayBuffer()), {
+    headers: { hash },
+  });
+export const markNoCover = (hash: string): Promise<void> =>
+  invoke("mark_no_cover", { hash });
+
+export function onScanProgress(
+  cb: (p: ScanProgress) => void,
+): Promise<UnlistenFn> {
+  return listen<ScanProgress>("library:progress", (e) => cb(e.payload));
+}
+
+export function onScanned(cb: (r: ScanResult) => void): Promise<UnlistenFn> {
+  return listen<ScanResult>("library:scanned", (e) => cb(e.payload));
+}
+
+/** URL of a cached cover, or null when the book has none. */
+export function coverUrl(dir: string, book: BookEntry): string | null {
+  if (book.coverVersion <= 0 || !dir) return null;
+  const sep = dir.includes("\\") ? "\\" : "/";
+  return `${convertFileSrc(`${dir}${sep}${book.hash}.jpg`)}?v=${book.coverVersion}`;
+}
+
+/** A path shown relative to `root` when it lies inside it. */
+function relativeTo(path: string, root?: string): string {
+  if (!root) return path;
+  const prefix = root.replace(/[\\/]+$/, "");
+  const rest = path.slice(prefix.length);
+  return path.startsWith(prefix) && /^[\\/]/.test(rest) ? rest.slice(1) : path;
+}
+
+/** Plain-language reason a file or folder was left out. Paths inside `root`,
+ *  the folder being added, are shown relative to it. */
+export function describeReason(r: Reason, root?: string): string {
+  switch (r.kind) {
+    case "rule":
+      return `Your rule "${r.pattern}"`;
+    case "ignoreFile":
+      return `"${r.pattern}" in ${relativeTo(r.file, root)}`;
+    case "pdfTooSmall":
+      return `PDFs under ${r.minKb} KB`;
+    case "pdfTooFewPages":
+      return `PDFs under ${r.min} pages`;
+  }
+}
+
+/** "212 EPUB, 37 PDF, 5 CBZ" */
+export function formatCounts(byFormat: Record<string, number>): string {
+  return Object.entries(byFormat)
+    .sort((a, b) => b[1] - a[1])
+    .map(([f, n]) => `${n} ${f.toUpperCase()}`)
+    .join(", ");
+}
+
+/** The message a finished scan leaves on screen: null once a scan succeeds,
+ *  so an old failure does not linger. */
+export function scanError(r: ScanResult): string | null {
+  return r.error ? `Scan failed: ${r.error}` : null;
+}
+
+/** "2 added, 1 short PDF left out" */
+export function describeReport(r: ImportReport): string {
+  const parts = [
+    r.added && `${r.added} added`,
+    r.updated && `${r.updated} updated`,
+    r.missing && `${r.missing} now missing`,
+    r.skippedPages &&
+      `${r.skippedPages} short ${r.skippedPages === 1 ? "PDF" : "PDFs"} left out`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : "No changes";
+}

@@ -58,8 +58,18 @@ pub async fn pick_library_folder(
     let path = picked
         .into_path()
         .map_err(|e| Error::Internal(format!("unusable folder path: {e}")))?;
+    prepare_pick(path, &store, &lib).await.map(Some)
+}
+
+/// Checks a chosen folder against the library, previews it, and holds it for
+/// `add_picked_folder`.
+async fn prepare_pick(
+    path: PathBuf,
+    store: &State<'_, SharedStore>,
+    lib: &State<'_, LibraryState>,
+) -> Result<Preview> {
     let (rules, existing) = {
-        let s = lock(&store)?;
+        let s = lock(store)?;
         (load_rules(&s)?, s.folders()?)
     };
     if let Some(f) = existing
@@ -77,7 +87,7 @@ pub async fn pick_library_folder(
     *lib.picked
         .lock()
         .map_err(|_| Error::Internal("picked folder lock poisoned".into()))? = Some(path);
-    Ok(Some(preview))
+    Ok(preview)
 }
 
 /// Adds the folder the user just previewed and starts its import.
@@ -99,24 +109,20 @@ pub fn add_picked_folder(
     Ok(folder)
 }
 
-/// Debug builds only: adds a folder without the dialog, for automated checks.
+/// Debug builds only: stands in for the folder dialog, so automated checks
+/// drive the same preview and import flow the user sees.
 #[tauri::command]
-pub fn debug_add_folder(
+pub async fn debug_pick_folder(
     path: String,
-    app: AppHandle,
     store: State<'_, SharedStore>,
     lib: State<'_, LibraryState>,
-) -> Result<Folder> {
+) -> Result<Preview> {
     if !cfg!(debug_assertions) {
         return Err(Error::Internal(
-            "debug_add_folder is disabled in release builds".into(),
+            "debug_pick_folder is disabled in release builds".into(),
         ));
     }
-    *lib.picked
-        .lock()
-        .map_err(|_| Error::Internal("picked folder lock poisoned".into()))? =
-        Some(PathBuf::from(path));
-    add_picked_folder(app, store, lib)
+    prepare_pick(PathBuf::from(path), &store, &lib).await
 }
 
 /// What a rescan of a library folder would do under the current rules.

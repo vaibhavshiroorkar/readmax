@@ -5,12 +5,30 @@ import type { Locator } from "../reader/locator";
 export interface BookEntry {
   /** Partial MD5 of the content: the book's id. */
   hash: string;
+  /** The best known path: a present copy if there is one. */
   path: string;
   fileName: string;
   title: string | null;
   author: string | null;
+  /** epub, pdf or cbz. */
+  format: string;
+  series: string | null;
+  seriesIndex: number | null;
+  /** epub3, calibre, comicinfo, filename, folder or user. */
+  seriesSource: string | null;
+  pageCount: number | null;
+  /** 0: no cover cached yet, -1: none can be made, else a version stamp. */
+  coverVersion: number;
   /** Unix time in milliseconds. */
+  addedAt: number;
+  /** Unix time in milliseconds; 0 means never opened. */
   lastOpened: number;
+  /** Present copies: 0 means missing, 2 or more means duplicates. */
+  copies: number;
+  /** 0 to 1, from the saved position. */
+  progress: number | null;
+  shelves: number[];
+  tags: string[];
 }
 
 export interface Position {

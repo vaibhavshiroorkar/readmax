@@ -38,7 +38,7 @@ pub fn run() {
             library::commands::library_folders,
             library::commands::pick_library_folder,
             library::commands::add_picked_folder,
-            library::commands::debug_add_folder,
+            library::commands::debug_pick_folder,
             library::commands::preview_folder,
             library::commands::rescan_folder,
             library::commands::remove_folder,

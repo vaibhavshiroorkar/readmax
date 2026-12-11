@@ -1,0 +1,588 @@
+/* Library screen. Cool paper and ink; the one accent marks selection and
+   progress only, so the palette still reads in grayscale on e-ink. */
+.lib {
+  --paper: #f3f4f1;
+  --ink: #1d2430;
+  --ink-soft: #5b6472;
+  --shelf: #e4e7ea;
+  --line: #cfd4d9;
+  --accent: #1f5f7a;
+  --danger: #b4442e;
+  --serif: "Sitka Heading", "Sitka Text", Georgia, "Noto Serif", serif;
+  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
+
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.95rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .lib {
+    --paper: #15181d;
+    --ink: #e4e6ea;
+    --ink-soft: #98a0ab;
+    --shelf: #1e232a;
+    --line: #2f3641;
+    --accent: #7fb3c9;
+    --danger: #e07a62;
+  }
+}
+
+.lib button,
+.lib input,
+.lib select,
+.lib textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.lib button,
+.lib select {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.lib input,
+.lib textarea {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.lib :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lib .primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.lib .primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.lib .danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.lib .error {
+  color: var(--danger);
+}
+
+.lib .hint {
+  color: var(--ink-soft);
+}
+
+/* Sidebar */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.25rem 0.75rem;
+  background: var(--shelf);
+}
+
+.side-brand {
+  margin: 0 0.5rem 1rem;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.side-head {
+  margin: 1.1rem 0.5rem 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.side-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lib .side-item {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  text-align: left;
+}
+
+.lib .side-item:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.lib .side-item[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-weight: 600;
+}
+
+.side-count {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.lib .side-add,
+.lib .side-dev {
+  color: var(--ink-soft);
+}
+
+.lib .side-input {
+  width: 100%;
+}
+
+.side-foot {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.side-status,
+.side-version {
+  margin: 0.5rem 0.5rem 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+/* Main */
+.lib-main {
+  padding: 1.5rem 2rem 3rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.75rem;
+}
+
+.toolbar h1 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  font-weight: 600;
+}
+
+.lib .toolbar-search {
+  width: min(22rem, 100%);
+}
+
+.lib .toolbar-back {
+  border: 0;
+  color: var(--accent);
+}
+
+/* Cover grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 1.75rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lib .book-cover {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+  background: var(--shelf);
+}
+
+/* A typographic cover for books that have none. */
+.cover-made {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: 0.9rem 0.75rem;
+  color: #f2efe8;
+  text-align: left;
+}
+
+.cover-made-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cover-made-author {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+/* Reading progress: a ribbon along the cover's foot. */
+.progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.lib .book-text {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem 0 0;
+  border: 0;
+  text-align: left;
+}
+
+.book-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.book-sub {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book-missing .cover {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.book-missing .book-sub {
+  color: var(--danger);
+}
+
+/* A series shows its first book with two spines behind it. */
+.series-stack {
+  box-shadow:
+    4px -4px 0 -1px var(--shelf),
+    4px -4px 0 0 var(--line),
+    8px -8px 0 -1px var(--shelf),
+    8px -8px 0 0 var(--line);
+}
+
+/* Empty library */
+.empty {
+  max-width: 34rem;
+  margin-top: 4rem;
+}
+
+.empty h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.empty p {
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.empty-actions,
+.import-actions,
+.rules-actions,
+.folders-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+/* Book details drawer */
+.details {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(23rem, 100vw);
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 2rem;
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.lib .details-close {
+  float: right;
+  border: 0;
+  color: var(--ink-soft);
+}
+
+.details-cover {
+  width: 9rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.details-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.details-author {
+  margin: 0.3rem 0 0;
+}
+
+.details-meta,
+.details-note {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.details-section {
+  margin-top: 1.4rem;
+}
+
+.details-section h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.details-section form {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.details-section form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.lib .details-index {
+  flex: 0 0 4rem;
+}
+
+.details-check {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+}
+
+.details-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.details-files li + li {
+  margin-top: 0.35rem;
+}
+
+.details-gone {
+  color: var(--danger);
+}
+
+/* Import preview */
+.import {
+  width: min(36rem, 92vw);
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.import::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.import h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+.import h3 {
+  margin: 1.2rem 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.import-path {
+  margin: 0.3rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.import-found {
+  margin: 1rem 0 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.import-skips {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-skips li {
+  display: grid;
+}
+
+.import-examples,
+.import-note {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+/* Folders and rules */
+.folders {
+  display: grid;
+  gap: 2.5rem;
+  max-width: 46rem;
+}
+
+.folders h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.folders-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.folders-note {
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.folders-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folders-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.folders-path {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.folders-meta {
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.lib .folders-actions {
+  margin-top: 0;
+}
+
+.folders-problems {
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+}
+
+.rules textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 0.85rem;
+}
+
+.rules-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.rules-numbers label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lib .rules-numbers input {
+  width: 5rem;
+}
+
+@media (max-width: 640px) {
+  .lib {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    position: static;
+    height: auto;
+  }
+
+  .lib-main {
+    padding: 1rem;
+  }
+}

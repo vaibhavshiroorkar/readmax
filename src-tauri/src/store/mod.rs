@@ -44,8 +44,11 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX files_by_hash ON files(hash);
     CREATE INDEX files_by_folder ON files(folder_id);
+    -- v1 could hold two hashes at one path (a file changed in place). The path
+    -- goes to the one opened last; SQLite takes bare columns from the max() row.
+    -- The older book is left without a file, so it shows as missing.
     INSERT INTO files (path, hash, size, mtime, seen_at)
-        SELECT path, hash, 0, 0, last_opened FROM books;
+        SELECT path, hash, 0, 0, max(last_opened) FROM books GROUP BY path;
     ALTER TABLE books ADD COLUMN format TEXT NOT NULL DEFAULT '';
     -- The extension: rtrim strips everything after the last dot.
     UPDATE books SET format = lower(substr(path, length(rtrim(path, replace(path, '.', ''))) + 1));
@@ -95,7 +98,9 @@ pub struct Store {
 
 impl Store {
     pub fn open(path: &Path) -> rusqlite::Result<Self> {
-        Self::init(Connection::open(path)?)
+        let conn = Connection::open(path)?;
+        backup_before_upgrade(&conn, path)?;
+        Self::init(conn)
     }
 
     #[cfg(test)]
@@ -109,6 +114,28 @@ impl Store {
         migrate(&conn)?;
         Ok(Self { conn })
     }
+}
+
+/// Copies an existing database to `<name>.v<N>.bak` before a migration
+/// changes its schema, so a bad upgrade can be undone by hand. A backup that
+/// already exists is kept: it is the oldest copy of that version.
+fn backup_before_upgrade(conn: &Connection, path: &Path) -> rusqlite::Result<()> {
+    let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    if version == 0 || version >= MIGRATIONS.len() as i64 {
+        return Ok(());
+    }
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".v{version}.bak"));
+    let backup = path.with_file_name(name);
+    if backup.exists() {
+        return Ok(());
+    }
+    let target = backup
+        .to_str()
+        .ok_or(rusqlite::Error::InvalidPath(backup.clone()))?;
+    // VACUUM INTO writes a consistent copy, including what is still in the WAL.
+    conn.execute("VACUUM INTO ?1", [target])?;
+    Ok(())
 }
 
 fn migrate(conn: &Connection) -> rusqlite::Result<()> {
@@ -169,5 +196,49 @@ mod tests {
         assert_eq!(book.added_at, 7);
         assert_eq!(book.progress, Some(0.3));
         assert!(store.position("h1").unwrap().is_some());
+    }
+
+    #[test]
+    fn upgrade_leaves_a_backup_of_the_old_schema() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("readmax.db");
+        {
+            let conn = Connection::open(&path).unwrap();
+            migrate_to(&conn, 1).unwrap();
+            conn.execute(
+                "INSERT INTO books VALUES ('h1', 'C:/b.epub', 'b.epub', 'B', NULL, 1)",
+                [],
+            )
+            .unwrap();
+        }
+        Store::open(&path).unwrap();
+        let backup = Connection::open(dir.path().join("readmax.db.v1.bak")).unwrap();
+        let v: i64 = backup
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        let n: i64 = backup
+            .query_row("SELECT count(*) FROM books", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!((v, n), (1, 1));
+        // A fresh database has nothing to keep.
+        Store::open(&dir.path().join("new.db")).unwrap();
+        assert!(!dir.path().join("new.db.v0.bak").exists());
+    }
+
+    #[test]
+    fn v2_keeps_the_newest_book_when_a_path_changed_content() {
+        // In v1 a file regenerated in place got a new hash at the same path.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        migrate_to(&conn, 1).unwrap();
+        conn.execute_batch(
+            "INSERT INTO books VALUES ('old', 'C:/s/x.epub', 'x.epub', 'Old', NULL, 1);
+             INSERT INTO books VALUES ('new', 'C:/s/x.epub', 'x.epub', 'New', NULL, 2);",
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+        let store = Store { conn };
+        assert_eq!(store.book("new").unwrap().unwrap().copies, 1);
+        assert_eq!(store.book("old").unwrap().unwrap().copies, 0);
     }
 }

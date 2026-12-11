@@ -2,22 +2,13 @@
 
 Milestones run in order. Each ends with a version tag. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 
-## M3: Library (v0.4.0)
-
-- [ ] Pick folders to watch. Scan nothing until the user does.
-- [ ] Import preview with exclude rules: globs, minimum PDF size or page count, per-folder ignore file.
-- [ ] SQLite index, partial-MD5 content hash, duplicate detection, missing-file flags.
-- [ ] Cover thumbnails cached on disk.
-- [ ] Series fallback chain: EPUB3 collection, Calibre series, ComicInfo.xml, folder name, filename.
-- [ ] Shelves, tags, search and sort.
-- [ ] Watch folders on Windows.
-
 ## M4: Android (v0.5.0)
 
 - [ ] First, measure page turns and folder scans on the user's phone, and on an e-ink device if one is available. Steps are in the README under Benchmarks. This confirms or reverses the provisional Android go in [DECISIONS.md](DECISIONS.md); a no-go means a native reader view for e-ink before the rest of M4.
 - [ ] Grow the `library` plugin into the real scanner: background `DocumentsContract` walk, index, rescan only folders whose last-modified time changed (check that SAF reports it reliably).
 - [ ] Respect system bar insets. With targetSdk 35 and up, Android draws the app edge to edge, and the top bar sits under the status bar today.
 - [ ] Android build job in CI.
+- [ ] Release the folder's SAF read grant when it is removed from the library.
 - [ ] Volume-key paging.
 - [ ] E-ink mode: no animation, contrast theme, full refresh every N turns.
 
@@ -45,6 +36,15 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 - Drag a file onto the window to open it. Rust must register the dropped path, not the page.
 - Progress slider, PDF zoom beyond the two fit modes, dark mode for PDF and comic pages.
 - In two-page spreads the bar shows one page number; show both.
+
+## Library follow-ups (found in M3, not yet scheduled)
+
+- Watch for another unexplained loss like the M3 dev database wipe (see DECISIONS.md, 2026-12-11 M3 library design). If it happens, keep the database, WAL and backup files before relaunching, and replay the WAL commit by commit.
+- Books opened with "Open a file" have no library folder. They are never rescanned or watched, so a change on disk shows only when the book is opened.
+- PDFs over 64 MB skip the page-count rule. A streaming page count (read only the trailer and page tree) would cover them.
+- Missing books still show under "Continue reading". Decide whether they belong there.
+- Edit a book's title and author in the details panel (the store already supports it).
+- Pick a cover image by hand, and a "regenerate covers" action.
 
 ## Release follow-ups (suggestions)
 
