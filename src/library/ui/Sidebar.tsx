@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { BookEntry } from "../books";
 import type { ScanProgress, Shelf } from "../library";
 import { allTags, inView, type View } from "../query";
+import { Icon, type IconName } from "./Icon";
 
 interface SidebarProps {
   books: BookEntry[];
@@ -22,12 +23,14 @@ function same(a: View, b: View): boolean {
 function Item({
   to,
   label,
+  icon,
   n,
   view,
   onView,
 }: {
   to: View;
   label: string;
+  icon: IconName;
   n?: number;
   view: View;
   onView: (v: View) => void;
@@ -41,7 +44,8 @@ function Item({
         aria-current={current ? "page" : undefined}
         onClick={() => onView(to)}
       >
-        <span>{label}</span>
+        <Icon name={icon} />
+        <span className="side-label">{label}</span>
         {n !== undefined && n > 0 && <span className="side-count">{n}</span>}
       </button>
     </li>
@@ -66,6 +70,7 @@ export function Sidebar(props: SidebarProps) {
           onView={onView}
           to={{ kind: "all" }}
           label="All books"
+          icon="books"
           n={books.length}
         />
         <Item
@@ -73,6 +78,7 @@ export function Sidebar(props: SidebarProps) {
           onView={onView}
           to={{ kind: "reading" }}
           label="Continue reading"
+          icon="reading"
           n={count({ kind: "reading" })}
         />
         <Item
@@ -80,10 +86,21 @@ export function Sidebar(props: SidebarProps) {
           onView={onView}
           to={{ kind: "series" }}
           label="Series"
+          icon="series"
         />
       </ul>
 
-      <h2 className="side-head">Shelves</h2>
+      <div className="side-head-row">
+        <h2 className="side-head">Shelves</h2>
+        <button
+          className="side-plus"
+          aria-label="New shelf"
+          title="New shelf"
+          onClick={() => setNewShelf("")}
+        >
+          <Icon name="plus" />
+        </button>
+      </div>
       <ul className="side-list">
         {shelves.map((s) => (
           <Item
@@ -92,17 +109,21 @@ export function Sidebar(props: SidebarProps) {
             key={s.id}
             to={{ kind: "shelf", id: s.id }}
             label={s.name}
+            icon="shelf"
             n={count({ kind: "shelf", id: s.id })}
           />
         ))}
         <li>
           {newShelf === null ? (
-            <button
-              className="side-item side-add"
-              onClick={() => setNewShelf("")}
-            >
-              New shelf
-            </button>
+            shelves.length === 0 && (
+              <button
+                className="side-item side-add"
+                onClick={() => setNewShelf("")}
+              >
+                <Icon name="plus" />
+                <span className="side-label">New shelf</span>
+              </button>
+            )
           ) : (
             <form
               onSubmit={(e) => {
@@ -137,6 +158,7 @@ export function Sidebar(props: SidebarProps) {
                 key={t}
                 to={{ kind: "tag", tag: t }}
                 label={t}
+                icon="tag"
                 n={count({ kind: "tag", tag: t })}
               />
             ))}
@@ -154,6 +176,7 @@ export function Sidebar(props: SidebarProps) {
                 onView={onView}
                 to={{ kind: "missing" }}
                 label="Missing files"
+                icon="missing"
                 n={missing}
               />
             )}
@@ -163,6 +186,7 @@ export function Sidebar(props: SidebarProps) {
                 onView={onView}
                 to={{ kind: "duplicates" }}
                 label="Duplicates"
+                icon="duplicates"
                 n={duplicates}
               />
             )}
@@ -177,6 +201,7 @@ export function Sidebar(props: SidebarProps) {
             onView={onView}
             to={{ kind: "folders" }}
             label="Folders and rules"
+            icon="folder"
             n={props.folderCount}
           />
         </ul>
@@ -187,7 +212,8 @@ export function Sidebar(props: SidebarProps) {
         )}
         {props.onBench && (
           <button className="side-item side-dev" onClick={props.onBench}>
-            Benchmarks (dev)
+            <Icon name="gauge" />
+            <span className="side-label">Benchmarks (dev)</span>
           </button>
         )}
         {props.version && (

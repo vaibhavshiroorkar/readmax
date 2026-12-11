@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.4.2 (2026-12-11)
+
+- The library looks finished: the sidebar is lighter than the page and the details drawer lighter again, buttons have hover, pressed and focus states, and a warm brass accent marks what is current and in progress. Light and dark follow the system.
+- The home view opens with a "Continue reading" row of large covers, then all books. Missing books no longer show under "Continue reading".
+- Every sidebar item has an icon next to its label, and shelves get a "+" button.
+- A first-run welcome when the library is empty: "Add a folder", or open a single file.
+- The update offer is styled again. 0.4.0 and 0.4.1 showed it as plain text, because its styles went away with the old home screen.
+- Covers lift slightly under the pointer, and the details drawer slides in. Both stay still when the system asks for reduced motion.
+
 ## 0.4.1 (2026-12-11)
 
 - The Android build works again. The library's folder picker used a desktop-only dialog call; on Android, adding a folder now says it is not available yet (it comes in M4).

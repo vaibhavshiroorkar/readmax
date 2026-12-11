@@ -69,6 +69,19 @@ describe("library query", () => {
     expect(matches(b, "  ")).toBe(true);
   });
 
+  it("continue reading leaves out books whose file is missing", () => {
+    const here = book({ title: "Here", lastOpened: 5, progress: 0.3 });
+    const gone = book({
+      title: "Gone",
+      lastOpened: 9,
+      progress: 0.5,
+      copies: 0,
+    });
+    expect(
+      titles(booksFor([here, gone], { kind: "reading" }, "", "title")),
+    ).toEqual(["Here"]);
+  });
+
   it("views: reading, missing, duplicates, shelf, tag", () => {
     const reading = book({ title: "R", lastOpened: 5, progress: 0.4 });
     const done = book({ title: "D", lastOpened: 9, progress: 1 });

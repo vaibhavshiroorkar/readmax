@@ -28,9 +28,10 @@ export function displayTitle(b: BookEntry): string {
   return b.title ?? b.fileName.replace(/\.[^.]+$/, "");
 }
 
-/** Started and not finished, most recent first. */
+/** Started, not finished, and still on disk. A book whose file is gone
+ *  cannot be continued; it shows under "Missing files" instead. */
 function isReading(b: BookEntry): boolean {
-  return b.lastOpened > 0 && (b.progress ?? 0) < 0.99;
+  return b.lastOpened > 0 && (b.progress ?? 0) < 0.99 && b.copies > 0;
 }
 
 export function inView(b: BookEntry, view: View): boolean {

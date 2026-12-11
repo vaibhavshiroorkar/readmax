@@ -22,7 +22,9 @@ import { BookDetails } from "./BookDetails";
 import { BookGrid, SeriesGrid } from "./BookGrid";
 import { FoldersView } from "./FoldersView";
 import { ImportDialog } from "./ImportDialog";
+import { Icon } from "./Icon";
 import { Sidebar } from "./Sidebar";
+import { Welcome } from "./Welcome";
 import "./library.css";
 
 const SORT_KEY = "readmax.librarySort.v1";
@@ -53,6 +55,13 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
     [books, view, search, sort],
   );
   const series = useMemo(() => groupSeries(shown), [shown]);
+  // The home view opens with the books in progress, then everything.
+  const home = view.kind === "all" && !search;
+  const reading = useMemo(
+    () =>
+      home ? booksFor(books, { kind: "reading" }, "", sort).slice(0, 8) : [],
+    [home, books, sort],
+  );
   const selectedBook = books.find((b) => b.hash === selected) ?? null;
 
   function setSort(s: SortKey) {
@@ -87,7 +96,7 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
         : view.kind === "tag"
           ? `Tagged ${view.tag}`
           : {
-              all: "All books",
+              all: "Library",
               reading: "Continue reading",
               series: "Series",
               duplicates: "Duplicates",
@@ -111,20 +120,10 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
     if (lib.books === null) return null;
     if (noLibrary)
       return (
-        <div className="empty">
-          <h2>Choose where your books live</h2>
-          <p>
-            ReadMax reads only the folders you pick. It leaves out junk like
-            invoices and WhatsApp files, and shows you what it will leave out
-            before it imports anything.
-          </p>
-          <div className="empty-actions">
-            <button className="primary" onClick={() => void addFolder()}>
-              Add a folder
-            </button>
-            <button onClick={() => void openFile()}>Open a single file</button>
-          </div>
-        </div>
+        <Welcome
+          onAddFolder={() => void addFolder()}
+          onOpenFile={() => void openFile()}
+        />
       );
     if (view.kind === "series" && !search) {
       return series.length ? (
@@ -146,13 +145,34 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
           {search ? `Nothing matches "${search}".` : "Nothing here yet."}
         </p>
       );
-    return (
+    const grid = (
       <BookGrid
         books={shown}
         dir={lib.coverDir}
         onOpen={onOpen}
         onDetails={(b) => setSelected(b.hash)}
       />
+    );
+    if (!home || reading.length === 0) return grid;
+    return (
+      <>
+        <section className="shelf-section" aria-labelledby="continue-head">
+          <h2 id="continue-head">Continue reading</h2>
+          <BookGrid
+            books={reading}
+            dir={lib.coverDir}
+            onOpen={onOpen}
+            onDetails={(b) => setSelected(b.hash)}
+            variant="row"
+          />
+        </section>
+        <section className="shelf-section" aria-labelledby="all-head">
+          <h2 id="all-head">
+            All books <span className="count">{shown.length}</span>
+          </h2>
+          {grid}
+        </section>
+      </>
     );
   }
 
@@ -189,17 +209,19 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
               Series
             </button>
           )}
-          <h1>{title}</h1>
+          {noLibrary ? <span className="toolbar-fill" /> : <h1>{title}</h1>}
           {view.kind !== "folders" && !noLibrary && (
             <>
-              <input
-                className="toolbar-search"
-                type="search"
-                value={search}
-                placeholder="Search title, author, series, tag"
-                aria-label="Search the library"
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              <label className="toolbar-search">
+                <Icon name="search" />
+                <input
+                  type="search"
+                  value={search}
+                  placeholder="Search title, author, series, tag"
+                  aria-label="Search the library"
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </label>
               {view.kind !== "seriesBooks" &&
                 view.kind !== "reading" &&
                 view.kind !== "series" && (
@@ -215,7 +237,10 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
                     ))}
                   </select>
                 )}
-              <button onClick={() => void openFile()}>Open a file</button>
+              <button className="with-icon" onClick={() => void openFile()}>
+                <Icon name="file" />
+                Open a file
+              </button>
             </>
           )}
         </header>

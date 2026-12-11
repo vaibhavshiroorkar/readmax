@@ -16,8 +16,10 @@ function Progress({ value }: { value: number | null }) {
   );
 }
 
-function subtitle(b: BookEntry): string | null {
+function subtitle(b: BookEntry, row: boolean): string | null {
   if (b.copies === 0) return "File missing";
+  if (row && b.progress !== null)
+    return `${Math.round(b.progress * 100)}% read`;
   if (b.series && b.seriesIndex !== null) return `${b.series} ${b.seriesIndex}`;
   return b.author;
 }
@@ -27,14 +29,18 @@ export function BookGrid({
   dir,
   onOpen,
   onDetails,
+  variant = "grid",
 }: {
   books: BookEntry[];
   dir: string;
   onOpen: (b: BookEntry) => void;
   onDetails: (b: BookEntry) => void;
+  /** "row": one line of larger covers, for Continue reading. */
+  variant?: "grid" | "row";
 }) {
+  const row = variant === "row";
   return (
-    <ul className="grid">
+    <ul className={row ? "row" : "grid"}>
       {books.map((b) => (
         <li
           key={b.hash}
@@ -54,7 +60,9 @@ export function BookGrid({
           </button>
           <button className="book-text" onClick={() => onDetails(b)}>
             <span className="book-title">{displayTitle(b)}</span>
-            {subtitle(b) && <span className="book-sub">{subtitle(b)}</span>}
+            {subtitle(b, row) && (
+              <span className="book-sub">{subtitle(b, row)}</span>
+            )}
           </button>
         </li>
       ))}

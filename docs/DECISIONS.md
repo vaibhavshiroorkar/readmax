@@ -141,3 +141,10 @@ Sources and install figures are in [COMPETITORS.md](COMPETITORS.md), "Who is pop
 - **No skeuomorphic wooden shelves.** A University of Waikato study found the bookshelf metaphor does not serve ebook users. The look comes from covers and typography.
 - **Every sidebar and toolbar icon carries a text label.** In a Libby usability test people misread bare icons.
 - **E-ink restraint (no shadows, no motion) belongs to e-ink mode only.** The M3 library used it everywhere, and it read as raw on an LCD. The default theme gets layered surfaces, real hover, pressed and focus states, and a warmer accent; e-ink mode (M4) strips them back.
+
+## 2026-12-11: library look (0.4.2)
+
+- **One shared look on every platform for now,** with Segoe UI Variable first in the font stack so Windows feels at home. Whether Android gets a Material-style skin is decided in M4, when the app first runs there (research item in PENDING.md).
+- **Warm brass accent on neutral surfaces** (`#D9A85C` dark, `#8A5A12` light). The accent marks only the current item, progress and the main action. The page stays a neutral gray, not cream, so the warmth comes from the accent and the covers.
+- **Surfaces get lighter as they rise:** page, then sidebar, then drawer and dialogs. Raised surfaces cast a shadow in the LCD theme; e-ink mode (M4) drops shadows and motion.
+- **Missing books leave "Continue reading".** A book whose file is gone cannot be continued; it shows under "Missing files" instead.

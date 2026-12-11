@@ -2,21 +2,12 @@
 
 Milestones run in order. Each ends with a version tag. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 
-## UI pass (v0.4.2)
-
-The M3 library works but looks raw. Principles are in DECISIONS.md (2026-12-11, positioning and UI direction).
-
-- [ ] Empty library as a welcome: centred, a small fanned stack of covers, one main button "Add a folder", and "or open a single file" as a link. A smaller page title while the library is empty.
-- [ ] Sidebar: a line icon with a text label on every item, and a real "+" button for a new shelf. ("Benchmarks" is already absent from release builds: `App.tsx` passes it only when the compile-time `__BENCH_ENABLED__` flag is on.)
-- [ ] Layered dark surfaces: the sidebar lighter than the page, the details drawer lighter again. Real hover, pressed and focus states on buttons. A warmer accent.
-- [ ] A "Continue reading" row first on the home view (big covers with progress), then the grid. Search stays visible.
-- [ ] Platform design research, to settle whether ReadMax keeps one shared look or a native-feeling skin per platform (Windows 11 Fluent: Mica, focus and scroll; Material 3 on Android).
-
 ## M4: Android (v0.5.0)
 
 - [ ] Research first: mine the 1 to 3 star Play reviews of ReadEra, Moon+ and Readest, plus MobileRead and Reddit threads. Decides: what are the top 10 pains, and which does ReadMax already fix?
 - [ ] Research first: a ReadEra deep-dive (features, what its rating praises, document auto-detection, premium price, backup and restore). Decides: what must ReadMax match on day one so a ReadEra user does not feel a downgrade?
 - [ ] Research first: Android storage. SAF listing speed on 1,000+ files, MediaStore as a faster read-only index, Play's 2026 policy on all-files access, Android 15 and 16 changes. Decides: can a first scan of a big folder finish in under 30 seconds without all-files access?
+- [ ] Research: platform design. Windows 11 Fluent (Mica, focus, scroll) against Material 3 on Android, and how far a WebView app can match each. Decides: keep one shared look (the 0.4.2 choice), or a native-feeling skin per platform?
 - [ ] Research: which e-ink devices to test on (Boox, Hisense, Meebook, Bigme), the Onyx SDK for refresh control, and WebView speed on them.
 
 - [ ] First, measure page turns and folder scans on the user's phone, and on an e-ink device if one is available. Steps are in the README under Benchmarks. This confirms or reverses the provisional Android go in [DECISIONS.md](DECISIONS.md); a no-go means a native reader view for e-ink before the rest of M4.
@@ -62,7 +53,6 @@ The M3 library works but looks raw. Principles are in DECISIONS.md (2026-12-11, 
 - Watch for another unexplained loss like the M3 dev database wipe (see DECISIONS.md, 2026-12-11 M3 library design). If it happens, keep the database, WAL and backup files before relaunching, and replay the WAL commit by commit.
 - Books opened with "Open a file" have no library folder. They are never rescanned or watched, so a change on disk shows only when the book is opened.
 - PDFs over 64 MB skip the page-count rule. A streaming page count (read only the trailer and page tree) would cover them.
-- Missing books still show under "Continue reading". Decide whether they belong there.
 - Edit a book's title and author in the details panel (the store already supports it).
 - An "inbox" folder: ReadMax watches it, hashes each new book, reads its metadata, and moves it to Author/Series/NN Title in the library. A book whose hash is already in the library is skipped. (User idea.)
 - "Next in series": suggest the next unread book of a series you are reading. (User idea.)
