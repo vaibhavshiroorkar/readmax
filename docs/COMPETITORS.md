@@ -110,6 +110,33 @@ Status of each app comes from the sections below. "Paid" means the feature needs
   - Reviewers call the UI dense and built for power users, but some praise it, so "old-looking UI" is a weaker complaint than unreliable sync. Verified, same source.
   - Library auto-scan that pulls in every PDF, and no Windows sync. These are the ReadMax founder's own complaints. No public source checked them. Unknown.
 
+#### Hands-on: Moon+ Reader 10.8 (free), 2026-12-12
+
+Installed from Google Play on the Android 17 emulator (x86_64, 1080x2400). All verified by use, with screenshots and UI dumps, unless marked. Emulator timings use the host PC's GPU, so they rank apps against each other and do not predict a phone.
+
+- **Permissions:** the library needs "All files access" (read, change and delete every file). Without it, the home screen shows only a dialog, and books open one at a time from the Files app. ReadMax asks only for the folders you pick.
+- **First run:** an overlay teaches the tap zones (Page Up, Options, Page Down), then the book opens full screen.
+- **Speed, same book and method for each app** (`am start -W`; 20 swipes with `dumpsys gfxinfo`):
+
+  |                            | ReadMax 0.4.8             | Moon+ 10.8                 |
+  | -------------------------- | ------------------------- | -------------------------- |
+  | Cold start, 3 runs         | 494, 312, 315 ms          | 483, 439, 429 ms           |
+  | Open the sample EPUB       | not measured the same way | 469 ms first, 159 ms again |
+  | Late frames over 20 swipes | 16% and 13% (2 runs)      | 4%                         |
+  | 90th percentile frame      | 28 ms                     | 18 ms                      |
+
+  ReadEra (634, 554, 563 ms) and Lithium (484, 448, 428 ms) cold starts were measured too; both stopped before a book could open (ReadEra's terms screen, Lithium's storage permission).
+
+- **Formats:** the sample EPUB, PDF (opens with its chapter list showing) and CBZ (fit to width, page counter "1/20") all open. In the scripted EPUB nothing visibly changed, so its scripts did not run (assumed from the screenshot).
+- **Reader bar:** title on top; a progress slider and five buttons below. The buttons are chosen and ordered by the user from 13 (orientation, day and night, speak, autoscroll, chapters, bookmarks, brightness, font size, search, tilt to turn, visual options, control options, miscellaneous), on one row or two.
+- **Footer:** battery, clock, chapter with page in chapter ("Chapter 2 (7/14)"), percent.
+- **Visual Options** is a half sheet over the live page with its own search. Font size, color and name; bold, italic, underline, shadow, anti-alias; background color or image, transparency; justify, hyphenation; paragraph, line and letter spacing, font scale; four margins with Reset; save and load as a theme; 8 page-flip animations shown as previews (None by default here).
+- **Themes:** 8 presets (Day, Night, Pure white, True black and four paper textures), export and import, "change colors only", AMOLED black, automatic day and night switch.
+- **Control Options:** orientation, shake action, actions for left and right taps plus a 9-square tap grid, long tap, every hardware key (volume, back, menu, search, camera, D-pad, custom keycodes), four swipe directions, fling to turn, and taps on the mini status bar.
+- **Miscellaneous:** status bar, keep awake, brightness and font size by swiping the screen edges, keep one line when paging, open last book at start, time left, page numbers instead of percent, first-line indent, trim blank lines, print page numbers (EPUB), use the book's fonts, disable book CSS, footnotes inline, reading-time and fixed-time reminders, blue-light filter, dual page, page-turn sound, focus aids (reading ruler, bold first word, bold first letters), recent books in the reader, ignore screen edges, sync (Dropbox, WebDAV, FTP, Google Drive), autoscroll and speed reading, link and note colors, image options, backup and restore.
+- **Dictionary:** Moon+ defines nothing itself. Dictionary button: tap opens one choice, long tap another, from ColorDict/BlueDict/GoldenDict, Oxford, WordWeb, TheFreeDictionary, ABBYY Lingvo, a custom online dictionary address, Google Translate, or any app that takes selected text (Android's text actions; on the emulator, Ask Gemini and Read aloud). Optional: open the dictionary straight away on a long tap. The selection menu has 12 actions, each on or off and reorderable: copy, highlight, note, dictionary, speak, share, search, translate, Wikipedia, Google, history, names replacement.
+- **App options:** shelf look (wooden background, progress and rating on covers), auto-import from folders, main folder `/sdcard/Books`, cover size, hidden files, Android dynamic colors, AMOLED, follow system dark mode, a Continue Reading button, an E-ink mode, language.
+
 ### ReadEra (Android)
 
 - **Pricing:** Premium is a one-time payment for all your devices. Verified, [readera.org/premium](https://readera.org/premium). About £14.49 in one UK listing; rated 4.8 from about 63k ratings. Verified (aggregator), [android-stats](https://android-stats.com/d/org.readera.premium/reviews).
