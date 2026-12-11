@@ -6,7 +6,7 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 
 You test by installing APKs on your phone, with no USB. Each step is checked on the Android emulator first. Speed is measured on the phone. No e-ink device is at hand, so e-ink mode is checked in grayscale on the emulator and the phone.
 
-- [ ] **Phone UI pass (next).** The user's verdict on 0.4.4: "not like a normal mobile app", far behind Moon+. The phone shows the desktop page shrunk. Make it behave like an Android app:
+- [ ] **Phone UI pass (next).** The user's verdict on 0.4.4: "not like a normal mobile app", far behind Moon+. On 0.4.6: "the design looks very old school". Proposed look, waiting for the user's go: [design/phone-ui-mockup.html](../design/phone-ui-mockup.html) (monochrome interface, color from covers, system font for the interface, Garamond in the book). The phone shows the desktop page shrunk. Make it behave like an Android app:
   - Library: a top app bar (menu, title, search, overflow menu). The sidebar slides in from the left behind the menu button (the user's choice, not a top bar or bottom tabs). One "+" button for adding a folder or opening a file. Long-press a book for its actions in a bottom sheet. No serif page heading.
   - Reader: full screen. A tap in the middle shows or hides the top and bottom bars. Taps on the edges and swipes turn pages. Font, theme and spacing in a bottom sheet. A progress slider. Volume keys turn pages. The screen stays on while reading.
   - Android back: closes a sheet, then the reader, then the drawer, and only then leaves the app (today it leaves the app from the reader).
@@ -18,6 +18,7 @@ You test by installing APKs on your phone, with no USB. Each step is checked on 
 - [ ] Check that the folder picker accepts a subfolder of `Download` (assumed: only the `Download` root is refused). If many books sit loose in `Download`, say on the welcome screen to move them into a subfolder.
 - [ ] A folder that is picked and then cancelled in the preview keeps its read grant. Release it on cancel.
 - [ ] "Open a file" on Android: check whether the book still opens after a restart. The dialog plugin's grant may last only until then (unknown).
+- [ ] "Buttons don't work" on the user's phone (reported on 0.4.6, "like the contents"). Not reproduced on the emulator: Contents opens and jumps in the sample EPUB and PDF. 0.4.7 shows an error when a contents link leads nowhere. Needs the user's book, phone model and which buttons.
 - [ ] Books opened with "Open a file" show their file name with its extension ("Loose Comic.cbz") when the book has no title of its own. Drop the extension.
 - [ ] Books opened with "Open a file" from Android's Recent or Downloads views have a URI with no name in it (`document:42`), so their file name in Book details shows that id. Store the provider's display name with the file.
 
