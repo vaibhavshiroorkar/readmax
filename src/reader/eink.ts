@@ -1,6 +1,6 @@
 // E-ink screens ghost: each partial update leaves a faint trace of the last
 // page. Readers clear it with a full refresh, which a WebView cannot ask for,
-// so ReadMax flashes the page black for a moment, which the panel redraws in
+// so Readmax flashes the page black for a moment, which the panel redraws in
 // full. Motion is off too: an e-ink panel shows a slide as a smear.
 
 /** Refresh choices offered, in page turns. 0: never. */

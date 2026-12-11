@@ -58,7 +58,7 @@ pub(crate) fn file_info(path: &Path) -> Result<FileInfo> {
     let format = format_of(&entry.name);
     if !super::BOOK_FORMATS.contains(&format.as_str()) {
         return Err(Error::Internal(format!(
-            "ReadMax opens EPUB, PDF and CBZ files, and cannot tell what \"{}\" is",
+            "Readmax opens EPUB, PDF and CBZ files, and cannot tell what \"{}\" is",
             entry.name
         )));
     }

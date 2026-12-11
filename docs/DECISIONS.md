@@ -4,14 +4,14 @@ Dated, newest last. Each entry says what was decided, why, and what would change
 
 ## 2026-12-10: Build a new app instead of forking Readest
 
-ReadMax is a new codebase on Tauri 2, with foliate-js (MIT) for EPUB and CBZ and PDF.js (Apache-2.0) for PDF.
+Readmax is a new codebase on Tauri 2, with foliate-js (MIT) for EPUB and CBZ and PDF.js (Apache-2.0) for PDF.
 
-- **Why:** the library and free sync are what set ReadMax apart, so they should be designed from scratch. Forking [Readest](https://github.com/readest/readest) would lock the app into AGPL-3.0 (verified, its README).
+- **Why:** the library and free sync are what set Readmax apart, so they should be designed from scratch. Forking [Readest](https://github.com/readest/readest) would lock the app into AGPL-3.0 (verified, its README).
 - **Runner-up:** fork Readest. It already has a working modern reader.
 - **Rejected:** Kotlin Compose Multiplatform. It feels most native on Android, but it has no good EPUB engine on Windows (assumed).
 - **Would change it:** if the M1 spike shows the WebView is too slow on e-ink.
 
-## 2026-12-10: Where ReadMax competes
+## 2026-12-10: Where Readmax competes
 
 Competitor research found four gaps (full research in [COMPETITORS.md](COMPETITORS.md)):
 
@@ -20,7 +20,7 @@ Competitor research found four gaps (full research in [COMPETITORS.md](COMPETITO
 3. **Comics done properly.** foliate-js has basic CBZ only: no webtoon mode, no ComicInfo.xml, no CBR (verified, [comic-book.js](https://github.com/johnfactotum/foliate-js/blob/main/comic-book.js)).
 4. **E-ink from day one.** Readest only started its e-ink work in Sep 2026 (verified, [releases](https://github.com/readest/readest/releases)).
 
-Readest ships every 2 to 3 weeks, so ReadMax stays focused on these gaps rather than matching it feature for feature.
+Readest ships every 2 to 3 weeks, so Readmax stays focused on these gaps rather than matching it feature for feature.
 
 ## 2026-12-10: Frontend is React + Vite + TypeScript
 
@@ -30,7 +30,7 @@ Readest ships every 2 to 3 weeks, so ReadMax stays focused on these gaps rather 
 
 ## 2026-12-10: Books are identified by content hash, not path
 
-ReadMax uses a partial MD5 of the file content, the same scheme as KOReader.
+Readmax uses a partial MD5 of the file content, the same scheme as KOReader.
 
 - **Why:** Moon+, Librera and ReadEra match books by filename, and their sync breaks when names or paths differ (verified, [Librera](https://librera.mobi/what-is-new/8.1/), [MobileRead](https://www.mobileread.com/forums/showthread.php?t=357653)).
 - **Bonus:** using KOReader's scheme leaves room for KOSync compatibility later (verified, [koreader-sync-server](https://github.com/koreader/koreader-sync-server)).
@@ -105,7 +105,7 @@ Both methods counted 500 files and 60 folders.
 
 - **Rust reads books by hash, never by a path from the page.** The file dialog runs in Rust, and Rust records the picked path in SQLite. The page asks for a book by its hash. foliate-js renders books in iframes that must allow scripts (a WebKit bug), so if a book script ever ran, it still could not ask Rust for other files.
 - **SQLite now, through rusqlite with bundled SQLite.** M3 needs it for the library anyway. Schema changes are numbered migrations tracked by `PRAGMA user_version`.
-- **Positions are saved only for the reader's own moves.** foliate-js tags each move with a reason. ReadMax saves on page turns, scrolls and contents jumps, and ignores re-layout ("anchor") and text selection. Opening a book and changing the font never write a position. This avoids the sync trap where a device that only opened a book overwrites newer progress.
+- **Positions are saved only for the reader's own moves.** foliate-js tags each move with a reason. Readmax saves on page turns, scrolls and contents jumps, and ignores re-layout ("anchor") and text selection. Opening a book and changing the font never write a position. This avoids the sync trap where a device that only opened a book overwrites newer progress.
 - **Reader settings are per device, in localStorage.** A phone and a PC want different fonts and margins, so they are not synced.
 - **PDF.js files are served from `public/pdfjs/`.** foliate-js locates them with a `new URL()` pattern that Vite cannot bundle. `scripts/lib/foliatePatches.ts` rewrites that one line at build time, and fails the build if foliate-js changes it.
 - **The CSP allows scripts only from the app itself (`script-src 'self'`).** Verified 2026-12-11 in an embedded debug build: a test EPUB's inline script, external script, `onerror` handler and `javascript:` link were all blocked, while EPUB, PDF and CBZ still rendered. False in dev: `tauri dev` does not apply the CSP, and the `onerror` handler ran there.
@@ -136,7 +136,7 @@ Both methods counted 500 files and 60 folders.
 Sources and install figures are in [COMPETITORS.md](COMPETITORS.md), "Who is popular".
 
 - **Target: the best reader for books you own, on Android and Windows, with sync that works.** The Android app to beat is ReadEra (50M+ installs, 4.86), not Moon+ (10M+, about 3.6). ReadEra has no live cross-device sync and no PC app; Moon+ users mostly complain about sync. So sync (M5) is the wedge, with "latest position wins", never "furthest page wins".
-- **No built-in Anna's Archive or Z-Library access.** Declined: it carries legal risk and invites Play Store and GitHub takedowns. ReadMax stays neutral about where books come from. OPDS catalogs (after 1.0) cover legal sources such as Project Gutenberg and Standard Ebooks.
+- **No built-in Anna's Archive or Z-Library access.** Declined: it carries legal risk and invites Play Store and GitHub takedowns. Readmax stays neutral about where books come from. OPDS catalogs (after 1.0) cover legal sources such as Project Gutenberg and Standard Ebooks.
 - **The library home never shows promotions.** Your books come first. Critics fault the Kindle home screen for the opposite.
 - **No skeuomorphic wooden shelves.** A University of Waikato study found the bookshelf metaphor does not serve ebook users. The look comes from covers and typography.
 - **Every sidebar and toolbar icon carries a text label.** In a Libby usability test people misread bare icons.
@@ -151,14 +151,14 @@ Sources and install figures are in [COMPETITORS.md](COMPETITORS.md), "Who is pop
 
 ## 2026-12-12: sync research (M5)
 
-The plan holds: sync through a hidden folder in the user's own Google Drive, free, with no ReadMax server.
+The plan holds: sync through a hidden folder in the user's own Google Drive, free, with no Readmax server.
 
 **Can a solo developer ship it free, with no scary consent screen? Yes.**
 
 - `drive.appdata` is a **non-sensitive** scope (verified, [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)). An app that asks only for non-sensitive scopes does not have to pass Google's app verification (verified, [Google help](https://support.google.com/cloud/answer/13807380)). The "unverified app" warning and the lifetime cap of 100 users apply to sensitive and restricted scopes (verified, [Manage app audience](https://support.google.com/cloud/answer/15549945)).
-- The full `drive` scope is **restricted** (verified, same scopes page). ReadMax never asks for it.
+- The full `drive` scope is **restricted** (verified, same scopes page). Readmax never asks for it.
 - The Google Cloud project must be set to **In production**. In "Testing", consent lasts 7 days and only listed test users can sign in (verified, Manage app audience).
-- The app-data folder is hidden from the Drive interface and from other apps; only ReadMax reads it. Its files cannot be shared or trashed. Removing ReadMax from the user's Drive settings deletes the folder (verified, [App data guide](https://developers.google.com/workspace/drive/api/guides/appdata)). No size limit is stated; the data counts against the user's 15 GB, and ReadMax's few MB are harmless.
+- The app-data folder is hidden from the Drive interface and from other apps; only Readmax reads it. Its files cannot be shared or trashed. Removing Readmax from the user's Drive settings deletes the folder (verified, [App data guide](https://developers.google.com/workspace/drive/api/guides/appdata)). No size limit is stated; the data counts against the user's 15 GB, and Readmax's few MB are harmless.
 
 **Sign-in, per platform:**
 
@@ -170,11 +170,11 @@ The plan holds: sync through a hidden folder in the user's own Google Drive, fre
 
 - KOSync compares the server's timestamp with the local last page turn, not the position in the book. "Forward" means newer, which may be earlier in the book. Its defaults: ask before moving to a newer position, never move to an older one (verified, [kosync source](https://github.com/koreader/koreader/blob/master/plugins/kosync.koplugin/main.lua)).
 - Readest's sync server never moves a device backwards in the book unless the user overrides it (verified, Readest wiki). That is the "furthest wins" rule that blocks rereading.
-- ReadMax follows KOSync: the newest page turn wins. It moves silently when the jump is small, and asks when the jump is large. A position only enters the log on a user page turn, never on reflow.
+- Readmax follows KOSync: the newest page turn wins. It moves silently when the jump is small, and asks when the jump is large. A position only enters the log on a user page turn, never on reflow.
 - Risk: a device clock that is wrong makes its page turns look newer or older than they are (assumed). Each change also records the device's sequence number, and the app warns when a device's clock is far from Google's `Date` header.
 - Book identity stays the content hash. KOSync can identify a book by file name instead; that option is what breaks sync in other apps after a rename.
 
-**What you do once (free):** create a Google Cloud project, set the consent screen to External and In production, add the `drive.appdata` scope, and create the two OAuth clients. ReadMax ships the client IDs; they are public by design.
+**What you do once (free):** create a Google Cloud project, set the consent screen to External and In production, add the `drive.appdata` scope, and create the two OAuth clients. Readmax ships the client IDs; they are public by design.
 
 ## 2026-12-12: own file picker on Android
 
@@ -212,7 +212,7 @@ Replaces the brass accent and layered gray surfaces of 0.4.2. The user called 0.
 
 ## 2026-12-11: how Android reads book folders (M4)
 
-ReadMax extends its own Kotlin plugin. It lists one folder per call with `DocumentsContract` and hands Rust a file descriptor to read each file. The Rust scanner stays the same on both platforms.
+Readmax extends its own Kotlin plugin. It lists one folder per call with `DocumentsContract` and hands Rust a file descriptor to read each file. The Rust scanner stays the same on both platforms.
 
 Criteria, in order: scan speed on a big folder; allowed on Google Play; the rules can skip a folder (WhatsApp, Android/media) before it is listed; little upkeep.
 
@@ -228,7 +228,7 @@ Criteria, in order: scan speed on a big folder; allowed on Google Play; the rule
 - **Runner-up:** tauri-plugin-android-fs, if our Kotlin grows past what it offers and its API settles.
 - **Would change it:** a first scan of 1,000 files on the user's phone taking over 30 seconds.
 - **Files are identified** by their document URI. The folder picker refuses the storage root and `Download` on Android 11+ (verified, [Android docs](https://developer.android.com/training/data-storage/shared/documents-files)), so users pick real book folders.
-- **Persisted grants** are capped per app: 128, raised to 512 in Android 11 (assumed, a 2020 [CommonsWare post](https://commonsware.com/blog/2020/06/13/count-your-saf-uri-permission-grants.html)). One grant per folder keeps ReadMax far below it.
+- **Persisted grants** are capped per app: 128, raised to 512 in Android 11 (assumed, a 2020 [CommonsWare post](https://commonsware.com/blog/2020/06/13/count-your-saf-uri-permission-grants.html)). One grant per folder keeps Readmax far below it.
 
 ## 2026-12-11: phone navigation keeps the sidebar
 
@@ -238,7 +238,7 @@ Criteria, in order: scan speed on a big folder; allowed on Google Play; the rule
 ## 2026-12-11: Garamond is the default reading font
 
 - The user asked for Garamond as the default.
-- Android ships no Garamond, so ReadMax bundles EB Garamond: SIL Open Font License 1.1, from `@fontsource-variable/eb-garamond` 5.3.1 (verified, `npm view`). It is variable, so bold and italic need no extra files. The copy in `public/fonts/` is 512 KB.
+- Android ships no Garamond, so Readmax bundles EB Garamond: SIL Open Font License 1.1, from `@fontsource-variable/eb-garamond` 5.3.1 (verified, `npm view`). It is variable, so bold and italic need no extra files. The copy in `public/fonts/` is 512 KB.
 - Book pages render in their own frames, so they load the font CSS by absolute URL from the app's origin. This works on Android with the current CSP (verified on the emulator). Windows uses the same CSP and origin scheme (assumed to work; checked by opening a book on the PC).
 - Settings saved by 0.4 had "Book" (the publisher's font) only because it was the old default. They move to Garamond once. A font picked on purpose stays.
 
@@ -251,12 +251,12 @@ Criteria, in order: scan speed on a big folder; allowed on Google Play; the rule
 
 ## 2026-12-12: fonts: no Bookerly, Literata bundled
 
-- **Bookerly:** Amazon's corporate typeface, made by Dalton Maag for Kindle. Free downloads exist, but no open licence covers them, and the font's own copyright notice forbids changes without Dalton Maag's written permission (verified, [Wikipedia](https://en.wikipedia.org/wiki/Bookerly) and [EditionGuard](https://www.editionguard.com/?p=17548)). The Arch Linux package lists its licence as unknown (verified, [AUR](https://aur.archlinux.org/pkgbase/ttf-bookerly)). So ReadMax does not ship it. No primary Amazon or Dalton Maag licence text was found (unknown); a written licence from them would change this.
+- **Bookerly:** Amazon's corporate typeface, made by Dalton Maag for Kindle. Free downloads exist, but no open licence covers them, and the font's own copyright notice forbids changes without Dalton Maag's written permission (verified, [Wikipedia](https://en.wikipedia.org/wiki/Bookerly) and [EditionGuard](https://www.editionguard.com/?p=17548)). The Arch Linux package lists its licence as unknown (verified, [AUR](https://aur.archlinux.org/pkgbase/ttf-bookerly)). So Readmax does not ship it. No primary Amazon or Dalton Maag licence text was found (unknown); a written licence from them would change this.
 - **Literata** ships instead: Google Play Books' reading font, SIL OFL 1.1 (verified, the LICENSE in `@fontsource-variable/literata` 5.3.1). Weight axis only, 355 KB; the optical-size files would be 746 KB (measured).
-- **Next:** let the user add their own font file. That covers Bookerly for anyone who has a copy, without ReadMax distributing it.
+- **Next:** let the user add their own font file. That covers Bookerly for anyone who has a copy, without Readmax distributing it.
 
 ## 2026-12-12: online catalogs: legal defaults, any source the user adds
 
-- **Decided with the user:** ReadMax ships legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive) and lets the user add any source themselves, Anna's Archive included.
+- **Decided with the user:** Readmax ships legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive) and lets the user add any source themselves, Anna's Archive included.
 - **Why not bundle Anna's Archive:** it indexes pirated copies. A built-in shadow library risks removal from Google Play (assumed from its public reputation; check Play's policy before the Play release). A source the user types in is the user's choice, as with a browser.
 - **How:** OPDS, the standard catalog feed. foliate-js ships `opds.js` (verified, the file exists). Sources without OPDS (Anna's Archive has none, assumed) need a second path: a page opened in the system browser, with downloads picked up from the Download folder.

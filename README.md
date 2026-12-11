@@ -1,8 +1,8 @@
-# ReadMax
+# Readmax
 
 A reader for EPUB, PDF and comics on Android and Windows. Your library and reading progress sync through your own Google Drive, for free.
 
-Status: v0.4.9. On Windows, ReadMax keeps a library of the folders you choose, with series, shelves, tags and covers, and opens EPUB, PDF and CBZ files where you left off. On Android, 0.4.9 is a test build with the rest of M4's features: volume keys, e-ink mode, rescans when the app comes back, and files that stay open after a restart. M4 (0.5.0) closes after the phone checks listed in [docs/PENDING.md](docs/PENDING.md).
+Status: v0.4.9. On Windows, Readmax keeps a library of the folders you choose, with series, shelves, tags and covers, and opens EPUB, PDF and CBZ files where you left off. On Android, 0.4.9 is a test build with the rest of M4's features: volume keys, e-ink mode, rescans when the app comes back, and files that stay open after a restart. M4 (0.5.0) closes after the phone checks listed in [docs/PENDING.md](docs/PENDING.md).
 
 ## Install
 
@@ -61,7 +61,7 @@ adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-u
 adb logcat | grep -E "BENCH_RESULT|SCAN_RESULT"
 ```
 
-For the folder-scan test, `bash scripts/bench/push-scan-folder.sh` puts a 500-file tree in `Download/ReadMaxScanTest`. In the app, open Folder scan and pick that folder.
+For the folder-scan test, `bash scripts/bench/push-scan-folder.sh` puts a 500-file tree in `Download/ReadmaxScanTest`. In the app, open Folder scan and pick that folder.
 
 ## Docs
 
@@ -69,4 +69,4 @@ For the folder-scan test, `bash scripts/bench/push-scan-folder.sh` puts a 500-fi
 - [docs/CHANGELOG.md](docs/CHANGELOG.md): finished work by version.
 - [docs/DECISIONS.md](docs/DECISIONS.md): what was decided and why, including measurements.
 - [docs/SECURITY.md](docs/SECURITY.md): what needs protecting and how.
-- [docs/COMPETITORS.md](docs/COMPETITORS.md): what other readers do, what users say, and what ReadMax takes from each.
+- [docs/COMPETITORS.md](docs/COMPETITORS.md): what other readers do, what users say, and what Readmax takes from each.

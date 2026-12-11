@@ -26,7 +26,7 @@ export interface EpubSpec {
   }[];
   /** Marks chapters as scripted content (EPUB 3 "scripted" property). */
   scripted?: boolean;
-  /** Written as Calibre series tags, which ReadMax reads for series. */
+  /** Written as Calibre series tags, which Readmax reads for series. */
   series?: { name: string; index: number };
 }
 

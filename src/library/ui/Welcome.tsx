@@ -32,7 +32,7 @@ export function Welcome({
       </div>
       <h1>Choose where your books live</h1>
       <p>
-        ReadMax reads only the folders you pick. Before it imports anything, it
+        Readmax reads only the folders you pick. Before it imports anything, it
         shows what it found and what it will leave out, like invoices and
         WhatsApp files.
       </p>

@@ -1,8 +1,8 @@
 # Competitors
 
-What other readers do, what users and reviewers say about them, and what ReadMax takes from each.
+What other readers do, what users and reviewers say about them, and what Readmax takes from each.
 
-This is a living doc. When a feature ships, update its row in the "In ReadMax now" column, in the same commit. Research first done 2026-12-10.
+This is a living doc. When a feature ships, update its row in the "In Readmax now" column, in the same commit. Research first done 2026-12-10.
 
 How sure each claim is:
 
@@ -10,7 +10,7 @@ How sure each claim is:
 - **Assumed:** background knowledge, not checked. It says what would check it.
 - **Unknown:** not checked, no basis to guess.
 
-## ReadMax today (v0.4.0)
+## Readmax today (v0.4.0)
 
 | Platform | Works now? | What you get                                                                                                                                                                                                                                     | Still missing               |
 | -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
@@ -33,11 +33,11 @@ Install bands come from Google Play; tracker estimates (AppBrain, AppCurves) dis
 
 **The Android app to beat for your own files is ReadEra, not Moon+.** ReadEra has about 5 times the installs and a far better rating. Its biggest gap is sync: it has backup and restore, not live sync across devices, and no PC app (assumed: no listing mentions one). Moon+ users are lukewarm, and their main complaint is sync that needs manual setup and fails, more than the UI.
 
-**ReadMax's target:** the best reader for books you own, on Android and Windows, with sync that works. Sync (M5) matters more than any single reader feature.
+**Readmax's target:** the best reader for books you own, on Android and Windows, with sync that works. Sync (M5) matters more than any single reader feature.
 
-## What ReadMax takes from each app
+## What Readmax takes from each app
 
-| App            | Best ideas ReadMax takes                                                                                                                                                    | Milestone   | In ReadMax now                                                 | What ReadMax will still lack compared with it                                                                      |
+| App            | Best ideas Readmax takes                                                                                                                                                    | Milestone   | In Readmax now                                                 | What Readmax will still lack compared with it                                                                      |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Moon+ Reader   | Deep reading settings (themes, fonts, spacing, margins), tap zones, volume-key paging, reading statistics                                                                   | M2, M4, 1.x | Partly: themes, fonts, spacing, margins, tap zones             | Auto-scroll, many extra formats (MOBI, FB2, DjVu, CHM, DOCX), TTS in v1, shelf widgets, OPDS before 1.x            |
 | ReadEra        | One-time pricing for all devices, series and collections in the library, duplicate detection, a central list of quotes and notes                                            | M3, M6, 1.x | Partly: series, shelves, duplicate detection                   | DjVu, DOC/DOCX, RTF and ODT support                                                                                |
@@ -46,20 +46,20 @@ Install bands come from Google Play; tracker estimates (AppBrain, AppCurves) dis
 | Readest        | Same engines (foliate-js, PDF.js); content-hash book matching; shelves, bulk tags, multi-key sort; highlight export; e-ink full refresh every N turns; per-ABI Android APKs | M2 to M6    | Partly: same engines, content hash, shelves, tags              | iOS, macOS, Linux and web; translation; AI; audiobooks and read-along; web-novel import; Parallel Read; OPDS; DjVu |
 | KOReader       | E-ink first design (no animations, true night theme, partial refresh), partial-MD5 book identity, KOSync progress sync (later)                                              | M3, M4, 1.x | Partly: partial-MD5 book id                                    | PDF reflow (post-1.0 spike), 200+ gestures, plugins, runs on Kindle, Kobo and PocketBook devices, DjVu             |
 | Kindle         | Position and highlight sync across devices                                                                                                                                  | M5, M6      | No                                                             | A bookstore, X-Ray, Kindle Unlimited, DRM books                                                                    |
-| Play Books     | Upload once, read on any device                                                                                                                                             | M5          | No                                                             | Cloud copies of book files (ReadMax v1 syncs data, not files), a store                                             |
+| Play Books     | Upload once, read on any device                                                                                                                                             | M5          | No                                                             | Cloud copies of book files (Readmax v1 syncs data, not files), a store                                             |
 | PocketBook     | Free cloud sync of library, positions and settings                                                                                                                          | M5          | No                                                             | iOS app, PocketBook e-ink device support                                                                           |
 | Mihon          | Comic modes: RTL, LTR, vertical, long strip; crop borders; smart fit; tap-zone presets; e-ink flash on page change                                                          | 1.x         | No                                                             | Online sources and extensions, tracker sync (AniList and similar)                                                  |
 | Kavita, Komga  | ComicInfo.xml metadata, series from folders, glob exclude rules, spreads with a cover-offset toggle (Komga style)                                                           | M3, 1.x     | Partly: ComicInfo.xml, series from folders, glob exclude rules | A web server for several users                                                                                     |
 | Calibre        | Series from Calibre tags, a metadata source chain (Open Library, Google Books)                                                                                              | M3, 1.x     | Partly: series from Calibre tags                               | Format conversion, a full library manager                                                                          |
 | Boox NeoReader | Fast PDF crop                                                                                                                                                               | 1.x         | No                                                             | Handwritten notes, Boox account sync                                                                               |
-| Foliate        | foliate-js itself, which ReadMax uses as its engine                                                                                                                         | M2          | Yes                                                            | Linux desktop app                                                                                                  |
+| Foliate        | foliate-js itself, which Readmax uses as its engine                                                                                                                         | M2          | Yes                                                            | Linux desktop app                                                                                                  |
 | Thorium        | Accessibility focus (screen readers, keyboard navigation)                                                                                                                   | 1.x         | No                                                             | LCP DRM, macOS and Linux                                                                                           |
 
 ## Feature matrix
 
 Status of each app comes from the sections below. "Paid" means the feature needs a paid tier.
 
-| Feature                          | Moon+                        | ReadEra       | Librera      | Readest                      | KOReader            | ReadMax plan                | In ReadMax now             |
+| Feature                          | Moon+                        | ReadEra       | Librera      | Readest                      | KOReader            | Readmax plan                | In Readmax now             |
 | -------------------------------- | ---------------------------- | ------------- | ------------ | ---------------------------- | ------------------- | --------------------------- | -------------------------- |
 | Android                          | Yes                          | Yes           | Yes          | Yes                          | Yes                 | M4                          | No                         |
 | Windows                          | No                           | No            | No           | Yes                          | No (desktop: Linux) | M2                          | Yes                        |
@@ -108,17 +108,17 @@ Status of each app comes from the sections below. "Paid" means the feature needs
   - Sync needs manual Dropbox or WebDAV setup, and Google Drive sync fails for some users. Verified as review claims, [Morph, 2026](https://www.morphbooks.com/is-worth-it/moon-plus-reader).
   - Older versions synced to the furthest page, not the latest. Verified for 2012 to 2015, [MobileRead](https://www.mobileread.com/forums/showthread.php?t=233499); current status unknown.
   - Reviewers call the UI dense and built for power users, but some praise it, so "old-looking UI" is a weaker complaint than unreliable sync. Verified, same source.
-  - Library auto-scan that pulls in every PDF, and no Windows sync. These are the ReadMax founder's own complaints. No public source checked them. Unknown.
+  - Library auto-scan that pulls in every PDF, and no Windows sync. These are the Readmax founder's own complaints. No public source checked them. Unknown.
 
 #### Hands-on: Moon+ Reader 10.8 (free), 2026-12-12
 
 Installed from Google Play on the Android 17 emulator (x86_64, 1080x2400). All verified by use, with screenshots and UI dumps, unless marked. Emulator timings use the host PC's GPU, so they rank apps against each other and do not predict a phone.
 
-- **Permissions:** the library needs "All files access" (read, change and delete every file). Without it, the home screen shows only a dialog, and books open one at a time from the Files app. ReadMax asks only for the folders you pick.
+- **Permissions:** the library needs "All files access" (read, change and delete every file). Without it, the home screen shows only a dialog, and books open one at a time from the Files app. Readmax asks only for the folders you pick.
 - **First run:** an overlay teaches the tap zones (Page Up, Options, Page Down), then the book opens full screen.
 - **Speed, same book and method for each app** (`am start -W`; 20 swipes with `dumpsys gfxinfo`):
 
-  |                            | ReadMax 0.4.8             | Moon+ 10.8                 |
+  |                            | Readmax 0.4.8             | Moon+ 10.8                 |
   | -------------------------- | ------------------------- | -------------------------- |
   | Cold start, 3 runs         | 494, 312, 315 ms          | 483, 439, 429 ms           |
   | Open the sample EPUB       | not measured the same way | 469 ms first, 159 ms again |
@@ -207,7 +207,7 @@ All verified by use on the Android 17 emulator (x86_64), 2026-12-12, unless mark
 
 ### Readest (Windows, Android, macOS, iOS, Linux, web)
 
-ReadMax's closest rival: it uses the same stack.
+Readmax's closest rival: it uses the same stack.
 
 - **Stack:**
   - Tauri 2, Next.js 16, foliate-js, PDF.js, zip.js, fflate.
@@ -343,7 +343,7 @@ Installed on the emulator. It stops at "Please allow the app to manage all files
 
 ### Apple Books
 
-Not researched: ReadMax does not target Apple devices. Reviewers widely criticized iOS 26's Liquid Glass design for legibility, though not Books in particular. Verified, [MacRumors](https://www.macrumors.com/2025/09/17/ios-26-liquid-glass-critiques/).
+Not researched: Readmax does not target Apple devices. Reviewers widely criticized iOS 26's Liquid Glass design for legibility, though not Books in particular. Verified, [MacRumors](https://www.macrumors.com/2025/09/17/ios-26-liquid-glass-critiques/).
 
 ### Boox NeoReader (Boox e-ink devices)
 
@@ -393,7 +393,7 @@ Not researched: ReadMax does not target Apple devices. Reviewers widely criticiz
   - Optional duplicate detection by file hash. Verified, [Komga duplicates](https://komga.org/docs/guides/duplicate-files).
 - **Others:** Perfect Viewer (Android, "very fast"), CDisplayEx (Windows and Android, freemium) and YACReader (desktop, free; one user says the UI is lacking). Verified (snippet, weak source), [AlternativeTo](https://alternativeto.net/software/perfect-viewer/).
 
-## Technical findings that shape ReadMax
+## Technical findings that shape Readmax
 
 ### Engines and licenses
 
@@ -459,7 +459,7 @@ Not researched: ReadMax does not target Apple devices. Reviewers widely criticiz
 
 - **Torto:** Windows, macOS and Android, with a focus mode. v0.11.0 shipped Dec 2026. Verified (snippet), [GitHub](https://github.com/TortoTech/torto).
 - **LightRead:** many formats, TTS, PDF translation and multi-device sync. Verified (title only), [GitHub](https://github.com/yzfly/LightRead).
-- **maibuk:** a Tauri Android reader, the same stack class as ReadMax. Verified, [PR #918](https://github.com/M4ss1ck/maibuk/pull/918).
+- **maibuk:** a Tauri Android reader, the same stack class as Readmax. Verified, [PR #918](https://github.com/M4ss1ck/maibuk/pull/918).
 - **CrossPoint Reader:** open firmware for ESP32 e-ink devices, with its own sync. Verified, [crosspoint-sync](https://github.com/crosspoint-reader/crosspoint-sync).
 
 ## Media coverage used
@@ -489,11 +489,11 @@ Listicles such as itechguides, shopsavvy, softwaretestinghelp and a sponsored dr
 | GitHub issues and discussions | Readest's most-wanted features and recent bugs, Kavita spread pairing, sync position bugs in several projects, an e-ink wishlist |
 | Zotero forums                 | PDF.js speed on large files                                                                                                      |
 | AlternativeTo                 | Short reviews of Readest, KOReader, YACReader and others                                                                         |
-| The ReadMax founder           | Moon+'s old UI, its scan of every PDF, no Windows sync                                                                           |
+| The Readmax founder           | Moon+'s old UI, its scan of every PDF, no Windows sync                                                                           |
 
 ## Gaps in this research
 
 - **Reddit:** the research tools could not reach it, so no Reddit threads are included and there are no counts of how often each complaint appears. A follow-up pass in a browser could fill this.
 - **Apps barely covered:** no checked feature lists for Xodo, Adobe Acrobat, Perfect Viewer, CDisplayEx or ComiCat.
-- **No measurements:** no page-turn or battery numbers for WebView readers on e-ink. M1 measures this for ReadMax.
+- **No measurements:** no page-turn or battery numbers for WebView readers on e-ink. M1 measures this for Readmax.
 - **Readest:** its yearly prices, and whether its native apps work with a self-hosted backend, are unknown.

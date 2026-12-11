@@ -7,7 +7,7 @@ set -euo pipefail
 ADB="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}/platform-tools/adb"
 SERIAL_ARGS=()
 if [ $# -ge 1 ]; then SERIAL_ARGS=(-s "$1"); fi
-ROOT=/sdcard/Download/ReadMaxScanTest
+ROOT=/sdcard/Download/ReadmaxScanTest
 
 "$ADB" "${SERIAL_ARGS[@]}" shell "
   rm -rf '$ROOT'

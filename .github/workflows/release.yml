@@ -97,7 +97,7 @@ jobs:
           apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify "$apk"
           mkdir out
-          cp "$apk" "out/ReadMax_${GITHUB_REF_NAME#v}_arm64.apk"
+          cp "$apk" "out/Readmax_${GITHUB_REF_NAME#v}_arm64.apk"
 
       - uses: actions/upload-artifact@v4
         with:

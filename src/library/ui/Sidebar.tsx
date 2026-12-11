@@ -93,7 +93,7 @@ export function Sidebar(props: SidebarProps) {
           <span className="side-mark" aria-hidden="true">
             R
           </span>
-          ReadMax
+          Readmax
         </p>
         <ul className="side-list">
           <Item

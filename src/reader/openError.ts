@@ -3,6 +3,6 @@
  *  "Open a file" kept it only until a restart); picking it again restores it. */
 export function openErrorText(message: string): string {
   return message.includes("Permission Denial")
-    ? "ReadMax can no longer read this file. Open it again with Add books, then Open a file."
+    ? "Readmax can no longer read this file. Open it again with Add books, then Open a file."
     : message;
 }

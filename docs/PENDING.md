@@ -16,12 +16,12 @@ You test by installing APKs on your phone, with no USB. Each step is checked on 
 Research still open for M4:
 
 - [ ] **Moon+ gap list.** The user's feature-by-feature comparison with Moon+ Reader: which Moon+ features they use daily. Ranked, it orders the work after the phone UI pass.
-- [ ] Research first: mine the 1 to 3 star Play reviews of ReadEra, Moon+ and Readest, plus MobileRead and Reddit threads. Decides: what are the top 10 pains, and which does ReadMax already fix?
-- [ ] Research first: a ReadEra deep-dive (features, what its rating praises, document auto-detection, premium price, backup and restore). Decides: what must ReadMax match on day one so a ReadEra user does not feel a downgrade?
+- [ ] Research first: mine the 1 to 3 star Play reviews of ReadEra, Moon+ and Readest, plus MobileRead and Reddit threads. Decides: what are the top 10 pains, and which does Readmax already fix?
+- [ ] Research first: a ReadEra deep-dive (features, what its rating praises, document auto-detection, premium price, backup and restore). Decides: what must Readmax match on day one so a ReadEra user does not feel a downgrade?
 - [ ] Research: platform design. Windows 11 Fluent (Mica, focus, scroll) against Material 3 on Android, and how far a WebView app can match each. Decides: keep one shared look (the 0.4.2 choice), or a native-feeling skin per platform?
 - [ ] Research: which e-ink devices to test on (Boox, Hisense, Meebook, Bigme), the Onyx SDK for refresh control, and WebView speed on them.
 - [ ] **Hands-on rival testing on the emulator** (started 2026-12-12). Moon+ Reader 10.8, ReadEra 26.12.04 and Lithium 0.26 are installed from Google Play; the same four sample books sit in `Documents/TestBooks`. Done for Moon+, ReadEra, Lithium and Readest (COMPETITORS.md, the "Hands-on" sections). Still to do: KOReader, which waits for the user to allow "All files access"; and page-turn frame timing for Readest, rerun when nothing else loads the PC.
-- [ ] Page-turn smoothness: on the emulator ReadMax had 13 to 16% late frames over 20 swipes (two runs), Moon+ 4% (`dumpsys gfxinfo`). An emulator number; the phone baseline above confirms or rules it out.
+- [ ] Page-turn smoothness: on the emulator Readmax had 13 to 16% late frames over 20 swipes (two runs), Moon+ 4% (`dumpsys gfxinfo`). An emulator number; the phone baseline above confirms or rules it out.
 - [ ] The small cover in "Continue reading" breaks a title mid-word ("Benchmar / k"). Break between words only.
 
 ## Requested 2026-12-12 (to plan and schedule)
@@ -29,7 +29,7 @@ Research still open for M4:
 The user asked for these. Focus: text books (comics on hold). Proposed order, smallest and most reused first; each milestone ships as its own test build.
 
 1. **Your own fonts** (0.4.10)
-   - [ ] Add a font file (TTF, OTF, WOFF2) from the Text sheet. ReadMax copies it into its app data, so it survives the file moving. It covers Bookerly for anyone who has it.
+   - [ ] Add a font file (TTF, OTF, WOFF2) from the Text sheet. Readmax copies it into its app data, so it survives the file moving. It covers Bookerly for anyone who has it.
    - [ ] Remove a font; a book set to a removed font falls back to Garamond.
    - Checks: a test font loads on Windows and Android; a removed font falls back.
 2. **Settings screen** (0.4.11)
@@ -103,7 +103,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 - Books opened with "Open a file" have no library folder. They are never rescanned or watched, so a change on disk shows only when the book is opened.
 - PDFs over 64 MB skip the page-count rule. A streaming page count (read only the trailer and page tree) would cover them.
 - Edit a book's title and author in the details panel (the store already supports it).
-- An "inbox" folder: ReadMax watches it, hashes each new book, reads its metadata, and moves it to Author/Series/NN Title in the library. A book whose hash is already in the library is skipped. (User idea.)
+- An "inbox" folder: Readmax watches it, hashes each new book, reads its metadata, and moves it to Author/Series/NN Title in the library. A book whose hash is already in the library is skipped. (User idea.)
 - "Next in series": suggest the next unread book of a series you are reading. (User idea.)
 - Research: 10,000-book performance (SQLite queries, grid virtualization, cover cache size). Decides: does every interaction stay under 100 ms?
 - Research: metadata sources (Open Library, Google Books, Hardcover): terms, limits, quality, and ISBN extraction from EPUB and PDF. Decides: which source fills missing covers and series, free and legally?
@@ -111,14 +111,14 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 ## Release follow-ups (suggestions)
 
-- Research before any public release: a trademark and store search for "ReadMax" (US, EU, India, Google Play, Microsoft Store). Renaming late is costly.
-- Research: import from rivals. Backup formats of Moon+ (.mrpro), ReadEra and KOReader (`.sdr` sidecar folders): can ReadMax import positions, highlights and shelves in one step? Possibly the strongest growth lever.
+- Research before any public release: a trademark and store search for "Readmax" (US, EU, India, Google Play, Microsoft Store). Renaming late is costly.
+- Research: import from rivals. Backup formats of Moon+ (.mrpro), ReadEra and KOReader (`.sdr` sidecar folders): can Readmax import positions, highlights and shelves in one step? Possibly the strongest growth lever.
 - Research: distribution (Play Store requirements, F-Droid rules, Microsoft Store against the NSIS installer, code-signing options such as Azure Trusted Signing or SignPath for open source).
 - Research: the app licence (GPL, MPL, MIT or source-available) and what each means for forks and a paid store version. Feeds "Choose the app's own license" below.
 - Research: pricing (one-time, pay what you want, donations, a Pro unlock) against Moon+ Pro, ReadEra Premium and Readest, and store fees.
 - Research: privacy paperwork for a free app whose data stays in the user's own Drive (GDPR, Play data safety form, privacy policy).
 - Research: launch. How Readest and KOReader grew, and what 30-second demo convinces people.
-- Watch Readest every month (roadmap, releases, open issues) for anything that changes ReadMax's edge.
+- Watch Readest every month (roadmap, releases, open issues) for anything that changes Readmax's edge.
 
 - Code-sign the Windows installer so SmartScreen stops warning. Needs a paid certificate, so it waits for the public release and your OK on the cost.
 - Make publishing fully automatic with a fine-grained token scoped to readmax-releases, if the local `release:publish` step becomes a chore.

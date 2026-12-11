@@ -1,8 +1,8 @@
 [package]
 name = "tauri-plugin-library"
 version = "0.1.0"
-description = "ReadMax library access: folder picking and listing (Android Storage Access Framework)"
-authors = ["ReadMax contributors"]
+description = "Readmax library access: folder picking and listing (Android Storage Access Framework)"
+authors = ["Readmax contributors"]
 edition = "2024"
 publish = false
 links = "tauri-plugin-library"

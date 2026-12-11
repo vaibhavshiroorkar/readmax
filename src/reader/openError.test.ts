@@ -8,7 +8,7 @@ describe("openErrorText", () => {
     const raw =
       "Permission Denial: reading com.android.externalstorage.ExternalStorageProvider uri content://x requires that you obtain access using ACTION_OPEN_DOCUMENT or related APIs";
     expect(openErrorText(raw)).toBe(
-      "ReadMax can no longer read this file. Open it again with Add books, then Open a file.",
+      "Readmax can no longer read this file. Open it again with Add books, then Open a file.",
     );
   });
 

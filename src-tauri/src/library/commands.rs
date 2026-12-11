@@ -20,7 +20,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 /// True when one folder contains the other. Their files would belong to two
-/// folders at once, so ReadMax refuses the second one. Android trees compare
+/// folders at once, so Readmax refuses the second one. Android trees compare
 /// by their document ids, which are paths like `primary:Books`.
 pub fn overlaps(a: &str, b: &str) -> bool {
     let norm = |p: &str| PathBuf::from(source::logical(p).to_string_lossy().to_lowercase());

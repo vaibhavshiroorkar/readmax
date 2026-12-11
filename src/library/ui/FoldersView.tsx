@@ -64,7 +64,7 @@ export function FoldersView({
           </button>
         </div>
         <p className="folders-note">
-          ReadMax reads only these folders. It looks for new books when it
+          Readmax reads only these folders. It looks for new books when it
           starts, when you rescan, and on Windows as soon as files change.
         </p>
         {error && <p className="error">{error}</p>}

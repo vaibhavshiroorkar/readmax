@@ -1,4 +1,4 @@
-//! Windows tray icon. Closing the window hides ReadMax to the tray instead of
+//! Windows tray icon. Closing the window hides Readmax to the tray instead of
 //! quitting, so the library watcher keeps running; Quit in the tray menu exits.
 
 use tauri::menu::{Menu, MenuItem};
@@ -8,7 +8,7 @@ use tauri::{App, AppHandle, Manager, WindowEvent};
 const MAIN: &str = "main";
 
 pub fn setup(app: &mut App) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open ReadMax", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Readmax", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     let icon = app
@@ -18,7 +18,7 @@ pub fn setup(app: &mut App) -> tauri::Result<()> {
 
     TrayIconBuilder::with_id("readmax")
         .icon(icon)
-        .tooltip("ReadMax")
+        .tooltip("Readmax")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {

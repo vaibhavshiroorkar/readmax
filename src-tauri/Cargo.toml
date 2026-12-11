@@ -2,11 +2,11 @@
 name = "readmax"
 version = "0.4.9"
 description = "A cross-platform ebook, PDF and comic reader"
-authors = ["ReadMax contributors"]
+authors = ["Readmax contributors"]
 edition = "2024"
 
 [workspace]
-# ReadMax-owned Tauri plugins live next to the app and build with it.
+# Readmax-owned Tauri plugins live next to the app and build with it.
 members = ["plugins/*"]
 
 [lib]

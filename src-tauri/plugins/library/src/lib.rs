@@ -1,4 +1,4 @@
-//! Library access for ReadMax.
+//! Library access for Readmax.
 //!
 //! On Android, folders come from the Storage Access Framework: the user picks a
 //! folder tree once and the app keeps read access to that tree only. Desktop

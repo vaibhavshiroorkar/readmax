@@ -1,4 +1,4 @@
-// Typed surface over foliate-js's <foliate-view> element. Only what ReadMax
+// Typed surface over foliate-js's <foliate-view> element. Only what Readmax
 // uses is declared here; add members as features need them.
 import "foliate-js/view.js";
 

@@ -86,7 +86,7 @@ function main(tag: string) {
     "--repo",
     RELEASES_REPO,
     "--title",
-    `ReadMax ${version}`,
+    `Readmax ${version}`,
     "--notes-file",
     notesPath,
     installer,

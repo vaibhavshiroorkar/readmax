@@ -25,14 +25,14 @@ export function buildScriptedEpub(): Uint8Array {
   return buildEpub({
     identifier: "urn:readmax:scripted-test-v1",
     title: "Scripted EPUB (scripts must not run)",
-    author: "ReadMax",
+    author: "Readmax",
     scripted: true,
     chapters: [
       {
         title: "Scripts in this book",
         head: `    <script>${mark("inline")}</script>\n    <script src="evil.js"></script>`,
         body: [
-          "    <p>This book tries to run scripts four ways. If ReadMax is safe, none of them run.</p>",
+          "    <p>This book tries to run scripts four ways. If Readmax is safe, none of them run.</p>",
           `    <p><img src="missing.png" alt="" onerror='${mark("onerror")}'/></p>`,
           `    <p><a href='javascript:${mark("link")}'>A javascript: link</a></p>`,
         ].join("\n"),
@@ -57,7 +57,7 @@ function buildSamplePdf(): Uint8Array {
         `Line ${l + 1} of part ${i + 1}. The quick brown fox jumps over the lazy dog.`,
     ),
   }));
-  return buildPdf("ReadMax Sample PDF", pages);
+  return buildPdf("Readmax Sample PDF", pages);
 }
 
 function buildSampleCbz(): Uint8Array {

@@ -391,7 +391,7 @@ pub fn import_single(
         .ok_or_else(|| Error::Internal(format!("book {hash} vanished while it was added")))
 }
 
-/// Reads metadata for books opened on their own before ReadMax read it for
+/// Reads metadata for books opened on their own before Readmax read it for
 /// them. Returns how many it read and the problems found.
 pub fn fill_loose_books(
     store: &Mutex<Store>,

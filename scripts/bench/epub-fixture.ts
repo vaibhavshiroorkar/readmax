@@ -78,8 +78,8 @@ export function buildBenchEpub(
   }));
   return buildEpub({
     identifier: "urn:readmax:bench-fixture-v1",
-    title: "ReadMax Benchmark",
-    author: "ReadMax",
+    title: "Readmax Benchmark",
+    author: "Readmax",
     chapters,
     css: STYLE_CSS,
   });

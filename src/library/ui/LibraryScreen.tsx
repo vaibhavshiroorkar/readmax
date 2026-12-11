@@ -173,7 +173,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         />
       ) : (
         <p className="hint">
-          No series yet. ReadMax finds them in book metadata and in numbered
+          No series yet. Readmax finds them in book metadata and in numbered
           file names.
         </p>
       );
@@ -265,7 +265,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
               <Icon name="back" size={24} />
             </button>
           )}
-          <h1>{noLibrary ? "ReadMax" : title}</h1>
+          <h1>{noLibrary ? "Readmax" : title}</h1>
           {!noLibrary && (
             <button
               className="primary add-books"
@@ -322,7 +322,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             <Icon name="folder" size={24} />
             <span>
               Add a folder
-              <small>ReadMax watches it and picks up new books.</small>
+              <small>Readmax watches it and picks up new books.</small>
             </span>
           </button>
           <button

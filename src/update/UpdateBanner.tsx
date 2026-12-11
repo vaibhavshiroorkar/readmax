@@ -13,7 +13,7 @@ export function UpdateBanner({
     case "available":
       return (
         <div className="update-banner" role="status">
-          <span>ReadMax {state.version} is available.</span>
+          <span>Readmax {state.version} is available.</span>
           <button onClick={onInstall}>Install and restart</button>
         </div>
       );

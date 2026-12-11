@@ -2,15 +2,17 @@
 
 ## Unreleased
 
-- Windows: closing the window hides ReadMax to the tray instead of quitting. Click the tray icon to bring it back; its menu has Open ReadMax and Quit.
-- Windows: opening ReadMax while it runs brings the open window forward instead of starting a second copy.
+- The app is now called Readmax (was ReadMax) everywhere: window, installer, tray, Android launcher. Your library and settings stay where they were: they are keyed to the app id, which did not change.
+
+- Windows: closing the window hides Readmax to the tray instead of quitting. Click the tray icon to bring it back; its menu has Open Readmax and Quit.
+- Windows: opening Readmax while it runs brings the open window forward instead of starting a second copy.
 
 ## 0.4.9 (2026-12-12)
 
 Test build: page taps fixed, and a second reading font.
 
 - New reading font: Literata, the font Google Play Books uses (open licence, SIL OFL). Pick it in the Text sheet. Bookerly cannot be bundled: it is Amazon's own font.
-- A tap on the page edge slid to the next page and then jumped back, so two taps moved one page. The snap that follows every touch measured the page position in device pixels (386.667) against an exact offset (386.75), never saw them as equal, and animated back to the old page after the turn. Swipes were not affected. ReadMax now patches foliate-js at build time to accept a position within a pixel.
+- A tap on the page edge slid to the next page and then jumped back, so two taps moved one page. The snap that follows every touch measured the page position in device pixels (386.667) against an exact offset (386.75), never saw them as equal, and animated back to the old page after the turn. Swipes were not affected. Readmax now patches foliate-js at build time to accept a position within a pixel.
 
 ## 0.4.8 (2026-12-12)
 
@@ -25,10 +27,10 @@ Test build of M4's Android work and smoother motion.
 - On a phone, Book details (long-press a book) opens as a bottom sheet like the rest. On a PC it stays a side panel, which now slides out when it closes.
 - Android: the library rescans its folders each time the app comes back to the screen, at most every 30 seconds. It already rescanned at launch, and Folders has Rescan by hand.
 - A comic without its own title showed its file name with the extension ("sample.cbz"): the reader saved the file name as the title. It no longer does, and the upgrade clears titles saved that way.
-- Android: a book opened from Recent or Downloads showed an id like `msf:42` as its file name. ReadMax now keeps the name the file's app reports.
-- Android: a folder you pick and then cancel, or one that overlaps a library folder, no longer keeps ReadMax's read access to it.
+- Android: a book opened from Recent or Downloads showed an id like `msf:42` as its file name. Readmax now keeps the name the file's app reports.
+- Android: a folder you pick and then cancel, or one that overlaps a library folder, no longer keeps Readmax's read access to it.
 - E-ink mode, in the Theme sheet: nothing moves, the page turns pure black on white (the new Contrast theme), and the screen flashes black every 5, 10 or 20 page turns to clear the ghost of earlier pages.
-- Android: "Open a file" uses ReadMax's own file picker, which keeps access to the file. Before, the book failed to open after a restart with a permission error. A book opened the old way now says to open it again with "Open a file", and long error text wraps instead of running off the screen.
+- Android: "Open a file" uses Readmax's own file picker, which keeps access to the file. Before, the book failed to open after a restart with a permission error. A book opened the old way now says to open it again with "Open a file", and long error text wraps instead of running off the screen.
 - CI builds the Android APK on every push, so an error in the Android code shows up before a release.
 
 ## 0.4.7 (2026-12-12)
@@ -66,12 +68,12 @@ Test build for Android folder scanning.
 
 - Android: add book folders with the system folder picker. The same scanner as on Windows runs over them: preview, rules, `.readmaxignore` files, series, covers, duplicates and missing files. Books open from the library. Removing a folder gives back its read access.
 - Android: "Open a file" accepts the `content://` file the system picker returns.
-- Android: PDF covers are saved. The page sends cover bytes as JSON there, and ReadMax now accepts both forms.
+- Android: PDF covers are saved. The page sends cover bytes as JSON there, and Readmax now accepts both forms.
 - Phones: three covers per row, and the import dialog fits the screen.
 - Android paths show as their place in storage ("Books/Novels"), not as `content://` addresses.
 - Android: the app no longer draws under the status bar or the gesture bar. The insets are applied natively, because WebViews older than version 140 report wrong `safe-area-inset` values.
 - Benchmark screen: "Copy results" and a selectable box with the full report, so results come off a phone without USB.
-- Research: how Android reads book folders. ReadMax extends its own Kotlin plugin; the comparison is in DECISIONS.md.
+- Research: how Android reads book folders. Readmax extends its own Kotlin plugin; the comparison is in DECISIONS.md.
 
 ## 0.4.2 (2026-12-11)
 
@@ -92,7 +94,7 @@ Test build for Android folder scanning.
 Tagged but never published: its Android build failed. 0.4.1 carries the same changes.
 
 - The start screen is now the library: a cover grid with search, sort, series, shelves, tags, "Continue reading", duplicates and missing files. Each book has a details panel for its series, shelves, tags and files.
-- Add the folders where your books live. ReadMax reads nothing else. Before importing, a preview shows what it found and what it will leave out, with examples for each rule.
+- Add the folders where your books live. Readmax reads nothing else. Before importing, a preview shows what it found and what it will leave out, with examples for each rule.
 - Exclude rules in gitignore syntax, globally and in a `.readmaxignore` file per folder. Defaults leave out hidden folders, `Android/`, `WhatsApp/`, `Telegram/`, invoices, receipts, PDFs under 50 KB and PDFs under 5 pages.
 - Import runs in the background with progress. It reads title, author and series from EPUB, ComicInfo.xml and PDF metadata, makes cover thumbnails (PDF covers drawn with PDF.js), and on a rescan skips files whose size and modified time did not change.
 - Series come from book metadata first, then from numbered file names, then from numbered folders. Each book shows where its series came from, and you can set it yourself.
@@ -102,7 +104,7 @@ Tagged but never published: its Android build failed. 0.4.1 carries the same cha
 
 ## 0.3.1 (2026-12-11)
 
-- Windows installer that updates itself. On start, ReadMax checks the public [readmax-releases](https://github.com/vaibhavshiroorkar/readmax-releases) repo and offers "Install and restart". The update must carry the ReadMax updater signature.
+- Windows installer that updates itself. On start, Readmax checks the public [readmax-releases](https://github.com/vaibhavshiroorkar/readmax-releases) repo and offers "Install and restart". The update must carry the Readmax updater signature.
 - Signed Android APK in each release, for install and updates through Obtainium.
 - The home screen shows the app version.
 - Release workflow: a version tag builds and signs both, and `npm run release:publish -- vX.Y.Z` uploads them.
@@ -130,11 +132,11 @@ Tagged but never published: its Android build failed. 0.4.1 carries the same cha
 - `scripts/bench/push-scan-folder.sh`: puts a fixed 500-file tree on a device.
 - CI checks out submodules and checks every crate in the Cargo workspace.
 - M1 measurements for Windows and the Android emulator, in [DECISIONS.md](DECISIONS.md).
-- `docs/COMPETITORS.md`: competitor research (apps, user opinion, media, sources) and a living table of what ReadMax takes from each app.
+- `docs/COMPETITORS.md`: competitor research (apps, user opinion, media, sources) and a living table of what Readmax takes from each app.
 
 ## 0.1.0 (2026-12-11)
 
-- Tauri 2 + React + Vite + TypeScript app that opens an empty ReadMax window.
+- Tauri 2 + React + Vite + TypeScript app that opens an empty Readmax window.
 - Lint (ESLint), format check (Prettier), tests (Vitest, cargo test) and clippy.
 - One CI script, `scripts/ci_local.sh`, run by GitHub Actions and by a pre-push hook.
 - Project docs: README, pending list, decision log, security notes.

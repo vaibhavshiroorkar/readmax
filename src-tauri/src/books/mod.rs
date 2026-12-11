@@ -4,7 +4,7 @@ pub mod commands;
 pub(crate) mod hash;
 pub(crate) mod models;
 
-/// Formats ReadMax opens and tests: EPUB, PDF and CBZ comics.
+/// Formats Readmax opens and tests: EPUB, PDF and CBZ comics.
 pub const BOOK_FORMATS: &[&str] = &["epub", "pdf", "cbz"];
 
 use std::sync::Mutex;
