@@ -130,3 +130,14 @@ Both methods counted 500 files and 60 folders.
 - **One background scan thread with a job queue.** Jobs for the same folder merge, and a "scan all" swallows the rest. Folder watching uses `notify` with a 3 s debounce (verified in the app: a dropped EPUB appeared about 2.9 s later). Windows only for now; Android scanning is M4.
 - **Covers are thumbnails on disk, served by Tauri's asset protocol** scoped to the covers folder, 360 px wide JPEG. Rust makes them for EPUB and CBZ. PDF covers need a renderer, so the page draws them with PDF.js after an import and hands Rust the bytes; Rust checks the hash names a real book before saving.
 - **Filtering, sorting and grouping run in the page,** over the full list from one query. A personal library is a few thousand books at most, so a list in memory is simpler than paging through SQL.
+
+## 2026-12-11: positioning and UI direction, after a market check
+
+Sources and install figures are in [COMPETITORS.md](COMPETITORS.md), "Who is popular".
+
+- **Target: the best reader for books you own, on Android and Windows, with sync that works.** The Android app to beat is ReadEra (50M+ installs, 4.86), not Moon+ (10M+, about 3.6). ReadEra has no live cross-device sync and no PC app; Moon+ users mostly complain about sync. So sync (M5) is the wedge, with "latest position wins", never "furthest page wins".
+- **No built-in Anna's Archive or Z-Library access.** Declined: it carries legal risk and invites Play Store and GitHub takedowns. ReadMax stays neutral about where books come from. OPDS catalogs (after 1.0) cover legal sources such as Project Gutenberg and Standard Ebooks.
+- **The library home never shows promotions.** Your books come first. Critics fault the Kindle home screen for the opposite.
+- **No skeuomorphic wooden shelves.** A University of Waikato study found the bookshelf metaphor does not serve ebook users. The look comes from covers and typography.
+- **Every sidebar and toolbar icon carries a text label.** In a Libby usability test people misread bare icons.
+- **E-ink restraint (no shadows, no motion) belongs to e-ink mode only.** The M3 library used it everywhere, and it read as raw on an LCD. The default theme gets layered surfaces, real hover, pressed and focus states, and a warmer accent; e-ink mode (M4) strips them back.

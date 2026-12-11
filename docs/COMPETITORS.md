@@ -10,12 +10,30 @@ How sure each claim is:
 - **Assumed:** background knowledge, not checked. It says what would check it.
 - **Unknown:** not checked, no basis to guess.
 
-## ReadMax today (v0.3.0)
+## ReadMax today (v0.4.0)
 
-| Platform | Works now? | What you get                                                                                                        | Still missing                           |
-| -------- | ---------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Windows  | Yes        | Opens EPUB, PDF and CBZ from a file dialog. Themes, fonts, spacing, tap zones, keys, contents, remembered position. | Library and folder scan (M3), sync (M5) |
-| Android  | No         | The app builds and runs on the emulator, but reading on Android is not tested yet.                                  | M4 (v0.5.0)                             |
+| Platform | Works now? | What you get                                                                                                                                                                                                                                     | Still missing               |
+| -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| Windows  | Yes        | A library of the folders you choose: exclude rules with an import preview, series, shelves, tags, duplicates, covers, folder watching. Opens EPUB, PDF and CBZ with themes, fonts, spacing, tap zones, keys, contents and a remembered position. | Sync (M5), annotations (M6) |
+| Android  | No         | The app builds and runs on the emulator, but reading on Android is not tested yet.                                                                                                                                                               | M4 (v0.5.0)                 |
+
+## Who is popular (checked 2026-12-11)
+
+Install bands come from Google Play; tracker estimates (AppBrain, AppCurves) disagree with each other by snapshot date, so read them as rough.
+
+| App                 | Google Play band | Tracker estimate              | Rating                             | Label                                                                                                                                                                   |
+| ------------------- | ---------------- | ----------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Amazon Kindle       | 100M+            | about 490M lifetime           | 4.8 from about 4.9M                | Verified, [Play](https://play.google.com/store/apps/details?id=com.amazon.kindle&hl=en_US), [AppCurves](https://appcurves.com/app/amazon-kindle)                        |
+| ReadEra             | 50M+             | about 57M                     | 4.86 from about 1.4M               | Verified, [AppBrain](https://www.appbrain.com/app/readera-book-reader-pdf-epub/org.readera)                                                                             |
+| Moon+ Reader (free) | 10M+             | about 29M                     | 3.5 to 3.7 from about 230K to 270K | Verified, [Play](https://play.google.com/store/apps/details?id=com.flyersoft.moonreader&hl=en&gl=US), [AppBrain](https://www.appbrain.com/app/com.flyersoft.moonreader) |
+| Moon+ Reader Pro    | 1M+              |                               | 4.2 from about 107K                | Verified, [IndieTower](https://indietower.com/apps/android/com.flyersoft.moonreaderp)                                                                                   |
+| Kobo Books          |                  | about 30M across Kobo's apps  | 4.1 to 4.46, sources conflict      | Verified, [AppBrain](https://www.appbrain.com/dev/Kobo+Books/)                                                                                                          |
+| Librera             |                  | 5M+ across its apps           | 4.2                                | Verified, [AppBrain](https://www.appbrain.com/dev/Librera/)                                                                                                             |
+| Readest             |                  | about 26K to 27K GitHub stars |                                    | Verified stars, [GitHub](https://github.com/readest/readest); downloads unknown                                                                                         |
+
+**The Android app to beat for your own files is ReadEra, not Moon+.** ReadEra has about 5 times the installs and a far better rating. Its biggest gap is sync: it has backup and restore, not live sync across devices, and no PC app (assumed: no listing mentions one). Moon+ users are lukewarm, and their main complaint is sync that needs manual setup and fails, more than the UI.
+
+**ReadMax's target:** the best reader for books you own, on Android and Windows, with sync that works. Sync (M5) matters more than any single reader feature.
 
 ## What ReadMax takes from each app
 
@@ -78,7 +96,7 @@ Status of each app comes from the sections below. "Paid" means the feature needs
 - **Pricing:**
   - Pro removes ads and adds TTS extras, Bluetooth key control, password lock, sync and widgets. Verified, [moondownload.com](https://www.moondownload.com/).
   - Pro is a separate app, not an in-app upgrade. Pro v10.3 shipped Dec 2025. Verified, [MobileRead, Jan 2026](https://www.mobileread.com/forums/showthread.php?p=4563430).
-- **Ratings:** 3.8 from about 271k reviews (free), 4.3 from about 106k (Pro). Verified (aggregator), [grand-screen](https://grand-screen.com/apps/moon-reader/reviews/).
+- **Ratings:** 3.8 from about 271k reviews (free), 4.3 from about 106k (Pro). Verified (aggregator), [grand-screen](https://grand-screen.com/apps/moon-reader/reviews/). Google Play showed 3.5 to 3.7 and a 10M+ band on 2026-12-11 (see "Who is popular").
 - **Users praise:**
   - Many features. Complex, but easier once set up. A cheap one-time purchase that lasts for years. Verified, [MobileRead](https://www.mobileread.com/forums/showthread.php?p=4563430).
   - Scrolling modes most readers lack. Verified (aggregator), [grand-screen](https://grand-screen.com/apps/moon-reader/reviews/).
@@ -87,7 +105,10 @@ Status of each app comes from the sections below. "Paid" means the feature needs
   - Pro sometimes refused to open books while offline. One user switched apps over it; another could not reproduce it. Verified, disputed, same thread.
   - "Crashes and freezes", "features unintuitive". Verified (low-quality aggregator), [grand-screen](https://grand-screen.com/apps/moon-reader/reviews/).
   - Duplicate files and duplicate books on the shelf. Verified (aggregator), [grand-screen Pro](https://grand-screen.com/apps/moon-reader-pro/reviews/).
-  - Old-looking UI, library auto-scan that pulls in every PDF, and no Windows sync. These are the ReadMax founder's own complaints. No public source checked them. Unknown.
+  - Sync needs manual Dropbox or WebDAV setup, and Google Drive sync fails for some users. Verified as review claims, [Morph, 2026](https://www.morphbooks.com/is-worth-it/moon-plus-reader).
+  - Older versions synced to the furthest page, not the latest. Verified for 2012 to 2015, [MobileRead](https://www.mobileread.com/forums/showthread.php?t=233499); current status unknown.
+  - Reviewers call the UI dense and built for power users, but some praise it, so "old-looking UI" is a weaker complaint than unreliable sync. Verified, same source.
+  - Library auto-scan that pulls in every PDF, and no Windows sync. These are the ReadMax founder's own complaints. No public source checked them. Unknown.
 
 ### ReadEra (Android)
 
@@ -100,6 +121,7 @@ Status of each app comes from the sections below. "Paid" means the feature needs
 - **Library:**
   - Groups by authors, series and collections. "About Document" helps find duplicates. Verified (snippet, from a competitor's comparison page), [readest.com](https://readest.com/compare/readest-vs-readera).
   - A user suggested setting its auto-scan to specific folders, which implies you can choose them. Verified (snippet), [MobileRead](https://www.mobileread.com/forums/showthread.php?p=3972178).
+- **Reach:** 50M+ installs on Google Play, 4.86 from about 1.4M ratings. Verified, [AppBrain](https://www.appbrain.com/app/readera-book-reader-pdf-epub/org.readera).
 - **Users praise:** one reviewer prefers it to all alternatives, Kindle included. Verified (aggregator), [android-stats](https://android-stats.com/d/org.readera.premium/reviews).
 - **Users complain:**
   - Some books grouped into the wrong series, with no way to see where the series came from. Verified, [MobileRead, 2023](https://www.mobileread.com/forums/showthread.php?t=352419).
@@ -107,6 +129,9 @@ Status of each app comes from the sections below. "Paid" means the feature needs
   - Backup turned on by mistake tried to copy whole libraries to Google Drive. Verified (snippet), same sources.
   - Sync breaks across different accounts or file locations. Verified (snippet), [MobileRead](https://www.mobileread.com/forums/showthread.php?t=357653).
   - Users want more customization. Verified (aggregator), [android-stats](https://android-stats.com/d/org.readera.premium/reviews).
+  - No real cross-device sync: reviewers call it the one missing thing. Verified, [App Store reviews](https://apps.apple.com/us/app/readera-book-reader-pdf-epub/id1669188337?see-all=reviews&platform=iphone), [mwm.ai](https://mwm.ai/apps/readera-book-reader-pdf-epub/1669188337).
+  - Settings, progress and collections lost after updates; premium called overpriced. Verified as review claims (Play reviews, summarized).
+  - No PC app. Assumed: no listing mentions one.
 
 ### Lithium (Android)
 
@@ -231,7 +256,10 @@ ReadMax's closest rival: it uses the same stack.
 
 - Amazon removed book downloads from its website in Feb 2025. Old Android app versions lost downloads on May 26, 2025. Verified, [The eBook Reader](https://blog.the-ebook-reader.com/2025/05/05/amazon-closing-android-loophole-that-allows-backing-up-kindle-ebooks/).
 - Books got harder to back up in Sep 2025. Verified (headline only), [Android Authority](https://www.androidauthority.com/amazon-kindle-e-books-drm-harder-to-backup-3601341).
-- Kindle for PC shut down on June 30, 2026. Its replacement runs on Windows 11 only, from the Microsoft Store. Verified, [BGR, Apr 2026](https://bgr.com/2156691/kindle-for-pc-app-discontinued-replacement/).
+- The legacy Kindle for PC app stopped working on June 30, 2026. Amazon replaced it with a new app for Windows 11 only, from the Microsoft Store, so Windows 10 users lost the desktop app. Verified, [BGR, Apr 2026](https://bgr.com/2156691/kindle-for-pc-app-discontinued-replacement/), [The eBook Reader](https://blog.the-ebook-reader.com/2026/06/04/new-kindle-reading-app-for-windows-now-available-to-download/). "Kindle for PC shut down" without the replacement is False.
+- "Download & Transfer via USB" ended on Feb 26, 2025. Verified, [Good e-Reader](https://goodereader.com/blog/kindle/amazon-removing-download-and-transfer-on-the-kindle-feb-26th).
+- Kindle still cannot open EPUB directly; Send to Kindle converts it on upload. Verified, [TechRadar](https://www.techradar.com/news/amazon-kindle-will-finally-support-epub-books-but-theres-a-catch).
+- Kindle e-readers keep almost no reading stats. Verified as a blog claim, [The eBook Reader, May 2025](https://blog.the-ebook-reader.com/2025/05/19/ebook-readers-lack-useful-reading-history-and-reading-stats/). Critics say the home screen puts promotions ahead of your library. Verified as reported, [Android Authority](https://www.androidauthority.com/amazon-kindle-2026-3657863/).
 - Users complain about lock-in, lost local copies and always-online fears. Verified, comments on [The eBook Reader](https://blog.the-ebook-reader.com/2025/05/05/amazon-closing-android-loophole-that-allows-backing-up-kindle-ebooks/).
 - Whispersync, Send to Kindle and X-Ray. Assumed (check Amazon's help pages).
 
@@ -370,18 +398,18 @@ Not researched: ReadMax does not target Apple devices. Reviewers widely criticiz
 
 ## Media coverage used
 
-| Outlet                | Date     | Topic                                              | Link                                                                                                                                                                                                                               |
-| --------------------- | -------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BGR                   | Apr 2026 | Kindle for PC shut down; Windows 11-only successor | [bgr.com](https://bgr.com/2156691/kindle-for-pc-app-discontinued-replacement/)                                                                                                                                                     |
-| The eBook Reader blog | May 2025 | Amazon closing Kindle backup routes                | [the-ebook-reader.com](https://blog.the-ebook-reader.com/2025/05/05/amazon-closing-android-loophole-that-allows-backing-up-kindle-ebooks/)                                                                                         |
-| Android Authority     | 2025     | Kindle DRM loophole, harder backups, e-ink apps    | [1](https://www.androidauthority.com/kindle-app-drm-loophole-3554844/), [2](https://www.androidauthority.com/amazon-kindle-e-books-drm-harder-to-backup-3601341), [3](https://www.androidauthority.com/my-e-ink-hot-take-3597945/) |
-| Tom's Guide           | Unknown  | No in-app book purchases in Kindle on Android      | [tomsguide.com](https://www.tomsguide.com/news/amazon-just-made-the-kindle-app-on-android-worse-heres-how)                                                                                                                         |
-| futurion blog         | Aug 2026 | KOReader vs Boox NeoReader                         | [futurion.blog](https://futurion.blog/koreader-vs-boox-neoreader-sideloaded-libraries-when-the-vendor-app-fights-epub/)                                                                                                            |
-| MakeTechEasier        | Unknown  | Readest review                                     | [maketecheasier.com](https://maketecheasier.com/readest-ebook-reader/)                                                                                                                                                             |
-| MacRumors             | Sep 2025 | iOS 26 Liquid Glass criticism                      | [macrumors.com](https://www.macrumors.com/2025/09/17/ios-26-liquid-glass-critiques/)                                                                                                                                               |
-| It's FOSS             | 2024     | Syncthing Android app discontinued                 | [itsfoss.com](https://itsfoss.com/news/syncthing-android-app-no-more/)                                                                                                                                                             |
-| Xataka                | Unknown  | Play Books 100 MB upload limit                     | [xatakandroid.com](https://www.xatakandroid.com/aplicaciones-android/google-play-books-ahora-permite-subir-libros-de-hasta-100-mb-por-archivo-el-doble-que-antes)                                                                  |
-| opensource.com        | Oct 2019 | Open-source Android readers (older)                | [opensource.com](https://opensource.com/article/19/10/open-source-ereaders-android)                                                                                                                                                |
+| Outlet                | Date     | Topic                                                   | Link                                                                                                                                                                                                                               |
+| --------------------- | -------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BGR                   | Apr 2026 | Legacy Kindle for PC retired; Windows 11-only successor | [bgr.com](https://bgr.com/2156691/kindle-for-pc-app-discontinued-replacement/)                                                                                                                                                     |
+| The eBook Reader blog | May 2025 | Amazon closing Kindle backup routes                     | [the-ebook-reader.com](https://blog.the-ebook-reader.com/2025/05/05/amazon-closing-android-loophole-that-allows-backing-up-kindle-ebooks/)                                                                                         |
+| Android Authority     | 2025     | Kindle DRM loophole, harder backups, e-ink apps         | [1](https://www.androidauthority.com/kindle-app-drm-loophole-3554844/), [2](https://www.androidauthority.com/amazon-kindle-e-books-drm-harder-to-backup-3601341), [3](https://www.androidauthority.com/my-e-ink-hot-take-3597945/) |
+| Tom's Guide           | Unknown  | No in-app book purchases in Kindle on Android           | [tomsguide.com](https://www.tomsguide.com/news/amazon-just-made-the-kindle-app-on-android-worse-heres-how)                                                                                                                         |
+| futurion blog         | Aug 2026 | KOReader vs Boox NeoReader                              | [futurion.blog](https://futurion.blog/koreader-vs-boox-neoreader-sideloaded-libraries-when-the-vendor-app-fights-epub/)                                                                                                            |
+| MakeTechEasier        | Unknown  | Readest review                                          | [maketecheasier.com](https://maketecheasier.com/readest-ebook-reader/)                                                                                                                                                             |
+| MacRumors             | Sep 2025 | iOS 26 Liquid Glass criticism                           | [macrumors.com](https://www.macrumors.com/2025/09/17/ios-26-liquid-glass-critiques/)                                                                                                                                               |
+| It's FOSS             | 2024     | Syncthing Android app discontinued                      | [itsfoss.com](https://itsfoss.com/news/syncthing-android-app-no-more/)                                                                                                                                                             |
+| Xataka                | Unknown  | Play Books 100 MB upload limit                          | [xatakandroid.com](https://www.xatakandroid.com/aplicaciones-android/google-play-books-ahora-permite-subir-libros-de-hasta-100-mb-por-archivo-el-doble-que-antes)                                                                  |
+| opensource.com        | Oct 2019 | Open-source Android readers (older)                     | [opensource.com](https://opensource.com/article/19/10/open-source-ereaders-android)                                                                                                                                                |
 
 Listicles such as itechguides, shopsavvy, softwaretestinghelp and a sponsored drfone page came up in searches. They were not used as evidence.
 
