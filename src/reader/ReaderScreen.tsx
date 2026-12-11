@@ -13,6 +13,7 @@ import {
   toFile,
   type BookEntry,
 } from "../library/books";
+import { displayTitle } from "../library/query";
 import { logFailure } from "../util/log";
 import type { FoliateView, RelocateDetail, RelocateReason } from "./foliate";
 import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
@@ -73,7 +74,7 @@ export function ReaderScreen({
   const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
   const sheet = usePresence(panel);
-  const [title, setTitle] = useState(entry.title ?? entry.fileName);
+  const [title, setTitle] = useState(displayTitle(entry));
   const [saveError, setSaveError] = useState<string | null>(null);
   const [navError, setNavError] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
