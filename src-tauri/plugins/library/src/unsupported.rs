@@ -6,7 +6,8 @@ use serde::de::DeserializeOwned;
 use tauri::{AppHandle, Runtime, plugin::PluginApi};
 
 use crate::{
-    DirListing, DocEntry, Error, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing,
+    BarsArgs, DirListing, DocEntry, Error, ListTreeArgs, OpenedFile, PickedFolder, Result,
+    TreeListing,
 };
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -25,6 +26,11 @@ impl<R: Runtime> Library<R> {
 
     pub fn list_tree(&self, _args: ListTreeArgs) -> Result<TreeListing> {
         Err(Error::Unsupported("Folder listing"))
+    }
+
+    /// Desktop windows draw their own title bar; there is nothing to color.
+    pub fn set_bars(&self, _args: BarsArgs) -> Result<()> {
+        Ok(())
     }
 
     pub fn list_dir(&self, _uri: &str) -> Result<DirListing> {

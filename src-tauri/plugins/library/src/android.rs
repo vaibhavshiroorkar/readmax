@@ -5,7 +5,8 @@ use tauri::{
 };
 
 use crate::{
-    DirListing, DocEntry, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing, UriArgs,
+    BarsArgs, DirListing, DocEntry, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing,
+    UriArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -28,6 +29,10 @@ impl<R: Runtime> Library<R> {
 
     pub fn list_tree(&self, args: ListTreeArgs) -> Result<TreeListing> {
         Ok(self.0.run_mobile_plugin("listTree", args)?)
+    }
+
+    pub fn set_bars(&self, args: BarsArgs) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("setBars", args)?)
     }
 
     /// The children of one folder, a tree URI or a document URI under it.

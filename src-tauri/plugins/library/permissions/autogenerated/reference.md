@@ -1,11 +1,12 @@
 ## Default Permission
 
-Lets the app pick a library folder and list its contents.
+Lets the app pick a library folder, list its contents and color the system bars.
 
 #### This default permission set includes the following:
 
 - `allow-pick-folder`
 - `allow-list-tree`
+- `allow-set-bars`
 
 ## Permission Table
 
@@ -64,6 +65,32 @@ Enables the pick_folder command without any pre-configured scope.
 <td>
 
 Denies the pick_folder command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:allow-set-bars`
+
+</td>
+<td>
+
+Enables the set_bars command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:deny-set-bars`
+
+</td>
+<td>
+
+Denies the set_bars command without any pre-configured scope.
 
 </td>
 </tr>

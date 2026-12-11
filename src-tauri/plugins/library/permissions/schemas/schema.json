@@ -319,10 +319,22 @@
           "markdownDescription": "Denies the pick_folder command without any pre-configured scope."
         },
         {
-          "description": "Lets the app pick a library folder and list its contents.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`",
+          "description": "Enables the set_bars command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-bars",
+          "markdownDescription": "Enables the set_bars command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_bars command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-bars",
+          "markdownDescription": "Denies the set_bars command without any pre-configured scope."
+        },
+        {
+          "description": "Lets the app pick a library folder, list its contents and color the system bars.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Lets the app pick a library folder and list its contents.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`"
+          "markdownDescription": "Lets the app pick a library folder, list its contents and color the system bars.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`"
         }
       ]
     }

@@ -14,6 +14,16 @@ pub struct UriArgs {
     pub uri: String,
 }
 
+/// The color behind Android's status and navigation bars, so they match the
+/// page. `light` asks for dark bar icons.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BarsArgs {
+    /// `#rrggbb`.
+    pub color: String,
+    pub light: bool,
+}
+
 /// One child of a folder, as `DocumentsContract` reports it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

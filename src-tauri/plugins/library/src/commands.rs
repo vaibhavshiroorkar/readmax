@@ -3,7 +3,7 @@
 
 use tauri::{AppHandle, Runtime, command};
 
-use crate::{LibraryExt, ListTreeArgs, PickedFolder, Result, TreeListing};
+use crate::{BarsArgs, LibraryExt, ListTreeArgs, PickedFolder, Result, TreeListing};
 
 #[command]
 pub(crate) async fn pick_folder<R: Runtime>(app: AppHandle<R>) -> Result<PickedFolder> {
@@ -16,4 +16,9 @@ pub(crate) async fn list_tree<R: Runtime>(
     args: ListTreeArgs,
 ) -> Result<TreeListing> {
     app.library().list_tree(args)
+}
+
+#[command]
+pub(crate) async fn set_bars<R: Runtime>(app: AppHandle<R>, args: BarsArgs) -> Result<()> {
+    app.library().set_bars(args)
 }

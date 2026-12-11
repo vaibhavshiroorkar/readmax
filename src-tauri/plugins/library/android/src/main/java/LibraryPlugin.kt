@@ -7,6 +7,9 @@ import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
+import android.graphics.Color
+import android.view.View
+import androidx.core.view.WindowCompat
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
@@ -31,10 +34,37 @@ class UriArgs {
     lateinit var uri: String
 }
 
+@InvokeArg
+class BarsArgs {
+    lateinit var color: String
+    var light: Boolean = true
+}
+
 @TauriPlugin
 class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     // Provider queries can be slow; keep them off the UI thread.
     private val worker = Executors.newSingleThreadExecutor()
+
+    /** MainActivity pads the content view clear of the system bars, so its
+     *  background is what shows behind them. Match it to the page. */
+    @Command
+    fun setBars(invoke: Invoke) {
+        val args = invoke.parseArgs(BarsArgs::class.java)
+        val color = try {
+            Color.parseColor(args.color)
+        } catch (e: IllegalArgumentException) {
+            invoke.reject("not a color: ${args.color}")
+            return
+        }
+        activity.runOnUiThread {
+            activity.findViewById<View>(android.R.id.content).setBackgroundColor(color)
+            WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+                isAppearanceLightStatusBars = args.light
+                isAppearanceLightNavigationBars = args.light
+            }
+            invoke.resolve()
+        }
+    }
 
     @Command
     fun pickFolder(invoke: Invoke) {
