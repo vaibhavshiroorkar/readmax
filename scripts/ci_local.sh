@@ -59,4 +59,10 @@ CC_aarch64_linux_android="$bin/aarch64-linux-android29-clang$cc_suffix" \
   AR_aarch64_linux_android="$bin/llvm-ar$ar_suffix" \
   cargo clippy --manifest-path src-tauri/Cargo.toml --locked --target aarch64-linux-android --lib -- -D warnings
 
+# Clippy does not see the Kotlin plugin or MainActivity. Building the APK
+# does, so a Kotlin error shows up here and not first in a release. Without
+# keystore.properties (as in CI) Gradle leaves the APK unsigned.
+step "Android build (Kotlin and Gradle, arm64)"
+NDK_HOME="$ndk" npx tauri android build --apk --target aarch64 --ci
+
 printf '\nAll CI steps passed.\n'
