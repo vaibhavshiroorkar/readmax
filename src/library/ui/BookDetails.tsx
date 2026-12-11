@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { BookEntry } from "../books";
 import {
   bookFiles,
+  displayPath,
   forgetBook,
   setOnShelf,
   setSeries,
@@ -183,7 +184,7 @@ export function BookDetails({
         <ul className="details-files">
           {files.map((f) => (
             <li key={f.path} className={f.missing ? "details-gone" : undefined}>
-              {f.path}
+              {displayPath(f.path)}
               {f.missing && <span> (missing)</span>}
             </li>
           ))}

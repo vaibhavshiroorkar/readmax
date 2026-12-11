@@ -4,8 +4,40 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PickedFolder {
-    /// On Android, a `content://` tree URI.
+    /// On Android, a `content://` tree URI. None when the user cancelled.
+    pub uri: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UriArgs {
     pub uri: String,
+}
+
+/// One child of a folder, as `DocumentsContract` reports it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DocEntry {
+    /// The child's document URI, under the same tree grant.
+    pub uri: String,
+    pub name: String,
+    pub is_dir: bool,
+    pub size: i64,
+    /// Unix milliseconds, 0 when the provider does not say.
+    pub mtime: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DirListing {
+    pub entries: Vec<DocEntry>,
+}
+
+/// A read-only file descriptor, detached so the caller owns and closes it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenedFile {
+    pub fd: i32,
 }
 
 /// How to walk a folder tree. Both exist so M1 can measure which is faster.

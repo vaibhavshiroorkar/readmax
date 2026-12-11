@@ -5,7 +5,7 @@ use std::marker::PhantomData;
 use serde::de::DeserializeOwned;
 use tauri::{AppHandle, Runtime, plugin::PluginApi};
 
-use crate::{Error, ListTreeArgs, PickedFolder, Result, TreeListing};
+use crate::{DirListing, Error, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing};
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
     _app: &AppHandle<R>,
@@ -23,5 +23,17 @@ impl<R: Runtime> Library<R> {
 
     pub fn list_tree(&self, _args: ListTreeArgs) -> Result<TreeListing> {
         Err(Error::Unsupported("Folder listing"))
+    }
+
+    pub fn list_dir(&self, _uri: &str) -> Result<DirListing> {
+        Err(Error::Unsupported("Folder listing"))
+    }
+
+    pub fn open_file(&self, _uri: &str) -> Result<OpenedFile> {
+        Err(Error::Unsupported("Opening content files"))
+    }
+
+    pub fn release_folder(&self, _uri: &str) -> Result<()> {
+        Err(Error::Unsupported("Releasing folder access"))
     }
 }

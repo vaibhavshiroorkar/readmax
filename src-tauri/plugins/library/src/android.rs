@@ -4,7 +4,7 @@ use tauri::{
     plugin::{PluginApi, PluginHandle},
 };
 
-use crate::{ListTreeArgs, PickedFolder, Result, TreeListing};
+use crate::{DirListing, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing, UriArgs};
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
 
@@ -27,4 +27,29 @@ impl<R: Runtime> Library<R> {
     pub fn list_tree(&self, args: ListTreeArgs) -> Result<TreeListing> {
         Ok(self.0.run_mobile_plugin("listTree", args)?)
     }
+
+    /// The children of one folder, a tree URI or a document URI under it.
+    pub fn list_dir(&self, uri: &str) -> Result<DirListing> {
+        Ok(self
+            .0
+            .run_mobile_plugin("listDir", UriArgs { uri: uri.into() })?)
+    }
+
+    pub fn open_file(&self, uri: &str) -> Result<OpenedFile> {
+        Ok(self
+            .0
+            .run_mobile_plugin("openFile", UriArgs { uri: uri.into() })?)
+    }
+
+    /// Gives back the persisted read grant on a tree.
+    pub fn release_folder(&self, uri: &str) -> Result<()> {
+        let _: Released = self
+            .0
+            .run_mobile_plugin("releaseFolder", UriArgs { uri: uri.into() })?;
+        Ok(())
+    }
 }
+
+/// `releaseFolder` answers with an empty object.
+#[derive(serde::Deserialize)]
+struct Released {}

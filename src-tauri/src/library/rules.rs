@@ -84,19 +84,17 @@ impl Matcher {
         })
     }
 
-    /// Reads `dir/.readmaxignore` if there is one. Returns whether it pushed a
-    /// matcher, so the walk can pop it when it leaves the folder.
-    pub fn enter(&mut self, dir: &Path) -> Result<bool, ignore::Error> {
+    /// Adds the rules of `dir/.readmaxignore`, given its text. The walk reads
+    /// the file (it may be a `content://` document) and pops these rules with
+    /// `leave` when it leaves the folder.
+    pub fn enter(&mut self, dir: &Path, text: &str) -> Result<(), ignore::Error> {
         let file = dir.join(IGNORE_FILE);
-        if !file.is_file() {
-            return Ok(false);
-        }
         let mut b = GitignoreBuilder::new(dir);
-        if let Some(e) = b.add(&file) {
-            return Err(e);
+        for line in text.lines() {
+            b.add_line(Some(file.clone()), line)?;
         }
         self.files.push(b.build()?);
-        Ok(true)
+        Ok(())
     }
 
     pub fn leave(&mut self) {
@@ -133,7 +131,6 @@ impl Matcher {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     fn rule(p: &str) -> Option<Reason> {
         Some(Reason::Rule { pattern: p.into() })
@@ -162,11 +159,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let comics = root.join("Comics");
-        fs::create_dir(&comics).unwrap();
-        fs::write(comics.join(IGNORE_FILE), "scans/\n!*invoice*\n").unwrap();
-
         let mut m = Matcher::new(root, &Rules::default()).unwrap();
-        assert!(m.enter(&comics).unwrap());
+        m.enter(&comics, "scans/\n!*invoice*\n").unwrap();
         let Some(Reason::IgnoreFile { pattern, file }) = m.excluded(&comics.join("scans"), true)
         else {
             panic!("scans/ should be excluded by the ignore file");

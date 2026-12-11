@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.4.3 (2026-12-11)
+
+Test build for Android folder scanning.
+
+- Android: add book folders with the system folder picker. The same scanner as on Windows runs over them: preview, rules, `.readmaxignore` files, series, covers, duplicates and missing files. Books open from the library. Removing a folder gives back its read access.
+- Android: "Open a file" accepts the `content://` file the system picker returns.
+- Android: PDF covers are saved. The page sends cover bytes as JSON there, and ReadMax now accepts both forms.
+- Phones: three covers per row, and the import dialog fits the screen.
+- Android paths show as their place in storage ("Books/Novels"), not as `content://` addresses.
 - Android: the app no longer draws under the status bar or the gesture bar. The insets are applied natively, because WebViews older than version 140 report wrong `safe-area-inset` values.
 - Benchmark screen: "Copy results" and a selectable box with the full report, so results come off a phone without USB.
 - Research: how Android reads book folders. ReadMax extends its own Kotlin plugin; the comparison is in DECISIONS.md.

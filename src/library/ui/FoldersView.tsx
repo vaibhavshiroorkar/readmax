@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   defaultRules,
   describeReport,
+  displayPath,
   getRules,
   removeFolder,
   rescanFolder,
@@ -63,14 +64,15 @@ export function FoldersView({
           </button>
         </div>
         <p className="folders-note">
-          ReadMax reads only these folders, and watches them for new books.
+          ReadMax reads only these folders. It looks for new books when it
+          starts, when you rescan, and on Windows as soon as files change.
         </p>
         {error && <p className="error">{error}</p>}
         <ul className="folders-list">
           {folders.map((f) => (
             <li key={f.id}>
               <div>
-                <p className="folders-path">{f.path}</p>
+                <p className="folders-path">{displayPath(f.path)}</p>
                 <p className="folders-meta">
                   {f.books} books, scanned {when(f.lastScanAt)}
                   {lastReport?.folderId === f.id &&

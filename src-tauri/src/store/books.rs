@@ -138,7 +138,7 @@ impl Store {
 
 /// Lower-case extension of a path, or "" when it has none.
 pub fn format_of(path: &str) -> String {
-    std::path::Path::new(path)
+    crate::library::source::logical(path)
         .extension()
         .map(|e| e.to_string_lossy().to_lowercase())
         .unwrap_or_default()
@@ -147,7 +147,8 @@ pub fn format_of(path: &str) -> String {
 fn row_to_book(row: &Row) -> rusqlite::Result<BookEntry> {
     let path: Option<String> = row.get(1)?;
     let path = path.unwrap_or_default();
-    let file_name = std::path::Path::new(&path)
+    // A URI's own last segment is the encoded document id, not a name.
+    let file_name = crate::library::source::logical(&path)
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();

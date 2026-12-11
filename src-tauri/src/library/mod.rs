@@ -1,6 +1,8 @@
 //! The library: watched folders, scanning with exclude rules, metadata, covers,
 //! series, shelves and tags.
 
+#[cfg(target_os = "android")]
+mod android_files;
 pub mod commands;
 pub mod covers;
 pub mod meta;
@@ -8,6 +10,7 @@ pub mod models;
 pub mod rules;
 pub mod scan;
 pub mod series;
+pub mod source;
 pub mod walk;
 #[cfg(desktop)]
 mod watch;
@@ -22,7 +25,7 @@ pub struct LibraryState {
     pub worker: Worker,
     pub covers_dir: PathBuf,
     /// The folder the user picked and is previewing, until they confirm.
-    pub picked: Mutex<Option<PathBuf>>,
+    pub picked: Mutex<Option<String>>,
     #[cfg(desktop)]
     watcher: watch::Watcher,
 }
@@ -39,6 +42,8 @@ impl LibraryState {
 /// Starts the scan thread and folder watch, and rescans every folder to catch
 /// changes made while the app was closed. Needs the book store managed first.
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(target_os = "android")]
+    source::install(Box::new(android_files::AndroidFiles(app.handle().clone())));
     let covers_dir = app.path().app_cache_dir()?.join("covers");
     std::fs::create_dir_all(&covers_dir)?;
     let worker = Worker::start(app.handle().clone(), covers_dir.clone());

@@ -7,12 +7,14 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 You test by installing APKs on your phone, with no USB. Each step is checked on the Android emulator first. Speed is measured on the phone. No e-ink device is at hand, so e-ink mode is checked in grayscale on the emulator and the phone.
 
 - [ ] **Phone baseline.** You run the page-turn and folder-scan benchmarks on the phone (pick a big book folder for the scan) and paste the results with the phone model: Chrome's reduced user-agent hides the model and Android version. They go into [DECISIONS.md](DECISIONS.md) and confirm or reverse the provisional Android go. A no-go on page turns means a native reader view for Android before the rest of M4.
-- [ ] **Android library.** Folders picked with the system folder picker go through the same scanner as Windows: rules, preview, series, covers, duplicates. The Kotlin plugin lists one folder per call with `DocumentsContract`, so the rules can skip folders like WhatsApp before they are listed. Files are read through a file descriptor. Books open from the library. Check that the picker accepts a subfolder of `Download` (assumed: only the `Download` root is refused) and say so on the welcome screen if many books sit loose in `Download`.
 - [ ] **Rescans on Android.** On app start, on resume and by hand. Skip folders whose last-modified time did not change, if SAF reports it reliably (check on the emulator first).
-- [ ] Release the folder's SAF read grant when it is removed from the library.
 - [ ] **Reader on the phone.** Volume-key paging, the back button closes the reader, tap zones checked on a touch screen.
 - [ ] **E-ink mode.** No animation, contrast theme, full refresh every N turns.
 - [ ] Android build job in CI.
+- [ ] **Phone layout.** On a phone the sidebar fills the first screen. Make it a compact top bar or a drawer, so books show first.
+- [ ] Check that the folder picker accepts a subfolder of `Download` (assumed: only the `Download` root is refused). If many books sit loose in `Download`, say on the welcome screen to move them into a subfolder.
+- [ ] A folder that is picked and then cancelled in the preview keeps its read grant. Release it on cancel.
+- [ ] "Open a file" on Android: check whether the book still opens after a restart. The dialog plugin's grant may last only until then (unknown).
 
 Research still open for M4:
 

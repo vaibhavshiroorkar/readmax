@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeReason,
   describeReport,
+  displayPath,
   formatCounts,
   scanError,
 } from "./library";
@@ -23,6 +24,37 @@ describe("describeReason", () => {
     expect(describeReason(reason, "D:\\Other")).toBe(
       '"drafts/" in C:\\Books\\Comics\\.readmaxignore',
     );
+  });
+});
+
+describe("displayPath", () => {
+  const tree =
+    "content://com.android.externalstorage.documents/tree/primary%3ABooks";
+
+  it("shows an Android folder as its place in storage", () => {
+    expect(displayPath(tree)).toBe("Books");
+    expect(
+      displayPath(`${tree}/document/primary%3ABooks%2FSci%20Fi%2FDune.epub`),
+    ).toBe("Books/Sci Fi/Dune.epub");
+  });
+
+  it("names the SD card when the book is on one", () => {
+    expect(displayPath("1234-ABCD:Books/Dune.epub")).toBe(
+      "SD card 1234-ABCD/Books/Dune.epub",
+    );
+  });
+
+  it("leaves Windows paths alone", () => {
+    expect(displayPath("C:\\Books\\Dune.epub")).toBe("C:\\Books\\Dune.epub");
+  });
+
+  it("finds an Android ignore file relative to the folder being added", () => {
+    const r = {
+      kind: "ignoreFile",
+      pattern: "drafts/",
+      file: "primary:Books/Comics/.readmaxignore",
+    } as const;
+    expect(describeReason(r, tree)).toBe('"drafts/" in Comics/.readmaxignore');
   });
 });
 

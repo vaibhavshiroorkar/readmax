@@ -10,6 +10,7 @@ use super::meta::{self, BookMeta};
 use super::models::Folder;
 use super::rules::{Reason, Rules};
 use super::series;
+use super::source;
 use super::walk::{Found, walk};
 use crate::books::hash::partial_md5;
 use crate::error::{Error, Result};
@@ -70,10 +71,11 @@ fn unchanged(known: Option<&FileState>, f: &Found) -> bool {
     known.is_some_and(|k| k.size == f.size && k.mtime == f.mtime)
 }
 
-pub fn preview(root: &Path, rules: &Rules, known: &HashMap<String, FileState>) -> Result<Preview> {
+pub fn preview(root: &str, rules: &Rules, known: &HashMap<String, FileState>) -> Result<Preview> {
+    let logical_root = source::logical(root);
     let w = walk(root, rules).map_err(|e| Error::Internal(format!("bad rule: {e}")))?;
     let mut p = Preview {
-        path: root.display().to_string(),
+        path: root.to_owned(),
         by_format: BTreeMap::new(),
         new: 0,
         changed: 0,
@@ -99,7 +101,7 @@ pub fn preview(root: &Path, rules: &Rules, known: &HashMap<String, FileState>) -
 
     let mut groups: Vec<SkipGroup> = Vec::new();
     for s in w.skipped {
-        let shown = relative(root, &s.path) + if s.is_dir { "/" } else { "" };
+        let shown = relative(&logical_root, &s.path) + if s.is_dir { "/" } else { "" };
         match groups.iter_mut().find(|g| g.reason == s.reason) {
             Some(g) => {
                 g.count += 1;
@@ -134,11 +136,12 @@ pub fn import(
     now: i64,
     mut progress: impl FnMut(usize, usize),
 ) -> Result<ImportReport> {
-    let root = Path::new(&folder.path);
-    if !root.is_dir() {
+    if !source::is_folder(&folder.path) {
         return Err(Error::Missing(folder.path.clone()));
     }
-    let w = walk(root, rules).map_err(|e| Error::Internal(format!("bad rule: {e}")))?;
+    let root = source::logical(&folder.path);
+    let root = root.as_path();
+    let w = walk(&folder.path, rules).map_err(|e| Error::Internal(format!("bad rule: {e}")))?;
     let (known, skipped) = {
         let s = lock(store)?;
         (s.folder_files(folder.id)?, s.skipped_files(folder.id)?)
@@ -152,7 +155,7 @@ pub fn import(
     // Book file names per folder, for series guesses from names.
     let mut siblings: HashMap<&Path, Vec<&str>> = HashMap::new();
     for f in &w.found {
-        let p = Path::new(&f.path);
+        let p = f.logical.as_path();
         if let (Some(dir), Some(name)) = (p.parent(), p.file_name().and_then(|n| n.to_str())) {
             siblings.entry(dir).or_default().push(name);
         }
@@ -186,9 +189,10 @@ pub fn import(
                 hashes.push((f, hash));
             }
             Ok(None) => report.skipped_pages += 1,
-            Err(e) => report
-                .problems
-                .push(format!("{}: {e}", relative(root, &f.path))),
+            Err(e) => report.problems.push(format!(
+                "{}: {e}",
+                relative(root, &f.logical.to_string_lossy())
+            )),
         }
     }
     progress(total, total);
@@ -196,7 +200,7 @@ pub fn import(
     let s = lock(store)?;
     // Guesses depend on the other files in the folder, so redo them every scan.
     for (f, hash) in &hashes {
-        let p = Path::new(&f.path);
+        let p = f.logical.as_path();
         let dir = p.parent().unwrap_or(root);
         let name = p.file_name().and_then(|n| n.to_str()).unwrap_or_default();
         let folder_name = (dir != root)
@@ -241,7 +245,7 @@ fn import_file(
             // The reader may still open it, so import it under its file name.
             Err(e) => report
                 .problems
-                .push(format!("{}: no metadata: {e}", f.path)),
+                .push(format!("{}: no metadata: {e}", f.logical.display())),
         }
         if f.format == "pdf"
             && rules.min_pdf_pages > 0
@@ -280,7 +284,9 @@ fn import_file(
                 s.set_cover_version(&hash, now)?;
             }
             Some(Err(e)) => {
-                report.problems.push(format!("{}: bad cover: {e}", f.path));
+                report
+                    .problems
+                    .push(format!("{}: bad cover: {e}", f.logical.display()));
                 s.set_cover_version(&hash, -1)?;
             }
             // PDF covers come from the page; other formats without one stay 0.
@@ -325,9 +331,7 @@ mod tests {
         doc.save(path).unwrap();
     }
 
-    fn setup() -> (tempfile::TempDir, Mutex<Store>, Folder) {
-        let dir = tempfile::tempdir().unwrap();
-        let books = dir.path().join("Books");
+    fn write_books(books: &Path) {
         std::fs::create_dir_all(books.join("Saga")).unwrap();
         write_zip(
             &books.join("Saga/Saga 01.cbz"),
@@ -336,6 +340,12 @@ mod tests {
         write_zip(&books.join("Saga/Saga 02.cbz"), &[("1.png", b"x")]);
         pdf(&books.join("Real Book.pdf"), 40);
         pdf(&books.join("Boarding pass.pdf"), 1);
+    }
+
+    fn setup() -> (tempfile::TempDir, Mutex<Store>, Folder) {
+        let dir = tempfile::tempdir().unwrap();
+        let books = dir.path().join("Books");
+        write_books(&books);
         let store = Store::in_memory().unwrap();
         let folder = store.add_folder(&books.display().to_string(), 1).unwrap();
         (dir, Mutex::new(store), folder)
@@ -344,7 +354,7 @@ mod tests {
     #[test]
     fn preview_counts_without_reading_books() {
         let (_dir, store, folder) = setup();
-        let p = preview(Path::new(&folder.path), &Rules::default(), &HashMap::new()).unwrap();
+        let p = preview(&folder.path, &Rules::default(), &HashMap::new()).unwrap();
         assert_eq!(p.by_format.get("cbz"), Some(&2));
         assert_eq!(p.by_format.get("pdf"), Some(&2));
         assert_eq!(p.new, 4);
@@ -394,5 +404,34 @@ mod tests {
         // Saga 01 is alone now, so its filename guess goes away.
         let saga01 = books.iter().find(|b| b.file_name == "Saga 01.cbz").unwrap();
         assert_eq!(saga01.series, None);
+    }
+
+    #[test]
+    fn imports_an_android_tree_like_a_folder() {
+        let base = crate::library::source::testing::provider().join("scan-test");
+        write_books(&base.join("Books"));
+        let tree = crate::library::source::testing::tree_uri("scan-test/Books");
+        let store = Store::in_memory().unwrap();
+        let folder = store.add_folder(&tree, 1).unwrap();
+        let store = Mutex::new(store);
+        let covers = base.join("covers");
+
+        let p = preview(&tree, &Rules::default(), &HashMap::new()).unwrap();
+        assert_eq!((p.new, p.skipped.len()), (4, 0), "{p:?}");
+
+        let r = import(&store, &folder, &Rules::default(), &covers, 10, |_, _| {}).unwrap();
+        assert_eq!((r.added, r.skipped_pages), (3, 1), "{r:?}");
+        let books = store.lock().unwrap().all_books().unwrap();
+        let saga01 = books.iter().find(|b| b.file_name == "Saga 01.cbz").unwrap();
+        assert_eq!(saga01.series.as_deref(), Some("Saga"));
+        assert_eq!(saga01.format, "cbz");
+        assert!(saga01.path.starts_with("content://"));
+        let pdf = books.iter().find(|b| b.format == "pdf").unwrap();
+        assert_eq!(pdf.page_count, Some(40));
+        assert!(
+            r.problems.iter().all(|p| !p.contains("content://")),
+            "{:?}",
+            r.problems
+        );
     }
 }

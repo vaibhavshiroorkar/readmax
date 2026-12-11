@@ -2,10 +2,11 @@
 //! from the file dialog or the recent list, and reads them by hash. So scripts in
 //! a book cannot ask Rust for arbitrary files.
 
-use super::hash::partial_md5;
+use super::hash::{partial_md5, partial_md5_of};
 use super::models::{BookEntry, Locator, Position};
 use crate::error::{Error, Result};
 use crate::store::Store;
+use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -63,9 +64,11 @@ pub async fn pick_book(app: AppHandle, store: State<'_, SharedStore>) -> Result<
     })
     .await?;
     let Some(file) = picked else { return Ok(None) };
-    let path = file
-        .into_path()
-        .map_err(|e| Error::Internal(format!("unusable file path: {e}")))?;
+    // Android hands back a content:// URL, which `source` opens.
+    let path = PathBuf::from(match file {
+        tauri_plugin_dialog::FilePath::Path(p) => p.display().to_string(),
+        tauri_plugin_dialog::FilePath::Url(u) => u.to_string(),
+    });
     let hash = {
         let path = path.clone();
         blocking(move || Ok(partial_md5(&path)?)).await?
@@ -111,14 +114,23 @@ pub async fn read_book(hash: String, store: State<'_, SharedStore>) -> Result<Re
         let mut gone = Vec::new();
         let mut changed = None;
         for p in paths {
-            let path = PathBuf::from(&p);
-            if !path.is_file() {
-                gone.push(p);
-            } else if partial_md5(&path)? != expected {
+            // Opened once: the hash check and the read see the same file.
+            let mut file = match crate::library::source::open(&p) {
+                Ok(f) => f,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    gone.push(p);
+                    continue;
+                }
+                Err(e) => return Err(e.into()),
+            };
+            if partial_md5_of(&mut file)? != expected {
                 changed = Some(p);
-            } else {
-                return Ok((Some(std::fs::read(&path)?), gone));
+                continue;
             }
+            let mut bytes = Vec::new();
+            file.seek(std::io::SeekFrom::Start(0))?;
+            file.read_to_end(&mut bytes)?;
+            return Ok((Some(bytes), gone));
         }
         match changed {
             Some(p) => Err(Error::Changed(p)),

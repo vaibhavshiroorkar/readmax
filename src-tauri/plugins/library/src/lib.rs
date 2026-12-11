@@ -24,7 +24,9 @@ use android::Library;
 use unsupported::Library;
 
 pub use error::{Error, Result};
-pub use models::{ListMethod, ListTreeArgs, PickedFolder, TreeListing};
+pub use models::{
+    DirListing, DocEntry, ListMethod, ListTreeArgs, OpenedFile, PickedFolder, TreeListing, UriArgs,
+};
 
 /// Access the plugin from any Tauri manager (app, window, webview).
 pub trait LibraryExt<R: Runtime> {

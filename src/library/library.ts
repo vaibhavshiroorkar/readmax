@@ -155,9 +155,34 @@ export function coverUrl(dir: string, book: BookEntry): string | null {
   return `${convertFileSrc(`${dir}${sep}${book.hash}.jpg`)}?v=${book.coverVersion}`;
 }
 
+/** Android document ids look like "primary:Books/Dune.epub" (internal
+ *  storage) or "1234-ABCD:Books" (an SD card). A Windows drive is one letter. */
+const VOLUME = /^([^:/\\]{2,}):(.*)$/;
+
+/** A file or folder as the user knows it. Android content:// URIs and
+ *  document ids become their place in storage; other paths stay as they are. */
+export function displayPath(path: string): string {
+  let id = path;
+  if (path.startsWith("content://")) {
+    const encoded = path.split("/document/")[1] ?? path.split("/tree/")[1];
+    if (encoded === undefined) return path;
+    try {
+      id = decodeURIComponent(encoded);
+    } catch {
+      return path; // Not valid percent-encoding: show it raw.
+    }
+  }
+  const m = VOLUME.exec(id);
+  if (!m) return id;
+  const [, volume, rest] = m;
+  return volume === "primary" ? rest : `SD card ${volume}/${rest}`;
+}
+
 /** A path shown relative to `root` when it lies inside it. */
-function relativeTo(path: string, root?: string): string {
-  if (!root) return path;
+function relativeTo(rawPath: string, rawRoot?: string): string {
+  const path = displayPath(rawPath);
+  if (!rawRoot) return path;
+  const root = displayPath(rawRoot);
   const prefix = root.replace(/[\\/]+$/, "");
   const rest = path.slice(prefix.length);
   return path.startsWith(prefix) && /^[\\/]/.test(rest) ? rest.slice(1) : path;

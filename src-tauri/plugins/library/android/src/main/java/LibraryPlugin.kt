@@ -4,15 +4,20 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.io.FileNotFoundException
 import java.util.concurrent.Executors
+import org.json.JSONObject
 
 @InvokeArg
 class ListTreeArgs {
@@ -20,9 +25,14 @@ class ListTreeArgs {
     lateinit var method: String
 }
 
+@InvokeArg
+class UriArgs {
+    lateinit var uri: String
+}
+
 @TauriPlugin
 class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
-    // Folder walks do many provider queries; keep them off the UI thread.
+    // Provider queries can be slow; keep them off the UI thread.
     private val worker = Executors.newSingleThreadExecutor()
 
     @Command
@@ -35,7 +45,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     fun onFolderPicked(invoke: Invoke, result: ActivityResult) {
         val uri = result.data?.data
         if (result.resultCode != Activity.RESULT_OK || uri == null) {
-            invoke.reject("Folder picker was cancelled")
+            invoke.resolve(JSObject().apply { put("uri", JSONObject.NULL) })
             return
         }
         // Keep read access after restarts, for this tree only.
@@ -44,6 +54,74 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
             Intent.FLAG_GRANT_READ_URI_PERMISSION,
         )
         invoke.resolve(JSObject().apply { put("uri", uri.toString()) })
+    }
+
+    /** The children of one folder: the picked tree itself, or a folder under it. */
+    @Command
+    fun listDir(invoke: Invoke) {
+        val args = invoke.parseArgs(UriArgs::class.java)
+        worker.execute {
+            try {
+                val dir = Uri.parse(args.uri)
+                val dirId = if (DocumentsContract.isDocumentUri(activity, dir)) {
+                    DocumentsContract.getDocumentId(dir)
+                } else {
+                    DocumentsContract.getTreeDocumentId(dir)
+                }
+                val children = DocumentsContract.buildChildDocumentsUriUsingTree(dir, dirId)
+                val entries = JSArray()
+                activity.contentResolver.query(children, COLUMNS, null, null, null)?.use { c ->
+                    while (c.moveToNext()) {
+                        val id = c.getString(0)
+                        entries.put(JSObject().apply {
+                            put("uri", DocumentsContract.buildDocumentUriUsingTree(dir, id).toString())
+                            put("name", c.getString(1) ?: id)
+                            put("isDir", c.getString(2) == Document.MIME_TYPE_DIR)
+                            put("size", if (c.isNull(3)) 0L else c.getLong(3))
+                            put("mtime", if (c.isNull(4)) 0L else c.getLong(4))
+                        })
+                    }
+                } ?: throw IllegalStateException("Provider returned no cursor for $children")
+                invoke.resolve(JSObject().apply { put("entries", entries) })
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: e.toString())
+            }
+        }
+    }
+
+    /**
+     * Opens a document read-only and hands its file descriptor to Rust, which
+     * owns and closes it. A missing file is rejected with a "not found:" prefix
+     * so Rust can tell it from a lost permission.
+     */
+    @Command
+    fun openFile(invoke: Invoke) {
+        val args = invoke.parseArgs(UriArgs::class.java)
+        worker.execute {
+            try {
+                val pfd = activity.contentResolver.openFileDescriptor(Uri.parse(args.uri), "r")
+                    ?: throw IllegalStateException("Provider returned no file for ${args.uri}")
+                invoke.resolve(JSObject().apply { put("fd", pfd.detachFd()) })
+            } catch (e: FileNotFoundException) {
+                invoke.reject("not found: ${e.message}")
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: e.toString())
+            }
+        }
+    }
+
+    @Command
+    fun releaseFolder(invoke: Invoke) {
+        val args = invoke.parseArgs(UriArgs::class.java)
+        try {
+            activity.contentResolver.releasePersistableUriPermission(
+                Uri.parse(args.uri),
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+            invoke.resolve(JSObject())
+        } catch (e: Exception) {
+            invoke.reject(e.message ?: e.toString())
+        }
     }
 
     @Command
@@ -68,5 +146,15 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
                 invoke.reject(e.message ?: e.toString())
             }
         }
+    }
+
+    private companion object {
+        val COLUMNS = arrayOf(
+            Document.COLUMN_DOCUMENT_ID,
+            Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE,
+            Document.COLUMN_SIZE,
+            Document.COLUMN_LAST_MODIFIED,
+        )
     }
 }

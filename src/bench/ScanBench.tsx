@@ -23,6 +23,10 @@ export function ScanBench() {
     try {
       setPhase({ kind: "picking" });
       const { uri } = await pickFolder();
+      if (uri === null) {
+        setPhase({ kind: "idle" });
+        return;
+      }
       setPhase({ kind: "scanning", done: 0 });
       let done = 0;
       const runs = await measureScans(uri, ROUNDS, () =>

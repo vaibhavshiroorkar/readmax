@@ -14,7 +14,9 @@ pub const XML_LIMIT: u64 = 4 * 1024 * 1024;
 pub const IMAGE_LIMIT: u64 = 32 * 1024 * 1024;
 
 pub fn open(path: &Path) -> Result<Archive, MetaError> {
-    Ok(ZipArchive::new(BufReader::new(File::open(path)?))?)
+    Ok(ZipArchive::new(BufReader::new(
+        crate::library::source::open_path(path)?,
+    ))?)
 }
 
 /// Reads an entry, refusing it when it claims or turns out to be larger than

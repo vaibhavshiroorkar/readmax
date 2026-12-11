@@ -10,10 +10,11 @@ use std::path::Path;
 pub const READ_LIMIT: u64 = 64 * 1024 * 1024;
 
 pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
-    if std::fs::metadata(path)?.len() > READ_LIMIT {
+    let file = crate::library::source::open_path(path)?;
+    if file.metadata()?.len() > READ_LIMIT {
         return Ok(BookMeta::default());
     }
-    let m = lopdf::Document::load_metadata(path)?;
+    let m = lopdf::Document::load_metadata_from(std::io::BufReader::new(file))?;
     Ok(BookMeta {
         title: m
             .title

@@ -1,5 +1,10 @@
 import { useEffect, useRef } from "react";
-import { describeReason, formatCounts, type Preview } from "../library";
+import {
+  describeReason,
+  displayPath,
+  formatCounts,
+  type Preview,
+} from "../library";
 
 /** What adding a folder will import and skip, before anything is read. */
 export function ImportDialog({
@@ -23,7 +28,7 @@ export function ImportDialog({
       aria-labelledby="import-title"
     >
       <h2 id="import-title">Add this folder?</h2>
-      <p className="import-path">{preview.path}</p>
+      <p className="import-path">{displayPath(preview.path)}</p>
       {total > 0 ? (
         <p className="import-found">
           {total} {total === 1 ? "book" : "books"}:{" "}

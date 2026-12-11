@@ -5,8 +5,8 @@ import { invoke } from "@tauri-apps/api/core";
 export type ListMethod = "documentFile" | "documentsContract";
 
 export interface PickedFolder {
-  /** On Android, a content:// tree URI the app keeps read access to. */
-  uri: string;
+  /** On Android, a content:// tree URI the app keeps read access to. Null when cancelled. */
+  uri: string | null;
 }
 
 export interface TreeListing {

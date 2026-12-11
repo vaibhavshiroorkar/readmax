@@ -7,6 +7,7 @@ use super::covers;
 use super::models::{FileEntry, Folder, Shelf};
 use super::rules::{Matcher, Rules};
 use super::scan::{self, Preview};
+use super::source;
 use super::worker::{Job, RULES_KEY, load_rules};
 use crate::books::commands::{SharedStore, blocking, lock, now_ms};
 use crate::books::models::BookEntry;
@@ -19,9 +20,10 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 /// True when one folder contains the other. Their files would belong to two
-/// folders at once, so ReadMax refuses the second one.
-pub fn overlaps(a: &Path, b: &Path) -> bool {
-    let norm = |p: &Path| PathBuf::from(p.to_string_lossy().to_lowercase());
+/// folders at once, so ReadMax refuses the second one. Android trees compare
+/// by their document ids, which are paths like `primary:Books`.
+pub fn overlaps(a: &str, b: &str) -> bool {
+    let norm = |p: &str| PathBuf::from(source::logical(p).to_string_lossy().to_lowercase());
     let (a, b) = (norm(a), norm(b));
     a.starts_with(&b) || b.starts_with(&a)
 }
@@ -60,23 +62,37 @@ pub async fn pick_library_folder(
     let path = picked
         .into_path()
         .map_err(|e| Error::Internal(format!("unusable folder path: {e}")))?;
-    prepare_pick(path, &store, &lib).await.map(Some)
+    prepare_pick(path.display().to_string(), &store, &lib)
+        .await
+        .map(Some)
 }
 
-/// The dialog plugin has no folder picker on mobile. Android library folders
-/// come through the Storage Access Framework in M4.
+/// Android: the system folder picker (Storage Access Framework). The Kotlin
+/// side keeps read access to the picked tree across restarts.
 #[cfg(mobile)]
 #[tauri::command]
-pub async fn pick_library_folder() -> Result<Option<Preview>> {
-    Err(Error::Internal(
-        "library folders are not available on Android yet".into(),
-    ))
+pub async fn pick_library_folder(
+    app: AppHandle,
+    store: State<'_, SharedStore>,
+    lib: State<'_, LibraryState>,
+) -> Result<Option<Preview>> {
+    use tauri_plugin_library::LibraryExt;
+    let picked = blocking(move || {
+        app.library()
+            .pick_folder()
+            .map_err(|e| Error::Internal(format!("folder picker: {e}")))
+    })
+    .await?;
+    let Some(uri) = picked.uri else {
+        return Ok(None);
+    };
+    prepare_pick(uri, &store, &lib).await.map(Some)
 }
 
 /// Checks a chosen folder against the library, previews it, and holds it for
 /// `add_picked_folder`.
 async fn prepare_pick(
-    path: PathBuf,
+    path: String,
     store: &State<'_, SharedStore>,
     lib: &State<'_, LibraryState>,
 ) -> Result<Preview> {
@@ -84,14 +100,11 @@ async fn prepare_pick(
         let s = lock(store)?;
         (load_rules(&s)?, s.folders()?)
     };
-    if let Some(f) = existing
-        .iter()
-        .find(|f| overlaps(&path, Path::new(&f.path)))
-    {
+    if let Some(f) = existing.iter().find(|f| overlaps(&path, &f.path)) {
         return Err(Error::Internal(format!(
             "{} overlaps a library folder you already have: {}",
-            path.display(),
-            f.path
+            source::logical(&path).display(),
+            source::logical(&f.path).display()
         )));
     }
     let walk_path = path.clone();
@@ -115,7 +128,7 @@ pub fn add_picked_folder(
         .map_err(|_| Error::Internal("picked folder lock poisoned".into()))?
         .take()
         .ok_or_else(|| Error::Internal("no folder was picked".into()))?;
-    let folder = lock(&store)?.add_folder(&path.to_string_lossy(), now_ms())?;
+    let folder = lock(&store)?.add_folder(&path, now_ms())?;
     lib.worker.queue(Job::Folder(folder.id))?;
     rewatch(&app)?;
     Ok(folder)
@@ -134,7 +147,7 @@ pub async fn debug_pick_folder(
             "debug_pick_folder is disabled in release builds".into(),
         ));
     }
-    prepare_pick(PathBuf::from(path), &store, &lib).await
+    prepare_pick(path, &store, &lib).await
 }
 
 /// What a rescan of a library folder would do under the current rules.
@@ -147,7 +160,7 @@ pub async fn preview_folder(id: i64, store: State<'_, SharedStore>) -> Result<Pr
             .ok_or_else(|| Error::Internal(format!("no library folder {id}")))?;
         (folder.clone(), load_rules(&s)?, s.folder_files(id)?)
     };
-    blocking(move || scan::preview(Path::new(&folder.path), &rules, &known)).await
+    blocking(move || scan::preview(&folder.path, &rules, &known)).await
 }
 
 #[tauri::command]
@@ -157,8 +170,33 @@ pub fn rescan_folder(id: Option<i64>, lib: State<'_, LibraryState>) -> Result<()
 
 #[tauri::command]
 pub fn remove_folder(id: i64, app: AppHandle, store: State<'_, SharedStore>) -> Result<()> {
-    lock(&store)?.remove_folder(id)?;
+    let path = {
+        let s = lock(&store)?;
+        let path = s.folder(id)?.map(|f| f.path);
+        s.remove_folder(id)?;
+        path
+    };
+    if let Some(uri) = path.filter(|p| source::is_content(p)) {
+        release_grant(&app, &uri);
+    }
     rewatch(&app)
+}
+
+/// Gives back read access to a removed Android folder. The folder is already
+/// gone from the library, so a failure here is logged, not returned.
+fn release_grant(app: &AppHandle, uri: &str) {
+    #[cfg(mobile)]
+    {
+        use tauri_plugin_library::LibraryExt;
+        if let Err(e) = app.library().release_folder(uri) {
+            log::error!("could not release access to {uri}: {e}");
+        }
+    }
+    #[cfg(not(mobile))]
+    {
+        let _ = app;
+        log::warn!("{uri}: an Android folder in a desktop library, nothing to release");
+    }
 }
 
 #[tauri::command]
@@ -274,6 +312,30 @@ pub fn pdfs_without_cover(store: State<'_, SharedStore>) -> Result<Vec<String>> 
 
 /// Stores a cover the page rendered (PDF first pages). The image bytes are the
 /// raw request body; the hash comes in a header.
+/// The image the page sent. Desktop IPC carries it raw. Android's IPC goes
+/// through `postMessage`, which turns a `Uint8Array` into a JSON array of
+/// numbers (tauri 2.13, scripts/process-ipc-message-fn.js).
+fn image_bytes(body: &InvokeBody) -> Result<Vec<u8>> {
+    match body {
+        InvokeBody::Raw(bytes) => Ok(bytes.clone()),
+        InvokeBody::Json(serde_json::Value::Array(items)) => items
+            .iter()
+            .map(|v| {
+                v.as_u64()
+                    .and_then(|n| u8::try_from(n).ok())
+                    .ok_or_else(|| Error::Internal(format!("cover byte out of range: {v}")))
+            })
+            .collect(),
+        InvokeBody::Json(other) => Err(Error::Internal(format!(
+            "save_cover needs image bytes, got JSON {}",
+            match other {
+                serde_json::Value::Object(_) => "object",
+                _ => "value",
+            }
+        ))),
+    }
+}
+
 #[tauri::command]
 pub async fn save_cover(
     request: Request<'_>,
@@ -287,13 +349,10 @@ pub async fn save_cover(
         .filter(|h| covers::is_valid_hash(h))
         .ok_or_else(|| Error::Internal("save_cover needs a valid hash header".into()))?
         .to_owned();
-    let InvokeBody::Raw(bytes) = request.body() else {
-        return Err(Error::Internal("save_cover needs raw image bytes".into()));
-    };
+    let bytes = image_bytes(request.body())?;
     if lock(&store)?.book(&hash)?.is_none() {
         return Err(Error::UnknownBook(hash));
     }
-    let bytes = bytes.clone();
     let dir = lib.covers_dir.clone();
     let save_hash = hash.clone();
     let version = blocking(move || {
@@ -319,11 +378,39 @@ mod tests {
 
     #[test]
     fn nested_folders_overlap_siblings_do_not() {
-        let p = Path::new;
-        assert!(overlaps(p("C:/Books"), p("C:/Books/Comics")));
-        assert!(overlaps(p("C:/books/comics"), p("C:/Books")));
-        assert!(overlaps(p("C:/Books"), p("C:/Books")));
-        assert!(!overlaps(p("C:/Books"), p("C:/Books2")));
-        assert!(!overlaps(p("C:/Books/A"), p("C:/Books/B")));
+        assert!(overlaps("C:/Books", "C:/Books/Comics"));
+        assert!(overlaps("C:/books/comics", "C:/Books"));
+        assert!(overlaps("C:/Books", "C:/Books"));
+        assert!(!overlaps("C:/Books", "C:/Books2"));
+        assert!(!overlaps("C:/Books/A", "C:/Books/B"));
+    }
+
+    #[test]
+    fn cover_bytes_arrive_raw_on_desktop_and_as_json_on_android() {
+        assert_eq!(
+            image_bytes(&InvokeBody::Raw(vec![1, 2, 255])).unwrap(),
+            [1, 2, 255]
+        );
+        let json = InvokeBody::Json(serde_json::json!([1, 2, 255]));
+        assert_eq!(image_bytes(&json).unwrap(), [1, 2, 255]);
+        assert!(image_bytes(&InvokeBody::Json(serde_json::json!([256]))).is_err());
+        assert!(image_bytes(&InvokeBody::Json(serde_json::json!({"0": 1}))).is_err());
+    }
+
+    #[test]
+    fn android_trees_overlap_by_document_id() {
+        let tree = |id: &str| format!("content://com.android.externalstorage.documents/tree/{id}");
+        assert!(overlaps(
+            &tree("primary%3ABooks"),
+            &tree("primary%3ABooks%2FComics")
+        ));
+        assert!(!overlaps(
+            &tree("primary%3ABooks"),
+            &tree("primary%3ABooks2")
+        ));
+        assert!(!overlaps(
+            &tree("primary%3ABooks"),
+            &tree("1234-ABCD%3ABooks")
+        ));
     }
 }

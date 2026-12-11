@@ -734,6 +734,7 @@
 
 /* Import preview */
 .import {
+  box-sizing: border-box;
   width: min(36rem, 92vw);
   padding: 1.6rem;
   border: 1px solid var(--line);
@@ -912,5 +913,29 @@
 
   .lib-main {
     padding: 1rem;
+  }
+
+  /* Three covers across a phone, not two. */
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+    gap: 1.25rem 0.85rem;
+  }
+
+  .row {
+    grid-auto-columns: 7.5rem;
+    gap: 1rem;
+  }
+
+  .cover-made {
+    padding: 0.6rem 0.5rem;
+  }
+
+  .cover-made-title,
+  .row .cover-made-title {
+    font-size: 0.9rem;
+  }
+
+  .import {
+    padding: 1.1rem;
   }
 }

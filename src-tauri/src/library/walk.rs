@@ -1,15 +1,21 @@
 //! Walks a watched folder and lists the book files the rules let through.
 //! Cheap checks only (names, sizes): reading files waits for the import.
+//! Folders are listed through `source`, so the same walk serves desktop
+//! paths and Android `content://` trees.
 
-use super::rules::{Matcher, Reason, Rules};
+use super::rules::{IGNORE_FILE, Matcher, Reason, Rules};
+use super::source::{self, Entry};
 use crate::books::BOOK_FORMATS;
 use serde::Serialize;
-use std::path::Path;
-use std::time::UNIX_EPOCH;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Found {
+    /// The file's id: a path on desktop, a document URI on Android.
     pub path: String,
+    /// The path it stands for, for series guesses and messages.
+    pub logical: PathBuf,
     pub size: i64,
     /// Modified time, Unix milliseconds.
     pub mtime: i64,
@@ -20,6 +26,7 @@ pub struct Found {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Skipped {
+    /// The logical path.
     pub path: String,
     pub is_dir: bool,
     pub reason: Reason,
@@ -33,105 +40,101 @@ pub struct Walk {
     pub warnings: Vec<String>,
 }
 
-pub fn walk(root: &Path, rules: &Rules) -> Result<Walk, ignore::Error> {
-    let mut matcher = Matcher::new(root, rules)?;
+pub fn walk(root: &str, rules: &Rules) -> Result<Walk, ignore::Error> {
+    let logical = source::logical(root);
+    let mut matcher = Matcher::new(&logical, rules)?;
     let mut out = Walk::default();
-    visit(root, rules, &mut matcher, &mut out);
-    out.found.sort_by(|a, b| a.path.cmp(&b.path));
+    visit(root, &logical, rules, &mut matcher, &mut out);
+    out.found.sort_by(|a, b| a.logical.cmp(&b.logical));
     Ok(out)
 }
 
-fn visit(dir: &Path, rules: &Rules, matcher: &mut Matcher, out: &mut Walk) {
-    let pushed = match matcher.enter(dir) {
-        Ok(p) => p,
+fn visit(dir: &str, logical: &Path, rules: &Rules, matcher: &mut Matcher, out: &mut Walk) {
+    let listing = match source::list(dir) {
+        Ok(l) => l,
         Err(e) => {
-            out.warnings.push(format!(
-                "{}: bad {}: {e}",
-                dir.display(),
-                super::rules::IGNORE_FILE
-            ));
-            false
-        }
-    };
-    let entries = match std::fs::read_dir(dir) {
-        Ok(e) => e,
-        Err(e) => {
-            out.warnings.push(format!("{}: {e}", dir.display()));
-            if pushed {
-                matcher.leave();
-            }
+            out.warnings.push(format!("{}: {e}", logical.display()));
             return;
         }
     };
-    let mut entries: Vec<_> = entries.filter_map(|e| e.ok()).collect();
-    entries.sort_by_key(|e| e.file_name());
-    for entry in entries {
-        let path = entry.path();
-        // Symlinks and junctions are not followed: they can loop or leave the folder.
-        let Ok(kind) = entry.file_type() else {
-            continue;
-        };
-        if kind.is_symlink() {
-            continue;
-        }
-        let is_dir = kind.is_dir();
-        if !is_dir && !is_book(&path) {
-            continue;
-        }
-        if let Some(reason) = matcher.excluded(&path, is_dir) {
-            out.skipped.push(Skipped {
-                path: path.display().to_string(),
-                is_dir,
-                reason,
-            });
-            continue;
-        }
-        if is_dir {
-            visit(&path, rules, matcher, out);
-            continue;
-        }
-        match file_entry(&path) {
-            Ok(found) if found.format == "pdf" && (found.size as u64) < rules.min_pdf_kb * 1024 => {
-                out.skipped.push(Skipped {
-                    path: found.path,
-                    is_dir: false,
-                    reason: Reason::PdfTooSmall {
-                        min_kb: rules.min_pdf_kb,
-                    },
-                });
+    out.warnings.extend(listing.errors);
+    let mut entries = listing.entries;
+    entries.sort_by(|a, b| a.name.cmp(&b.name));
+
+    let pushed = match entries.iter().find(|e| !e.is_dir && e.name == IGNORE_FILE) {
+        None => false,
+        Some(file) => match read_text(&file.id) {
+            Ok(text) => match matcher.enter(logical, &text) {
+                Ok(()) => true,
+                Err(e) => {
+                    out.warnings
+                        .push(format!("{}: bad {IGNORE_FILE}: {e}", logical.display()));
+                    false
+                }
+            },
+            Err(e) => {
+                out.warnings.push(format!(
+                    "{}: cannot read {IGNORE_FILE}: {e}",
+                    logical.display()
+                ));
+                false
             }
-            Ok(found) => out.found.push(found),
-            Err(e) => out.warnings.push(format!("{}: {e}", path.display())),
-        }
+        },
+    };
+    for entry in entries {
+        visit_entry(entry, logical, rules, matcher, out);
     }
     if pushed {
         matcher.leave();
     }
 }
 
-fn format_of(path: &Path) -> String {
-    path.extension()
+fn visit_entry(entry: Entry, parent: &Path, rules: &Rules, matcher: &mut Matcher, out: &mut Walk) {
+    let path = parent.join(&entry.name);
+    let format = format_of(&entry.name);
+    if !entry.is_dir && !BOOK_FORMATS.contains(&format.as_str()) {
+        return;
+    }
+    if let Some(reason) = matcher.excluded(&path, entry.is_dir) {
+        out.skipped.push(Skipped {
+            path: path.display().to_string(),
+            is_dir: entry.is_dir,
+            reason,
+        });
+        return;
+    }
+    if entry.is_dir {
+        visit(&entry.id, &path, rules, matcher, out);
+    } else if format == "pdf" && (entry.size as u64) < rules.min_pdf_kb * 1024 {
+        out.skipped.push(Skipped {
+            path: path.display().to_string(),
+            is_dir: false,
+            reason: Reason::PdfTooSmall {
+                min_kb: rules.min_pdf_kb,
+            },
+        });
+    } else {
+        out.found.push(Found {
+            path: entry.id,
+            logical: path,
+            size: entry.size,
+            mtime: entry.mtime,
+            format,
+        });
+    }
+}
+
+fn read_text(id: &str) -> std::io::Result<String> {
+    let mut text = String::new();
+    source::open(id)?.read_to_string(&mut text)?;
+    Ok(text)
+}
+
+fn format_of(name: &str) -> String {
+    Path::new(name)
+        .extension()
         .map(|e| e.to_string_lossy().to_lowercase())
         .unwrap_or_default()
-}
-
-fn is_book(path: &Path) -> bool {
-    BOOK_FORMATS.contains(&format_of(path).as_str())
-}
-
-fn file_entry(path: &Path) -> std::io::Result<Found> {
-    let meta = std::fs::metadata(path)?;
-    let mtime = meta
-        .modified()?
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0);
-    Ok(Found {
-        path: path.display().to_string(),
-        size: meta.len() as i64,
-        mtime,
-        format: format_of(path),
-    })
 }
 
 #[cfg(test)]
@@ -174,7 +177,7 @@ mod tests {
         write(root, "Download/Big Book.pdf", 200 * 1024);
         write(root, "Download/my invoice.pdf", 200 * 1024);
 
-        let w = walk(root, &Rules::default()).unwrap();
+        let w = walk(root.to_str().unwrap(), &Rules::default()).unwrap();
         assert_eq!(
             names(w.found.iter().map(|f| f.path.clone()), root),
             [
@@ -196,5 +199,22 @@ mod tests {
         assert_eq!(w.skipped[2].reason, Reason::PdfTooSmall { min_kb: 50 });
         assert!(w.skipped[3].is_dir);
         assert!(w.warnings.is_empty());
+    }
+
+    #[test]
+    fn walks_an_android_tree_with_its_ignore_file() {
+        let base = source::testing::provider().join("walk-test");
+        write(&base, "Comics/Saga 01.cbz", 10);
+        write(&base, "Comics/scans/raw.cbz", 10);
+        fs::write(base.join("Comics").join(IGNORE_FILE), "scans/\n").unwrap();
+
+        let w = walk(&source::testing::tree_uri("walk-test"), &Rules::default()).unwrap();
+        let comics = Path::new("primary:walk-test").join("Comics");
+        assert_eq!(w.found.len(), 1, "{w:?}");
+        assert!(w.found[0].path.starts_with("content://"));
+        assert_eq!(w.found[0].logical, comics.join("Saga 01.cbz"));
+        assert_eq!(Path::new(&w.skipped[0].path), comics.join("scans"));
+        assert!(matches!(w.skipped[0].reason, Reason::IgnoreFile { .. }));
+        assert!(w.warnings.is_empty(), "{:?}", w.warnings);
     }
 }

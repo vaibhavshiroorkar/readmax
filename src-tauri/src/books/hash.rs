@@ -5,7 +5,6 @@
 //! KOReader's scheme keeps the door open to KOSync progress sync later.
 
 use md5::{Digest, Md5};
-use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
@@ -20,11 +19,11 @@ fn sample_offsets() -> impl Iterator<Item = u64> {
 
 /// Lowercase hex partial MD5 of the file at `path`.
 pub fn partial_md5(path: &Path) -> io::Result<String> {
-    let mut file = File::open(path)?;
+    let mut file = crate::library::source::open_path(path)?;
     partial_md5_of(&mut file)
 }
 
-fn partial_md5_of<R: Read + Seek>(reader: &mut R) -> io::Result<String> {
+pub fn partial_md5_of<R: Read + Seek>(reader: &mut R) -> io::Result<String> {
     let mut hasher = Md5::new();
     let mut buf = Vec::with_capacity(SAMPLE_SIZE as usize);
     for offset in sample_offsets() {
