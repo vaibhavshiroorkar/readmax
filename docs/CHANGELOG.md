@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.7 (2026-12-12)
+
+Test build of the new look.
+
 - New look, built from the approved mockup in `design/phone-ui-mockup.html`. The interface is black, white and gray in the system font; color comes from the covers, and Garamond stays in the book.
 - Library on a phone: a top bar with a menu button, and the sidebar slides in from the left. Search and sort chips sit under the title. One "Add books" button floats bottom right and offers "Add a folder" or "Open a file". "Continue reading" is a row of cards with a progress bar. On a PC the sidebar stays docked and "Add books" sits in the header.
 - Reader: the book fills the screen. A tap in the middle shows a top bar (back, title, chapter) and a bottom bar with a progress slider and labeled tools: Contents, Text, Theme and Layout (Contents, Theme and Page fit for PDFs and comics). Each tool opens a bottom sheet; on a PC the sheet floats as a card. Turning a page hides the bars, and a faint line shows the chapter and progress.
