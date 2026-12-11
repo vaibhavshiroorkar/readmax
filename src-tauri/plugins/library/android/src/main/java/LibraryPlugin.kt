@@ -97,13 +97,31 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @ActivityCallback
-    fun onFolderPicked(invoke: Invoke, result: ActivityResult) {
+    fun onFolderPicked(invoke: Invoke, result: ActivityResult) = keepPicked(invoke, result)
+
+    /** One book. OPEN_DOCUMENT, unlike GET_CONTENT, can grant lasting access. */
+    @Command
+    fun pickFile(invoke: Invoke) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            // Providers label CBZ files inconsistently, so zip and the
+            // generic binary type stay in; Rust rejects other formats by name.
+            putExtra(Intent.EXTRA_MIME_TYPES, BOOK_TYPES)
+        }
+        startActivityForResult(invoke, intent, "onFilePicked")
+    }
+
+    @ActivityCallback
+    fun onFilePicked(invoke: Invoke, result: ActivityResult) = keepPicked(invoke, result)
+
+    /** Resolves with the picked URI, keeping read access to it after restarts. */
+    private fun keepPicked(invoke: Invoke, result: ActivityResult) {
         val uri = result.data?.data
         if (result.resultCode != Activity.RESULT_OK || uri == null) {
             invoke.resolve(JSObject().apply { put("uri", JSONObject.NULL) })
             return
         }
-        // Keep read access after restarts, for this tree only.
         activity.contentResolver.takePersistableUriPermission(
             uri,
             Intent.FLAG_GRANT_READ_URI_PERMISSION,
@@ -240,6 +258,15 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
          *  them here instead of changing the volume. */
         @Volatile
         var volumeKeyTarget: LibraryPlugin? = null
+
+        private val BOOK_TYPES = arrayOf(
+            "application/epub+zip",
+            "application/pdf",
+            "application/vnd.comicbook+zip",
+            "application/x-cbz",
+            "application/zip",
+            "application/octet-stream",
+        )
 
         private val COLUMNS = arrayOf(
             Document.COLUMN_DOCUMENT_ID,

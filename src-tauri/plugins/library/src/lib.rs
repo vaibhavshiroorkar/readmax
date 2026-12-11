@@ -25,8 +25,8 @@ use unsupported::Library;
 
 pub use error::{Error, Result};
 pub use models::{
-    BarsArgs, DirListing, DocEntry, ListMethod, ListTreeArgs, OpenedFile, PickedFolder,
-    ReaderModeArgs, TreeListing, UriArgs,
+    BarsArgs, DirListing, DocEntry, ListMethod, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs,
+    TreeListing, UriArgs,
 };
 
 /// Access the plugin from any Tauri manager (app, window, webview).

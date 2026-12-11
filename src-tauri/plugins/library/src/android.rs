@@ -5,7 +5,7 @@ use tauri::{
 };
 
 use crate::{
-    BarsArgs, DirListing, DocEntry, ListTreeArgs, OpenedFile, PickedFolder, ReaderModeArgs, Result,
+    BarsArgs, DirListing, DocEntry, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
     TreeListing, UriArgs,
 };
 
@@ -23,8 +23,14 @@ pub fn init<R: Runtime, C: DeserializeOwned>(
 pub struct Library<R: Runtime>(PluginHandle<R>);
 
 impl<R: Runtime> Library<R> {
-    pub fn pick_folder(&self) -> Result<PickedFolder> {
+    pub fn pick_folder(&self) -> Result<Picked> {
         Ok(self.0.run_mobile_plugin("pickFolder", ())?)
+    }
+
+    /// One book file, with read access that outlasts a restart. The dialog
+    /// plugin's picker grants access only until the app stops.
+    pub fn pick_file(&self) -> Result<Picked> {
+        Ok(self.0.run_mobile_plugin("pickFile", ())?)
     }
 
     pub fn list_tree(&self, args: ListTreeArgs) -> Result<TreeListing> {

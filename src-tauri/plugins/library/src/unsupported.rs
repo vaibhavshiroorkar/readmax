@@ -6,7 +6,7 @@ use serde::de::DeserializeOwned;
 use tauri::{AppHandle, Runtime, plugin::PluginApi};
 
 use crate::{
-    BarsArgs, DirListing, DocEntry, Error, ListTreeArgs, OpenedFile, PickedFolder, ReaderModeArgs,
+    BarsArgs, DirListing, DocEntry, Error, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs,
     Result, TreeListing,
 };
 
@@ -20,8 +20,12 @@ pub fn init<R: Runtime, C: DeserializeOwned>(
 pub struct Library<R: Runtime>(PhantomData<fn() -> R>);
 
 impl<R: Runtime> Library<R> {
-    pub fn pick_folder(&self) -> Result<PickedFolder> {
+    pub fn pick_folder(&self) -> Result<Picked> {
         Err(Error::Unsupported("Folder picking"))
+    }
+
+    pub fn pick_file(&self) -> Result<Picked> {
+        Err(Error::Unsupported("File picking"))
     }
 
     pub fn list_tree(&self, _args: ListTreeArgs) -> Result<TreeListing> {

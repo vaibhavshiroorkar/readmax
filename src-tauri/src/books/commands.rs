@@ -14,6 +14,7 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, State, ipc::Response};
+#[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
 
 pub type SharedStore = Mutex<Store>;
@@ -88,22 +89,44 @@ async fn open_single(app: AppHandle, path: String) -> Result<BookEntry> {
 /// Shows the system file dialog. Returns None when the user cancels.
 #[tauri::command]
 pub async fn pick_book(app: AppHandle) -> Result<Option<BookEntry>> {
-    let dialog = app.clone();
+    let Some(path) = pick_book_path(app.clone()).await? else {
+        return Ok(None);
+    };
+    open_single(app, path).await.map(Some)
+}
+
+#[cfg(desktop)]
+async fn pick_book_path(app: AppHandle) -> Result<Option<String>> {
     let picked = blocking(move || {
-        Ok(dialog
+        Ok(app
             .dialog()
             .file()
             .add_filter("Books", super::BOOK_FORMATS)
             .blocking_pick_file())
     })
     .await?;
-    let Some(file) = picked else { return Ok(None) };
-    // Android hands back a content:// URL, which `source` opens.
-    let path = match file {
-        tauri_plugin_dialog::FilePath::Path(p) => p.display().to_string(),
-        tauri_plugin_dialog::FilePath::Url(u) => u.to_string(),
-    };
-    open_single(app, path).await.map(Some)
+    picked
+        .map(|f| {
+            f.into_path()
+                .map(|p| p.display().to_string())
+                .map_err(|e| Error::Internal(format!("unusable file path: {e}")))
+        })
+        .transpose()
+}
+
+/// Android: our own picker, not the dialog plugin's. Its grant ends when the
+/// app stops, so a book opened that way failed after a restart with a
+/// permission error. This one keeps read access, as library folders do.
+#[cfg(mobile)]
+async fn pick_book_path(app: AppHandle) -> Result<Option<String>> {
+    use tauri_plugin_library::LibraryExt;
+    let picked = blocking(move || {
+        app.library()
+            .pick_file()
+            .map_err(|e| Error::Internal(format!("file picker: {e}")))
+    })
+    .await?;
+    Ok(picked.uri)
 }
 
 /// Debug builds only: opens a path without the dialog, for automated checks.

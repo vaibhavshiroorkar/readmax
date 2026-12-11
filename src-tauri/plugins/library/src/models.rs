@@ -1,10 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-/// A folder tree the user granted access to.
+/// A folder tree or a single file the user granted lasting access to.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct PickedFolder {
-    /// On Android, a `content://` tree URI. None when the user cancelled.
+pub struct Picked {
+    /// On Android, a `content://` tree or document URI. None when the user
+    /// cancelled.
     pub uri: Option<String>,
 }
 
