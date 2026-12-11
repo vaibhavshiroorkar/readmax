@@ -44,7 +44,7 @@ ReadMax uses a partial MD5 of the file content, the same scheme as KOReader.
 - **Change logs:** each device writes only its own append-only change log. Other devices read and merge it. With one writer per file, there are no cloud write conflicts.
 - **Positions:**
   - The newest position wins, with a prompt when the jump is large.
-  - "Furthest wins", as in KOSync and Readest, blocks rereading.
+  - "Furthest wins" blocks rereading. Readest's sync server works that way (verified, [Readest wiki](https://github.com/readest/readest/wiki/Sync-with-Koreader-devices)). **False** for KOSync, as this line first said: see the 2026-12-12 sync research entry.
   - A position is saved on user page turns only. Saving on every reflow let stale devices overwrite newer progress in epub.js-based apps (verified, snippet, [PR](https://github.com/mariusq/tmw-lib-reader/pull/1)).
 - **Locator:**
   - EPUB: CFI, percentage and a short text snippet.
@@ -148,6 +148,33 @@ Sources and install figures are in [COMPETITORS.md](COMPETITORS.md), "Who is pop
 - **Warm brass accent on neutral surfaces** (`#D9A85C` dark, `#8A5A12` light). The accent marks only the current item, progress and the main action. The page stays a neutral gray, not cream, so the warmth comes from the accent and the covers.
 - **Surfaces get lighter as they rise:** page, then sidebar, then drawer and dialogs. Raised surfaces cast a shadow in the LCD theme; e-ink mode (M4) drops shadows and motion.
 - **Missing books leave "Continue reading".** A book whose file is gone cannot be continued; it shows under "Missing files" instead.
+
+## 2026-12-12: sync research (M5)
+
+The plan holds: sync through a hidden folder in the user's own Google Drive, free, with no ReadMax server.
+
+**Can a solo developer ship it free, with no scary consent screen? Yes.**
+
+- `drive.appdata` is a **non-sensitive** scope (verified, [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)). An app that asks only for non-sensitive scopes does not have to pass Google's app verification (verified, [Google help](https://support.google.com/cloud/answer/13807380)). The "unverified app" warning and the lifetime cap of 100 users apply to sensitive and restricted scopes (verified, [Manage app audience](https://support.google.com/cloud/answer/15549945)).
+- The full `drive` scope is **restricted** (verified, same scopes page). ReadMax never asks for it.
+- The Google Cloud project must be set to **In production**. In "Testing", consent lasts 7 days and only listed test users can sign in (verified, Manage app audience).
+- The app-data folder is hidden from the Drive interface and from other apps; only ReadMax reads it. Its files cannot be shared or trashed. Removing ReadMax from the user's Drive settings deletes the folder (verified, [App data guide](https://developers.google.com/workspace/drive/api/guides/appdata)). No size limit is stated; the data counts against the user's 15 GB, and ReadMax's few MB are harmless.
+
+**Sign-in, per platform:**
+
+- **Windows:** the system browser with a loopback redirect (`http://127.0.0.1:<port>`) and PKCE. Google keeps loopback for desktop clients and treats them as public clients; the desktop client secret ships in the app and is not a secret (verified, [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app)). The refresh token goes into Windows Credential Manager.
+- **Android:** Google's `AuthorizationClient` from Play services, called from our Kotlin plugin (verified, [Authorize access](https://developer.android.com/identity/authorization)). It returns an access token, and asking again returns a fresh one without a prompt once the user has agreed (assumed from the API's design; check on the emulator). So Android stores no refresh token at all. Google dropped loopback for Android clients (verified, loopback migration guide linked from the desktop page).
+- Each platform needs its own OAuth client in one Cloud project: "Desktop app", and "Android" with the package name and the SHA-1 of the release signing key.
+
+**Merge rules: newest page turn wins.**
+
+- KOSync compares the server's timestamp with the local last page turn, not the position in the book. "Forward" means newer, which may be earlier in the book. Its defaults: ask before moving to a newer position, never move to an older one (verified, [kosync source](https://github.com/koreader/koreader/blob/master/plugins/kosync.koplugin/main.lua)).
+- Readest's sync server never moves a device backwards in the book unless the user overrides it (verified, Readest wiki). That is the "furthest wins" rule that blocks rereading.
+- ReadMax follows KOSync: the newest page turn wins. It moves silently when the jump is small, and asks when the jump is large. A position only enters the log on a user page turn, never on reflow.
+- Risk: a device clock that is wrong makes its page turns look newer or older than they are (assumed). Each change also records the device's sequence number, and the app warns when a device's clock is far from Google's `Date` header.
+- Book identity stays the content hash. KOSync can identify a book by file name instead; that option is what breaks sync in other apps after a rename.
+
+**What you do once (free):** create a Google Cloud project, set the consent screen to External and In production, add the `drive.appdata` scope, and create the two OAuth clients. ReadMax ships the client IDs; they are public by design.
 
 ## 2026-12-12: monochrome look with sheets (0.4.7)
 

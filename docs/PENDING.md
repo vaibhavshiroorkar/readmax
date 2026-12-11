@@ -33,10 +33,13 @@ Research still open for M4:
 
 ## M5: Sync (v0.6.0)
 
-- [ ] Research first: Google Drive `drive.appdata`. Does it need Google's app verification or a security assessment, and what does an unverified app show users? OAuth from Tauri on Windows (loopback) and Android (custom tab); per-user rate limits. Decides: can a solo developer ship this free, without a scary consent screen?
-- [ ] Research first: sync merge rules. How KOSync, Readest and Kindle's Whispersync handle conflicts, and CFI drift between screen sizes. Decides: which rules lose no progress and never jump backwards by surprise?
+Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
 
-- [ ] Google Drive sign-in, app-data folder.
+- [ ] You: create the Google Cloud project, consent screen (External, In production, `drive.appdata` only), and the Desktop and Android OAuth clients. Send the two client IDs. Steps go in the README when M5 starts.
+- [ ] Windows sign-in: system browser, loopback redirect, PKCE, refresh token in Credential Manager.
+- [ ] Android sign-in: `AuthorizationClient` in the Kotlin plugin. Check that a second `authorize()` returns a token without a prompt.
+- [ ] Research still open: CFI drift. Does a CFI saved on the phone land on the same paragraph on the PC? Test with one book on both before trusting the text-snippet fallback.
+- [ ] Google Drive app-data folder: list, read and write the change logs.
 - [ ] Per-device append-only change logs, merge on read.
 - [ ] Position sync: newest wins, prompt on a large jump.
 
