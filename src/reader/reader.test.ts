@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookCss, rendererAttributes } from "./layout";
+import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
 import { snippetOf, toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap } from "./metadata";
 import {
@@ -36,14 +36,25 @@ describe("parseSettings", () => {
 
 describe("layout", () => {
   it("gives reflowable and fixed-layout renderers different attributes", () => {
-    expect(rendererAttributes(DEFAULT_SETTINGS, false)).toEqual({
+    expect(rendererAttributes(DEFAULT_SETTINGS, false, false)).toEqual({
       flow: "paginated",
       gap: "6%",
       "max-inline-size": "720px",
     });
-    expect(rendererAttributes(DEFAULT_SETTINGS, true)).toEqual({
+    expect(rendererAttributes(DEFAULT_SETTINGS, true, true)).toEqual({
       zoom: "fit-page",
     });
+  });
+
+  it("slides pages only when motion is on", () => {
+    expect(rendererAttributes(DEFAULT_SETTINGS, false, true)).toHaveProperty(
+      "animated",
+      "",
+    );
+    expect(
+      rendererAttributes(DEFAULT_SETTINGS, false, false),
+    ).not.toHaveProperty("animated");
+    expect(OPTIONAL_ATTRIBUTES).toContain("animated");
   });
 
   it("overrides book colors only for themes that need it", () => {

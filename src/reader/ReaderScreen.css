@@ -7,6 +7,10 @@
   overflow: hidden;
   background: var(--reader-bg);
   color: var(--reader-fg);
+  /* A theme change fades instead of flashing. */
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
   font-family:
     Roboto, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
@@ -24,7 +28,22 @@
   z-index: 10;
   background: color-mix(in srgb, var(--reader-panel), transparent 4%);
   backdrop-filter: blur(12px);
-  animation: reader-bar-in 0.16s ease-out;
+  transition:
+    translate 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.2s ease,
+    background-color 0.3s ease;
+}
+
+/* Hidden bars slide off their own edge. They stay mounted, so hiding
+   animates too; inert in the markup keeps them out of reach. */
+.reader-bar-top.hidden {
+  translate: 0 -100%;
+  opacity: 0;
+}
+
+.reader-bar-bottom.hidden {
+  translate: 0 100%;
+  opacity: 0;
 }
 
 .reader-bar-top {
@@ -84,8 +103,17 @@
   background: none;
 }
 
-.reader-icon-btn:active {
+.reader-icon-btn,
+.reader-tool {
+  transition:
+    background-color 0.15s ease,
+    scale 0.12s ease;
+}
+
+.reader-icon-btn:active,
+.reader-tool:active {
   background: var(--reader-border);
+  scale: 0.94;
 }
 
 .scrubber {
@@ -127,7 +155,6 @@
   font-weight: 500;
 }
 
-.reader-tool:active,
 .reader-tool[aria-pressed="true"] {
   background: var(--reader-border);
 }
@@ -142,8 +169,13 @@
   justify-content: space-between;
   gap: 1rem;
   font-size: 0.72rem;
-  opacity: 0.5;
+  opacity: 0;
+  transition: opacity 0.2s ease;
   pointer-events: none;
+}
+
+.reader-running.shown {
+  opacity: 0.5;
 }
 
 .reader-chapter {
@@ -305,14 +337,12 @@
   font-weight: 600;
 }
 
-@keyframes reader-bar-in {
-  from {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .reader-bar {
-    animation: none;
+  .reader-screen,
+  .reader-bar,
+  .reader-running,
+  .reader-icon-btn,
+  .reader-tool {
+    transition: none;
   }
 }

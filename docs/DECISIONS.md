@@ -176,6 +176,13 @@ The plan holds: sync through a hidden folder in the user's own Google Drive, fre
 
 **What you do once (free):** create a Google Cloud project, set the consent screen to External and In production, add the `drive.appdata` scope, and create the two OAuth clients. ReadMax ships the client IDs; they are public by design.
 
+## 2026-12-12: motion
+
+- **Everything that appears also leaves with motion.** Sheets, the reader, its bars and the drawer's shade stay mounted for 0.18 s after they close (`usePresence`), so they slide or fade out instead of vanishing.
+- **The library stays mounted under the reader.** Closing a book used to remount the library, which reloaded it and lost the scroll position.
+- **Pages slide on turn** (foliate's `animated` attribute). It also lets a swipe drag the page. Reduced-motion settings turn all of this off; e-ink mode will too.
+- **No edge swipe to open the drawer.** With Android's gesture navigation, a swipe from the left edge is the system Back gesture: on the emulator it left the app (verified, `navigation_mode` 2). The menu button opens the drawer; a drag closes it.
+
 ## 2026-12-12: monochrome look with sheets (0.4.7)
 
 Replaces the brass accent and layered gray surfaces of 0.4.2. The user called 0.4.6 "very old school" and approved the mockup in [design/phone-ui-mockup.html](../design/phone-ui-mockup.html).

@@ -17,11 +17,13 @@ export function TocSheet({
   currentHref,
   onSelect,
   onClose,
+  leaving,
 }: {
   toc: TocItem[];
   currentHref: string | undefined;
   onSelect: (href: string) => void;
   onClose: () => void;
+  leaving?: boolean;
 }) {
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -30,7 +32,7 @@ export function TocSheet({
       ?.scrollIntoView({ block: "center" });
   }, []);
   return (
-    <Sheet title="Contents" tall onClose={onClose}>
+    <Sheet title="Contents" tall onClose={onClose} leaving={leaving}>
       {toc.length === 0 ? (
         <p className="sheet-empty">This book has no table of contents.</p>
       ) : (
@@ -103,17 +105,19 @@ export function TextSheet({
   settings,
   onChange,
   onClose,
+  leaving,
 }: {
   settings: ReaderSettings;
   onChange: Change;
   onClose: () => void;
+  leaving?: boolean;
 }) {
   const set = <K extends keyof ReaderSettings>(k: K, v: ReaderSettings[K]) =>
     onChange({ ...settings, [k]: v });
   const spacing = nearestSpacing(settings.lineHeight);
   const wide = window.matchMedia("(min-width: 48rem)").matches;
   return (
-    <Sheet title="Text" onClose={onClose}>
+    <Sheet title="Text" onClose={onClose} leaving={leaving}>
       <p className="sheet-label">Font</p>
       <div className="font-cards">
         {FONTS.map(([value, label, family]) => (
@@ -226,13 +230,15 @@ export function ThemeSheet({
   settings,
   onChange,
   onClose,
+  leaving,
 }: {
   settings: ReaderSettings;
   onChange: Change;
   onClose: () => void;
+  leaving?: boolean;
 }) {
   return (
-    <Sheet title="Theme" onClose={onClose}>
+    <Sheet title="Theme" onClose={onClose} leaving={leaving}>
       <div className="swatches">
         {THEME_LABELS.map(([name, label]) => (
           <button
@@ -259,11 +265,13 @@ export function LayoutSheet({
   fixedLayout,
   onChange,
   onClose,
+  leaving,
 }: {
   settings: ReaderSettings;
   fixedLayout: boolean;
   onChange: Change;
   onClose: () => void;
+  leaving?: boolean;
 }) {
   const options = fixedLayout
     ? ([
@@ -275,7 +283,11 @@ export function LayoutSheet({
         ["flow", "scrolled", "Scroll"],
       ] as const);
   return (
-    <Sheet title={fixedLayout ? "Page fit" : "Layout"} onClose={onClose}>
+    <Sheet
+      title={fixedLayout ? "Page fit" : "Layout"}
+      onClose={onClose}
+      leaving={leaving}
+    >
       <div className="seg">
         {options.map(([key, value, label]) => (
           <button

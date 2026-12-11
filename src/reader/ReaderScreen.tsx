@@ -15,7 +15,7 @@ import {
 } from "../library/books";
 import { logFailure } from "../util/log";
 import type { FoliateView, RelocateDetail, RelocateReason } from "./foliate";
-import { bookCss, rendererAttributes } from "./layout";
+import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
 import { toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap } from "./metadata";
 import { jumpTo } from "./navigate";
@@ -25,6 +25,7 @@ import { loadSettings, saveSettings, type ReaderSettings } from "./settings";
 import { clientXInWindow, isTapForReader, keyAction, tapZone } from "./taps";
 import { THEMES } from "./themes";
 import { Icon, type IconName } from "../ui/Icon";
+import { reducedMotion, usePresence } from "../ui/presence";
 import { useSystemBars } from "../ui/systemBars";
 import { useBackLayer } from "../ui/useBackLayer";
 import "./ReaderScreen.css";
@@ -40,7 +41,13 @@ type Panel = "toc" | "text" | "theme" | "layout" | null;
 const NOT_USER_MOVES: readonly RelocateReason[] = ["anchor", "selection"];
 
 function applySettings(view: FoliateView, settings: ReaderSettings) {
-  const attrs = rendererAttributes(settings, view.isFixedLayout);
+  const attrs = rendererAttributes(
+    settings,
+    view.isFixedLayout,
+    !reducedMotion(),
+  );
+  for (const name of OPTIONAL_ATTRIBUTES)
+    if (!(name in attrs)) view.renderer.removeAttribute(name);
   for (const [name, value] of Object.entries(attrs))
     view.renderer.setAttribute(name, value);
   if (!view.isFixedLayout)
@@ -50,9 +57,12 @@ function applySettings(view: FoliateView, settings: ReaderSettings) {
 export function ReaderScreen({
   entry,
   onExit,
+  leaving = false,
 }: {
   entry: BookEntry;
   onExit: () => void;
+  /** Closed already, and playing its exit. */
+  leaving?: boolean;
 }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [settings, setSettings] = useState(() => loadSettings());
@@ -60,13 +70,14 @@ export function ReaderScreen({
   const [location, setLocation] = useState<RelocateDetail | null>(null);
   const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
+  const sheet = usePresence(panel);
   const [title, setTitle] = useState(entry.title ?? entry.fileName);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [navError, setNavError] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   // Positions are saved only after the book has opened at its start point.
   const ready = useRef(false);
-  useBackLayer(true, onExit);
+  useBackLayer(!leaving, onExit);
 
   useEffect(() => {
     let cancelled = false;
@@ -113,6 +124,8 @@ export function ReaderScreen({
 
   function handleRelocate(detail: RelocateDetail, reason: RelocateReason) {
     setLocation(detail);
+    // A swipe turns the page like a tap on the edge does, so hide the bars.
+    if (reason === "snap") setChrome(false);
     if (!ready.current || !view || NOT_USER_MOVES.includes(reason)) return;
     const locator = toLocator(detail, view.isFixedLayout);
     if (!locator) return;
@@ -178,7 +191,7 @@ export function ReaderScreen({
 
   const theme = THEMES[settings.theme];
   // With the bars shown, the system bars sit next to them, not the page.
-  useSystemBars(chrome ? theme.panel : theme.bg, !theme.dark);
+  useSystemBars(chrome ? theme.panel : theme.bg, !theme.dark, !leaving);
   const sheetBg = theme.dark ? theme.panel : theme.bg;
   const style = {
     "--reader-bg": theme.bg,
@@ -250,55 +263,68 @@ export function ReaderScreen({
         )}
       </div>
 
-      {!chrome && (
-        <div className="reader-running" aria-hidden="true">
-          <ProgressText location={location} fixedLayout={fixed} />
-        </div>
-      )}
+      <div
+        className={chrome ? "reader-running" : "reader-running shown"}
+        aria-hidden="true"
+      >
+        <ProgressText location={location} fixedLayout={fixed} />
+      </div>
       {error && (
         <p className="reader-toast" role="alert">
           {error}
         </p>
       )}
 
-      {chrome && (
-        <header className="reader-bar reader-bar-top">
-          <button
-            className="reader-icon-btn"
-            aria-label="Back to library"
-            onClick={onExit}
-          >
-            <Icon name="back" size={24} />
-          </button>
-          <div className="reader-title">
-            <h1 title={title}>{title}</h1>
-            {location?.tocItem?.label && <p>{location.tocItem.label.trim()}</p>}
-          </div>
-        </header>
-      )}
-      {chrome && (
-        <footer className="reader-bar reader-bar-bottom">
-          {view && location && (
-            <Scrubber view={view} location={location} onJump={jump} />
-          )}
-          <nav className="reader-tools" aria-label="Reader tools">
-            {tools.map(([name, icon, label]) => (
-              <button
-                key={name}
-                className="reader-tool"
-                aria-pressed={panel === name}
-                onClick={() => setPanel(name)}
-              >
-                <Icon name={icon} size={24} />
-                {label}
-              </button>
-            ))}
-          </nav>
-        </footer>
-      )}
+      {/* The bars stay mounted, so they slide out as well as in. */}
+      <header
+        className={
+          chrome
+            ? "reader-bar reader-bar-top"
+            : "reader-bar reader-bar-top hidden"
+        }
+        inert={!chrome}
+      >
+        <button
+          className="reader-icon-btn"
+          aria-label="Back to library"
+          onClick={onExit}
+        >
+          <Icon name="back" size={24} />
+        </button>
+        <div className="reader-title">
+          <h1 title={title}>{title}</h1>
+          {location?.tocItem?.label && <p>{location.tocItem.label.trim()}</p>}
+        </div>
+      </header>
+      <footer
+        className={
+          chrome
+            ? "reader-bar reader-bar-bottom"
+            : "reader-bar reader-bar-bottom hidden"
+        }
+        inert={!chrome}
+      >
+        {view && location && (
+          <Scrubber view={view} location={location} onJump={jump} />
+        )}
+        <nav className="reader-tools" aria-label="Reader tools">
+          {tools.map(([name, icon, label]) => (
+            <button
+              key={name}
+              className="reader-tool"
+              aria-pressed={panel === name}
+              onClick={() => setPanel(name)}
+            >
+              <Icon name={icon} size={24} />
+              {label}
+            </button>
+          ))}
+        </nav>
+      </footer>
 
-      {panel === "toc" && (
+      {sheet.shown === "toc" && (
         <TocSheet
+          leaving={sheet.leaving}
           toc={toc}
           currentHref={location?.tocItem?.href}
           onClose={close}
@@ -308,18 +334,25 @@ export function ReaderScreen({
           }}
         />
       )}
-      {panel === "text" && (
-        <TextSheet settings={settings} onChange={setSettings} onClose={close} />
+      {sheet.shown === "text" && (
+        <TextSheet
+          settings={settings}
+          onChange={setSettings}
+          onClose={close}
+          leaving={sheet.leaving}
+        />
       )}
-      {panel === "theme" && (
+      {sheet.shown === "theme" && (
         <ThemeSheet
+          leaving={sheet.leaving}
           settings={settings}
           onChange={setSettings}
           onClose={close}
         />
       )}
-      {panel === "layout" && (
+      {sheet.shown === "layout" && (
         <LayoutSheet
+          leaving={sheet.leaving}
           settings={settings}
           fixedLayout={fixed}
           onChange={setSettings}

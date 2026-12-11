@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BENCH_AUTORUN } from "./bench/flags";
 import type { BookEntry } from "./library/books";
 import { LibraryScreen } from "./library/ui/LibraryScreen";
 import { ReaderScreen } from "./reader/ReaderScreen";
+import { usePresence } from "./ui/presence";
 import "./App.css";
 
 // __BENCH_ENABLED__ is a compile-time constant (vite.config.ts). When it is false,
@@ -11,37 +12,43 @@ const BenchScreen = __BENCH_ENABLED__
   ? lazy(() => import("./bench/BenchScreen"))
   : null;
 
-type Screen =
-  | { kind: "library" }
-  | { kind: "reader"; entry: BookEntry }
-  | { kind: "bench" };
-
 export default function App() {
-  const [screen, setScreen] = useState<Screen>(
-    BenchScreen && BENCH_AUTORUN ? { kind: "bench" } : { kind: "library" },
-  );
-  const home = () => setScreen({ kind: "library" });
+  const [bench, setBench] = useState(!!BenchScreen && BENCH_AUTORUN);
+  const [reading, setReading] = useState<BookEntry | null>(null);
+  const reader = usePresence(reading);
 
-  if (screen.kind === "bench" && BenchScreen) {
+  // The library stays mounted under the reader, so closing a book lands
+  // where you were. Its page must not scroll behind the book meanwhile.
+  useEffect(() => {
+    document.documentElement.classList.toggle("reading", reading !== null);
+  }, [reading]);
+
+  if (bench && BenchScreen) {
     return (
       <Suspense fallback={null}>
-        <BenchScreen onExit={home} />
+        <BenchScreen onExit={() => setBench(false)} />
       </Suspense>
     );
   }
-  if (screen.kind === "reader") {
-    return (
-      <ReaderScreen
-        key={screen.entry.hash}
-        entry={screen.entry}
-        onExit={home}
-      />
-    );
-  }
   return (
-    <LibraryScreen
-      onOpen={(entry) => setScreen({ kind: "reader", entry })}
-      onBench={BenchScreen ? () => setScreen({ kind: "bench" }) : undefined}
-    />
+    <>
+      <div className="app-library" inert={reading !== null}>
+        <LibraryScreen
+          active={reading === null}
+          onOpen={setReading}
+          onBench={BenchScreen ? () => setBench(true) : undefined}
+        />
+      </div>
+      {reader.shown && (
+        <div className={reader.leaving ? "app-reader leaving" : "app-reader"}>
+          <ReaderScreen
+            key={reader.shown.hash}
+            entry={reader.shown}
+            leaving={reader.leaving}
+            onExit={() => setReading(null)}
+          />
+        </div>
+      )}
+    </>
   );
 }

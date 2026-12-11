@@ -1,44 +1,91 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import { DragTracker, dragCompletes } from "./gesture";
 import { useBackLayer } from "./useBackLayer";
 import "./sheet.css";
 
 /** A panel that slides up from the bottom over a dimmed page. A tap on the
- *  page, Escape or Android's back button closes it. Colors come from the
- *  host through --sheet-* custom properties. */
+ *  page, a drag down on its top edge, Escape or Android's back button closes
+ *  it. Colors come from the host through --sheet-* custom properties. */
 export function Sheet({
   title,
   onClose,
   tall = false,
+  leaving = false,
   children,
 }: {
   title: string;
   onClose: () => void;
   /** Lists that may be long, like a book's contents. */
   tall?: boolean;
+  /** Closed already, and playing its exit (see usePresence). */
+  leaving?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
-  useBackLayer(true, onClose);
+  const drag = useRef<DragTracker | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  useBackLayer(!leaving, onClose);
   useEffect(() => {
+    if (leaving) return;
     panel.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, leaving]);
+
+  const grab = (e: PointerEvent<HTMLElement>) => {
+    drag.current = new DragTracker(e.clientY, e.timeStamp);
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent<HTMLElement>) => {
+    if (drag.current)
+      setOffset(Math.max(0, drag.current.move(e.clientY, e.timeStamp)));
+  };
+  const release = () => {
+    const tracker = drag.current;
+    drag.current = null;
+    setDragging(false);
+    if (!tracker) return;
+    const height = panel.current?.offsetHeight ?? 1;
+    if (dragCompletes(offset, height, tracker.velocity)) onClose();
+    else setOffset(0);
+  };
 
   return (
-    <div className="sheet-layer">
+    <div className={leaving ? "sheet-layer leaving" : "sheet-layer"}>
       <div className="sheet-scrim" onClick={onClose} />
       <section
         ref={panel}
-        className={tall ? "sheet sheet-tall" : "sheet"}
+        className={["sheet", tall && "sheet-tall", dragging && "dragging"]
+          .filter(Boolean)
+          .join(" ")}
+        style={
+          offset ? ({ "--drag": `${offset}px` } as CSSProperties) : undefined
+        }
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
       >
-        <div className="sheet-grabber" aria-hidden="true" />
-        <h2 className="sheet-title">{title}</h2>
+        <div
+          className="sheet-handle"
+          onPointerDown={grab}
+          onPointerMove={move}
+          onPointerUp={release}
+          onPointerCancel={release}
+        >
+          <div className="sheet-grabber" aria-hidden="true" />
+          <h2 className="sheet-title">{title}</h2>
+        </div>
         <div className="sheet-body">{children}</div>
       </section>
     </div>

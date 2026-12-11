@@ -18,3 +18,42 @@ body {
 .hint {
   opacity: 0.6;
 }
+
+html.reading {
+  overflow: hidden;
+}
+
+/* The reader opens over the library and closes back to it. LEAVE_MS in
+   ui/presence.ts matches the 0.18s exit. */
+.app-reader {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  animation: app-reader-in 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.app-reader.leaving {
+  pointer-events: none;
+  animation: app-reader-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes app-reader-in {
+  from {
+    opacity: 0;
+    translate: 0 3%;
+  }
+}
+
+@keyframes app-reader-out {
+  to {
+    opacity: 0;
+    translate: 0 3%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-reader,
+  .app-reader.leaving {
+    animation: none;
+  }
+}

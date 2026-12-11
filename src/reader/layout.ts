@@ -13,14 +13,20 @@ const FONT_STACKS = {
 export function rendererAttributes(
   s: ReaderSettings,
   fixedLayout: boolean,
+  motion: boolean,
 ): Record<string, string> {
   if (fixedLayout) return { zoom: s.pageFit };
   return {
     flow: s.flow,
     gap: `${s.margin}%`,
     "max-inline-size": `${s.maxWidth}px`,
+    // foliate slides pages, and lets a swipe drag the page, only when set.
+    ...(motion && { animated: "" }),
   };
 }
+
+/** Boolean renderer attributes that rendererAttributes may leave out. */
+export const OPTIONAL_ATTRIBUTES = ["animated"];
 
 /** Bundled font CSS, under public/. Book documents live in their own frames,
  *  so they load it by absolute URL from the app's origin. */

@@ -8,7 +8,7 @@
   position: absolute;
   inset: 0;
   background: rgb(0 0 0 / 0.32);
-  animation: sheet-fade 0.18s ease-out;
+  animation: sheet-fade 0.2s ease-out;
 }
 
 .sheet {
@@ -20,14 +20,45 @@
   box-sizing: border-box;
   width: min(36rem, 100%);
   max-height: 85%;
-  translate: -50% 0;
-  padding: 0.6rem 1.25rem 1.5rem;
+  /* --drag follows a finger pulling the sheet down. */
+  translate: -50% var(--drag, 0px);
+  transition: translate 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  padding: 0 1.25rem 1.5rem;
   border-radius: 1.75rem 1.75rem 0 0;
   background: var(--sheet-bg, #fff);
   color: var(--sheet-ink, #121212);
   box-shadow: 0 -0.5rem 2rem rgb(0 0 0 / 0.2);
-  animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: sheet-up 0.3s cubic-bezier(0.32, 0.72, 0, 1);
   outline: none;
+}
+
+.sheet.dragging {
+  transition: none;
+}
+
+/* The grabber and title: the part a finger pulls down. */
+.sheet-handle {
+  flex: none;
+  padding-top: 0.6rem;
+  touch-action: none;
+  cursor: grab;
+}
+
+.sheet.dragging .sheet-handle {
+  cursor: grabbing;
+}
+
+/* Closed, and playing its exit. LEAVE_MS in presence.ts matches 0.18s. */
+.sheet-layer.leaving {
+  pointer-events: none;
+}
+
+.sheet-layer.leaving .sheet {
+  animation: sheet-down 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.sheet-layer.leaving .sheet-scrim {
+  animation: sheet-fade-out 0.18s ease-in forwards;
 }
 
 .sheet-tall {
@@ -151,9 +182,24 @@ input[type="range"].slider {
   }
 }
 
+@keyframes sheet-down {
+  to {
+    translate: -50% 100%;
+  }
+}
+
+@keyframes sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet,
-  .sheet-scrim {
+  .sheet-scrim,
+  .sheet-layer.leaving .sheet,
+  .sheet-layer.leaving .sheet-scrim {
     animation: none;
+    transition: none;
   }
 }

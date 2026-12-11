@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { BookEntry } from "../books";
 import type { ScanProgress, Shelf } from "../library";
 import { allTags, inView, type View } from "../query";
 import { Icon, type IconName } from "../../ui/Icon";
+import { useSwipeClose } from "../../ui/useSwipeClose";
 
 interface SidebarProps {
   books: BookEntry[];
@@ -58,6 +59,7 @@ function Item({
 export function Sidebar(props: SidebarProps) {
   const { books, shelves, view, onView } = props;
   const [newShelf, setNewShelf] = useState<string | null>(null);
+  const swipe = useSwipeClose(props.open, props.onClose);
   const count = (v: View) => books.filter((b) => inView(b, v)).length;
 
   const tags = allTags(books);
@@ -66,8 +68,27 @@ export function Sidebar(props: SidebarProps) {
 
   return (
     <>
-      {props.open && <div className="side-scrim" onClick={props.onClose} />}
-      <nav className={props.open ? "side open" : "side"} aria-label="Library">
+      {/* Always mounted, so it fades out as well as in. */}
+      <div
+        className={props.open ? "side-scrim open" : "side-scrim"}
+        onClick={props.onClose}
+      />
+      <nav
+        className={[
+          "side",
+          props.open && "open",
+          swipe.offset > 0 && "dragging",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        style={
+          swipe.offset
+            ? ({ "--drag": `${-swipe.offset}px` } as CSSProperties)
+            : undefined
+        }
+        aria-label="Library"
+        {...swipe.handlers}
+      >
         <p className="side-brand">
           <span className="side-mark" aria-hidden="true">
             R

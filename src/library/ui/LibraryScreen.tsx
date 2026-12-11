@@ -1,5 +1,5 @@
 // The start screen: the library, with folders, shelves, tags and series.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { pickBook, type BookEntry } from "../books";
 import {
   addPickedFolder,
@@ -24,6 +24,7 @@ import { FoldersView } from "./FoldersView";
 import { ImportDialog } from "./ImportDialog";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
+import { usePresence } from "../../ui/presence";
 import { usePrefersDark, useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
 import { Sidebar } from "./Sidebar";
@@ -38,15 +39,24 @@ function loadSort(): SortKey {
 }
 
 interface Props {
+  /** False while a book covers the library. */
+  active: boolean;
   onOpen: (entry: BookEntry) => void;
   onBench?: () => void;
 }
 
-export function LibraryScreen({ onOpen, onBench }: Props) {
+export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const lib = useLibrary();
   const dark = usePrefersDark();
   // The library page colors in library.css.
-  useSystemBars(dark ? "#0f1012" : "#ffffff", !dark);
+  useSystemBars(dark ? "#0f1012" : "#ffffff", !dark, active);
+  // Back from a book: its progress and "Continue reading" changed.
+  const { reload } = lib;
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (active && !wasActive.current) void reload();
+    wasActive.current = active;
+  }, [active, reload]);
   const update = useUpdate();
   const [view, setView] = useState<View>({ kind: "all" });
   const [search, setSearch] = useState("");
@@ -56,6 +66,7 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [adding, setAdding] = useState(false);
+  const addSheet = usePresence(adding || null);
 
   const books = useMemo(() => lib.books ?? [], [lib.books]);
   const shown = useMemo(
@@ -285,8 +296,12 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
         {(error ?? lib.error) && <p className="error">{error ?? lib.error}</p>}
         {content()}
       </main>
-      {adding && (
-        <Sheet title="Add books" onClose={() => setAdding(false)}>
+      {addSheet.shown && (
+        <Sheet
+          title="Add books"
+          onClose={() => setAdding(false)}
+          leaving={addSheet.leaving}
+        >
           <button
             className="sheet-option"
             onClick={() => {

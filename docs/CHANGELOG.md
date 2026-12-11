@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Smoother: pages slide when they turn, and a swipe drags the page with your finger. Sheets slide away when they close instead of vanishing, and a drag down on a sheet's top edge closes it. The reader's bars slide in and out, and a theme change fades.
+- Closing a book returns to the library where you left it, scrolled to the same place, instead of reloading it from the top. The book opens over the library and slides away when you close it.
+- The menu drawer and its shade fade both ways, and a drag to the left closes the drawer. Buttons shrink a little under your finger.
+
 ## 0.4.7 (2026-12-12)
 
 Test build of the new look.

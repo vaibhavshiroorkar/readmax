@@ -75,7 +75,8 @@
   cursor: pointer;
   transition:
     background-color 0.12s,
-    border-color 0.12s;
+    border-color 0.12s,
+    scale 0.12s;
 }
 
 @media (hover: hover) {
@@ -87,6 +88,7 @@
 
 .lib button:active {
   background: color-mix(in srgb, var(--raised), var(--ink) 11%);
+  scale: 0.97;
 }
 
 .lib button:disabled {
@@ -1088,8 +1090,14 @@
   }
 
   .side.open {
-    translate: 0 0;
+    /* --drag follows a finger pushing the drawer closed. */
+    translate: var(--drag, 0px) 0;
+    touch-action: pan-y;
     box-shadow: var(--shadow-raised);
+  }
+
+  .side.dragging {
+    transition: none;
   }
 
   .side-scrim {
@@ -1098,6 +1106,14 @@
     z-index: 14;
     display: block;
     background: rgb(0 0 0 / 0.32);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  .side-scrim.open {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .lib-main {
