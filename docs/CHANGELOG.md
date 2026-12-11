@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android: the app no longer draws under the status bar or the gesture bar. The insets are applied natively, because WebViews older than version 140 report wrong `safe-area-inset` values.
+- Benchmark screen: "Copy results" and a selectable box with the full report, so results come off a phone without USB.
 - Research: how Android reads book folders. ReadMax extends its own Kotlin plugin; the comparison is in DECISIONS.md.
 
 ## 0.4.2 (2026-12-11)

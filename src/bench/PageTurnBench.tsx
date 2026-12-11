@@ -8,6 +8,7 @@ import { logFailure, logResult } from "../util/log";
 import { measureFrameInterval, measurePageTurns, nextPaint } from "./pageTurns";
 import { buildReport, collectEnvironment, type BenchReport } from "./report";
 import { SummaryTable } from "./SummaryTable";
+import { CopyReport } from "./CopyReport";
 
 const TURNS = 200;
 
@@ -89,7 +90,12 @@ export function PageTurnBench({ autorun }: { autorun: boolean }) {
         </button>
         <PhaseStatus phase={phase} />
       </div>
-      {phase.kind === "done" && <ResultTable report={phase.report} />}
+      {phase.kind === "done" && (
+        <>
+          <ResultTable report={phase.report} />
+          <CopyReport report={phase.report} />
+        </>
+      )}
       <div className="bench-reader">
         {book && (
           <ReaderView
@@ -118,7 +124,7 @@ function PhaseStatus({ phase }: { phase: Phase }) {
         </span>
       );
     case "done":
-      return <span>Done. Result written to the log.</span>;
+      return <span>Done.</span>;
     case "failed":
       return <span className="bench-error">Failed: {phase.message}</span>;
   }

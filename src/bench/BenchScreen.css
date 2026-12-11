@@ -48,3 +48,14 @@
   font-weight: 600;
   text-decoration: underline;
 }
+
+.bench-json {
+  box-sizing: border-box;
+  width: calc(100% - 1.5rem);
+  height: 9rem;
+  margin: 0 0.75rem 0.5rem;
+  font:
+    0.75rem/1.3 Consolas,
+    "Cascadia Mono",
+    monospace;
+}

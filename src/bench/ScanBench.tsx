@@ -5,6 +5,7 @@ import { pickFolder } from "../library/folders";
 import { logFailure, logResult } from "../util/log";
 import { buildScanReport, measureScans, type ScanReport } from "./scan";
 import { SummaryTable } from "./SummaryTable";
+import { CopyReport } from "./CopyReport";
 
 const ROUNDS = 3;
 
@@ -44,7 +45,14 @@ export function ScanBench() {
         </button>
         <PhaseStatus phase={phase} />
       </div>
-      {phase.kind === "done" && <ResultTable report={phase.report} />}
+      {phase.kind === "done" && (
+        <>
+          <ResultTable report={phase.report} />
+          <CopyReport
+            report={{ ...phase.report, userAgent: navigator.userAgent }}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -66,7 +74,7 @@ function PhaseStatus({ phase }: { phase: Phase }) {
         </span>
       );
     case "done":
-      return <span>Done. Result written to the log.</span>;
+      return <span>Done.</span>;
     case "failed":
       return <span className="bench-error">Failed: {phase.message}</span>;
   }

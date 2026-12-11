@@ -1,6 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- The window background shows behind the status and navigation bars.
+         It matches the library page colour in src/library/ui/library.css. -->
     <style name="Theme.readmax" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+        <item name="android:windowBackground">@color/page</item>
     </style>
 </resources>
