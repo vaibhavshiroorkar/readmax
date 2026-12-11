@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reader: a contents entry the reader cannot find in the book now says so in the bottom bar. Before, the tap did nothing.
+
 ## 0.4.6 (2026-12-11)
 
 - Reader: Garamond (EB Garamond, bundled) is the default font on every device. "Book" still uses the publisher's font. On a phone the four font choices wrap below their label.

@@ -8,6 +8,7 @@ import {
   parseSettings,
   RANGES,
 } from "./settings";
+import { jumpTo } from "./navigate";
 import { tapZone } from "./taps";
 
 describe("parseSettings", () => {
@@ -98,6 +99,21 @@ describe("loadSettings", () => {
       "readmax.readerSettings.v2": JSON.stringify({ font: "publisher" }),
     });
     expect(loadSettings(now).font).toBe("publisher");
+  });
+});
+
+describe("jumpTo", () => {
+  it("fails loudly when foliate cannot resolve a contents link", async () => {
+    // foliate's goTo catches its own errors and resolves to undefined.
+    const view = { goTo: () => Promise.resolve(undefined) };
+    await expect(jumpTo(view, "Text/missing.xhtml#c3")).rejects.toThrow(
+      "Text/missing.xhtml#c3",
+    );
+  });
+
+  it("succeeds when foliate resolves the link", async () => {
+    const view = { goTo: () => Promise.resolve({ index: 2 }) };
+    await expect(jumpTo(view, "Text/ch2.xhtml")).resolves.toBeUndefined();
   });
 });
 

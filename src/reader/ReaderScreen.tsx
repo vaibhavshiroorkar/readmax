@@ -18,6 +18,7 @@ import type { FoliateView, RelocateDetail, RelocateReason } from "./foliate";
 import { bookCss, rendererAttributes } from "./layout";
 import { toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap } from "./metadata";
+import { jumpTo } from "./navigate";
 import { ReaderView } from "./ReaderView";
 import { loadSettings, saveSettings, type ReaderSettings } from "./settings";
 import { SettingsPanel } from "./SettingsPanel";
@@ -59,6 +60,7 @@ export function ReaderScreen({
   const [panel, setPanel] = useState<Panel>(null);
   const [title, setTitle] = useState(entry.title ?? entry.fileName);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [navError, setNavError] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   // Positions are saved only after the book has opened at its start point.
   const ready = useRef(false);
@@ -230,6 +232,7 @@ export function ReaderScreen({
             location={location}
             fixedLayout={!!view?.isFixedLayout}
           />
+          {navError && <span className="reader-error">{navError}</span>}
           {saveError && (
             <span className="reader-error">
               Could not save your place: {saveError}
@@ -244,7 +247,11 @@ export function ReaderScreen({
           currentHref={location?.tocItem?.href}
           onSelect={(href) => {
             setPanel(null);
-            void view?.goTo(href);
+            if (!view) return;
+            setNavError(null);
+            jumpTo(view, href).catch((e: unknown) =>
+              setNavError(logFailure("TOC_JUMP_FAILED", e)),
+            );
           }}
         />
       )}
