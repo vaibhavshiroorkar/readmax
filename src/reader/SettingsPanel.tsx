@@ -60,6 +60,7 @@ export function SettingsPanel({
             label="Font"
             value={settings.font}
             options={[
+              ["garamond", "Garamond"],
               ["publisher", "Book"],
               ["serif", "Serif"],
               ["sans", "Sans"],

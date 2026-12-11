@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reader: Garamond (EB Garamond, bundled) is the default font on every device. "Book" still uses the publisher's font. On a phone the four font choices wrap below their label.
+
 ## 0.4.5 (2026-12-11)
 
 - Covers: books added with "Open a file" got no cover, title or author, since only folder scans read them. They are now read when opened. Books opened that way before get theirs at the next start.

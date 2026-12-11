@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { bookCss, rendererAttributes } from "./layout";
 import { snippetOf, toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap } from "./metadata";
-import { DEFAULT_SETTINGS, parseSettings, RANGES } from "./settings";
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  parseSettings,
+  RANGES,
+} from "./settings";
 import { tapZone } from "./taps";
 
 describe("parseSettings", () => {
@@ -40,17 +45,59 @@ describe("layout", () => {
   });
 
   it("overrides book colors only for themes that need it", () => {
-    expect(bookCss(DEFAULT_SETTINGS)).not.toContain("color: inherit");
-    expect(bookCss({ ...DEFAULT_SETTINGS, theme: "dark" })).toContain(
+    expect(bookCss(DEFAULT_SETTINGS, "x")).not.toContain("color: inherit");
+    expect(bookCss({ ...DEFAULT_SETTINGS, theme: "dark" }, "x")).toContain(
       "color: inherit",
     );
   });
 
-  it("leaves the publisher font alone unless asked", () => {
-    expect(bookCss(DEFAULT_SETTINGS)).not.toContain("font-family");
-    expect(bookCss({ ...DEFAULT_SETTINGS, font: "serif" })).toContain(
+  it("uses the bundled Garamond by default", () => {
+    const css = bookCss(DEFAULT_SETTINGS, "http://tauri.localhost");
+    expect(DEFAULT_SETTINGS.font).toBe("garamond");
+    // An @import must come first, and book frames load it from the app.
+    expect(
+      css.startsWith(
+        '@import url("http://tauri.localhost/fonts/eb-garamond/index.css");',
+      ),
+    ).toBe(true);
+    expect(css).toContain('font-family: "EB Garamond Variable"');
+  });
+
+  it("leaves the publisher font alone when asked to", () => {
+    const book = bookCss({ ...DEFAULT_SETTINGS, font: "publisher" }, "x");
+    expect(book).not.toContain("font-family");
+    expect(book).not.toContain("@import");
+    expect(bookCss({ ...DEFAULT_SETTINGS, font: "serif" }, "x")).toContain(
       "Georgia",
     );
+  });
+});
+
+describe("loadSettings", () => {
+  const storage = (entries: Record<string, string>) =>
+    ({ getItem: (k: string) => entries[k] ?? null }) as Storage;
+
+  it("moves 0.4 settings from the old default font to Garamond", () => {
+    const old = storage({
+      "readmax.readerSettings.v1": JSON.stringify({
+        font: "publisher",
+        fontSize: 120,
+      }),
+    });
+    const s = loadSettings(old);
+    expect(s.font).toBe("garamond");
+    expect(s.fontSize).toBe(120);
+  });
+
+  it("keeps a font that was picked on purpose", () => {
+    const old = storage({
+      "readmax.readerSettings.v1": JSON.stringify({ font: "sans" }),
+    });
+    expect(loadSettings(old).font).toBe("sans");
+    const now = storage({
+      "readmax.readerSettings.v2": JSON.stringify({ font: "publisher" }),
+    });
+    expect(loadSettings(now).font).toBe("publisher");
   });
 });
 

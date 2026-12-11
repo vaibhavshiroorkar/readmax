@@ -4,6 +4,7 @@ import type { ReaderSettings } from "./settings";
 import { THEMES } from "./themes";
 
 const FONT_STACKS = {
+  garamond: '"EB Garamond Variable", Garamond, Georgia, serif',
   serif: 'Georgia, "Iowan Old Style", "Times New Roman", serif',
   sans: 'system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
 } as const;
@@ -21,8 +22,13 @@ export function rendererAttributes(
   };
 }
 
-/** CSS for reflowable book documents (EPUB). */
-export function bookCss(s: ReaderSettings): string {
+/** Bundled font CSS, under public/. Book documents live in their own frames,
+ *  so they load it by absolute URL from the app's origin. */
+const GARAMOND_CSS = "/fonts/eb-garamond/index.css";
+
+/** CSS for reflowable book documents (EPUB). `appOrigin` is where the app's
+ *  own files are served, like "http://tauri.localhost". */
+export function bookCss(s: ReaderSettings, appOrigin: string): string {
   const theme = THEMES[s.theme];
   const rules = [
     `html {
@@ -59,5 +65,8 @@ export function bookCss(s: ReaderSettings): string {
     }
     a, a * { color: ${theme.link} !important; }`);
   }
+  // @import is only valid before every other rule.
+  if (s.font === "garamond")
+    rules.unshift(`@import url("${appOrigin}${GARAMOND_CSS}");`);
   return rules.join("\n");
 }

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "bench:fixture": "node scripts/bench/make-bench-epub.ts",
-    "assets": "npm run bench:fixture && node scripts/assets/copy-pdfjs.ts",
+    "assets": "npm run bench:fixture && node scripts/assets/copy-pdfjs.ts && node scripts/assets/copy-fonts.ts",
     "samples": "node scripts/samples/make-samples.ts",
     "predev": "npm run assets",
     "dev": "vite",
@@ -22,6 +22,7 @@
     "release:publish": "node scripts/release/publish.ts"
   },
   "dependencies": {
+    "@fontsource-variable/eb-garamond": "5.3.1",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-log": "^2.10.2",
     "@tauri-apps/plugin-process": "^2.4.0",

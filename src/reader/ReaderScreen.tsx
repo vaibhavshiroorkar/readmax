@@ -40,7 +40,8 @@ function applySettings(view: FoliateView, settings: ReaderSettings) {
   const attrs = rendererAttributes(settings, view.isFixedLayout);
   for (const [name, value] of Object.entries(attrs))
     view.renderer.setAttribute(name, value);
-  if (!view.isFixedLayout) view.renderer.setStyles?.(bookCss(settings));
+  if (!view.isFixedLayout)
+    view.renderer.setStyles?.(bookCss(settings, window.location.origin));
 }
 
 export function ReaderScreen({

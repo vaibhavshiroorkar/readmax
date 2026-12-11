@@ -3,7 +3,7 @@
 
 export type Flow = "paginated" | "scrolled";
 export type ThemeName = "light" | "sepia" | "dark";
-export type FontChoice = "publisher" | "serif" | "sans";
+export type FontChoice = "garamond" | "publisher" | "serif" | "sans";
 export type PageFit = "fit-page" | "fit-width";
 
 export interface ReaderSettings {
@@ -25,7 +25,7 @@ export interface ReaderSettings {
 export const DEFAULT_SETTINGS: ReaderSettings = {
   flow: "paginated",
   theme: "light",
-  font: "publisher",
+  font: "garamond",
   fontSize: 100,
   lineHeight: 1.5,
   margin: 6,
@@ -47,11 +47,13 @@ export const RANGES: Record<NumericKey, [number, number, number]> = {
 const CHOICES = {
   flow: ["paginated", "scrolled"],
   theme: ["light", "sepia", "dark"],
-  font: ["publisher", "serif", "sans"],
+  font: ["garamond", "publisher", "serif", "sans"],
   pageFit: ["fit-page", "fit-width"],
 } as const;
 
-const STORAGE_KEY = "readmax.readerSettings.v1";
+const STORAGE_KEY = "readmax.readerSettings.v2";
+/** 0.4 settings. Their font was "publisher" by default, not by choice. */
+const OLD_STORAGE_KEY = "readmax.readerSettings.v1";
 
 function pick<T extends string>(
   value: unknown,
@@ -90,7 +92,14 @@ export function parseSettings(raw: unknown): ReaderSettings {
 
 export function loadSettings(storage: Storage = localStorage): ReaderSettings {
   const text = storage.getItem(STORAGE_KEY);
-  if (text === null) return DEFAULT_SETTINGS;
+  if (text !== null) return parseStored(text);
+  const old = storage.getItem(OLD_STORAGE_KEY);
+  if (old === null) return DEFAULT_SETTINGS;
+  const s = parseStored(old);
+  return s.font === "publisher" ? { ...s, font: DEFAULT_SETTINGS.font } : s;
+}
+
+function parseStored(text: string): ReaderSettings {
   try {
     return parseSettings(JSON.parse(text));
   } catch (error) {

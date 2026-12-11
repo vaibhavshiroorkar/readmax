@@ -145,6 +145,17 @@
   gap: 0.25rem;
 }
 
+/* Four fonts do not fit beside the label on a phone: wrap below it. */
+.setting-row:has(.segmented) {
+  flex-wrap: wrap;
+}
+
+.segmented {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
 .stepper output {
   min-width: 3.5rem;
   text-align: center;

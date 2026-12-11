@@ -173,3 +173,10 @@ Criteria, in order: scan speed on a big folder; allowed on Google Play; the rule
 
 - The user prefers a sidebar to a top bar on phones ("it's more appealing").
 - So on narrow screens the sidebar stays, hidden behind a menu button and sliding in from the left. Books fill the first screen.
+
+## 2026-12-11: Garamond is the default reading font
+
+- The user asked for Garamond as the default.
+- Android ships no Garamond, so ReadMax bundles EB Garamond: SIL Open Font License 1.1, from `@fontsource-variable/eb-garamond` 5.3.1 (verified, `npm view`). It is variable, so bold and italic need no extra files. The copy in `public/fonts/` is 512 KB.
+- Book pages render in their own frames, so they load the font CSS by absolute URL from the app's origin. This works on Android with the current CSP (verified on the emulator). Windows uses the same CSP and origin scheme (assumed to work; checked by opening a book on the PC).
+- Settings saved by 0.4 had "Book" (the publisher's font) only because it was the old default. They move to Garamond once. A font picked on purpose stays.
