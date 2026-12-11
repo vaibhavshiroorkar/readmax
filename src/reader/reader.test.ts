@@ -10,6 +10,7 @@ import {
 } from "./settings";
 import { jumpTo } from "./navigate";
 import { tapZone } from "./taps";
+import { THEMES } from "./themes";
 
 describe("parseSettings", () => {
   it("returns defaults for garbage", () => {
@@ -71,6 +72,14 @@ describe("layout", () => {
     expect(bookCss({ ...DEFAULT_SETTINGS, font: "serif" }, "x")).toContain(
       "Georgia",
     );
+  });
+});
+
+describe("themes", () => {
+  it("offers a pure black theme for OLED screens", () => {
+    expect(parseSettings({ theme: "black" }).theme).toBe("black");
+    expect(THEMES.black.bg).toBe("#000000");
+    expect(THEMES.black.forceColors).toBe(true);
   });
 });
 

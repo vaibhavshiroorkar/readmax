@@ -9,6 +9,8 @@ export interface Theme {
   /** Bars and panels drawn over the page. */
   panel: string;
   border: string;
+  /** Dark page: form controls and scrollbars follow. */
+  dark: boolean;
   /** Overrides the book's own colors. Off for light, so publisher colors stay. */
   forceColors: boolean;
 }
@@ -20,6 +22,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     link: "#1a5fb4",
     panel: "#f0efea",
     border: "#d6d4cc",
+    dark: false,
     forceColors: false,
   },
   sepia: {
@@ -28,6 +31,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     link: "#7a4a12",
     panel: "#eadfc4",
     border: "#cdbd98",
+    dark: false,
     forceColors: true,
   },
   dark: {
@@ -36,6 +40,17 @@ export const THEMES: Record<ThemeName, Theme> = {
     link: "#8ab4f8",
     panel: "#1e1e1e",
     border: "#3a3a3a",
+    dark: true,
+    forceColors: true,
+  },
+  // For OLED screens: black pixels are off.
+  black: {
+    bg: "#000000",
+    fg: "#bdbdb8",
+    link: "#8ab4f8",
+    panel: "#121212",
+    border: "#2c2c2c",
+    dark: true,
     forceColors: true,
   },
 };

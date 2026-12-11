@@ -32,7 +32,7 @@ export function bookCss(s: ReaderSettings, appOrigin: string): string {
   const theme = THEMES[s.theme];
   const rules = [
     `html {
-      color-scheme: ${s.theme === "dark" ? "dark" : "light"};
+      color-scheme: ${theme.dark ? "dark" : "light"};
       font-size: ${s.fontSize}% !important;
     }`,
     `p, li, blockquote, dd {

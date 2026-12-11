@@ -1,57 +1,149 @@
+/* The page fills the screen. The bars float over it and never resize it, so
+   the book does not re-layout when they show or hide. Colors follow the
+   reading theme (themes.ts). */
 .reader-screen {
   position: fixed;
   inset: 0;
+  overflow: hidden;
   background: var(--reader-bg);
   color: var(--reader-fg);
-  color-scheme: light;
+  font-family:
+    Roboto, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.reader-screen[data-theme="dark"] {
-  color-scheme: dark;
-}
-
-/* The page area never resizes when the bars show or hide, so the book does not
-   re-layout on a middle tap. */
 .reader-stage {
   position: absolute;
-  inset: 2.75rem 0 2rem;
+  inset: 0;
 }
 
 .reader-bar {
   position: absolute;
   left: 0;
   right: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.75rem;
-  background: var(--reader-panel);
-  border-color: var(--reader-border);
-  font-size: 0.875rem;
+  z-index: 10;
+  background: color-mix(in srgb, var(--reader-panel), transparent 4%);
+  backdrop-filter: blur(12px);
+  animation: reader-bar-in 0.16s ease-out;
 }
 
 .reader-bar-top {
   top: 0;
-  height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 3.75rem;
+  padding: 0 0.75rem 0 0.25rem;
   border-bottom: 1px solid var(--reader-border);
-}
-
-.reader-bar-top h1 {
-  flex: 1;
-  margin: 0;
-  overflow: hidden;
-  font-size: 0.95rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .reader-bar-bottom {
   bottom: 0;
-  height: 2rem;
-  justify-content: space-between;
+  padding: 0.6rem 1rem 0.75rem;
   border-top: 1px solid var(--reader-border);
-  opacity: 0.85;
+}
+
+.reader-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.reader-title h1,
+.reader-title p {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reader-title h1 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.reader-title p {
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+
+.reader-screen button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reader-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.reader-icon-btn:active {
+  background: var(--reader-border);
+}
+
+.scrubber {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scrubber span {
+  min-width: 3.25rem;
+  opacity: 0.7;
+}
+
+.reader-screen input[type="range"].slider {
+  accent-color: var(--reader-fg);
+}
+
+.reader-tools {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  max-width: 32rem;
+  margin: 0.4rem auto 0;
+}
+
+.reader-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 3.5rem;
+  padding: 0.4rem 0;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.reader-tool:active,
+.reader-tool[aria-pressed="true"] {
+  background: var(--reader-border);
+}
+
+/* Chapter and progress, faint, while the bars are hidden. */
+.reader-running {
+  position: absolute;
+  left: 1.5rem;
+  right: 1.5rem;
+  bottom: 0.6rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.72rem;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .reader-chapter {
@@ -60,111 +152,140 @@
   text-overflow: ellipsis;
 }
 
-.reader-screen button {
-  padding: 0.3rem 0.7rem;
-  border: 1px solid var(--reader-border);
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.reader-screen button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.reader-screen button[aria-pressed="true"] {
-  background: var(--reader-border);
-}
-
-.reader-panel {
+.reader-toast {
   position: absolute;
-  top: 2.75rem;
-  bottom: 2rem;
-  width: min(22rem, 90vw);
-  overflow-y: auto;
-  padding: 1rem;
-  box-sizing: border-box;
-  background: var(--reader-panel);
-  border: 0 solid var(--reader-border);
-  box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.15);
-}
-
-.reader-panel-left {
-  left: 0;
-  border-right-width: 1px;
-}
-
-.reader-panel-right {
-  right: 0;
-  border-left-width: 1px;
-}
-
-.reader-panel h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1rem;
-}
-
-.toc-list {
+  left: 50%;
+  bottom: 9.5rem;
+  z-index: 11;
+  max-width: min(32rem, 90%);
   margin: 0;
-  padding-left: 0;
+  padding: 0.7rem 1rem;
+  translate: -50% 0;
+  border-radius: 0.9rem;
+  background: #2b1512;
+  color: #ffd9d2;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* Sheets */
+.toc-list,
+.toc-list ol {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.toc-list .toc-list {
-  padding-left: 1rem;
-}
-
-.reader-screen .toc-list button {
+.toc-item {
   display: block;
   width: 100%;
-  padding: 0.35rem 0.25rem;
+  min-height: 3rem;
+  padding: 0.6rem 0.75rem;
   border: 0;
+  border-radius: 0.9rem;
+  background: none;
+  font-size: 0.95rem;
+  line-height: 1.35;
   text-align: left;
 }
 
-.reader-screen .toc-list button[aria-current="location"] {
-  color: var(--reader-link);
+.toc-item:active {
+  background: var(--sheet-fill);
+}
+
+.toc-item[aria-current="location"] {
+  background: var(--sheet-fill);
   font-weight: 600;
 }
 
-.setting-row {
+.sheet-empty {
+  opacity: 0.7;
+}
+
+.font-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.font-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0 0.45rem;
+  border: 1px solid var(--sheet-line);
+  border-radius: 0.9rem;
+  background: none;
+  font-size: 0.72rem;
+}
+
+.font-card span {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.font-card[aria-pressed="true"] {
+  border: 2px solid var(--sheet-ink);
+  padding: calc(0.5rem - 1px) 0 calc(0.45rem - 1px);
+  font-weight: 600;
+}
+
+.slider-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.9rem;
+  gap: 0.75rem;
 }
 
-.segmented,
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-/* Four fonts do not fit beside the label on a phone: wrap below it. */
-.setting-row:has(.segmented) {
-  flex-wrap: wrap;
-}
-
-.segmented {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  margin-left: auto;
-}
-
-.stepper output {
+.slider-row output {
   min-width: 3.5rem;
-  text-align: center;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.swatches {
+  display: flex;
+  justify-content: space-around;
+  /* Room for the ring around the chosen theme inside the scroll area. */
+  padding: 0.4rem 0 0.5rem;
+}
+
+.swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.8rem;
+}
+
+.swatch span {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--sheet-line);
+  border-radius: 50%;
+  font-family: "EB Garamond Variable", Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.swatch[aria-pressed="true"] span {
+  outline: 2px solid var(--sheet-ink);
+  outline-offset: 3px;
+}
+
+.swatch[aria-pressed="true"] {
+  font-weight: 600;
 }
 
 .reader-message {
   display: grid;
   place-content: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
   height: 100%;
   margin: 0;
   text-align: center;
@@ -172,4 +293,26 @@
 
 .reader-error {
   color: #c0392b;
+}
+
+.reader-text-btn {
+  justify-self: center;
+  padding: 0.7rem 1.4rem;
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--reader-fg);
+  color: var(--reader-bg) !important;
+  font-weight: 600;
+}
+
+@keyframes reader-bar-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-bar {
+    animation: none;
+  }
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { BookEntry } from "../books";
 import type { ScanProgress, Shelf } from "../library";
 import { allTags, inView, type View } from "../query";
-import { Icon, type IconName } from "./Icon";
+import { Icon, type IconName } from "../../ui/Icon";
 
 interface SidebarProps {
   books: BookEntry[];
@@ -11,6 +11,9 @@ interface SidebarProps {
   view: View;
   progress: ScanProgress | null;
   version: string | null;
+  /** Narrow screens: the sidebar is a drawer, shown while open. */
+  open: boolean;
+  onClose: () => void;
   onView: (v: View) => void;
   onCreateShelf: (name: string) => void;
   onBench?: () => void;
@@ -62,164 +65,172 @@ export function Sidebar(props: SidebarProps) {
   const missing = count({ kind: "missing" });
 
   return (
-    <nav className="side" aria-label="Library">
-      <p className="side-brand">ReadMax</p>
-      <ul className="side-list">
-        <Item
-          view={view}
-          onView={onView}
-          to={{ kind: "all" }}
-          label="All books"
-          icon="books"
-          n={books.length}
-        />
-        <Item
-          view={view}
-          onView={onView}
-          to={{ kind: "reading" }}
-          label="Continue reading"
-          icon="reading"
-          n={count({ kind: "reading" })}
-        />
-        <Item
-          view={view}
-          onView={onView}
-          to={{ kind: "series" }}
-          label="Series"
-          icon="series"
-        />
-      </ul>
-
-      <div className="side-head-row">
-        <h2 className="side-head">Shelves</h2>
-        <button
-          className="side-plus"
-          aria-label="New shelf"
-          title="New shelf"
-          onClick={() => setNewShelf("")}
-        >
-          <Icon name="plus" />
-        </button>
-      </div>
-      <ul className="side-list">
-        {shelves.map((s) => (
-          <Item
-            view={view}
-            onView={onView}
-            key={s.id}
-            to={{ kind: "shelf", id: s.id }}
-            label={s.name}
-            icon="shelf"
-            n={count({ kind: "shelf", id: s.id })}
-          />
-        ))}
-        <li>
-          {newShelf === null ? (
-            shelves.length === 0 && (
-              <button
-                className="side-item side-add"
-                onClick={() => setNewShelf("")}
-              >
-                <Icon name="plus" />
-                <span className="side-label">New shelf</span>
-              </button>
-            )
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (newShelf.trim()) props.onCreateShelf(newShelf.trim());
-                setNewShelf(null);
-              }}
-            >
-              <input
-                className="side-input"
-                autoFocus
-                value={newShelf}
-                placeholder="Shelf name"
-                aria-label="New shelf name"
-                onChange={(e) => setNewShelf(e.target.value)}
-                onBlur={() => setNewShelf(null)}
-                onKeyDown={(e) => e.key === "Escape" && setNewShelf(null)}
-              />
-            </form>
-          )}
-        </li>
-      </ul>
-
-      {tags.length > 0 && (
-        <>
-          <h2 className="side-head">Tags</h2>
-          <ul className="side-list">
-            {tags.map((t) => (
-              <Item
-                view={view}
-                onView={onView}
-                key={t}
-                to={{ kind: "tag", tag: t }}
-                label={t}
-                icon="tag"
-                n={count({ kind: "tag", tag: t })}
-              />
-            ))}
-          </ul>
-        </>
-      )}
-
-      {(duplicates > 0 || missing > 0) && (
-        <>
-          <h2 className="side-head">Needs a look</h2>
-          <ul className="side-list">
-            {missing > 0 && (
-              <Item
-                view={view}
-                onView={onView}
-                to={{ kind: "missing" }}
-                label="Missing files"
-                icon="missing"
-                n={missing}
-              />
-            )}
-            {duplicates > 0 && (
-              <Item
-                view={view}
-                onView={onView}
-                to={{ kind: "duplicates" }}
-                label="Duplicates"
-                icon="duplicates"
-                n={duplicates}
-              />
-            )}
-          </ul>
-        </>
-      )}
-
-      <div className="side-foot">
+    <>
+      {props.open && <div className="side-scrim" onClick={props.onClose} />}
+      <nav className={props.open ? "side open" : "side"} aria-label="Library">
+        <p className="side-brand">
+          <span className="side-mark" aria-hidden="true">
+            R
+          </span>
+          ReadMax
+        </p>
         <ul className="side-list">
           <Item
             view={view}
             onView={onView}
-            to={{ kind: "folders" }}
-            label="Folders and rules"
-            icon="folder"
-            n={props.folderCount}
+            to={{ kind: "all" }}
+            label="All books"
+            icon="books"
+            n={books.length}
+          />
+          <Item
+            view={view}
+            onView={onView}
+            to={{ kind: "reading" }}
+            label="Continue reading"
+            icon="reading"
+            n={count({ kind: "reading" })}
+          />
+          <Item
+            view={view}
+            onView={onView}
+            to={{ kind: "series" }}
+            label="Series"
+            icon="series"
           />
         </ul>
-        {props.progress && (
-          <p className="side-status" role="status">
-            Scanning: {props.progress.done} of {props.progress.total}
-          </p>
-        )}
-        {props.onBench && (
-          <button className="side-item side-dev" onClick={props.onBench}>
-            <Icon name="gauge" />
-            <span className="side-label">Benchmarks (dev)</span>
+
+        <div className="side-head-row">
+          <h2 className="side-head">Shelves</h2>
+          <button
+            className="side-plus"
+            aria-label="New shelf"
+            title="New shelf"
+            onClick={() => setNewShelf("")}
+          >
+            <Icon name="plus" />
           </button>
+        </div>
+        <ul className="side-list">
+          {shelves.map((s) => (
+            <Item
+              view={view}
+              onView={onView}
+              key={s.id}
+              to={{ kind: "shelf", id: s.id }}
+              label={s.name}
+              icon="shelf"
+              n={count({ kind: "shelf", id: s.id })}
+            />
+          ))}
+          <li>
+            {newShelf === null ? (
+              shelves.length === 0 && (
+                <button
+                  className="side-item side-add"
+                  onClick={() => setNewShelf("")}
+                >
+                  <Icon name="plus" />
+                  <span className="side-label">New shelf</span>
+                </button>
+              )
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (newShelf.trim()) props.onCreateShelf(newShelf.trim());
+                  setNewShelf(null);
+                }}
+              >
+                <input
+                  className="side-input"
+                  autoFocus
+                  value={newShelf}
+                  placeholder="Shelf name"
+                  aria-label="New shelf name"
+                  onChange={(e) => setNewShelf(e.target.value)}
+                  onBlur={() => setNewShelf(null)}
+                  onKeyDown={(e) => e.key === "Escape" && setNewShelf(null)}
+                />
+              </form>
+            )}
+          </li>
+        </ul>
+
+        {tags.length > 0 && (
+          <>
+            <h2 className="side-head">Tags</h2>
+            <ul className="side-list">
+              {tags.map((t) => (
+                <Item
+                  view={view}
+                  onView={onView}
+                  key={t}
+                  to={{ kind: "tag", tag: t }}
+                  label={t}
+                  icon="tag"
+                  n={count({ kind: "tag", tag: t })}
+                />
+              ))}
+            </ul>
+          </>
         )}
-        {props.version && (
-          <p className="side-version">Version {props.version}</p>
+
+        {(duplicates > 0 || missing > 0) && (
+          <>
+            <h2 className="side-head">Needs a look</h2>
+            <ul className="side-list">
+              {missing > 0 && (
+                <Item
+                  view={view}
+                  onView={onView}
+                  to={{ kind: "missing" }}
+                  label="Missing files"
+                  icon="missing"
+                  n={missing}
+                />
+              )}
+              {duplicates > 0 && (
+                <Item
+                  view={view}
+                  onView={onView}
+                  to={{ kind: "duplicates" }}
+                  label="Duplicates"
+                  icon="duplicates"
+                  n={duplicates}
+                />
+              )}
+            </ul>
+          </>
         )}
-      </div>
-    </nav>
+
+        <div className="side-foot">
+          <ul className="side-list">
+            <Item
+              view={view}
+              onView={onView}
+              to={{ kind: "folders" }}
+              label="Folders and rules"
+              icon="folder"
+              n={props.folderCount}
+            />
+          </ul>
+          {props.progress && (
+            <p className="side-status" role="status">
+              Scanning: {props.progress.done} of {props.progress.total}
+            </p>
+          )}
+          {props.onBench && (
+            <button className="side-item side-dev" onClick={props.onBench}>
+              <Icon name="gauge" />
+              <span className="side-label">Benchmarks (dev)</span>
+            </button>
+          )}
+          {props.version && (
+            <p className="side-version">Version {props.version}</p>
+          )}
+        </div>
+      </nav>
+    </>
   );
 }

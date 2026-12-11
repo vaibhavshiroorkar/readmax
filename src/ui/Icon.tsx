@@ -1,5 +1,5 @@
-// Line icons for the sidebar and toolbar. Each one sits next to a text label,
-// so they are decoration for scanning, never the only cue (aria-hidden).
+// Line icons. In menus and toolbars each sits next to a text label; a bare
+// icon button carries an aria-label instead.
 const PATHS = {
   books: "M4 4.5h4v15H4zM10 4.5h4v15h-4zM16.2 5.6l3.3-.9 3.1 14.3-3.3.8z",
   reading:
@@ -15,20 +15,29 @@ const PATHS = {
   plus: "M12 5v14M5 12h14",
   search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20",
   file: "M6 3h8l4 4v14H6zM14 3v4h4",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  back: "M15 5l-7 7 7 7",
+  close: "M6 6l12 12M18 6 6 18",
+  toc: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+  text: "M4 19 9 5l5 14M6 14h6M15 19l3-8 3 8M16 17h4",
+  theme:
+    "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  layout: "M4 5h7v14H4zM13 5h7v14h-7z",
+  fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name }: { name: IconName }) {
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
     <svg
       className="icon"
       viewBox="0 0 24 24"
-      width="18"
-      height="18"
+      width={size}
+      height={size}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

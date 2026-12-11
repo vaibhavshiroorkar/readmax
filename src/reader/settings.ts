@@ -2,7 +2,7 @@
 // margins), so they live in localStorage and are not synced.
 
 export type Flow = "paginated" | "scrolled";
-export type ThemeName = "light" | "sepia" | "dark";
+export type ThemeName = "light" | "sepia" | "dark" | "black";
 export type FontChoice = "garamond" | "publisher" | "serif" | "sans";
 export type PageFit = "fit-page" | "fit-width";
 
@@ -46,7 +46,7 @@ export const RANGES: Record<NumericKey, [number, number, number]> = {
 
 const CHOICES = {
   flow: ["paginated", "scrolled"],
-  theme: ["light", "sepia", "dark"],
+  theme: ["light", "sepia", "dark", "black"],
   font: ["garamond", "publisher", "serif", "sans"],
   pageFit: ["fit-page", "fit-width"],
 } as const;

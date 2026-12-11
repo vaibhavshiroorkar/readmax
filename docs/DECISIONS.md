@@ -149,6 +149,17 @@ Sources and install figures are in [COMPETITORS.md](COMPETITORS.md), "Who is pop
 - **Surfaces get lighter as they rise:** page, then sidebar, then drawer and dialogs. Raised surfaces cast a shadow in the LCD theme; e-ink mode (M4) drops shadows and motion.
 - **Missing books leave "Continue reading".** A book whose file is gone cannot be continued; it shows under "Missing files" instead.
 
+## 2026-12-12: monochrome look with sheets (0.4.7)
+
+Replaces the brass accent and layered gray surfaces of 0.4.2. The user called 0.4.6 "very old school" and approved the mockup in [design/phone-ui-mockup.html](../design/phone-ui-mockup.html).
+
+- **The interface is black, white and gray.** Color comes only from covers and the book's theme, so the books stand out and nothing competes with them.
+- **System font for the interface (Roboto on Android, Segoe on Windows), Garamond in the book.** Serif headings in the interface read as dated.
+- **Reader tools live in bottom sheets**, one per job (Contents, Text, Theme, Layout), each opened from a labeled tool in the bottom bar. On a wide screen the sheet floats as a card. One sheet at a time keeps the page visible.
+- **Android back is a stack of layers.** Each open layer (sheet, reader, drawer, details, search) pushes a close action; Back runs the newest. The Tauri back listener is registered only while a layer is open, so with none open Android's own Back leaves the app.
+- **The system bars take the page color**, set by the app's own plugin, since Android shows the content view's background behind them.
+- **Hover styles apply only to devices that hover** (`@media (hover: hover)`), so a tap leaves no hover state behind.
+
 ## 2026-12-11: how Android reads book folders (M4)
 
 ReadMax extends its own Kotlin plugin. It lists one folder per call with `DocumentsContract` and hands Rust a file descriptor to read each file. The Rust scanner stays the same on both platforms.

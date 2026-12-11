@@ -1,0 +1,292 @@
+// The reader's bottom sheets: contents, text, theme and layout.
+import { useEffect, useRef } from "react";
+import { Sheet } from "../ui/Sheet";
+import type { TocItem } from "./foliate";
+import {
+  RANGES,
+  type FontChoice,
+  type ReaderSettings,
+  type ThemeName,
+} from "./settings";
+import { THEMES } from "./themes";
+
+type Change = (settings: ReaderSettings) => void;
+
+export function TocSheet({
+  toc,
+  currentHref,
+  onSelect,
+  onClose,
+}: {
+  toc: TocItem[];
+  currentHref: string | undefined;
+  onSelect: (href: string) => void;
+  onClose: () => void;
+}) {
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    list.current
+      ?.querySelector('[aria-current="location"]')
+      ?.scrollIntoView({ block: "center" });
+  }, []);
+  return (
+    <Sheet title="Contents" tall onClose={onClose}>
+      {toc.length === 0 ? (
+        <p className="sheet-empty">This book has no table of contents.</p>
+      ) : (
+        <ol className="toc-list" ref={list}>
+          <TocItems items={toc} currentHref={currentHref} onSelect={onSelect} />
+        </ol>
+      )}
+    </Sheet>
+  );
+}
+
+function TocItems({
+  items,
+  currentHref,
+  onSelect,
+  depth = 0,
+}: {
+  items: TocItem[];
+  currentHref: string | undefined;
+  onSelect: (href: string) => void;
+  depth?: number;
+}) {
+  return items.map((item, i) => (
+    <li key={`${item.href}-${i}`}>
+      <button
+        className="toc-item"
+        style={{ paddingLeft: `${0.75 + depth}rem` }}
+        aria-current={item.href === currentHref ? "location" : undefined}
+        onClick={() => onSelect(item.href)}
+      >
+        {item.label.trim() || "Untitled"}
+      </button>
+      {item.subitems?.length ? (
+        <ol>
+          <TocItems
+            items={item.subitems}
+            currentHref={currentHref}
+            onSelect={onSelect}
+            depth={depth + 1}
+          />
+        </ol>
+      ) : null}
+    </li>
+  ));
+}
+
+const FONTS: [FontChoice, string, string][] = [
+  ["garamond", "Garamond", '"EB Garamond Variable", Georgia, serif'],
+  ["publisher", "Book", "Georgia, serif"],
+  ["serif", "Serif", 'Georgia, "Times New Roman", serif'],
+  ["sans", "Sans", "system-ui, Roboto, sans-serif"],
+];
+
+const SPACING: [number, string][] = [
+  [1.3, "Tight"],
+  [1.5, "Normal"],
+  [1.8, "Loose"],
+];
+
+/** The spacing preset closest to a stored line height. */
+export function nearestSpacing(lineHeight: number): number {
+  return SPACING.reduce(
+    (best, [v]) =>
+      Math.abs(v - lineHeight) < Math.abs(best - lineHeight) ? v : best,
+    SPACING[0][0],
+  );
+}
+
+export function TextSheet({
+  settings,
+  onChange,
+  onClose,
+}: {
+  settings: ReaderSettings;
+  onChange: Change;
+  onClose: () => void;
+}) {
+  const set = <K extends keyof ReaderSettings>(k: K, v: ReaderSettings[K]) =>
+    onChange({ ...settings, [k]: v });
+  const spacing = nearestSpacing(settings.lineHeight);
+  const wide = window.matchMedia("(min-width: 48rem)").matches;
+  return (
+    <Sheet title="Text" onClose={onClose}>
+      <p className="sheet-label">Font</p>
+      <div className="font-cards">
+        {FONTS.map(([value, label, family]) => (
+          <button
+            key={value}
+            className="font-card"
+            aria-pressed={settings.font === value}
+            onClick={() => set("font", value)}
+          >
+            <span style={{ fontFamily: family }}>Aa</span>
+            {label}
+          </button>
+        ))}
+      </div>
+      <Slider
+        label="Size"
+        value={settings.fontSize}
+        range={RANGES.fontSize}
+        shown={`${settings.fontSize}%`}
+        onChange={(v) => set("fontSize", v)}
+      />
+      <p className="sheet-label">Line spacing</p>
+      <div className="seg">
+        {SPACING.map(([value, label]) => (
+          <button
+            key={value}
+            aria-pressed={spacing === value}
+            onClick={() => set("lineHeight", value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <Slider
+        label="Margins"
+        value={settings.margin}
+        range={RANGES.margin}
+        shown={`${settings.margin}%`}
+        onChange={(v) => set("margin", v)}
+      />
+      {wide && (
+        <Slider
+          label="Column width"
+          value={settings.maxWidth}
+          range={RANGES.maxWidth}
+          shown={`${settings.maxWidth}px`}
+          onChange={(v) => set("maxWidth", v)}
+        />
+      )}
+      <p className="sheet-label">Alignment</p>
+      <div className="seg">
+        <button
+          aria-pressed={!settings.justify}
+          onClick={() => set("justify", false)}
+        >
+          Left
+        </button>
+        <button
+          aria-pressed={settings.justify}
+          onClick={() => set("justify", true)}
+        >
+          Justified
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+function Slider({
+  label,
+  value,
+  range: [min, max, step],
+  shown,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  range: [number, number, number];
+  shown: string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <>
+      <p className="sheet-label">{label}</p>
+      <div className="slider-row">
+        <input
+          className="slider"
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-label={label}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <output>{shown}</output>
+      </div>
+    </>
+  );
+}
+
+const THEME_LABELS: [ThemeName, string][] = [
+  ["light", "Light"],
+  ["sepia", "Sepia"],
+  ["dark", "Dark"],
+  ["black", "Black"],
+];
+
+export function ThemeSheet({
+  settings,
+  onChange,
+  onClose,
+}: {
+  settings: ReaderSettings;
+  onChange: Change;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet title="Theme" onClose={onClose}>
+      <div className="swatches">
+        {THEME_LABELS.map(([name, label]) => (
+          <button
+            key={name}
+            className="swatch"
+            aria-pressed={settings.theme === name}
+            onClick={() => onChange({ ...settings, theme: name })}
+          >
+            <span
+              style={{ background: THEMES[name].bg, color: THEMES[name].fg }}
+            >
+              Aa
+            </span>
+            {label}
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
+export function LayoutSheet({
+  settings,
+  fixedLayout,
+  onChange,
+  onClose,
+}: {
+  settings: ReaderSettings;
+  fixedLayout: boolean;
+  onChange: Change;
+  onClose: () => void;
+}) {
+  const options = fixedLayout
+    ? ([
+        ["pageFit", "fit-page", "Whole page"],
+        ["pageFit", "fit-width", "Fit width"],
+      ] as const)
+    : ([
+        ["flow", "paginated", "Pages"],
+        ["flow", "scrolled", "Scroll"],
+      ] as const);
+  return (
+    <Sheet title={fixedLayout ? "Page fit" : "Layout"} onClose={onClose}>
+      <div className="seg">
+        {options.map(([key, value, label]) => (
+          <button
+            key={value}
+            aria-pressed={settings[key] === value}
+            onClick={() => onChange({ ...settings, [key]: value })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+}

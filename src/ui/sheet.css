@@ -1,0 +1,159 @@
+.sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.32);
+  animation: sheet-fade 0.18s ease-out;
+}
+
+.sheet {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(36rem, 100%);
+  max-height: 85%;
+  translate: -50% 0;
+  padding: 0.6rem 1.25rem 1.5rem;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--sheet-bg, #fff);
+  color: var(--sheet-ink, #121212);
+  box-shadow: 0 -0.5rem 2rem rgb(0 0 0 / 0.2);
+  animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  outline: none;
+}
+
+.sheet-tall {
+  height: 85%;
+}
+
+.sheet-grabber {
+  flex: none;
+  width: 2.25rem;
+  height: 0.25rem;
+  margin: 0 auto 0.9rem;
+  border-radius: 2px;
+  background: var(--sheet-line, #d0d0cc);
+}
+
+.sheet-title {
+  flex: none;
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Shared sheet controls */
+.sheet-label {
+  margin: 1.1rem 0 0.5rem;
+  color: var(--sheet-ink-2, #5f6166);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.sheet-label:first-child {
+  margin-top: 0;
+}
+
+.seg {
+  display: flex;
+  padding: 0.25rem;
+  border-radius: 1.5rem;
+  background: var(--sheet-fill, #f1f1ef);
+}
+
+.seg button {
+  flex: 1;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--sheet-bg, #fff);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+  font-weight: 600;
+}
+
+.sheet-option {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sheet-option:hover {
+    background: var(--sheet-fill, #f1f1ef);
+  }
+}
+
+.sheet-option small {
+  display: block;
+  color: var(--sheet-ink-2, #5f6166);
+  font-size: 0.82rem;
+}
+
+input[type="range"].slider {
+  flex: 1;
+  min-width: 0;
+  height: 2.5rem;
+  margin: 0;
+  accent-color: var(--sheet-ink, #121212);
+}
+
+@media (min-width: 48rem) {
+  .sheet {
+    bottom: 1.5rem;
+    border-radius: 1.75rem;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    translate: -50% 100%;
+  }
+}
+
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-scrim {
+    animation: none;
+  }
+}

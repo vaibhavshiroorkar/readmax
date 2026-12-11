@@ -6,11 +6,12 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 
 You test by installing APKs on your phone, with no USB. Each step is checked on the Android emulator first. Speed is measured on the phone. No e-ink device is at hand, so e-ink mode is checked in grayscale on the emulator and the phone.
 
-- [ ] **Phone UI pass (next).** The user's verdict on 0.4.4: "not like a normal mobile app", far behind Moon+. On 0.4.6: "the design looks very old school". Proposed look, waiting for the user's go: [design/phone-ui-mockup.html](../design/phone-ui-mockup.html) (monochrome interface, color from covers, system font for the interface, Garamond in the book). The phone shows the desktop page shrunk. Make it behave like an Android app:
-  - Library: a top app bar (menu, title, search, overflow menu). The sidebar slides in from the left behind the menu button (the user's choice, not a top bar or bottom tabs). One "+" button for adding a folder or opening a file. Long-press a book for its actions in a bottom sheet. No serif page heading.
-  - Reader: full screen. A tap in the middle shows or hides the top and bottom bars. Taps on the edges and swipes turn pages. Font, theme and spacing in a bottom sheet. A progress slider. Volume keys turn pages. The screen stays on while reading.
-  - Android back: closes a sheet, then the reader, then the drawer, and only then leaves the app (today it leaves the app from the reader).
-  - Touch: 48 dp targets, pressed states, no hover-only controls.
+- [ ] **Phone UI pass, the rest.** The new look from [design/phone-ui-mockup.html](../design/phone-ui-mockup.html) shipped in 0.4.7. Still open:
+  - The user's verdict on 0.4.7 on their own phone.
+  - Volume keys turn pages. The screen stays on while reading.
+  - Swipe from the left edge opens the drawer. Check that swipes turn pages on a real phone (foliate handles them; only taps were checked).
+  - Long-press a book opens Book details as a side panel; on a phone it should be a bottom sheet.
+  - Time left in the chapter, in the footer line.
 - [ ] **Phone baseline.** You run the page-turn and folder-scan benchmarks on the phone (pick a big book folder for the scan) and paste the results with the phone model: Chrome's reduced user-agent hides the model and Android version. They go into [DECISIONS.md](DECISIONS.md) and confirm or reverse the provisional Android go. A no-go on page turns means a native reader view for Android before the rest of M4.
 - [ ] **Rescans on Android.** On app start, on resume and by hand. Skip folders whose last-modified time did not change, if SAF reports it reliably (check on the emulator first).
 - [ ] **E-ink mode.** No animation, contrast theme, full refresh every N turns.

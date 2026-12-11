@@ -22,7 +22,10 @@ import { BookDetails } from "./BookDetails";
 import { BookGrid, SeriesGrid } from "./BookGrid";
 import { FoldersView } from "./FoldersView";
 import { ImportDialog } from "./ImportDialog";
-import { Icon } from "./Icon";
+import { Icon } from "../../ui/Icon";
+import { Sheet } from "../../ui/Sheet";
+import { usePrefersDark, useSystemBars } from "../../ui/systemBars";
+import { useBackLayer } from "../../ui/useBackLayer";
 import { Sidebar } from "./Sidebar";
 import { Welcome } from "./Welcome";
 import "./library.css";
@@ -41,6 +44,9 @@ interface Props {
 
 export function LibraryScreen({ onOpen, onBench }: Props) {
   const lib = useLibrary();
+  const dark = usePrefersDark();
+  // The library page colors in library.css.
+  useSystemBars(dark ? "#0f1012" : "#ffffff", !dark);
   const update = useUpdate();
   const [view, setView] = useState<View>({ kind: "all" });
   const [search, setSearch] = useState("");
@@ -48,6 +54,8 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const books = useMemo(() => lib.books ?? [], [lib.books]);
   const shown = useMemo(
@@ -63,6 +71,16 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
     [home, books, sort],
   );
   const selectedBook = books.find((b) => b.hash === selected) ?? null;
+
+  // Android back: closes what is open, then steps back to All books.
+  useBackLayer(view.kind !== "all" || search !== "", () => {
+    if (search) setSearch("");
+    else if (view.kind === "seriesBooks") setView({ kind: "series" });
+    else setView({ kind: "all" });
+  });
+  useBackLayer(drawer, () => setDrawer(false));
+  useBackLayer(selected !== null, () => setSelected(null));
+  useBackLayer(preview !== null, () => setPreview(null));
 
   function setSort(s: SortKey) {
     localStorage.setItem(SORT_KEY, s);
@@ -176,6 +194,13 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
     );
   }
 
+  const showFind = view.kind !== "folders" && !noLibrary;
+  const showSort =
+    showFind &&
+    view.kind !== "seriesBooks" &&
+    view.kind !== "reading" &&
+    view.kind !== "series";
+
   return (
     <div className="lib">
       <Sidebar
@@ -185,9 +210,12 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
         view={view}
         progress={lib.progress}
         version={update.version}
+        open={drawer}
+        onClose={() => setDrawer(false)}
         onView={(v) => {
           setView(v);
           setSearch("");
+          setDrawer(false);
         }}
         onCreateShelf={(name) =>
           void attempt("CREATE_SHELF_FAILED", async () => {
@@ -199,54 +227,94 @@ export function LibraryScreen({ onOpen, onBench }: Props) {
         onBench={onBench}
       />
       <main className="lib-main">
-        <UpdateBanner state={update.state} onInstall={update.install} />
-        <header className="toolbar">
+        <header className="appbar">
+          <button
+            className="icon-btn appbar-menu"
+            aria-label="Open the menu"
+            onClick={() => setDrawer(true)}
+          >
+            <Icon name="menu" size={24} />
+          </button>
           {view.kind === "seriesBooks" && (
             <button
-              className="toolbar-back"
+              className="icon-btn"
+              aria-label="Back to series"
               onClick={() => setView({ kind: "series" })}
             >
-              Series
+              <Icon name="back" size={24} />
             </button>
           )}
-          {noLibrary ? <span className="toolbar-fill" /> : <h1>{title}</h1>}
-          {view.kind !== "folders" && !noLibrary && (
-            <>
-              <label className="toolbar-search">
-                <Icon name="search" />
-                <input
-                  type="search"
-                  value={search}
-                  placeholder="Search title, author, series, tag"
-                  aria-label="Search the library"
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </label>
-              {view.kind !== "seriesBooks" &&
-                view.kind !== "reading" &&
-                view.kind !== "series" && (
-                  <select
-                    value={sort}
-                    aria-label="Sort by"
-                    onChange={(e) => setSort(e.target.value as SortKey)}
-                  >
-                    {Object.entries(SORT_LABELS).map(([k, label]) => (
-                      <option key={k} value={k}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              <button className="with-icon" onClick={() => void openFile()}>
-                <Icon name="file" />
-                Open a file
-              </button>
-            </>
+          <h1>{noLibrary ? "ReadMax" : title}</h1>
+          {!noLibrary && (
+            <button
+              className="primary add-books"
+              onClick={() => setAdding(true)}
+            >
+              <Icon name="plus" size={22} />
+              Add books
+            </button>
           )}
         </header>
+        <UpdateBanner state={update.state} onInstall={update.install} />
+        {showFind && (
+          <label className="search-field">
+            <Icon name="search" />
+            <input
+              type="search"
+              value={search}
+              placeholder="Search title, author, series, tag"
+              aria-label="Search the library"
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+        )}
+        {showSort && (
+          <div className="chips" role="group" aria-label="Sort by">
+            {Object.entries(SORT_LABELS).map(([k, label]) => (
+              <button
+                key={k}
+                className="chip"
+                aria-pressed={sort === k}
+                onClick={() => setSort(k as SortKey)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {(error ?? lib.error) && <p className="error">{error ?? lib.error}</p>}
         {content()}
       </main>
+      {adding && (
+        <Sheet title="Add books" onClose={() => setAdding(false)}>
+          <button
+            className="sheet-option"
+            onClick={() => {
+              setAdding(false);
+              void addFolder();
+            }}
+          >
+            <Icon name="folder" size={24} />
+            <span>
+              Add a folder
+              <small>ReadMax watches it and picks up new books.</small>
+            </span>
+          </button>
+          <button
+            className="sheet-option"
+            onClick={() => {
+              setAdding(false);
+              void openFile();
+            }}
+          >
+            <Icon name="file" size={24} />
+            <span>
+              Open a file
+              <small>One book, opened now.</small>
+            </span>
+          </button>
+        </Sheet>
+      )}
       {selectedBook && (
         <BookDetails
           key={selectedBook.hash}

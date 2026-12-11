@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- New look, built from the approved mockup in `design/phone-ui-mockup.html`. The interface is black, white and gray in the system font; color comes from the covers, and Garamond stays in the book.
+- Library on a phone: a top bar with a menu button, and the sidebar slides in from the left. Search and sort chips sit under the title. One "Add books" button floats bottom right and offers "Add a folder" or "Open a file". "Continue reading" is a row of cards with a progress bar. On a PC the sidebar stays docked and "Add books" sits in the header.
+- Reader: the book fills the screen. A tap in the middle shows a top bar (back, title, chapter) and a bottom bar with a progress slider and labeled tools: Contents, Text, Theme and Layout (Contents, Theme and Page fit for PDFs and comics). Each tool opens a bottom sheet; on a PC the sheet floats as a card. Turning a page hides the bars, and a faint line shows the chapter and progress.
+- Reader: the Text sheet previews each font in its own face, and has size, line spacing, margins, column width (wide screens) and alignment.
+- Reader: a Black theme, pure black for OLED screens.
+- Android: the back button closes a sheet, then the reader, then the drawer, and only then leaves the app. Before, it left the app from the reader.
+- Android: the status and navigation bars take the color of the page under them, so a dark book has dark bars.
+- Touch screens no longer keep a gray hover circle on a button after a tap.
 - Reader: a contents entry the reader cannot find in the book now says so in the bottom bar. Before, the tap did nothing.
 
 ## 0.4.6 (2026-12-11)

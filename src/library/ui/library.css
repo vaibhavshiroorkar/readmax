@@ -1,48 +1,56 @@
-/* Library screen. Covers carry the look; the chrome around them stays quiet.
-   Surfaces get lighter as they rise (page, sidebar, drawer and dialogs), and
-   one warm accent marks what is current or in progress. E-ink mode (M4) will
-   strip shadows and motion; this is the LCD theme. */
+/* Library screen. A monochrome interface: the color comes from the covers.
+   The system font for the interface; Garamond only on generated covers.
+   Surfaces get lighter as they rise. E-ink mode (M4) will strip shadows and
+   motion. */
 .lib {
-  --page: #f1f2f0;
-  --side: #f8f8f6;
+  --page: #ffffff;
+  --side: #f6f6f5;
   --raised: #ffffff;
-  --ink: #22252b;
-  --ink-soft: #646a73;
-  --line: #d9dbd6;
-  --hover: rgb(34 37 43 / 0.06);
-  --press: rgb(34 37 43 / 0.11);
-  --accent: #8a5a12;
-  --accent-ink: #fff8ec;
-  --accent-soft: rgb(138 90 18 / 0.13);
-  --danger: #a63d25;
-  --shadow-cover: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 12px rgb(0 0 0 / 0.08);
+  --fill: #f1f1ef;
+  --ink: #121212;
+  --ink-soft: #5f6166;
+  --line: #e3e3e0;
+  --hover: rgb(18 18 18 / 0.05);
+  --press: rgb(18 18 18 / 0.1);
+  --accent: #121212;
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(18 18 18 / 0.08);
+  --danger: #b3261e;
+  --shadow-cover: 0 1px 2px rgb(0 0 0 / 0.14), 0 3px 10px rgb(0 0 0 / 0.08);
   --shadow-raised: 0 12px 40px rgb(0 0 0 / 0.16);
-  --serif: "Sitka Heading", "Sitka Text", Georgia, "Noto Serif", serif;
-  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
+  --serif: "EB Garamond Variable", Georgia, serif;
+  --sans: Roboto, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --sheet-bg: var(--raised);
+  --sheet-ink: var(--ink);
+  --sheet-ink-2: var(--ink-soft);
+  --sheet-line: var(--line);
+  --sheet-fill: var(--fill);
 
   display: grid;
-  grid-template-columns: 15.5rem minmax(0, 1fr);
+  grid-template-columns: 16rem minmax(0, 1fr);
   min-height: 100vh;
   background: var(--page);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 0.95rem;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
   .lib {
-    --page: #13161b;
-    --side: #1a1e25;
-    --raised: #232832;
-    --ink: #e6e4df;
-    --ink-soft: #9aa0a9;
-    --line: #2e3440;
-    --hover: rgb(230 228 223 / 0.06);
-    --press: rgb(230 228 223 / 0.11);
-    --accent: #d9a85c;
-    --accent-ink: #1b1408;
-    --accent-soft: rgb(217 168 92 / 0.14);
-    --danger: #e58a6e;
+    --page: #0f1012;
+    --side: #16171a;
+    --raised: #1c1d21;
+    --fill: #202226;
+    --ink: #ececea;
+    --ink-soft: #9b9ea4;
+    --line: #2b2d32;
+    --hover: rgb(236 236 234 / 0.06);
+    --press: rgb(236 236 234 / 0.12);
+    --accent: #ececea;
+    --accent-ink: #121212;
+    --accent-soft: rgb(236 236 234 / 0.1);
+    --danger: #f2b8b5;
     --shadow-cover: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 16px rgb(0 0 0 / 0.3);
     --shadow-raised: 0 16px 48px rgb(0 0 0 / 0.5);
   }
@@ -59,9 +67,10 @@
 
 .lib button,
 .lib select {
-  padding: 0.42rem 0.85rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 1.1rem;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 1.25rem;
   background: var(--raised);
   cursor: pointer;
   transition:
@@ -69,9 +78,11 @@
     border-color 0.12s;
 }
 
-.lib button:hover,
-.lib select:hover {
-  background: color-mix(in srgb, var(--raised), var(--ink) 6%);
+@media (hover: hover) {
+  .lib button:hover,
+  .lib select:hover {
+    background: color-mix(in srgb, var(--raised), var(--ink) 6%);
+  }
 }
 
 .lib button:active {
@@ -85,15 +96,17 @@
 
 .lib input,
 .lib textarea {
-  padding: 0.42rem 0.65rem;
+  padding: 0.55rem 0.8rem;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 0.75rem;
   background: var(--raised);
 }
 
-.lib input:hover,
-.lib textarea:hover {
-  border-color: color-mix(in srgb, var(--line), var(--ink) 20%);
+@media (hover: hover) {
+  .lib input:hover,
+  .lib textarea:hover {
+    border-color: color-mix(in srgb, var(--line), var(--ink) 20%);
+  }
 }
 
 .lib :focus-visible {
@@ -114,8 +127,10 @@
   font-weight: 600;
 }
 
-.lib .primary:hover {
-  background: color-mix(in srgb, var(--accent), var(--page) 14%);
+@media (hover: hover) {
+  .lib .primary:hover {
+    background: color-mix(in srgb, var(--accent), var(--page) 14%);
+  }
 }
 
 .lib .primary:active {
@@ -136,9 +151,29 @@
   text-underline-offset: 3px;
 }
 
-.lib .link:hover {
+@media (hover: hover) {
+  .lib .link:hover {
+    background: none;
+    color: var(--ink);
+  }
+}
+
+.lib .icon-btn {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   background: none;
-  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .lib .icon-btn:hover {
+    background: var(--hover);
+  }
 }
 
 .lib .with-icon {
@@ -175,10 +210,23 @@
 }
 
 .side-brand {
-  margin: 0 0.6rem 1.1rem;
-  font-family: var(--serif);
-  font-size: 1.5rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 0.6rem 1.25rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.side-mark {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.55rem;
+  background: #111;
+  color: #fff;
+  font-size: 1.1rem;
 }
 
 .side-head-row {
@@ -211,9 +259,11 @@
   color: var(--ink-soft);
 }
 
-.lib .side-plus:hover {
-  background: var(--hover);
-  color: var(--ink);
+@media (hover: hover) {
+  .lib .side-plus:hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
 }
 
 .side-list {
@@ -225,11 +275,12 @@
 .lib .side-item {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.85rem;
   width: 100%;
-  padding: 0.4rem 0.6rem;
+  min-height: 2.9rem;
+  padding: 0 0.9rem;
   border: 0;
-  border-radius: 7px;
+  border-radius: 1.45rem;
   background: none;
   text-align: left;
 }
@@ -246,8 +297,10 @@
   white-space: nowrap;
 }
 
-.lib .side-item:hover {
-  background: var(--hover);
+@media (hover: hover) {
+  .lib .side-item:hover {
+    background: var(--hover);
+  }
 }
 
 .lib .side-item:active {
@@ -260,7 +313,7 @@
 }
 
 .side-item[aria-current="page"] .icon {
-  color: var(--accent);
+  color: var(--ink);
 }
 
 .side-count {
@@ -294,62 +347,96 @@
 /* Main */
 .lib-main {
   min-width: 0;
-  padding: 1.5rem 2.25rem 3rem;
+  padding: 0.75rem 2rem 3rem;
 }
 
-.toolbar {
+.appbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 1.75rem;
+  gap: 0.25rem;
+  min-height: 4rem;
+  margin-bottom: 0.5rem;
 }
 
-.toolbar h1 {
+.appbar h1 {
   flex: 1 1 auto;
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 1.9rem;
+  min-width: 0;
+  margin: 0 0 0 0.25rem;
+  overflow: hidden;
+  font-size: 1.6rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.toolbar-fill {
-  flex: 1 1 auto;
+.lib .appbar-menu {
+  display: none;
 }
 
-.lib .toolbar-search {
+.lib .add-books {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.25rem 0 1rem;
+  border-radius: 1.1rem;
+}
+
+.lib .search-field {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  width: min(22rem, 100%);
-  padding: 0 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--raised);
+  gap: 0.75rem;
+  max-width: 34rem;
+  min-height: 3rem;
+  margin-bottom: 0.85rem;
+  padding: 0 1rem;
+  border-radius: 1.5rem;
+  background: var(--fill);
   color: var(--ink-soft);
 }
 
-.lib .toolbar-search:focus-within {
-  border-color: var(--accent);
-}
-
-.lib .toolbar-search input {
+.lib .search-field input {
   flex: 1;
   min-width: 0;
-  padding-left: 0;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
+  font-size: 1rem;
 }
 
-.lib .toolbar-search input:focus-visible {
+.lib .search-field input:focus-visible {
   outline: none;
 }
 
-.lib .toolbar-back {
-  border: 0;
+.lib .search-field:focus-within {
+  outline: 2px solid var(--ink);
+}
+
+.chips {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 -2rem 1.5rem;
+  padding: 0 2rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lib .chip {
+  flex: none;
+  min-height: 2.25rem;
+  padding: 0 1rem;
+  border-radius: 1.125rem;
   background: none;
-  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.lib .chip[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page);
 }
 
 /* Sections on the home view */
@@ -358,9 +445,8 @@
 }
 
 .shelf-section h2 {
-  margin: 0 0 1rem;
-  font-family: var(--serif);
-  font-size: 1.25rem;
+  margin: 0 0 0.85rem;
+  font-size: 1.05rem;
   font-weight: 600;
 }
 
@@ -382,20 +468,6 @@
   list-style: none;
 }
 
-.row {
-  display: grid;
-  grid-auto-columns: 11rem;
-  grid-auto-flow: column;
-  gap: 1.5rem;
-  margin: 0;
-  /* Room for the hover lift and shadow inside the scroll area. */
-  padding: 0.4rem 0.2rem 0.8rem;
-  overflow-x: auto;
-  list-style: none;
-  scrollbar-color: var(--line) transparent;
-  scrollbar-width: thin;
-}
-
 .book {
   display: flex;
   flex-direction: column;
@@ -406,14 +478,18 @@
   position: relative;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 8px;
   background: none;
   transition: translate 0.14s ease-out;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
-.lib .book-cover:hover {
-  background: none;
-  translate: 0 -3px;
+@media (hover: hover) {
+  .lib .book-cover:hover {
+    background: none;
+    translate: 0 -3px;
+  }
 }
 
 .lib .book-cover:active {
@@ -426,7 +502,7 @@
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: 3px;
+  border-radius: 8px;
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.06),
     var(--shadow-cover);
@@ -455,10 +531,6 @@
   overflow-wrap: anywhere;
 }
 
-.row .cover-made-title {
-  font-size: 1.25rem;
-}
-
 .cover-made-author {
   font-size: 0.75rem;
   opacity: 0.8;
@@ -472,13 +544,13 @@
   left: 0;
   height: 4px;
   overflow: hidden;
-  border-radius: 0 0 3px 3px;
+  border-radius: 0 0 8px 8px;
   background: rgb(0 0 0 / 0.35);
 }
 
 .progress-fill {
   height: 100%;
-  background: var(--accent);
+  background: #fff;
 }
 
 .lib .book-text {
@@ -490,13 +562,17 @@
   text-align: left;
 }
 
-.lib .book-text:hover {
-  background: none;
+@media (hover: hover) {
+  .lib .book-text:hover {
+    background: none;
+  }
 }
 
-.book-text:hover .book-title {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .book-text:hover .book-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 .book-title {
@@ -523,6 +599,88 @@
 
 .book-missing .book-sub {
   color: var(--danger);
+}
+
+/* Continue reading: cards with how far you got */
+.continue-row {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0 -2rem;
+  padding: 0 2rem 0.25rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.lib .continue-card {
+  display: flex;
+  gap: 0.85rem;
+  width: 17rem;
+  min-height: 0;
+  padding: 0.7rem;
+  border: 0;
+  border-radius: 1.2rem;
+  background: var(--fill);
+  text-align: left;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .lib .continue-card:hover {
+    background: color-mix(in srgb, var(--fill), var(--ink) 5%);
+  }
+}
+
+.continue-card .cover {
+  flex: none;
+  width: 4.25rem;
+  border-radius: 6px;
+}
+
+.continue-card .cover-made {
+  padding: 0.45rem;
+}
+
+.continue-card .cover-made-title {
+  font-size: 0.8rem;
+}
+
+.continue-card .cover-made-author {
+  display: none;
+}
+
+.continue-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.continue-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: auto;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.continue-bar {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.continue-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ink);
 }
 
 /* A series shows its first book with two spines behind it. */
@@ -580,7 +738,6 @@
 
 .welcome h1 {
   margin: 0 0 0.6rem;
-  font-family: var(--serif);
   font-size: 1.7rem;
   font-weight: 600;
 }
@@ -657,8 +814,10 @@
   color: var(--ink-soft);
 }
 
-.lib .details-close:hover {
-  background: var(--hover);
+@media (hover: hover) {
+  .lib .details-close:hover {
+    background: var(--hover);
+  }
 }
 
 .details-cover {
@@ -668,7 +827,6 @@
 
 .details-title {
   margin: 0;
-  font-family: var(--serif);
   font-size: 1.4rem;
   font-weight: 600;
   line-height: 1.2;
@@ -750,7 +908,6 @@
 
 .import h2 {
   margin: 0;
-  font-family: var(--serif);
   font-weight: 600;
 }
 
@@ -809,7 +966,6 @@
 
 .folders h2 {
   margin: 0;
-  font-family: var(--serif);
   font-size: 1.3rem;
   font-weight: 600;
 }
@@ -893,45 +1049,107 @@
     animation: none !important;
   }
 
-  .lib .book-cover:hover,
   .lib .book-cover:active {
     translate: none;
   }
+
+  @media (hover: hover) {
+    .lib .book-cover:hover {
+      translate: none;
+    }
+  }
 }
 
-@media (max-width: 640px) {
+/* Phones: the sidebar becomes a drawer behind the menu button, and
+   "Add books" floats at the bottom right. */
+.side-scrim {
+  display: none;
+}
+
+@media (max-width: 760px) {
   .lib {
     grid-template-columns: 1fr;
   }
 
   .side {
-    position: static;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 15;
+    width: min(19rem, 85vw);
     height: auto;
+    padding-top: 1.5rem;
     border-right: 0;
-    border-bottom: 1px solid var(--line);
+    border-radius: 0 1.5rem 1.5rem 0;
+    background: var(--raised);
+    translate: -105% 0;
+    transition: translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .side.open {
+    translate: 0 0;
+    box-shadow: var(--shadow-raised);
+  }
+
+  .side-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 14;
+    display: block;
+    background: rgb(0 0 0 / 0.32);
   }
 
   .lib-main {
-    padding: 1rem;
+    padding: 0.25rem 1rem 6.5rem;
+  }
+
+  .appbar {
+    min-height: 3.5rem;
+    margin: 0 -0.5rem 0.25rem;
+  }
+
+  .appbar h1 {
+    font-size: 1.35rem;
+  }
+
+  .lib .appbar-menu {
+    display: grid;
+  }
+
+  .lib .add-books {
+    position: fixed;
+    right: 1rem;
+    bottom: 1.5rem;
+    z-index: 5;
+    min-height: 3.5rem;
+    border-radius: 1.1rem;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+  }
+
+  .chips,
+  .continue-row {
+    margin-right: -1rem;
+    margin-left: -1rem;
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  .continue-row .continue-card {
+    width: 15rem;
   }
 
   /* Three covers across a phone, not two. */
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
-    gap: 1.25rem 0.85rem;
-  }
-
-  .row {
-    grid-auto-columns: 7.5rem;
-    gap: 1rem;
+    gap: 1.25rem 0.75rem;
   }
 
   .cover-made {
     padding: 0.6rem 0.5rem;
   }
 
-  .cover-made-title,
-  .row .cover-made-title {
+  .cover-made-title {
     font-size: 0.9rem;
   }
 

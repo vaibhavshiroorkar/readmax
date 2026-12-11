@@ -47,6 +47,7 @@ export interface FoliateView extends HTMLElement {
   goLeft(): Promise<void>;
   goRight(): Promise<void>;
   goTo(target: string | number): Promise<unknown>;
+  goToFraction(fraction: number): Promise<void>;
   close(): void;
   readonly book: FoliateBook;
   readonly isFixedLayout: boolean;

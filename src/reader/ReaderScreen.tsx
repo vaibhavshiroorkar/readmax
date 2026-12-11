@@ -20,11 +20,13 @@ import { toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap } from "./metadata";
 import { jumpTo } from "./navigate";
 import { ReaderView } from "./ReaderView";
+import { LayoutSheet, TextSheet, ThemeSheet, TocSheet } from "./ReaderSheets";
 import { loadSettings, saveSettings, type ReaderSettings } from "./settings";
-import { SettingsPanel } from "./SettingsPanel";
 import { clientXInWindow, isTapForReader, keyAction, tapZone } from "./taps";
 import { THEMES } from "./themes";
-import { TocPanel } from "./TocPanel";
+import { Icon, type IconName } from "../ui/Icon";
+import { useSystemBars } from "../ui/systemBars";
+import { useBackLayer } from "../ui/useBackLayer";
 import "./ReaderScreen.css";
 
 type Load =
@@ -32,7 +34,7 @@ type Load =
   | { kind: "ready"; file: File; start: string | number | null }
   | { kind: "failed"; message: string };
 
-type Panel = "toc" | "settings" | null;
+type Panel = "toc" | "text" | "theme" | "layout" | null;
 
 /** Relocations the reader did not cause: re-layout and text selection. */
 const NOT_USER_MOVES: readonly RelocateReason[] = ["anchor", "selection"];
@@ -64,6 +66,7 @@ export function ReaderScreen({
   const stageRef = useRef<HTMLDivElement>(null);
   // Positions are saved only after the book has opened at its start point.
   const ready = useRef(false);
+  useBackLayer(true, onExit);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,9 +126,9 @@ export function ReaderScreen({
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect || !view) return;
     const zone = tapZone(clientX - rect.left, rect.width);
-    if (zone === "left") void view.goLeft();
-    else if (zone === "right") void view.goRight();
-    else setChrome((shown) => !shown);
+    if (zone === "middle") return setChrome((shown) => !shown);
+    setChrome(false);
+    turn(zone === "left" ? view.goLeft() : view.goRight());
   }
 
   function handleKey(event: KeyboardEvent) {
@@ -135,10 +138,20 @@ export function ReaderScreen({
     const action = keyAction(event);
     if (!action || !view) return;
     event.preventDefault();
-    if (action === "left") void view.goLeft();
-    else if (action === "right") void view.goRight();
-    else if (action === "next") void view.next();
-    else void view.prev();
+    setChrome(false);
+    if (action === "left") turn(view.goLeft());
+    else if (action === "right") turn(view.goRight());
+    else if (action === "next") turn(view.next());
+    else turn(view.prev());
+  }
+
+  function turn(move: Promise<void>) {
+    move.catch((e: unknown) => setNavError(logFailure("TURN_FAILED", e)));
+  }
+
+  function jump(move: Promise<unknown>) {
+    setNavError(null);
+    move.catch((e: unknown) => setNavError(logFailure("JUMP_FAILED", e)));
   }
 
   // Listeners inside book iframes are added once per document, so they call
@@ -164,12 +177,23 @@ export function ReaderScreen({
   }
 
   const theme = THEMES[settings.theme];
+  // With the bars shown, the system bars sit next to them, not the page.
+  useSystemBars(chrome ? theme.panel : theme.bg, !theme.dark);
+  const sheetBg = theme.dark ? theme.panel : theme.bg;
   const style = {
     "--reader-bg": theme.bg,
     "--reader-fg": theme.fg,
     "--reader-panel": theme.panel,
     "--reader-border": theme.border,
     "--reader-link": theme.link,
+    "--sheet-bg": sheetBg,
+    "--sheet-ink": theme.fg,
+    "--sheet-ink-2": `color-mix(in srgb, ${theme.fg}, ${theme.bg} 40%)`,
+    "--sheet-line": theme.border,
+    "--sheet-fill": theme.dark
+      ? `color-mix(in srgb, ${theme.fg} 12%, ${sheetBg})`
+      : theme.panel,
+    colorScheme: theme.dark ? "dark" : "light",
   } as CSSProperties;
 
   if (load.kind === "failed") {
@@ -177,14 +201,33 @@ export function ReaderScreen({
       <div className="reader-screen reader-message" style={style}>
         <p>Could not open {entry.fileName}.</p>
         <p className="reader-error">{load.message}</p>
-        <button onClick={onExit}>Back to library</button>
+        <button className="reader-text-btn" onClick={onExit}>
+          Back to library
+        </button>
       </div>
     );
   }
 
   const toc = view?.book.toc ?? [];
+  const fixed = !!view?.isFixedLayout;
+  const close = () => setPanel(null);
+  const tools: [Exclude<Panel, null>, IconName, string][] = fixed
+    ? [
+        ["toc", "toc", "Contents"],
+        ["theme", "theme", "Theme"],
+        ["layout", "fit", "Page fit"],
+      ]
+    : [
+        ["toc", "toc", "Contents"],
+        ["text", "text", "Text"],
+        ["theme", "theme", "Theme"],
+        ["layout", "layout", "Layout"],
+      ];
+  const error =
+    navError ?? (saveError && `Could not save your place: ${saveError}`);
+
   return (
-    <div className="reader-screen" data-theme={settings.theme} style={style}>
+    <div className="reader-screen" style={style}>
       <div
         className="reader-stage"
         ref={stageRef}
@@ -207,61 +250,126 @@ export function ReaderScreen({
         )}
       </div>
 
+      {!chrome && (
+        <div className="reader-running" aria-hidden="true">
+          <ProgressText location={location} fixedLayout={fixed} />
+        </div>
+      )}
+      {error && (
+        <p className="reader-toast" role="alert">
+          {error}
+        </p>
+      )}
+
       {chrome && (
         <header className="reader-bar reader-bar-top">
-          <button onClick={onExit}>Back</button>
-          <h1 title={title}>{title}</h1>
           <button
-            aria-pressed={panel === "toc"}
-            disabled={toc.length === 0}
-            onClick={() => setPanel(panel === "toc" ? null : "toc")}
+            className="reader-icon-btn"
+            aria-label="Back to library"
+            onClick={onExit}
           >
-            Contents
+            <Icon name="back" size={24} />
           </button>
-          <button
-            aria-pressed={panel === "settings"}
-            onClick={() => setPanel(panel === "settings" ? null : "settings")}
-          >
-            Aa
-          </button>
+          <div className="reader-title">
+            <h1 title={title}>{title}</h1>
+            {location?.tocItem?.label && <p>{location.tocItem.label.trim()}</p>}
+          </div>
         </header>
       )}
       {chrome && (
         <footer className="reader-bar reader-bar-bottom">
-          <ProgressText
-            location={location}
-            fixedLayout={!!view?.isFixedLayout}
-          />
-          {navError && <span className="reader-error">{navError}</span>}
-          {saveError && (
-            <span className="reader-error">
-              Could not save your place: {saveError}
-            </span>
+          {view && location && (
+            <Scrubber view={view} location={location} onJump={jump} />
           )}
+          <nav className="reader-tools" aria-label="Reader tools">
+            {tools.map(([name, icon, label]) => (
+              <button
+                key={name}
+                className="reader-tool"
+                aria-pressed={panel === name}
+                onClick={() => setPanel(name)}
+              >
+                <Icon name={icon} size={24} />
+                {label}
+              </button>
+            ))}
+          </nav>
         </footer>
       )}
 
       {panel === "toc" && (
-        <TocPanel
+        <TocSheet
           toc={toc}
           currentHref={location?.tocItem?.href}
+          onClose={close}
           onSelect={(href) => {
-            setPanel(null);
-            if (!view) return;
-            setNavError(null);
-            jumpTo(view, href).catch((e: unknown) =>
-              setNavError(logFailure("TOC_JUMP_FAILED", e)),
-            );
+            close();
+            if (view) jump(jumpTo(view, href));
           }}
         />
       )}
-      {panel === "settings" && (
-        <SettingsPanel
+      {panel === "text" && (
+        <TextSheet settings={settings} onChange={setSettings} onClose={close} />
+      )}
+      {panel === "theme" && (
+        <ThemeSheet
           settings={settings}
-          fixedLayout={!!view?.isFixedLayout}
           onChange={setSettings}
+          onClose={close}
         />
       )}
+      {panel === "layout" && (
+        <LayoutSheet
+          settings={settings}
+          fixedLayout={fixed}
+          onChange={setSettings}
+          onClose={close}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Drag to move through the book. The jump happens on release, so dragging
+ *  does not load every chapter on the way. */
+function Scrubber({
+  view,
+  location,
+  onJump,
+}: {
+  view: FoliateView;
+  location: RelocateDetail;
+  onJump: (move: Promise<unknown>) => void;
+}) {
+  const fixed = view.isFixedLayout && location.section;
+  const max = fixed ? location.section!.total - 1 : 1000;
+  const at = fixed
+    ? location.section!.current
+    : Math.round((location.fraction ?? 0) * 1000);
+  const [draft, setDraft] = useState<number | null>(null);
+  const value = draft ?? at;
+  const commit = () => {
+    if (draft === null) return;
+    setDraft(null);
+    onJump(fixed ? view.goTo(draft) : view.goToFraction(draft / 1000));
+  };
+  return (
+    <div className="scrubber">
+      <span>
+        {fixed ? `${value + 1} / ${max + 1}` : `${Math.round(value / 10)}%`}
+      </span>
+      <input
+        className="slider"
+        type="range"
+        min={0}
+        max={max}
+        value={value}
+        aria-label="Position in the book"
+        onChange={(e) => setDraft(Number(e.target.value))}
+        onPointerUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
+      />
     </div>
   );
 }
