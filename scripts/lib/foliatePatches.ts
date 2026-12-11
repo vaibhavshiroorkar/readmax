@@ -1,0 +1,50 @@
+/**
+ * One-line rewrites of foliate-js, applied at build time. foliate-js is a
+ * pinned submodule with no npm release, so it stays unmodified on disk. Each
+ * patch fails the build if upstream changes the line it replaces.
+ */
+export interface FoliatePatch {
+  /** File inside vendor/foliate-js. */
+  file: string;
+  original: string;
+  replacement: string;
+}
+
+export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
+  // Vite cannot bundle `new URL(..., import.meta.url)` for these files, so
+  // point at public/pdfjs/, which scripts/assets/copy-pdfjs.ts fills.
+  {
+    file: "pdf.js",
+    original:
+      "const pdfjsPath = path => new URL(`vendor/pdfjs/${path}`, import.meta.url).toString()",
+    replacement:
+      "const pdfjsPath = path => new URL(`pdfjs/${path}`, document.baseURI).toString()",
+  },
+  // The WebView rounds scrollLeft to device pixels, so a page offset such as
+  // 386.75 reads back as 386.667 and never equals the target. The snap that
+  // follows every touch then animated "back" to the page it was on, and after
+  // a tap turn it finished last and undid the turn (measured on Android).
+  {
+    file: "paginator.js",
+    original: "if (element[scrollProp] === offset) {",
+    replacement: "if (Math.abs(element[scrollProp] - offset) < 1) {",
+  },
+];
+
+/** The patched source of a foliate-js module, or null for any other file. */
+export function patchFoliate(id: string, code: string): string | null {
+  const path = id.replaceAll("\\", "/");
+  const patches = FOLIATE_PATCHES.filter((p) =>
+    path.endsWith(`vendor/foliate-js/${p.file}`),
+  );
+  if (patches.length === 0) return null;
+  let out = code;
+  for (const p of patches) {
+    if (!out.includes(p.original))
+      throw new Error(
+        `foliate-js ${p.file} changed: update its patch in scripts/lib/foliatePatches.ts`,
+      );
+    out = out.replace(p.original, p.replacement);
+  }
+  return out;
+}

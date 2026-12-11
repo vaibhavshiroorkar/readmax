@@ -107,7 +107,7 @@ Both methods counted 500 files and 60 folders.
 - **SQLite now, through rusqlite with bundled SQLite.** M3 needs it for the library anyway. Schema changes are numbered migrations tracked by `PRAGMA user_version`.
 - **Positions are saved only for the reader's own moves.** foliate-js tags each move with a reason. ReadMax saves on page turns, scrolls and contents jumps, and ignores re-layout ("anchor") and text selection. Opening a book and changing the font never write a position. This avoids the sync trap where a device that only opened a book overwrites newer progress.
 - **Reader settings are per device, in localStorage.** A phone and a PC want different fonts and margins, so they are not synced.
-- **PDF.js files are served from `public/pdfjs/`.** foliate-js locates them with a `new URL()` pattern that Vite cannot bundle. A small Vite plugin rewrites that one line, and fails the build if foliate-js changes it.
+- **PDF.js files are served from `public/pdfjs/`.** foliate-js locates them with a `new URL()` pattern that Vite cannot bundle. `scripts/lib/foliatePatches.ts` rewrites that one line at build time, and fails the build if foliate-js changes it.
 - **The CSP allows scripts only from the app itself (`script-src 'self'`).** Verified 2026-12-11 in an embedded debug build: a test EPUB's inline script, external script, `onerror` handler and `javascript:` link were all blocked, while EPUB, PDF and CBZ still rendered. False in dev: `tauri dev` does not apply the CSP, and the `onerror` handler ran there.
 
 ## 2026-12-11: auto-update on Windows and Android
@@ -241,3 +241,10 @@ Criteria, in order: scan speed on a big folder; allowed on Google Play; the rule
 - Android ships no Garamond, so ReadMax bundles EB Garamond: SIL Open Font License 1.1, from `@fontsource-variable/eb-garamond` 5.3.1 (verified, `npm view`). It is variable, so bold and italic need no extra files. The copy in `public/fonts/` is 512 KB.
 - Book pages render in their own frames, so they load the font CSS by absolute URL from the app's origin. This works on Android with the current CSP (verified on the emulator). Windows uses the same CSP and origin scheme (assumed to work; checked by opening a book on the PC).
 - Settings saved by 0.4 had "Book" (the publisher's font) only because it was the old default. They move to Garamond once. A font picked on purpose stays.
+
+## 2026-12-12: patch foliate-js at build time, not fork it
+
+- **The bug:** a tap turn slid to the next page and jumped back. Measured over Chrome DevTools on a debug build: the snap that foliate runs after every touch saw `scrollLeft` 386.667 against a page offset of 386.75, so its `===` check failed and it animated to the page it was already on. That animation ended last and undid the turn.
+- **The fix:** accept a position within 1 px. One line in foliate's `paginator.js`, rewritten by `scripts/lib/foliatePatches.ts` when Vite builds. The PDF.js path rewrite moved there too. Each patch fails the build if upstream changes its line.
+- **Why not fork:** foliate-js stays a clean pinned submodule, so updating it stays a `git pull` plus a build that names any patch that no longer applies.
+- **Would change it:** many more patches, or upstream taking this fix (worth offering it to foliate-js).

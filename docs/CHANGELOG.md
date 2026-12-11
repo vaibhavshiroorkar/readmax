@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A tap on the page edge slid to the next page and then jumped back, so two taps moved one page. The snap that follows every touch measured the page position in device pixels (386.667) against an exact offset (386.75), never saw them as equal, and animated back to the old page after the turn. Swipes were not affected. ReadMax now patches foliate-js at build time to accept a position within a pixel.
+
 ## 0.4.8 (2026-12-12)
 
 Test build of M4's Android work and smoother motion.

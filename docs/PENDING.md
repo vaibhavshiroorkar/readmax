@@ -20,6 +20,19 @@ Research still open for M4:
 - [ ] Research first: a ReadEra deep-dive (features, what its rating praises, document auto-detection, premium price, backup and restore). Decides: what must ReadMax match on day one so a ReadEra user does not feel a downgrade?
 - [ ] Research: platform design. Windows 11 Fluent (Mica, focus, scroll) against Material 3 on Android, and how far a WebView app can match each. Decides: keep one shared look (the 0.4.2 choice), or a native-feeling skin per platform?
 - [ ] Research: which e-ink devices to test on (Boox, Hisense, Meebook, Bigme), the Onyx SDK for refresh control, and WebView speed on them.
+- [ ] **Hands-on rival testing on the emulator** (started 2026-12-12). Moon+ Reader 10.8, ReadEra 26.12.04 and Lithium 0.26 are installed from Google Play; the same four sample books sit in `Documents/TestBooks`. Done for Moon+: cold start, open time, 20-swipe frame timing, PDF, CBZ and scripted EPUB. Still to do: every Moon+ setting and option, screen by screen, into COMPETITORS.md; then ReadEra and Lithium, which wait for the user (ReadEra's terms screen, Lithium's storage permission). Readest and KOReader wait for the user's OK to download their APKs from GitHub.
+- [ ] Page-turn smoothness: on the emulator ReadMax had 13 to 16% late frames over 20 swipes (two runs), Moon+ 4% (`dumpsys gfxinfo`). An emulator number; the phone baseline above confirms or rules it out.
+- [ ] The small cover in "Continue reading" breaks a title mid-word ("Benchmar / k"). Break between words only.
+
+## Requested 2026-12-12 (to plan and schedule)
+
+The user asked for these. Each needs a short plan before building; the open choices are marked.
+
+- [ ] **Settings and options.** A real settings screen, with the depth of Moon+ where it helps. The hands-on Moon+ pass above lists what Moon+ offers; the user picks what ReadMax keeps.
+- [ ] **Online catalogs to browse and download books.** Use OPDS, the standard catalog feed (foliate-js already has `opds.js`). Ship legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive) and let the user add any OPDS address (Calibre, Kavita, Komga). Open choice: the user asked for Anna's Archive. It indexes pirated copies, so a built-in source would make ReadMax a piracy tool and get it pulled from Google Play (assumed from its public reputation; check Play policy before deciding). ReadMax will not bundle it; a user can still add any catalog address themselves.
+- [ ] **Windows: minimize to the tray.** Tauri 2 has a tray icon feature (not enabled yet). Plan: close goes to the tray, with a setting to quit instead.
+- [ ] **Word meaning on long press.** Research first. Options: Android's "Look up" hand-off (`ACTION_PROCESS_TEXT`) to an installed dictionary app; an online source (Wiktionary REST, dictionaryapi.dev, free); an offline dictionary (WordNet, or Wiktionary extracts from kaikki.org, CC BY-SA) downloaded on first use; user-supplied StarDict files like Moon+. Decides: offline first or online first, and the size cost.
+- [ ] **More reading fonts.** Bookerly is Amazon's own font, licensed for Kindle only, so ReadMax cannot ship it. Ship open fonts that readers rate highly instead: Literata (Google Play Books' font), Bitter, Merriweather, Source Serif, Charis SIL, Atkinson Hyperlegible (all SIL OFL; check each licence before bundling). Also let the user add their own font file, which covers Bookerly for anyone who has it.
 
 ## M5: Sync (v0.6.0)
 
@@ -88,7 +101,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 - PDF annotations saved into the file, PDF margin crop.
 - Comics: RTL manga, spreads with cover offset, webtoon strip, crop borders, CBR and CB7.
 - Global annotation library with Markdown and Obsidian export.
-- Dictionary lookup, system TTS.
+- System TTS. (Dictionary lookup moved up to "Requested 2026-12-12".)
 - Online metadata fetch (Open Library, Google Books).
 - Reading statistics for every book, sideloaded included: time read, pace, streaks, books finished. Kindle keeps almost none, and Kobo's cover only its own store.
 - Book suggestions from your reading history, computed on the device, optionally with Open Library or Hardcover data. Free tiers only, no paid LLM. Research first: on-device methods and the terms of any rating source. (User idea.)

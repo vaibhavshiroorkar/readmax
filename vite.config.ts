@@ -3,37 +3,22 @@ import { fileURLToPath } from "node:url";
 import process from "node:process";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { patchFoliate } from "./scripts/lib/foliatePatches.ts";
 
 // Set by `tauri android dev` so the phone can reach the dev server over the network.
 const host = process.env.TAURI_DEV_HOST;
 
-/**
- * foliate-js finds PDF.js files with `new URL(`vendor/pdfjs/${path}`, import.meta.url)`.
- * Vite cannot bundle that pattern (it emits an unresolved import.meta.glob), so
- * point it at public/pdfjs/, which scripts/assets/copy-pdfjs.ts fills.
- */
-function foliatePdfjsPath(): Plugin {
-  const original =
-    "const pdfjsPath = path => new URL(`vendor/pdfjs/${path}`, import.meta.url).toString()";
-  const replacement =
-    "const pdfjsPath = path => new URL(`pdfjs/${path}`, document.baseURI).toString()";
+/** Applies scripts/lib/foliatePatches.ts to the vendored foliate-js. */
+function foliatePatches(): Plugin {
   return {
-    name: "readmax:foliate-pdfjs-path",
+    name: "readmax:foliate-patches",
     enforce: "pre",
-    transform(code, id) {
-      if (!id.replaceAll("\\", "/").endsWith("vendor/foliate-js/pdf.js"))
-        return;
-      if (!code.includes(original))
-        throw new Error(
-          "foliate-js pdf.js changed: update foliatePdfjsPath() in vite.config.ts",
-        );
-      return code.replace(original, replacement);
-    },
+    transform: (code, id) => patchFoliate(id, code),
   };
 }
 
 export default defineConfig(({ command }) => ({
-  plugins: [react(), foliatePdfjsPath()],
+  plugins: [react(), foliatePatches()],
 
   define: {
     // Benchmark tools: always in dev, and in builds made with VITE_BENCH=1
