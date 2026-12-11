@@ -28,10 +28,8 @@ Research still open for M4:
 
 The user asked for these. Focus: text books (comics on hold). Proposed order, smallest and most reused first; each milestone ships as its own test build.
 
-1. **Your own fonts** (0.4.10)
-   - [ ] Add a font file (TTF, OTF, WOFF2) from the Text sheet. Readmax copies it into its app data, so it survives the file moving. It covers Bookerly for anyone who has it.
-   - [ ] Remove a font; a book set to a removed font falls back to Garamond.
-   - Checks: a test font loads on Windows and Android; a removed font falls back.
+1. **Your own fonts** (0.4.10): built, waiting for the Android check and the user's phone.
+   - Done: TTF and OTF only. WOFF and WOFF2 are web formats; people who own a font have it as TTF or OTF (assumed). Font collections (.ttc) are refused with a message.
 2. **Settings screen** (0.4.11)
    - [ ] One Settings page from the menu drawer, grouped: Reading (defaults for font, size, spacing, margins, theme, page turn), Controls (tap zones, volume keys, swipe), Library (folders, rescan), App (theme, Windows: quit on close instead of hiding to the tray), About.
    - [ ] The reader's sheets stay for quick changes; Settings holds the defaults and everything else.

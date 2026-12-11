@@ -5,8 +5,27 @@ import { REFRESH_CHOICES, type RefreshEvery } from "./eink";
 
 export type Flow = "paginated" | "scrolled";
 export type ThemeName = "light" | "sepia" | "dark" | "black" | "contrast";
-export type FontChoice =
+export type BuiltInFont =
   "garamond" | "literata" | "publisher" | "serif" | "sans";
+/** A built-in font, or a family the user added, as "user:Bookerly". */
+export type FontChoice = BuiltInFont | `user:${string}`;
+
+const USER_FONT = "user:";
+
+/** The family of a font the user added, or null for a built-in one. */
+export function userFamily(font: FontChoice): string | null {
+  return font.startsWith(USER_FONT) ? font.slice(USER_FONT.length) : null;
+}
+
+function parseFont(value: unknown): FontChoice {
+  if (
+    typeof value === "string" &&
+    value.length > USER_FONT.length &&
+    value.startsWith(USER_FONT)
+  )
+    return value as FontChoice;
+  return pick(value, CHOICES.font, DEFAULT_SETTINGS.font);
+}
 export type PageFit = "fit-page" | "fit-width";
 
 export interface ReaderSettings {
@@ -92,7 +111,7 @@ export function parseSettings(raw: unknown): ReaderSettings {
   return {
     flow: pick(r.flow, CHOICES.flow, d.flow),
     theme: pick(r.theme, CHOICES.theme, d.theme),
-    font: pick(r.font, CHOICES.font, d.font),
+    font: parseFont(r.font),
     fontSize: clampNumber(r.fontSize, "fontSize"),
     lineHeight: clampNumber(r.lineHeight, "lineHeight"),
     margin: clampNumber(r.margin, "margin"),

@@ -236,7 +236,8 @@
 
 .font-cards {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* minmax(0, ...): a long font name must not widen its column. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
@@ -254,6 +255,40 @@
 .font-card span {
   font-size: 1.5rem;
   line-height: 1.25;
+}
+
+/* An added font's family name can be long. */
+.font-card-name {
+  max-width: 100%;
+  padding: 0 0.3rem;
+  overflow: hidden;
+  font-size: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.font-card-add {
+  border-style: dashed;
+}
+
+.font-added,
+.font-error {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+}
+
+/* The sheet's own ink, so it reads on every theme. */
+.font-error {
+  font-weight: 600;
+}
+
+.font-added button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
 }
 
 .font-card[aria-pressed="true"] {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Your own reading fonts: Add font on the Text sheet takes a TTF or OTF file, such as a Bookerly you own. Readmax keeps a copy, so the font keeps working if the original moves. Add the bold and italic files too and the book uses them. Remove it from the same sheet; a removed font falls back to Garamond.
 - The app is now called Readmax (was ReadMax) everywhere: window, installer, tray, Android launcher. Your library and settings stay where they were: they are keyed to the app id, which did not change.
 
 - Windows: closing the window hides Readmax to the tray instead of quitting. Click the tray icon to bring it back; its menu has Open Readmax and Quit.

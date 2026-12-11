@@ -33,6 +33,12 @@ impl<R: Runtime> Library<R> {
         Ok(self.0.run_mobile_plugin("pickFile", ())?)
     }
 
+    /// One font file. Readmax copies it at once, so unlike `pick_file` this
+    /// keeps no lasting access.
+    pub fn pick_font(&self) -> Result<Picked> {
+        Ok(self.0.run_mobile_plugin("pickFont", ())?)
+    }
+
     pub fn list_tree(&self, args: ListTreeArgs) -> Result<TreeListing> {
         Ok(self.0.run_mobile_plugin("listTree", args)?)
     }

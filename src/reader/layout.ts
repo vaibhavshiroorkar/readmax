@@ -1,7 +1,8 @@
 // Turns reader settings into what foliate-js needs: renderer attributes and a
 // stylesheet injected into each book document.
-import type { ReaderSettings } from "./settings";
+import { userFamily, type BuiltInFont, type ReaderSettings } from "./settings";
 import { THEMES } from "./themes";
+import { cssFamily, type FontFile } from "./userFonts";
 
 const FONT_STACKS = {
   garamond: '"EB Garamond Variable", Garamond, Georgia, serif',
@@ -32,14 +33,51 @@ export const OPTIONAL_ATTRIBUTES = ["animated"];
 /** Bundled font CSS, under public/ (scripts/assets/copy-fonts.ts). Book
  *  documents live in their own frames, so they load it by absolute URL from
  *  the app's origin. */
-const BUNDLED_CSS: Partial<Record<ReaderSettings["font"], string>> = {
+const BUNDLED_CSS: Partial<Record<BuiltInFont, string>> = {
   garamond: "/fonts/eb-garamond/index.css",
   literata: "/fonts/literata/index.css",
 };
 
+/** The font-family value and @font-face rules for the chosen font. An added
+ *  font that is gone falls back to the default. */
+function fontRules(
+  font: ReaderSettings["font"],
+  userFonts: readonly FontFile[],
+): { bundledCss?: string; stack?: string; faces: string[] } {
+  const family = userFamily(font);
+  if (family === null) {
+    const builtIn = font as BuiltInFont;
+    return {
+      bundledCss: BUNDLED_CSS[builtIn],
+      stack: builtIn === "publisher" ? undefined : FONT_STACKS[builtIn],
+      faces: [],
+    };
+  }
+  const files = userFonts.filter((f) => f.family === family);
+  if (files.length === 0)
+    return {
+      bundledCss: BUNDLED_CSS.garamond,
+      stack: FONT_STACKS.garamond,
+      faces: [],
+    };
+  const name = cssFamily(family);
+  return {
+    stack: `${name}, Georgia, serif`,
+    faces: files.map(
+      (f) =>
+        `@font-face { font-family: ${name}; src: url("${f.url}"); font-weight: ${f.weight}; font-style: ${f.italic ? "italic" : "normal"}; }`,
+    ),
+  };
+}
+
 /** CSS for reflowable book documents (EPUB). `appOrigin` is where the app's
  *  own files are served, like "http://tauri.localhost". */
-export function bookCss(s: ReaderSettings, appOrigin: string): string {
+export function bookCss(
+  s: ReaderSettings,
+  appOrigin: string,
+  userFonts: readonly FontFile[] = [],
+): string {
+  const font = fontRules(s.font, userFonts);
   const theme = THEMES[s.theme];
   const rules = [
     `html {
@@ -59,9 +97,10 @@ export function bookCss(s: ReaderSettings, appOrigin: string): string {
      [align="center"] { text-align: center; }`,
     `pre { white-space: pre-wrap !important; }`,
   ];
-  if (s.font !== "publisher") {
+  rules.push(...font.faces);
+  if (font.stack) {
     rules.push(`body, p, div, span, li, blockquote, h1, h2, h3, h4, h5, h6 {
-      font-family: ${FONT_STACKS[s.font]} !important;
+      font-family: ${font.stack} !important;
     }`);
   }
   if (theme.forceColors) {
@@ -77,7 +116,7 @@ export function bookCss(s: ReaderSettings, appOrigin: string): string {
     a, a * { color: ${theme.link} !important; }`);
   }
   // @import is only valid before every other rule.
-  const fontCss = BUNDLED_CSS[s.font];
-  if (fontCss) rules.unshift(`@import url("${appOrigin}${fontCss}");`);
+  if (font.bundledCss)
+    rules.unshift(`@import url("${appOrigin}${font.bundledCss}");`);
   return rules.join("\n");
 }

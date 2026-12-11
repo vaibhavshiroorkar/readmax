@@ -1,15 +1,25 @@
 // The reader's bottom sheets: contents, text, theme and layout.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { REFRESH_CHOICES } from "./eink";
 import { Sheet } from "../ui/Sheet";
 import { isAndroid } from "../ui/platform";
 import type { TocItem } from "./foliate";
 import {
   RANGES,
-  type FontChoice,
+  userFamily,
+  type BuiltInFont,
   type ReaderSettings,
   type ThemeName,
 } from "./settings";
+import { logFailure } from "../util/log";
+import {
+  addUserFont,
+  cssFamily,
+  families,
+  pickFont,
+  removeUserFamily,
+  type FontFile,
+} from "./userFonts";
 import { THEMES } from "./themes";
 
 type Change = (settings: ReaderSettings) => void;
@@ -81,7 +91,7 @@ function TocItems({
   ));
 }
 
-const FONTS: [FontChoice, string, string][] = [
+const FONTS: [BuiltInFont, string, string][] = [
   ["garamond", "Garamond", '"EB Garamond Variable", Georgia, serif'],
   ["literata", "Literata", '"Literata Variable", Georgia, serif'],
   ["publisher", "Book", "Georgia, serif"],
@@ -107,16 +117,53 @@ export function nearestSpacing(lineHeight: number): number {
 export function TextSheet({
   settings,
   onChange,
+  userFonts,
+  onFontsChange,
   onClose,
   leaving,
 }: {
   settings: ReaderSettings;
   onChange: Change;
+  userFonts: readonly FontFile[];
+  onFontsChange: (files: readonly FontFile[]) => void;
   onClose: () => void;
   leaving?: boolean;
 }) {
   const set = <K extends keyof ReaderSettings>(k: K, v: ReaderSettings[K]) =>
     onChange({ ...settings, [k]: v });
+  const [fontError, setFontError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const added = families(userFonts);
+  const chosenUser = userFamily(settings.font);
+  const removable = chosenUser !== null && added.includes(chosenUser);
+
+  async function addFont() {
+    setFontError(null);
+    setBusy(true);
+    try {
+      const font = await pickFont();
+      if (!font) return;
+      onFontsChange(await addUserFont(font));
+      set("font", `user:${font.family}`);
+    } catch (error) {
+      setFontError(logFailure("FONTS add failed", error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeFamily(family: string) {
+    setFontError(null);
+    setBusy(true);
+    try {
+      onFontsChange(await removeUserFamily(family));
+      set("font", "garamond");
+    } catch (error) {
+      setFontError(logFailure("FONTS remove failed", error));
+    } finally {
+      setBusy(false);
+    }
+  }
   const spacing = nearestSpacing(settings.lineHeight);
   const wide = window.matchMedia("(min-width: 48rem)").matches;
   return (
@@ -134,7 +181,43 @@ export function TextSheet({
             {label}
           </button>
         ))}
+        {added.map((family) => (
+          <button
+            key={`user:${family}`}
+            className="font-card"
+            aria-pressed={settings.font === `user:${family}`}
+            onClick={() => set("font", `user:${family}`)}
+          >
+            <span
+              style={{ fontFamily: `${cssFamily(family)}, Georgia, serif` }}
+            >
+              Aa
+            </span>
+            <small className="font-card-name">{family}</small>
+          </button>
+        ))}
+        <button
+          className="font-card font-card-add"
+          onClick={() => void addFont()}
+          disabled={busy}
+        >
+          <span aria-hidden="true">+</span>
+          Add font
+        </button>
       </div>
+      {removable && (
+        <p className="font-added">
+          {chosenUser} is a font you added.{" "}
+          <button onClick={() => void removeFamily(chosenUser)} disabled={busy}>
+            Remove it
+          </button>
+        </p>
+      )}
+      {fontError && (
+        <p className="font-error" role="alert">
+          {fontError}
+        </p>
+      )}
       <Slider
         label="Size"
         value={settings.fontSize}

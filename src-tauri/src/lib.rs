@@ -1,5 +1,6 @@
 mod books;
 mod error;
+mod fonts;
 mod library;
 mod store;
 #[cfg(desktop)]
@@ -42,6 +43,10 @@ pub fn run() {
             books::commands::read_book,
             books::commands::set_book_meta,
             books::commands::get_position,
+            fonts::commands::pick_font,
+            fonts::commands::list_fonts,
+            fonts::commands::read_font,
+            fonts::commands::remove_font,
             books::commands::save_position,
             library::commands::library_books,
             library::commands::library_folders,

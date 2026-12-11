@@ -115,6 +115,27 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     @ActivityCallback
     fun onFilePicked(invoke: Invoke, result: ActivityResult) = keepPicked(invoke, result)
 
+    /** One font file. Rust copies it straight away, so this takes no lasting
+     *  grant: Android caps how many an app may hold. */
+    @Command
+    fun pickFont(invoke: Invoke) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            // Providers label fonts many ways; Rust checks the file itself.
+            putExtra(Intent.EXTRA_MIME_TYPES, FONT_TYPES)
+        }
+        startActivityForResult(invoke, intent, "onFontPicked")
+    }
+
+    @ActivityCallback
+    fun onFontPicked(invoke: Invoke, result: ActivityResult) {
+        val uri = result.data?.data
+        invoke.resolve(JSObject().apply {
+            put("uri", if (result.resultCode == Activity.RESULT_OK && uri != null) uri.toString() else JSONObject.NULL)
+        })
+    }
+
     /** Resolves with the picked URI, keeping read access to it after restarts. */
     private fun keepPicked(invoke: Invoke, result: ActivityResult) {
         val uri = result.data?.data
@@ -265,6 +286,17 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
             "application/vnd.comicbook+zip",
             "application/x-cbz",
             "application/zip",
+            "application/octet-stream",
+        )
+
+        private val FONT_TYPES = arrayOf(
+            "font/ttf",
+            "font/otf",
+            "font/sfnt",
+            "application/x-font-ttf",
+            "application/x-font-otf",
+            "application/vnd.ms-opentype",
+            "application/font-sfnt",
             "application/octet-stream",
         )
 

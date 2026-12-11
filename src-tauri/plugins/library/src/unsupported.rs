@@ -28,6 +28,10 @@ impl<R: Runtime> Library<R> {
         Err(Error::Unsupported("File picking"))
     }
 
+    pub fn pick_font(&self) -> Result<Picked> {
+        Err(Error::Unsupported("Font picking"))
+    }
+
     pub fn list_tree(&self, _args: ListTreeArgs) -> Result<TreeListing> {
         Err(Error::Unsupported("Folder listing"))
     }

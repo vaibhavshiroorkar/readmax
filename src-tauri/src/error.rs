@@ -13,6 +13,8 @@ pub enum Error {
     #[error("the file changed since it was opened, open it again: {0}")]
     Changed(String),
     #[error("{0}")]
+    Font(#[from] crate::fonts::FontError),
+    #[error("{0}")]
     Internal(String),
 }
 

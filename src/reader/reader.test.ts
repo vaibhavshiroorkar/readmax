@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
+import { cssFamily, faceName, type FontFile } from "./userFonts";
 import { snippetOf, toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap, realTitle } from "./metadata";
 import {
@@ -97,6 +98,58 @@ describe("layout", () => {
         k === "readmax.readerSettings.v2" ? saved : null,
     } as Storage;
     expect(loadSettings(storage).font).toBe("literata");
+  });
+
+  const BOOKERLY: FontFile[] = [
+    { id: "a1", family: "Bookerly", weight: 400, italic: false, url: "blob:r" },
+    { id: "b2", family: "Bookerly", weight: 700, italic: true, url: "blob:bi" },
+    { id: "c3", family: "Other", weight: 400, italic: false, url: "blob:o" },
+  ];
+
+  it("uses a font the user added, with every file of its family", () => {
+    const css = bookCss(
+      { ...DEFAULT_SETTINGS, font: "user:Bookerly" },
+      "x",
+      BOOKERLY,
+    );
+    expect(css).toContain(
+      '@font-face { font-family: "Readmax user Bookerly"; src: url("blob:r"); font-weight: 400; font-style: normal; }',
+    );
+    expect(css).toContain(
+      '@font-face { font-family: "Readmax user Bookerly"; src: url("blob:bi"); font-weight: 700; font-style: italic; }',
+    );
+    expect(css).not.toContain("blob:o");
+    expect(css).toContain(
+      'font-family: "Readmax user Bookerly", Georgia, serif',
+    );
+    expect(css).not.toContain("@import");
+  });
+
+  it("falls back to Garamond when an added font is gone", () => {
+    const css = bookCss(
+      { ...DEFAULT_SETTINGS, font: "user:Gone" },
+      "x",
+      BOOKERLY,
+    );
+    expect(css).toContain("eb-garamond");
+    expect(css).not.toContain("@font-face");
+  });
+
+  it("escapes quotes in a family name", () => {
+    expect(cssFamily('Odd "Name" \\ X')).toBe(
+      '"Readmax user Odd \\"Name\\" \\\\ X"',
+    );
+  });
+
+  it("registers the UI font under an unquoted name", () => {
+    // FontFace keeps quotes as part of the name, so the preview never matched.
+    expect(faceName('Odd "Name"')).toBe('Readmax user Odd "Name"');
+  });
+
+  it("keeps an added font when settings are loaded again", () => {
+    expect(parseSettings({ font: "user:Bookerly" }).font).toBe("user:Bookerly");
+    expect(parseSettings({ font: "user:" }).font).toBe("garamond");
+    expect(parseSettings({ font: "bookerly" }).font).toBe("garamond");
   });
 
   it("leaves the publisher font alone when asked to", () => {

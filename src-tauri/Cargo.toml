@@ -36,6 +36,7 @@ image = { version = "0.25", default-features = false, features = ["gif", "jpeg",
 zip = { version = "9", default-features = false, features = ["deflate"] }
 roxmltree = "0.21.2"
 regex = "1.13.2"
+ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

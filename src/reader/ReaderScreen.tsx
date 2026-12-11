@@ -26,6 +26,7 @@ import { formatTimeLeft } from "./timeLeft";
 import { ReaderView } from "./ReaderView";
 import { LayoutSheet, TextSheet, ThemeSheet, TocSheet } from "./ReaderSheets";
 import { loadSettings, saveSettings, type ReaderSettings } from "./settings";
+import { loadUserFonts, type FontFile } from "./userFonts";
 import {
   clientXInWindow,
   isTapForReader,
@@ -51,7 +52,11 @@ type Panel = "toc" | "text" | "theme" | "layout" | null;
 /** Relocations the reader did not cause: re-layout and text selection. */
 const NOT_USER_MOVES: readonly RelocateReason[] = ["anchor", "selection"];
 
-function applySettings(view: FoliateView, settings: ReaderSettings) {
+function applySettings(
+  view: FoliateView,
+  settings: ReaderSettings,
+  userFonts: readonly FontFile[],
+) {
   const attrs = rendererAttributes(
     settings,
     view.isFixedLayout,
@@ -62,7 +67,9 @@ function applySettings(view: FoliateView, settings: ReaderSettings) {
   for (const [name, value] of Object.entries(attrs))
     view.renderer.setAttribute(name, value);
   if (!view.isFixedLayout)
-    view.renderer.setStyles?.(bookCss(settings, window.location.origin));
+    view.renderer.setStyles?.(
+      bookCss(settings, window.location.origin, userFonts),
+    );
 }
 
 export function ReaderScreen({
@@ -78,6 +85,20 @@ export function ReaderScreen({
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [settings, setSettings] = useState(() => loadSettings());
   const [view, setView] = useState<FoliateView | null>(null);
+  const [userFonts, setUserFonts] = useState<readonly FontFile[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadUserFonts().then(
+      (files) => {
+        if (!cancelled) setUserFonts(files);
+      },
+      (error: unknown) => logFailure("FONTS load failed", error),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [location, setLocation] = useState<RelocateDetail | null>(null);
   const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
@@ -120,11 +141,11 @@ export function ReaderScreen({
     saveSettings(settings);
     // First: applySettings asks whether motion is on.
     setEinkScreen(settings.eink);
-    if (view) applySettings(view, settings);
-  }, [view, settings]);
+    if (view) applySettings(view, settings, userFonts);
+  }, [view, settings, userFonts]);
 
   function handleOpen(opened: FoliateView) {
-    applySettings(opened, settings);
+    applySettings(opened, settings, userFonts);
     setView(opened);
     const metadata = opened.book.metadata;
     const bookTitle = realTitle(
@@ -375,6 +396,8 @@ export function ReaderScreen({
         <TextSheet
           settings={settings}
           onChange={setSettings}
+          userFonts={userFonts}
+          onFontsChange={setUserFonts}
           onClose={close}
           leaving={sheet.leaving}
         />
