@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Research: how Android reads book folders. ReadMax extends its own Kotlin plugin; the comparison is in DECISIONS.md.
+
 ## 0.4.2 (2026-12-11)
 
 - The library looks finished: the sidebar is lighter than the page and the details drawer lighter again, buttons have hover, pressed and focus states, and a warm brass accent marks what is current and in progress. Light and dark follow the system.

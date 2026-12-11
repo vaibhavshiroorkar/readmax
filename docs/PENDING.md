@@ -4,19 +4,23 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 
 ## M4: Android (v0.5.0)
 
+You test by installing APKs on your phone, with no USB. Each step is checked on the Android emulator first. Speed is measured on the phone. No e-ink device is at hand, so e-ink mode is checked in grayscale on the emulator and the phone.
+
+- [ ] **Phone-ready shell.** Respect system bar insets: with targetSdk 35 and up, Android draws edge to edge, and the top bar sits under the status bar today. The benchmark screen shows its results with a "Copy results" button, so no logcat is needed. Send a benchmark APK.
+- [ ] **Phone baseline.** You run the page-turn and folder-scan benchmarks on the phone and paste the results. They go into [DECISIONS.md](DECISIONS.md) and confirm or reverse the provisional Android go. A no-go on page turns means a native reader view for Android before the rest of M4.
+- [ ] **Android library.** Folders picked with the system folder picker go through the same scanner as Windows: rules, preview, series, covers, duplicates. The Kotlin plugin lists one folder per call with `DocumentsContract`, so the rules can skip folders like WhatsApp before they are listed. Files are read through a file descriptor. Books open from the library.
+- [ ] **Rescans on Android.** On app start, on resume and by hand. Skip folders whose last-modified time did not change, if SAF reports it reliably (check on the emulator first).
+- [ ] Release the folder's SAF read grant when it is removed from the library.
+- [ ] **Reader on the phone.** Volume-key paging, the back button closes the reader, tap zones checked on a touch screen.
+- [ ] **E-ink mode.** No animation, contrast theme, full refresh every N turns.
+- [ ] Android build job in CI.
+
+Research still open for M4:
+
 - [ ] Research first: mine the 1 to 3 star Play reviews of ReadEra, Moon+ and Readest, plus MobileRead and Reddit threads. Decides: what are the top 10 pains, and which does ReadMax already fix?
 - [ ] Research first: a ReadEra deep-dive (features, what its rating praises, document auto-detection, premium price, backup and restore). Decides: what must ReadMax match on day one so a ReadEra user does not feel a downgrade?
-- [ ] Research first: Android storage. SAF listing speed on 1,000+ files, MediaStore as a faster read-only index, Play's 2026 policy on all-files access, Android 15 and 16 changes. Decides: can a first scan of a big folder finish in under 30 seconds without all-files access?
 - [ ] Research: platform design. Windows 11 Fluent (Mica, focus, scroll) against Material 3 on Android, and how far a WebView app can match each. Decides: keep one shared look (the 0.4.2 choice), or a native-feeling skin per platform?
 - [ ] Research: which e-ink devices to test on (Boox, Hisense, Meebook, Bigme), the Onyx SDK for refresh control, and WebView speed on them.
-
-- [ ] First, measure page turns and folder scans on the user's phone, and on an e-ink device if one is available. Steps are in the README under Benchmarks. This confirms or reverses the provisional Android go in [DECISIONS.md](DECISIONS.md); a no-go means a native reader view for e-ink before the rest of M4.
-- [ ] Grow the `library` plugin into the real scanner: background `DocumentsContract` walk, index, rescan only folders whose last-modified time changed (check that SAF reports it reliably).
-- [ ] Respect system bar insets. With targetSdk 35 and up, Android draws the app edge to edge, and the top bar sits under the status bar today.
-- [ ] Android build job in CI.
-- [ ] Release the folder's SAF read grant when it is removed from the library.
-- [ ] Volume-key paging.
-- [ ] E-ink mode: no animation, contrast theme, full refresh every N turns.
 
 ## M5: Sync (v0.6.0)
 
