@@ -19,12 +19,20 @@ import type { FoliateView, RelocateDetail, RelocateReason } from "./foliate";
 import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
 import { toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap, realTitle } from "./metadata";
+import { FLASH_MS, refreshDue, setEinkScreen } from "./eink";
 import { jumpTo } from "./navigate";
+import { openErrorText } from "./openError";
 import { formatTimeLeft } from "./timeLeft";
 import { ReaderView } from "./ReaderView";
 import { LayoutSheet, TextSheet, ThemeSheet, TocSheet } from "./ReaderSheets";
 import { loadSettings, saveSettings, type ReaderSettings } from "./settings";
-import { clientXInWindow, isTapForReader, keyAction, tapZone } from "./taps";
+import {
+  clientXInWindow,
+  isTapForReader,
+  keyAction,
+  swipeTurned,
+  tapZone,
+} from "./taps";
 import { THEMES } from "./themes";
 import { Icon, type IconName } from "../ui/Icon";
 import { reducedMotion, usePresence } from "../ui/presence";
@@ -78,6 +86,9 @@ export function ReaderScreen({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [navError, setNavError] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const [flash, setFlash] = useState(false);
+  const turns = useRef(0);
+  const lastPlace = useRef<RelocateDetail | null>(null);
   // Positions are saved only after the book has opened at its start point.
   const ready = useRef(false);
   useBackLayer(!leaving, onExit);
@@ -107,6 +118,8 @@ export function ReaderScreen({
 
   useEffect(() => {
     saveSettings(settings);
+    // First: applySettings asks whether motion is on.
+    setEinkScreen(settings.eink);
     if (view) applySettings(view, settings);
   }, [view, settings]);
 
@@ -130,9 +143,19 @@ export function ReaderScreen({
 
   function handleRelocate(detail: RelocateDetail, reason: RelocateReason) {
     setLocation(detail);
+    const before = lastPlace.current;
+    lastPlace.current = detail;
     // A swipe turns the page like a tap on the edge does, so hide the bars.
-    if (reason === "snap") setChrome(false);
+    if (swipeTurned(reason, before, detail)) setChrome(false);
     if (!ready.current || !view || NOT_USER_MOVES.includes(reason)) return;
+    // The snap after every touch lands where the page already was: no turn.
+    if (before?.cfi !== detail.cfi) {
+      turns.current += 1;
+      if (settings.eink && refreshDue(turns.current, settings.refreshEvery)) {
+        setFlash(true);
+        window.setTimeout(() => setFlash(false), FLASH_MS);
+      }
+    }
     const locator = toLocator(detail, view.isFixedLayout);
     if (!locator) return;
     savePosition(entry.hash, locator)
@@ -225,8 +248,8 @@ export function ReaderScreen({
   if (load.kind === "failed") {
     return (
       <div className="reader-screen reader-message" style={style}>
-        <p>Could not open {entry.fileName}.</p>
-        <p className="reader-error">{load.message}</p>
+        <p>Could not open {displayTitle(entry)}.</p>
+        <p className="reader-error">{openErrorText(load.message)}</p>
         <button className="reader-text-btn" onClick={onExit}>
           Back to library
         </button>
@@ -254,6 +277,7 @@ export function ReaderScreen({
 
   return (
     <div className="reader-screen" style={style}>
+      {flash && <div className="eink-flash" aria-hidden="true" />}
       <div
         className="reader-stage"
         ref={stageRef}

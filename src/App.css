@@ -57,3 +57,12 @@ html.reading {
     animation: none;
   }
 }
+
+/* An e-ink panel shows motion as a smear, so nothing moves. JS motion
+   (usePresence, page slides) checks the same class through reducedMotion(). */
+html.eink *,
+html.eink *::before,
+html.eink *::after {
+  animation: none !important;
+  transition: none !important;
+}

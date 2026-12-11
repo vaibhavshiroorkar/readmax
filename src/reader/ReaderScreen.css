@@ -324,6 +324,10 @@
 }
 
 .reader-error {
+  /* Android errors hold long URIs with no spaces to break at. */
+  max-width: 36rem;
+  padding: 0 1.5rem;
+  overflow-wrap: anywhere;
   color: #c0392b;
 }
 
@@ -345,4 +349,14 @@
   .reader-tool {
     transition: none;
   }
+}
+
+/* E-ink: a black frame makes the panel redraw in full, which clears the
+   ghost of earlier pages. */
+.eink-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #000;
+  pointer-events: none;
 }

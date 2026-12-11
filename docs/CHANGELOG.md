@@ -13,6 +13,9 @@
 - A comic without its own title showed its file name with the extension ("sample.cbz"): the reader saved the file name as the title. It no longer does, and the upgrade clears titles saved that way.
 - Android: a book opened from Recent or Downloads showed an id like `msf:42` as its file name. ReadMax now keeps the name the file's app reports.
 - Android: a folder you pick and then cancel, or one that overlaps a library folder, no longer keeps ReadMax's read access to it.
+- E-ink mode, in the Theme sheet: nothing moves, the page turns pure black on white (the new Contrast theme), and the screen flashes black every 5, 10 or 20 page turns to clear the ghost of earlier pages.
+- Android: "Open a file" uses ReadMax's own file picker, which keeps access to the file. Before, the book failed to open after a restart with a permission error. A book opened the old way now says to open it again with "Open a file", and long error text wraps instead of running off the screen.
+- CI builds the Android APK on every push, so an error in the Android code shows up before a release.
 
 ## 0.4.7 (2026-12-12)
 

@@ -1,3 +1,4 @@
+import type { RelocateReason } from "./foliate";
 export type TapZone = "left" | "middle" | "right";
 
 /** Share of the width taken by each side zone. The middle gets the rest. */
@@ -53,4 +54,14 @@ export function keyAction(event: KeyboardEvent): KeyAction | null {
     default:
       return null;
   }
+}
+
+/** True when a swipe turned the page. foliate relocates with "snap" after
+ *  every touch, a tap included, so only a changed position counts. */
+export function swipeTurned(
+  reason: RelocateReason,
+  before: { cfi: string } | null,
+  after: { cfi: string },
+): boolean {
+  return reason === "snap" && before !== null && before.cfi !== after.cfi;
 }

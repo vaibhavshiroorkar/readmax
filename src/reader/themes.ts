@@ -53,4 +53,14 @@ export const THEMES: Record<ThemeName, Theme> = {
     dark: true,
     forceColors: true,
   },
+  // For e-ink: pure black on white, no grays to dither.
+  contrast: {
+    bg: "#ffffff",
+    fg: "#000000",
+    link: "#000000",
+    panel: "#ffffff",
+    border: "#000000",
+    dark: false,
+    forceColors: true,
+  },
 };

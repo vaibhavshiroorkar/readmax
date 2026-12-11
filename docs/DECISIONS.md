@@ -176,6 +176,17 @@ The plan holds: sync through a hidden folder in the user's own Google Drive, fre
 
 **What you do once (free):** create a Google Cloud project, set the consent screen to External and In production, add the `drive.appdata` scope, and create the two OAuth clients. ReadMax ships the client IDs; they are public by design.
 
+## 2026-12-12: own file picker on Android
+
+- **"Open a file" uses the `library` plugin, not the dialog plugin, on Android.** The dialog plugin's grant ended when the app stopped (verified on the emulator: "Permission Denial ... requires ACTION_OPEN_DOCUMENT" after a restart). The plugin now opens `ACTION_OPEN_DOCUMENT` and keeps a read grant, as it does for folders. Windows keeps the dialog plugin.
+- **The picker offers zip and generic binary files too.** Providers label CBZ files inconsistently; Rust rejects other formats by name.
+
+## 2026-12-12: e-ink mode
+
+- **A black flash stands in for a full refresh.** E-ink readers clear ghosting with a full panel refresh, which a WebView cannot ask for (the Onyx SDK can, but only on Boox, and it is a native dependency). A black frame for 120 ms makes any panel redraw every pixel. Assumed to work: not tried on a real device yet.
+- **One switch, in the Theme sheet.** It turns all motion off app-wide (`html.eink`, read by `reducedMotion()`) and picks the Contrast theme. The theme stays a free choice after that.
+- **No grays in the Contrast theme.** Pure black on white: an e-ink panel dithers grays, which blurs text.
+
 ## 2026-12-12: Android rescans
 
 - **Rescan when the app comes back, not on a timer.** Android has no folder watcher that sees other apps' writes through the Storage Access Framework. Launch already queues a full scan; a return to the screen queues another, at most every 30 s so a trip to the file picker does not rescan.

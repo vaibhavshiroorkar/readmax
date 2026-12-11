@@ -1,8 +1,10 @@
 // Reader settings. They are per device (a phone and a PC want different fonts and
 // margins), so they live in localStorage and are not synced.
 
+import { REFRESH_CHOICES, type RefreshEvery } from "./eink";
+
 export type Flow = "paginated" | "scrolled";
-export type ThemeName = "light" | "sepia" | "dark" | "black";
+export type ThemeName = "light" | "sepia" | "dark" | "black" | "contrast";
 export type FontChoice = "garamond" | "publisher" | "serif" | "sans";
 export type PageFit = "fit-page" | "fit-width";
 
@@ -22,6 +24,10 @@ export interface ReaderSettings {
   pageFit: PageFit;
   /** Android: volume down turns to the next page, volume up back. */
   volumeKeys: boolean;
+  /** An e-ink screen: no motion, and a black flash every `refreshEvery`
+   *  page turns to clear ghosting. */
+  eink: boolean;
+  refreshEvery: RefreshEvery;
 }
 
 export const DEFAULT_SETTINGS: ReaderSettings = {
@@ -35,6 +41,8 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   justify: true,
   pageFit: "fit-page",
   volumeKeys: true,
+  eink: false,
+  refreshEvery: 10,
 };
 
 type NumericKey = "fontSize" | "lineHeight" | "margin" | "maxWidth";
@@ -49,7 +57,7 @@ export const RANGES: Record<NumericKey, [number, number, number]> = {
 
 const CHOICES = {
   flow: ["paginated", "scrolled"],
-  theme: ["light", "sepia", "dark", "black"],
+  theme: ["light", "sepia", "dark", "black", "contrast"],
   font: ["garamond", "publisher", "serif", "sans"],
   pageFit: ["fit-page", "fit-width"],
 } as const;
@@ -91,6 +99,10 @@ export function parseSettings(raw: unknown): ReaderSettings {
     justify: typeof r.justify === "boolean" ? r.justify : d.justify,
     pageFit: pick(r.pageFit, CHOICES.pageFit, d.pageFit),
     volumeKeys: typeof r.volumeKeys === "boolean" ? r.volumeKeys : d.volumeKeys,
+    eink: typeof r.eink === "boolean" ? r.eink : d.eink,
+    refreshEvery: REFRESH_CHOICES.includes(r.refreshEvery as RefreshEvery)
+      ? (r.refreshEvery as RefreshEvery)
+      : d.refreshEvery,
   };
 }
 

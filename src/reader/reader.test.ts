@@ -9,7 +9,7 @@ import {
   RANGES,
 } from "./settings";
 import { jumpTo } from "./navigate";
-import { tapZone } from "./taps";
+import { swipeTurned, tapZone } from "./taps";
 import { THEMES } from "./themes";
 
 describe("parseSettings", () => {
@@ -201,5 +201,23 @@ describe("realTitle", () => {
   it("keeps a real title", () => {
     expect(realTitle("Dune", "dune.epub")).toBe("Dune");
     expect(realTitle("", "x.epub")).toBeNull();
+  });
+});
+
+describe("swipeTurned", () => {
+  // foliate snaps on every touch end, a tap included, so "snap" alone does
+  // not mean a swipe: hiding the bars on it undid every tap that showed them.
+  const at = (cfi: string) => ({ cfi });
+
+  it("ignores the snap that follows a tap", () => {
+    expect(swipeTurned("snap", at("/6/4!/2"), at("/6/4!/2"))).toBe(false);
+  });
+
+  it("sees a swipe that changed the page", () => {
+    expect(swipeTurned("snap", at("/6/4!/2"), at("/6/4!/8"))).toBe(true);
+  });
+
+  it("ignores other reasons", () => {
+    expect(swipeTurned("page", at("a"), at("b"))).toBe(false);
   });
 });

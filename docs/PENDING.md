@@ -9,11 +9,9 @@ You test by installing APKs on your phone, with no USB. Each step is checked on 
 - [ ] **Phone UI pass, the rest.** The new look from [design/phone-ui-mockup.html](../design/phone-ui-mockup.html) shipped in 0.4.7. Still open:
   - The user's verdict on 0.4.7 on their own phone.
 - [ ] **Phone baseline.** You run the page-turn and folder-scan benchmarks on the phone (pick a big book folder for the scan) and paste the results with the phone model: Chrome's reduced user-agent hides the model and Android version. They go into [DECISIONS.md](DECISIONS.md) and confirm or reverse the provisional Android go. A no-go on page turns means a native reader view for Android before the rest of M4.
-- [ ] **E-ink mode.** No animation, contrast theme, full refresh every N turns.
-- [ ] Android build job in CI.
+- [ ] E-ink mode on a real e-ink device (only checked on the emulator so far). Does the black flash clear ghosting, and is 120 ms long enough for one panel update?
 - [ ] Check that the folder picker accepts a subfolder of `Download` (assumed: only the `Download` root is refused). If many books sit loose in `Download`, say on the welcome screen to move them into a subfolder.
-- [ ] "Open a file" on Android: check whether the book still opens after a restart. The dialog plugin's grant may last only until then (unknown).
-- [ ] "Buttons don't work" on the user's phone (reported on 0.4.6, "like the contents"). Not reproduced on the emulator: Contents opens and jumps in the sample EPUB and PDF. 0.4.7 shows an error when a contents link leads nowhere. Needs the user's book, phone model and which buttons.
+- [ ] "Buttons don't work" on the user's phone (reported on 0.4.6, "like the contents"). Not reproduced on the emulator: Contents opens and jumps in the sample EPUB and PDF. 0.4.7 shows an error when a contents link leads nowhere. Needs the user's book, phone model and which buttons. (A different tap bug, bars that would not show, came in after 0.4.7 and was fixed before 0.5.0.)
 
 Research still open for M4:
 
@@ -58,6 +56,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 ## Library follow-ups (found in M3, not yet scheduled)
 
+- A file opened with "Open a file" on Android keeps its read grant forever. Release it when the book leaves the library (for example "Remove from library" on a book that is still on disk, which does not exist yet).
 - Watch for another unexplained loss like the M3 dev database wipe (see DECISIONS.md, 2026-12-11 M3 library design). If it happens, keep the database, WAL and backup files before relaunching, and replay the WAL commit by commit.
 - Books opened with "Open a file" have no library folder. They are never rescanned or watched, so a change on disk shows only when the book is opened.
 - PDFs over 64 MB skip the page-count rule. A streaming page count (read only the trailer and page tree) would cover them.
@@ -93,6 +92,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 - Online metadata fetch (Open Library, Google Books).
 - Reading statistics for every book, sideloaded included: time read, pace, streaks, books finished. Kindle keeps almost none, and Kobo's cover only its own store.
 - Book suggestions from your reading history, computed on the device, optionally with Open Library or Hardcover data. Free tiers only, no paid LLM. Research first: on-device methods and the terms of any rating source. (User idea.)
+- Mods, so users can add Moon+'s long tail themselves. Three tiers, safest first: (1) styles and settings: custom book CSS, user fonts, tap zones and gestures, and a raw JSON editor for every option in an advanced/developer page; (2) add-ons without code: dictionary lookups as URL templates (e.g. `https://en.wiktionary.org/wiki/{word}`), OPDS catalogs, highlight export templates, color presets; (3) script plugins: JS in a sandboxed iframe with no access to files or the Drive token, talking to the app through a small message API, with permissions asked at install. Tiers 1 and 2 after 1.0; tier 3 is research first and needs its own docs/SECURITY.md entry (mods must never reach the sync token or the file system). (User idea.)
 - Research before these: PDF quality (large scanned PDFs, margin crop, reflow without AGPL code, OCR layers); comics (webtoon scroll, RTL manga, spreads, CBR without the non-free UnRAR licence); TTS and accessibility (offline system voices, screen readers in foliate-js, WCAG contrast per theme).
 - PDF reflow (spike first), end-to-end encrypted sync, KOSync compatibility, Boox refresh control, OPDS and Calibre import.
 - Choose the app's own license before any public release.

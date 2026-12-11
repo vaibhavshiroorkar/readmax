@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { einkScreen } from "../reader/eink";
 
 /** What to render for a value that can close: while it leaves, the last open
  *  value stays on screen so its exit animation can play. */
@@ -41,5 +42,8 @@ export function usePresence<T>(wanted: T | null): Presence<T> {
 }
 
 export function reducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    einkScreen() ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }

@@ -1,5 +1,6 @@
 // The reader's bottom sheets: contents, text, theme and layout.
 import { useEffect, useRef } from "react";
+import { REFRESH_CHOICES } from "./eink";
 import { Sheet } from "../ui/Sheet";
 import { isAndroid } from "../ui/platform";
 import type { TocItem } from "./foliate";
@@ -225,6 +226,7 @@ const THEME_LABELS: [ThemeName, string][] = [
   ["sepia", "Sepia"],
   ["dark", "Dark"],
   ["black", "Black"],
+  ["contrast", "Contrast"],
 ];
 
 export function ThemeSheet({
@@ -257,6 +259,46 @@ export function ThemeSheet({
           </button>
         ))}
       </div>
+      <p className="sheet-label">E-ink screen</p>
+      <div className="seg">
+        {(
+          [
+            [false, "Off"],
+            [true, "On"],
+          ] as const
+        ).map(([eink, label]) => (
+          <button
+            key={label}
+            aria-pressed={settings.eink === eink}
+            // Turning it on picks the theme an e-ink panel shows best.
+            onClick={() =>
+              onChange({
+                ...settings,
+                eink,
+                theme: eink ? "contrast" : settings.theme,
+              })
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {settings.eink && (
+        <>
+          <p className="sheet-label">Clear ghosting</p>
+          <div className="seg">
+            {REFRESH_CHOICES.map((every) => (
+              <button
+                key={every}
+                aria-pressed={settings.refreshEvery === every}
+                onClick={() => onChange({ ...settings, refreshEvery: every })}
+              >
+                {every === 0 ? "Never" : `Every ${every}`}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </Sheet>
   );
 }
