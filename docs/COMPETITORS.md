@@ -160,6 +160,17 @@ Installed from Google Play on the Android 17 emulator (x86_64, 1080x2400). All v
   - Settings, progress and collections lost after updates; premium called overpriced. Verified as review claims (Play reviews, summarized).
   - No PC app. Assumed: no listing mentions one.
 
+#### Hands-on: ReadEra 26.12.04 (free), 2026-12-12
+
+All verified by use on the Android 17 emulator (x86_64), 2026-12-12, unless marked. No timings: another build was loading the PC's CPU during this pass.
+
+- **Library:** without "All files access" it lists only books handed to it. File scan offers everywhere, Downloads only, or chosen folders, plus exclusions and an auto-start switch.
+- **Menus:** the drawer has Books, Favorites, To Read, Have Read, Authors, Series, Collections, Formats, Folders, Downloads and Trash.
+- **Settings:** open the last book at start, page-flip animation, volume keys, tap scheme, page indicator, text-to-speech, full screen, brightness by swiping the left edge, day and night by tapping a corner, bookmark by tapping a corner, multi-document windows, screen-on timeout, parental control, backup and restore (books not included).
+- **Reader panel:** page flipping (horizontal), colour mode, font, size, weight, line spacing, alignment with hyphenation, two pages in landscape, margins.
+- **Fonts:** 10 bundled, chosen per language (Merriweather is the default; Alice, Comfortaa, Noto Serif, Roboto and others). Adding your own fonts needs ReadEra Premium.
+- **Long press on a word:** Copy, Quote, Translate, Dictionary, More. With nothing set up, Dictionary opens Google's "define:" search in a Chrome tab over the book. Dictionary and Translator each take any app or a URL template with `{text}`. A looked-up word is saved to ReadEra's own word list and stays underlined in the book.
+
 ### Lithium (Android)
 
 - EPUB only: no PDF, MOBI or comics. Verified (aggregator), [AlternativeTo](https://alternativeto.net/software/lithium-epub-reader/about).
@@ -168,6 +179,15 @@ Installed from Google Play on the Android 17 emulator (x86_64, 1080x2400). All v
 - Still updated in 2025. Verified (aggregators, dates inconsistent), [APKMirror](https://www.apkmirror.com/?p=8246592), [SourceForge](https://sourceforge.net/app/lithium-epub-reader/).
 - Clean Material UI, no ads. Assumed (check the Play listing).
 - Complaint: permission issues on some newer devices. Verified (third-party listing), [APKPure](https://apkpure.net/lithium-pro/com.faultexception.reader.pro/amp).
+
+#### Hands-on: Lithium 0.26 (free), 2026-12-12
+
+All verified by use on the Android 17 emulator (x86_64), 2026-12-12, unless marked. No timings: another build was loading the PC's CPU during this pass.
+
+- **Library:** after the storage permission it scanned the whole device unasked. It pulled in test files from other apps' folders, listed one book twice ("The Long Road") and showed no covers.
+- **Settings:** short. Keep screen on, full screen, app theme, backups, sync (off), volume keys, rotation lock, open last book, library folder. Turning pages by tapping the sides is off by default.
+- **Reader panel:** flow (auto, paged, scrolled), brightness with auto, four themes and more, text size, alignment, margin, line spacing, font.
+- **Long press on a word:** Copy, Share, Search, seven highlight colours and underline in one bar. No dictionary. The overflow lists Android's text actions from other apps (on the emulator: Ask Gemini, Read aloud).
 
 ### Librera (Android, open source)
 
@@ -258,6 +278,21 @@ ReadMax's closest rival: it uses the same stack.
 - **Users praise:** feature-rich, easy, no ads. Verified, [AlternativeTo](https://alternativeto.net/software/readest/about). One review says sync makes it ideal for reading on several devices. Verified (snippet), [MakeTechEasier](https://maketecheasier.com/readest-ebook-reader/).
 - **Users complain:** too little found to say. A MobileRead reply recommended it for non-e-ink devices only. Verified, [MobileRead, Jul 2026](https://www.mobileread.com/forums/showthread.php?p=4599597).
 
+#### Hands-on: Readest 0.12.26 (arm64 build from its GitHub release), 2026-12-12
+
+All verified by use on the Android 17 emulator (x86_64), 2026-12-12, unless marked. No timings: another build was loading the PC's CPU during this pass. The ARM build ran under the emulator's ARM translation and took about 20 seconds to show its first screen; a phone will be faster.
+
+- **First screen:** "Start your library", Import Books, and "Sign in to sync your library".
+- **Long press on a word:** highlight styles (highlight, underline, squiggle) and five colours, then copy, highlight, note, search, dictionary, translate, read aloud and tools.
+- **Dictionary:** a bottom sheet over the book. It shows the Wiktionary entry (credited CC BY-SA) with linked words, a pronunciation button, Learning and Mastered tags for a word list, and a Wikipedia card. Sources can be reordered and switched: Wiktionary and Wikipedia built in, the system dictionary, Context Dictionary and X-Ray (Premium), and Google, Urban Dictionary, Merriam-Webster and Goodreads (web).
+- **Settings, 8 tabs:**
+  - Font: override the book's font, size, minimum size, weight, serif (Bitter by default), sans, monospace, and custom fonts.
+  - Layout: paragraph and line spacing, word and letter spacing, indent, justification, hyphenation, four margins, columns, header and footer (time left, pages left, progress, clock, battery).
+  - Theme: 11 colour themes plus custom, background image, highlight colours, a reading ruler, dialogue highlighting.
+  - Behaviour: scroll or page, tap and swipe options, volume keys, custom keys, quick actions, paging animation, e-ink and colour e-ink modes, swipe for brightness, keep awake, gamepad, and "Allow JavaScript" (off by default).
+  - Integrations: nearby BookDrop, KOReader sync, Readwise, Hardcover, Notion, Obsidian; cloud sync through Readest Cloud, or Google Drive, WebDAV, S3 and OneDrive (all Premium); OPDS catalogs; Audiobookshelf; email books to your library.
+  - Also Language (dictionaries, translation), text-to-speech (voices, word highlighting, audio cache) and custom CSS.
+
 ### KOReader (Kindle, Kobo, PocketBook, reMarkable, Android, Linux)
 
 - **Formats:** PDF, DjVu, CBT, CBZ, EPUB, FB2, MOBI, DOC, RTF, HTML, CHM, TXT. CBR since v2025.08. AGPL-3.0, about 31.7k stars. Verified, [GitHub](https://github.com/koreader/koreader), [releases](https://github.com/koreader/koreader/releases).
@@ -278,6 +313,10 @@ ReadMax's closest rival: it uses the same stack.
   - Hard to install on some devices, with no formal support. Verified, [AlternativeTo](https://alternativeto.net/software/koreader/about).
   - Only partial CSS support. Verified, [futurion](https://futurion.blog/koreader-vs-boox-neoreader-sideloaded-libraries-when-the-vendor-app-fights-epub/).
   - The official guide itself says to learn the interface first. Verified, [user guide](https://koreader.rocks/user_guide/).
+
+#### Hands-on: KOReader v2026.07.1 (x86 build from its GitHub release), 2026-12-12
+
+Installed on the emulator. It stops at "Please allow the app to manage all files" (All files access). Not tested further: granting that is left to the user.
 
 ### Amazon Kindle app
 
