@@ -2,6 +2,8 @@ mod books;
 mod error;
 mod library;
 mod store;
+#[cfg(desktop)]
+mod tray;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -10,6 +12,11 @@ pub fn run() {
     // Obtainium, because the Tauri updater does not support mobile.
     #[cfg(desktop)]
     let builder = builder
+        // Must be the first plugin: a second launch hands over to the running
+        // window and exits before anything else starts.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            tray::show_main(app)
+        }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init());
     builder
@@ -24,6 +31,8 @@ pub fn run() {
         .plugin(tauri_plugin_library::init())
         .setup(|app| {
             books::setup(app)?;
+            #[cfg(desktop)]
+            tray::setup(app)?;
             library::setup(app)
         })
         .invoke_handler(tauri::generate_handler![

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Windows: closing the window hides ReadMax to the tray instead of quitting. Click the tray icon to bring it back; its menu has Open ReadMax and Quit.
+- Windows: opening ReadMax while it runs brings the open window forward instead of starting a second copy.
+
 ## 0.4.9 (2026-12-12)
 
 Test build: page taps fixed, and a second reading font.
