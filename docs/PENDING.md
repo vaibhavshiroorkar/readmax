@@ -99,7 +99,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 - WebDAV and OneDrive sync providers.
 - PDF annotations saved into the file, PDF margin crop.
-- Comics: RTL manga, spreads with cover offset, webtoon strip, crop borders, CBR and CB7.
+- Comics: RTL manga, spreads with cover offset, webtoon strip, crop borders, CBR and CB7. On hold (user, 2026-12-12): the focus is text books first.
 - Global annotation library with Markdown and Obsidian export.
 - System TTS. (Dictionary lookup moved up to "Requested 2026-12-12".)
 - Online metadata fetch (Open Library, Google Books).
