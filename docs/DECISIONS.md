@@ -176,6 +176,11 @@ The plan holds: sync through a hidden folder in the user's own Google Drive, fre
 
 **What you do once (free):** create a Google Cloud project, set the consent screen to External and In production, add the `drive.appdata` scope, and create the two OAuth clients. ReadMax ships the client IDs; they are public by design.
 
+## 2026-12-12: Android rescans
+
+- **Rescan when the app comes back, not on a timer.** Android has no folder watcher that sees other apps' writes through the Storage Access Framework. Launch already queues a full scan; a return to the screen queues another, at most every 30 s so a trip to the file picker does not rescan.
+- **No skip by folder time.** A folder's modified time changes only when its direct children change, so a book added to a subfolder would be missed. The scan already skips every file whose size and time match, so an unchanged folder costs one listing and no file reads.
+
 ## 2026-12-12: motion
 
 - **Everything that appears also leaves with motion.** Sheets, the reader, its bars and the drawer's shade stay mounted for 0.18 s after they close (`usePresence`), so they slide or fade out instead of vanishing.

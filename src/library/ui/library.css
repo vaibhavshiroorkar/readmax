@@ -799,7 +799,31 @@
   background: var(--raised);
   box-shadow: var(--shadow-raised);
   color: var(--ink);
-  animation: details-in 0.16s ease-out;
+  animation: details-in 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.details.leaving {
+  pointer-events: none;
+  animation: details-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes details-out {
+  to {
+    translate: 1.5rem 0;
+    opacity: 0;
+  }
+}
+
+/* Inside the phone's bottom sheet: the sheet is the panel. */
+.details.details-in-sheet {
+  position: static;
+  width: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
 }
 
 @keyframes details-in {

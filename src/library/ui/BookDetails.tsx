@@ -13,6 +13,8 @@ import {
 import { displayTitle } from "../query";
 import { logFailure } from "../../util/log";
 import { Cover } from "./Cover";
+import { Sheet } from "../../ui/Sheet";
+import { useNarrow } from "../../ui/useNarrow";
 
 const SOURCES: Record<string, string> = {
   epub3: "from the book",
@@ -30,6 +32,8 @@ interface Props {
   onOpen: (b: BookEntry) => void;
   onClose: () => void;
   onChanged: () => Promise<void>;
+  /** Closed already, and playing its exit. */
+  leaving?: boolean;
 }
 
 export function BookDetails({
@@ -39,7 +43,9 @@ export function BookDetails({
   onOpen,
   onClose,
   onChanged,
+  leaving = false,
 }: Props) {
+  const narrow = useNarrow();
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [series, setSeriesName] = useState(book.series ?? "");
   const [index, setIndex] = useState(book.seriesIndex?.toString() ?? "");
@@ -53,10 +59,12 @@ export function BookDetails({
   }, [book.hash, book.copies]);
 
   useEffect(() => {
+    // The sheet on a phone handles Escape itself.
+    if (narrow || leaving) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, narrow, leaving]);
 
   async function run(tag: string, action: () => Promise<void>) {
     setError(null);
@@ -82,11 +90,8 @@ export function BookDetails({
     book.progress !== null && `${Math.round(book.progress * 100)}% read`,
   ].filter(Boolean);
 
-  return (
-    <aside className="details" aria-label={`Details for ${displayTitle(book)}`}>
-      <button className="details-close" onClick={onClose}>
-        Close
-      </button>
+  const body = (
+    <>
       <div className="details-cover">
         <Cover book={book} dir={dir} />
       </div>
@@ -184,7 +189,7 @@ export function BookDetails({
         <ul className="details-files">
           {files.map((f) => (
             <li key={f.path} className={f.missing ? "details-gone" : undefined}>
-              {displayPath(f.path)}
+              {f.name ?? displayPath(f.path)}
               {f.missing && <span> (missing)</span>}
             </li>
           ))}
@@ -209,6 +214,26 @@ export function BookDetails({
           </>
         )}
       </section>
+    </>
+  );
+
+  // A phone gets the bottom sheet every other panel uses; a PC keeps a side
+  // panel next to the grid.
+  if (narrow)
+    return (
+      <Sheet title="Book details" tall onClose={onClose} leaving={leaving}>
+        <div className="details details-in-sheet">{body}</div>
+      </Sheet>
+    );
+  return (
+    <aside
+      className={leaving ? "details leaving" : "details"}
+      aria-label={`Details for ${displayTitle(book)}`}
+    >
+      <button className="details-close" onClick={onClose}>
+        Close
+      </button>
+      {body}
     </aside>
   );
 }

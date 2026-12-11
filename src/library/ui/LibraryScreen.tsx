@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { pickBook, type BookEntry } from "../books";
 import {
   addPickedFolder,
+  cancelPickedFolder,
   createShelf,
   pickLibraryFolder,
   type Preview,
@@ -15,6 +16,7 @@ import {
   type View,
 } from "../query";
 import { useLibrary } from "../useLibrary";
+import { useRescanOnResume } from "../resumeRescan";
 import { UpdateBanner } from "../../update/UpdateBanner";
 import { useUpdate } from "../../update/useUpdate";
 import { logFailure } from "../../util/log";
@@ -81,7 +83,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       home ? booksFor(books, { kind: "reading" }, "", sort).slice(0, 8) : [],
     [home, books, sort],
   );
-  const selectedBook = books.find((b) => b.hash === selected) ?? null;
+  const details = usePresence(selected);
+  const selectedBook = books.find((b) => b.hash === details.shown) ?? null;
 
   // Android back: closes what is open, then steps back to All books.
   useBackLayer(view.kind !== "all" || search !== "", () => {
@@ -91,7 +94,14 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   });
   useBackLayer(drawer, () => setDrawer(false));
   useBackLayer(selected !== null, () => setSelected(null));
-  useBackLayer(preview !== null, () => setPreview(null));
+  useRescanOnResume();
+  const cancelPreview = () => {
+    setPreview(null);
+    cancelPickedFolder().catch((e: unknown) =>
+      logFailure("CANCEL_PICK_FAILED", e),
+    );
+  };
+  useBackLayer(preview !== null, cancelPreview);
 
   function setSort(s: SortKey) {
     localStorage.setItem(SORT_KEY, s);
@@ -339,12 +349,13 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onOpen={onOpen}
           onClose={() => setSelected(null)}
           onChanged={lib.reload}
+          leaving={details.leaving}
         />
       )}
       {preview && (
         <ImportDialog
           preview={preview}
-          onCancel={() => setPreview(null)}
+          onCancel={cancelPreview}
           onConfirm={() =>
             void attempt("ADD_FOLDER_FAILED", async () => {
               setPreview(null);

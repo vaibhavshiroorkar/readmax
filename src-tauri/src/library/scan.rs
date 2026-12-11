@@ -366,7 +366,13 @@ pub fn import_single(
     now: i64,
 ) -> Result<BookEntry> {
     let info = file_info(Path::new(path))?;
-    lock(store)?.upsert_book(hash, path, &info.format, info.size, info.mtime, now)?;
+    {
+        let s = lock(store)?;
+        s.upsert_book(hash, path, &info.format, info.size, info.mtime, now)?;
+        if source::is_content(path) {
+            s.set_file_name(path, &info.name)?;
+        }
+    }
     let mut problems = Vec::new();
     fill_meta(
         store,

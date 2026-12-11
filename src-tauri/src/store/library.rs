@@ -127,13 +127,15 @@ impl Store {
 
     pub fn files_of(&self, hash: &str) -> rusqlite::Result<Vec<FileEntry>> {
         let mut stmt = self.conn.prepare(
-            "SELECT path, folder_id, missing FROM files WHERE hash = ?1 ORDER BY missing, path",
+            "SELECT path, folder_id, missing, name FROM files WHERE hash = ?1
+             ORDER BY missing, path",
         )?;
         stmt.query_map([hash], |r| {
             Ok(FileEntry {
                 path: r.get(0)?,
                 folder_id: r.get(1)?,
                 missing: r.get(2)?,
+                name: r.get(3)?,
             })
         })?
         .collect()

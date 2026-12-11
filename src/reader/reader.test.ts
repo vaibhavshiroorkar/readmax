@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
 import { snippetOf, toInitTarget, toLocator } from "./locator";
-import { formatAuthors, fromLanguageMap } from "./metadata";
+import { formatAuthors, fromLanguageMap, realTitle } from "./metadata";
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -187,5 +187,19 @@ describe("metadata", () => {
       formatAuthors([{ name: "Ann" }, "Bob", { name: { en: "Cy" } }, ""]),
     ).toBe("Ann, Bob, Cy");
     expect(formatAuthors(undefined)).toBe("");
+  });
+});
+
+describe("realTitle", () => {
+  // foliate names a comic without ComicInfo after its file, and the reader
+  // saved that as the title: "sample.cbz" showed with its extension.
+  it("drops a title that is only the file name", () => {
+    expect(realTitle("sample.cbz", "sample.cbz")).toBeNull();
+    expect(realTitle(" Sample.CBZ ", "sample.cbz")).toBeNull();
+  });
+
+  it("keeps a real title", () => {
+    expect(realTitle("Dune", "dune.epub")).toBe("Dune");
+    expect(realTitle("", "x.epub")).toBeNull();
   });
 });

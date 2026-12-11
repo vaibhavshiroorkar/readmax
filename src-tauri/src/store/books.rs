@@ -13,7 +13,8 @@ const BOOK_SELECT: &str = "
         (SELECT count(*) FROM files WHERE hash = b.hash AND missing = 0),
         json_extract(p.locator, '$.fraction'),
         (SELECT group_concat(shelf_id) FROM shelf_books WHERE hash = b.hash),
-        (SELECT group_concat(tag, char(31)) FROM book_tags WHERE hash = b.hash)
+        (SELECT group_concat(tag, char(31)) FROM book_tags WHERE hash = b.hash),
+        (SELECT name FROM files WHERE hash = b.hash ORDER BY missing, seen_at DESC LIMIT 1)
     FROM books b LEFT JOIN positions p ON p.hash = b.hash";
 
 impl Store {
@@ -32,6 +33,15 @@ impl Store {
         self.upsert_file(path, hash, None, size, mtime, now)?;
         self.touch_book(hash, now)?;
         self.book(hash)?.ok_or(rusqlite::Error::QueryReturnedNoRows)
+    }
+
+    /// Records the name a file's provider reports, for paths that hold none.
+    pub fn set_file_name(&self, path: &str, name: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE files SET name = ?2 WHERE path = ?1",
+            params![path, name],
+        )?;
+        Ok(())
     }
 
     /// Adds a book row if the hash is new. Returns true when it was added.
@@ -141,11 +151,15 @@ impl Store {
 fn row_to_book(row: &Row) -> rusqlite::Result<BookEntry> {
     let path: Option<String> = row.get(1)?;
     let path = path.unwrap_or_default();
-    // A URI's own last segment is the encoded document id, not a name.
-    let file_name = crate::library::source::logical(&path)
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    // A URI's own last segment is the encoded document id, not a name, so a
+    // name the provider gave wins.
+    let stored_name: Option<String> = row.get(16)?;
+    let file_name = stored_name.unwrap_or_else(|| {
+        crate::library::source::logical(&path)
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    });
     let shelves: Option<String> = row.get(14)?;
     let tags: Option<String> = row.get(15)?;
     Ok(BookEntry {
@@ -203,6 +217,23 @@ mod tests {
         assert_eq!(
             s.position("h1").unwrap().unwrap().locator,
             cfi("epubcfi(/6/4)")
+        );
+    }
+
+    #[test]
+    fn a_picked_file_shows_its_providers_name() {
+        // Android's Downloads and Recent views hand back a URI whose last
+        // segment is an id, not a name.
+        let s = Store::in_memory().unwrap();
+        let uri = "content://com.android.providers.downloads.documents/document/msf%3A42";
+        s.upsert_book("h", uri, "cbz", 1, 1, 1).unwrap();
+        assert_eq!(s.book("h").unwrap().unwrap().file_name, "msf:42");
+        s.set_file_name(uri, "Loose Comic.cbz").unwrap();
+        assert_eq!(s.book("h").unwrap().unwrap().file_name, "Loose Comic.cbz");
+        // Book details lists the file by that name too.
+        assert_eq!(
+            s.files_of("h").unwrap()[0].name.as_deref(),
+            Some("Loose Comic.cbz")
         );
     }
 

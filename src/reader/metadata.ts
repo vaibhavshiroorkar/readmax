@@ -24,3 +24,13 @@ export function formatAuthors(value: Contributor | Contributor[]): string {
     .filter((name) => name.trim() !== "")
     .join(", ");
 }
+
+/** The book's own title, or null when the "title" is only its file name.
+ *  foliate names a comic without ComicInfo after its file, extension and
+ *  all. A title that merely matches the name without one ("Dune" in
+ *  dune.epub) is real. */
+export function realTitle(title: string, fileName: string): string | null {
+  const t = title.trim();
+  if (!t || t.toLowerCase() === fileName.toLowerCase()) return null;
+  return t;
+}

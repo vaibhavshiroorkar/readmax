@@ -17,7 +17,7 @@ import { logFailure } from "../util/log";
 import type { FoliateView, RelocateDetail, RelocateReason } from "./foliate";
 import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
 import { toInitTarget, toLocator } from "./locator";
-import { formatAuthors, fromLanguageMap } from "./metadata";
+import { formatAuthors, fromLanguageMap, realTitle } from "./metadata";
 import { jumpTo } from "./navigate";
 import { formatTimeLeft } from "./timeLeft";
 import { ReaderView } from "./ReaderView";
@@ -113,7 +113,10 @@ export function ReaderScreen({
     applySettings(opened, settings);
     setView(opened);
     const metadata = opened.book.metadata;
-    const bookTitle = fromLanguageMap(metadata?.title as string) || null;
+    const bookTitle = realTitle(
+      fromLanguageMap(metadata?.title as string),
+      entry.fileName,
+    );
     const author =
       formatAuthors(metadata?.author as Parameters<typeof formatAuthors>[0]) ||
       null;

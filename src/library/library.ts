@@ -21,6 +21,8 @@ export interface FileEntry {
   path: string;
   folderId: number | null;
   missing: boolean;
+  /** The provider's name, when the path holds none (an Android id URI). */
+  name: string | null;
 }
 
 export interface Rules {
@@ -94,6 +96,9 @@ export function pickLibraryFolder(): Promise<Preview | null> {
 }
 export const addPickedFolder = (): Promise<Folder> =>
   invoke("add_picked_folder");
+/** Drops the picked folder; on Android this gives back its read access. */
+export const cancelPickedFolder = (): Promise<void> =>
+  invoke("cancel_picked_folder");
 export const previewFolder = (id: number): Promise<Preview> =>
   invoke("preview_folder", { id });
 /** Rescans one folder, or all when id is null. */

@@ -43,6 +43,8 @@ pub(crate) async fn blocking<T: Send + 'static>(
 /// What the library keeps about a file opened on its own.
 #[derive(Debug, PartialEq)]
 pub(crate) struct FileInfo {
+    /// The name as the file's provider gives it.
+    pub name: String,
     pub size: i64,
     pub mtime: i64,
     pub format: String,
@@ -60,6 +62,7 @@ pub(crate) fn file_info(path: &Path) -> Result<FileInfo> {
         )));
     }
     Ok(FileInfo {
+        name: entry.name,
         size: entry.size,
         mtime: entry.mtime,
         format,

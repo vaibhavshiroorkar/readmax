@@ -8,6 +8,11 @@
 - Android: the screen stays on while a book is open.
 - The faint line under the page shows the time left in the chapter.
 - The menu drawer and its shade fade both ways, and a drag to the left closes the drawer. Buttons shrink a little under your finger.
+- On a phone, Book details (long-press a book) opens as a bottom sheet like the rest. On a PC it stays a side panel, which now slides out when it closes.
+- Android: the library rescans its folders each time the app comes back to the screen, at most every 30 seconds. It already rescanned at launch, and Folders has Rescan by hand.
+- A comic without its own title showed its file name with the extension ("sample.cbz"): the reader saved the file name as the title. It no longer does, and the upgrade clears titles saved that way.
+- Android: a book opened from Recent or Downloads showed an id like `msf:42` as its file name. ReadMax now keeps the name the file's app reports.
+- Android: a folder you pick and then cancel, or one that overlaps a library folder, no longer keeps ReadMax's read access to it.
 
 ## 0.4.7 (2026-12-12)
 

@@ -8,17 +8,12 @@ You test by installing APKs on your phone, with no USB. Each step is checked on 
 
 - [ ] **Phone UI pass, the rest.** The new look from [design/phone-ui-mockup.html](../design/phone-ui-mockup.html) shipped in 0.4.7. Still open:
   - The user's verdict on 0.4.7 on their own phone.
-  - Long-press a book opens Book details as a side panel; on a phone it should be a bottom sheet.
 - [ ] **Phone baseline.** You run the page-turn and folder-scan benchmarks on the phone (pick a big book folder for the scan) and paste the results with the phone model: Chrome's reduced user-agent hides the model and Android version. They go into [DECISIONS.md](DECISIONS.md) and confirm or reverse the provisional Android go. A no-go on page turns means a native reader view for Android before the rest of M4.
-- [ ] **Rescans on Android.** On app start, on resume and by hand. Skip folders whose last-modified time did not change, if SAF reports it reliably (check on the emulator first).
 - [ ] **E-ink mode.** No animation, contrast theme, full refresh every N turns.
 - [ ] Android build job in CI.
 - [ ] Check that the folder picker accepts a subfolder of `Download` (assumed: only the `Download` root is refused). If many books sit loose in `Download`, say on the welcome screen to move them into a subfolder.
-- [ ] A folder that is picked and then cancelled in the preview keeps its read grant. Release it on cancel.
 - [ ] "Open a file" on Android: check whether the book still opens after a restart. The dialog plugin's grant may last only until then (unknown).
 - [ ] "Buttons don't work" on the user's phone (reported on 0.4.6, "like the contents"). Not reproduced on the emulator: Contents opens and jumps in the sample EPUB and PDF. 0.4.7 shows an error when a contents link leads nowhere. Needs the user's book, phone model and which buttons.
-- [ ] Books opened with "Open a file" show their file name with its extension ("Loose Comic.cbz") when the book has no title of its own. Drop the extension.
-- [ ] Books opened with "Open a file" from Android's Recent or Downloads views have a URI with no name in it (`document:42`), so their file name in Book details shows that id. Store the provider's display name with the file.
 
 Research still open for M4:
 

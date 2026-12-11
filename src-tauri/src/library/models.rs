@@ -27,4 +27,6 @@ pub struct FileEntry {
     pub path: String,
     pub folder_id: Option<i64>,
     pub missing: bool,
+    /// The provider's name, when the path holds none (see `set_file_name`).
+    pub name: Option<String>,
 }

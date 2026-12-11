@@ -93,6 +93,14 @@ const MIGRATIONS: &[&str] = &[
     // 3: 0.4.5 reads covers from cover pages. Read again the EPUBs that got
     // none before, so the next scan finds their covers.
     "UPDATE books SET meta_done = 0 WHERE format = 'epub' AND cover_version = -1",
+    // 4: the reader saved foliate's stand-in title for a comic without
+    // ComicInfo, which is the file name with its extension ("sample.cbz").
+    // No real title ends in its own format's extension.
+    "UPDATE books SET title = NULL
+     WHERE format <> '' AND lower(title) LIKE '%.' || format",
+    // 5: the provider's name for a file whose path holds none (an Android
+    // content URI ending in an id like msf:42). NULL when the path says it.
+    "ALTER TABLE files ADD COLUMN name TEXT",
 ];
 
 pub struct Store {
@@ -249,6 +257,29 @@ mod tests {
         // A fresh database has nothing to keep.
         Store::open(&dir.path().join("new.db")).unwrap();
         assert!(!dir.path().join("new.db.v0.bak").exists());
+    }
+
+    #[test]
+    fn v4_clears_titles_that_are_only_a_file_name() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        migrate_to(&conn, 3).unwrap();
+        conn.execute_batch(
+            "INSERT INTO books (hash, title, last_opened, format)
+                 VALUES ('a', 'sample.CBZ', 1, 'cbz'),
+                        ('b', 'Dune', 1, 'epub'),
+                        ('c', 'notes.pdf', 1, 'epub');",
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+        let title = |h: &str| -> Option<String> {
+            conn.query_row("SELECT title FROM books WHERE hash = ?1", [h], |r| r.get(0))
+                .unwrap()
+        };
+        assert_eq!(title("a"), None);
+        assert_eq!(title("b").as_deref(), Some("Dune"));
+        // Only the book's own format counts.
+        assert_eq!(title("c").as_deref(), Some("notes.pdf"));
     }
 
     #[test]
