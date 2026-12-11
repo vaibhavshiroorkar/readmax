@@ -39,7 +39,11 @@ export function buildScriptedEpub(): Uint8Array {
       },
     ],
     resources: [
-      { href: "evil.js", mediaType: "application/javascript", data: mark("external") },
+      {
+        href: "evil.js",
+        mediaType: "application/javascript",
+        data: mark("external"),
+      },
     ],
   });
 }
@@ -49,7 +53,8 @@ function buildSamplePdf(): Uint8Array {
     heading: `Part ${i + 1}`,
     lines: Array.from(
       { length: 30 },
-      (_, l) => `Line ${l + 1} of part ${i + 1}. The quick brown fox jumps over the lazy dog.`,
+      (_, l) =>
+        `Line ${l + 1} of part ${i + 1}. The quick brown fox jumps over the lazy dog.`,
     ),
   }));
   return buildPdf("ReadMax Sample PDF", pages);
@@ -83,7 +88,10 @@ function textPdf(title: string, pages: number, linesPerPage: number) {
     title,
     Array.from({ length: pages }, (_, i) => ({
       heading: `${title}, page ${i + 1}`,
-      lines: Array.from({ length: linesPerPage }, (_, l) => `Line ${l + 1}. Filler text to give the file some weight.`),
+      lines: Array.from(
+        { length: linesPerPage },
+        (_, l) => `Line ${l + 1}. Filler text to give the file some weight.`,
+      ),
     })),
   );
 }
@@ -91,7 +99,10 @@ function textPdf(title: string, pages: number, linesPerPage: number) {
 function comic(first: number, pages: number): Uint8Array {
   const files: Record<string, [Uint8Array, { mtime: Date; level: 0 }]> = {};
   for (let n = first; n < first + pages; n++)
-    files[`${String(n).padStart(3, "0")}.png`] = [comicPage(n), { mtime: FIXED_DATE, level: 0 }];
+    files[`${String(n).padStart(3, "0")}.png`] = [
+      comicPage(n),
+      { mtime: FIXED_DATE, level: 0 },
+    ];
   return zipSync(files);
 }
 
@@ -100,7 +111,10 @@ export function buildSampleLibrary(): [string, Uint8Array | string][] {
   const road = smallEpub("The Long Road", { name: "Road Trilogy", index: 1 });
   return [
     ["Novels/The Long Road.epub", road],
-    ["Novels/The Long Return.epub", smallEpub("The Long Return", { name: "Road Trilogy", index: 2 })],
+    [
+      "Novels/The Long Return.epub",
+      smallEpub("The Long Return", { name: "Road Trilogy", index: 2 }),
+    ],
     ["Novels/Standalone.epub", smallEpub("Standalone")],
     ["Novels/Backup/The Long Road (copy).epub", road],
     ["Wheel/01 First Turning.epub", smallEpub("First Turning")],
