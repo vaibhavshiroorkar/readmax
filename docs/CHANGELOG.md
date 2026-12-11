@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.9 (2026-12-12)
+
+Test build: page taps fixed, and a second reading font.
+
 - New reading font: Literata, the font Google Play Books uses (open licence, SIL OFL). Pick it in the Text sheet. Bookerly cannot be bundled: it is Amazon's own font.
 - A tap on the page edge slid to the next page and then jumped back, so two taps moved one page. The snap that follows every touch measured the page position in device pixels (386.667) against an exact offset (386.75), never saw them as equal, and animated back to the old page after the turn. Swipes were not affected. ReadMax now patches foliate-js at build time to accept a position within a pixel.
 
