@@ -96,7 +96,7 @@ Folder scan on the emulator: a tree of 500 files in 60 folders (`scripts/bench/p
 
 Both methods counted 500 files and 60 folders.
 
-- **Decision:** the stack is a go on Windows. Android is a provisional go: layout stays well under one frame on the emulator. The phone run confirms or reverses it before v0.2.0.
+- **Decision:** the stack is a go on Windows. Android is a provisional go: layout stays well under one frame on the emulator. No phone was at hand when M1 closed, so the phone and e-ink runs open M4. M2 and M3 are Windows work and do not depend on them.
 - **Decision:** the scanner uses `DocumentsContract` queries. They are 3.5 times faster than `DocumentFile` on the same tree.
 - **Consequence:** even the fast method costs about 2.4 ms per file on the emulator, so a 5,000-file folder takes around 12 s. Scans run in the background and keep an index. Rescans skip folders whose last-modified time did not change. Assumed: SAF reports folder last-modified times reliably. M4 checks this.
 - **Seen on the emulator:** the system folder picker refuses the storage root ("Can't use this folder"). Users must pick real folders, which suits the "scan only what the user chose" rule.

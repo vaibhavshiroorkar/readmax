@@ -2,14 +2,6 @@
 
 Milestones run in order. Each ends with a version tag. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 
-## M1: Spikes, measured before building on them (v0.2.0)
-
-Done when the numbers are in [DECISIONS.md](DECISIONS.md) with a go or no-go on the stack. Windows and the emulator are measured. The real-device runs below decide Android.
-
-- [ ] Measure page turns and folder scans on the user's phone (needs USB debugging). Steps are in the README under Benchmarks.
-- [ ] Same on an e-ink device, if one is available.
-- [ ] Bump to 0.2.0, tag `v0.2.0`.
-
 ## M2: Reader on Windows (v0.3.0)
 
 - [ ] Open EPUB, PDF (PDF.js) and CBZ.
@@ -30,6 +22,7 @@ Done when the numbers are in [DECISIONS.md](DECISIONS.md) with a go or no-go on 
 
 ## M4: Android (v0.5.0)
 
+- [ ] First, measure page turns and folder scans on the user's phone, and on an e-ink device if one is available. Steps are in the README under Benchmarks. This confirms or reverses the provisional Android go in [DECISIONS.md](DECISIONS.md); a no-go means a native reader view for e-ink before the rest of M4.
 - [ ] Grow the `library` plugin into the real scanner: background `DocumentsContract` walk, index, rescan only folders whose last-modified time changed (check that SAF reports it reliably).
 - [ ] Respect system bar insets. With targetSdk 35 and up, Android draws the app edge to edge, and the top bar sits under the status bar today.
 - [ ] Android build job in CI.

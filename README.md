@@ -2,7 +2,7 @@
 
 A reader for EPUB, PDF and comics on Android and Windows. Your library and reading progress sync through your own Google Drive, for free.
 
-Status: measuring the stack (M1). The app opens a generated test book in a benchmark screen, but cannot open your own books yet. See [docs/PENDING.md](docs/PENDING.md) for what comes next.
+Status: v0.2.0, the stack is measured (M1). Next is the Windows reader (M2). The app opens a generated test book in a benchmark screen, but cannot open your own books yet. See [docs/PENDING.md](docs/PENDING.md) for what comes next.
 
 ## Get the code
 

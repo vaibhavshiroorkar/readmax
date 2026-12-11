@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-12-11)
+
 - foliate-js vendored as a git submodule (`vendor/foliate-js`, pinned commit). Clone with `--recurse-submodules`.
 - Benchmark book generator: `npm run bench:fixture` writes the same EPUB on every machine.
 - `ReaderView`: React wrapper around `<foliate-view>`.
