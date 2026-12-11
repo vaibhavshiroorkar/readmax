@@ -4,3 +4,7 @@
 pub mod models;
 pub mod rules;
 pub mod walk;
+pub mod covers;
+pub mod meta;
+pub mod scan;
+pub mod series;

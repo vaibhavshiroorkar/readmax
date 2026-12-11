@@ -160,6 +160,74 @@ impl Store {
         Ok(())
     }
 
+    /// Sets or clears a guessed series (from file or folder names). Books whose
+    /// series came from their metadata or from the user are left alone.
+    pub fn set_guessed_series(
+        &self,
+        hash: &str,
+        guess: Option<&crate::library::meta::SeriesInfo>,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE books SET series = ?2, series_index = ?3, series_source = ?4
+             WHERE hash = ?1 AND coalesce(series_source, 'filename') IN ('filename', 'folder')",
+            params![
+                hash,
+                guess.map(|g| &g.name),
+                guess.and_then(|g| g.index),
+                guess.map(|g| g.source)
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Files the import read and rejected, by path: (size, mtime).
+    pub fn skipped_files(&self, folder_id: i64) -> rusqlite::Result<HashMap<String, (i64, i64)>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT path, size, mtime FROM skipped_files WHERE folder_id = ?1")?;
+        stmt.query_map([folder_id], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
+            .collect()
+    }
+
+    pub fn add_skipped_file(
+        &self,
+        path: &str,
+        folder_id: i64,
+        size: i64,
+        mtime: i64,
+        reason: &str,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "INSERT INTO skipped_files (path, folder_id, size, mtime, reason)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(path) DO UPDATE SET folder_id = excluded.folder_id,
+                size = excluded.size, mtime = excluded.mtime, reason = excluded.reason",
+            params![path, folder_id, size, mtime, reason],
+        )?;
+        Ok(())
+    }
+
+    pub fn remove_skipped_file(&self, path: &str) -> rusqlite::Result<()> {
+        self.conn
+            .execute("DELETE FROM skipped_files WHERE path = ?1", [path])?;
+        Ok(())
+    }
+
+    /// New rules: every file gets judged again.
+    pub fn clear_skipped_files(&self) -> rusqlite::Result<()> {
+        self.conn.execute("DELETE FROM skipped_files", [])?;
+        Ok(())
+    }
+
+    /// PDF books with a present file and no cover yet: the page renders these.
+    pub fn pdfs_without_cover(&self) -> rusqlite::Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT hash FROM books WHERE format = 'pdf' AND cover_version = 0
+             AND EXISTS (SELECT 1 FROM files WHERE files.hash = books.hash AND missing = 0)",
+        )?;
+        stmt.query_map([], |r| r.get(0))?.collect()
+    }
+
     /// The user's own series. None clears it and stops future guesses.
     pub fn set_series(
         &self,
@@ -393,6 +461,32 @@ mod tests {
         assert_eq!(b.series.as_deref(), Some("Mine"));
         assert_eq!(b.series_source.as_deref(), Some("user"));
         assert_eq!(b.title.as_deref(), Some("Book"));
+    }
+
+    #[test]
+    fn guesses_change_only_guessed_series() {
+        use crate::library::meta::SeriesInfo;
+        let (s, f) = store_with_folder();
+        import(&s, f, "C:/Books/a.cbz", "a");
+        import(&s, f, "C:/Books/b.cbz", "b");
+        let guess = SeriesInfo {
+            name: "Saga".into(),
+            index: Some(2.0),
+            source: "filename",
+        };
+        s.set_guessed_series("a", Some(&guess)).unwrap();
+        assert_eq!(s.book("a").unwrap().unwrap().series.as_deref(), Some("Saga"));
+        s.set_guessed_series("a", None).unwrap();
+        assert_eq!(s.book("a").unwrap().unwrap().series, None);
+
+        let embedded = ImportedMeta {
+            series: Some("Real".into()),
+            series_source: Some("comicinfo"),
+            ..Default::default()
+        };
+        s.apply_meta("b", &embedded).unwrap();
+        s.set_guessed_series("b", Some(&guess)).unwrap();
+        assert_eq!(s.book("b").unwrap().unwrap().series.as_deref(), Some("Real"));
     }
 
     #[test]
