@@ -1,0 +1,164 @@
+.reader-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--reader-bg);
+  color: var(--reader-fg);
+  color-scheme: light;
+}
+
+.reader-screen[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* The page area never resizes when the bars show or hide, so the book does not
+   re-layout on a middle tap. */
+.reader-stage {
+  position: absolute;
+  inset: 2.75rem 0 2rem;
+}
+
+.reader-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  background: var(--reader-panel);
+  border-color: var(--reader-border);
+  font-size: 0.875rem;
+}
+
+.reader-bar-top {
+  top: 0;
+  height: 2.75rem;
+  border-bottom: 1px solid var(--reader-border);
+}
+
+.reader-bar-top h1 {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reader-bar-bottom {
+  bottom: 0;
+  height: 2rem;
+  justify-content: space-between;
+  border-top: 1px solid var(--reader-border);
+  opacity: 0.85;
+}
+
+.reader-chapter {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reader-screen button {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--reader-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reader-screen button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.reader-screen button[aria-pressed="true"] {
+  background: var(--reader-border);
+}
+
+.reader-panel {
+  position: absolute;
+  top: 2.75rem;
+  bottom: 2rem;
+  width: min(22rem, 90vw);
+  overflow-y: auto;
+  padding: 1rem;
+  box-sizing: border-box;
+  background: var(--reader-panel);
+  border: 0 solid var(--reader-border);
+  box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.15);
+}
+
+.reader-panel-left {
+  left: 0;
+  border-right-width: 1px;
+}
+
+.reader-panel-right {
+  right: 0;
+  border-left-width: 1px;
+}
+
+.reader-panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.toc-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.toc-list .toc-list {
+  padding-left: 1rem;
+}
+
+.reader-screen .toc-list button {
+  display: block;
+  width: 100%;
+  padding: 0.35rem 0.25rem;
+  border: 0;
+  text-align: left;
+}
+
+.reader-screen .toc-list button[aria-current="location"] {
+  color: var(--reader-link);
+  font-weight: 600;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.segmented,
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.stepper output {
+  min-width: 3.5rem;
+  text-align: center;
+}
+
+.reader-message {
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  height: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.reader-error {
+  color: #c0392b;
+}

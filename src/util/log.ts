@@ -1,4 +1,4 @@
-// Benchmark results go to the Tauri log as one line each (stdout on desktop,
+// Results and failures go to the Tauri log as one line each (stdout on desktop,
 // logcat on Android), so a run can be read without looking at the screen.
 import { error as logError, info as logInfo } from "@tauri-apps/plugin-log";
 

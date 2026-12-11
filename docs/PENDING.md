@@ -2,14 +2,6 @@
 
 Milestones run in order. Each ends with a version tag. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 
-## M2: Reader on Windows (v0.3.0)
-
-- [ ] Open EPUB, PDF (PDF.js) and CBZ.
-- [ ] Paged and scrolled modes, themes (light, dark, sepia), fonts, margins, line spacing.
-- [ ] Tap zones and keyboard paging.
-- [ ] Save the position on user page turns only, and restore it on open.
-- [ ] Set a Content Security Policy before rendering book content (see [SECURITY.md](SECURITY.md)).
-
 ## M3: Library (v0.4.0)
 
 - [ ] Pick folders to watch. Scan nothing until the user does.
@@ -43,6 +35,16 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 ## v1.0.0: daily driver
 
 - [ ] A week of real reading on the phone and the PC. Every bug found gets a regression test.
+
+## Reader follow-ups (found in M2, not yet scheduled)
+
+- Automate the in-app checks done by hand in M2 (CSP blocks the scripted EPUB; EPUB, PDF and CBZ open; position restores) as a script that drives the app over WebView2 remote debugging, and run it in CI.
+- `tauri dev` does not apply the CSP (Tauri loads the Vite page directly), so book scripts run in dev builds. Find a way to enforce it in dev, or keep dev for trusted books only.
+- `read_book` sends the whole file over IPC. Fine for books; a 500 MB PDF would sit in memory twice. Stream it if large PDFs feel slow.
+- Open MOBI, AZW3 and FB2 too: foliate-js reads them, but M2 offers and tests only EPUB, PDF and CBZ.
+- Drag a file onto the window to open it. Rust must register the dropped path, not the page.
+- Progress slider, PDF zoom beyond the two fit modes, dark mode for PDF and comic pages.
+- In two-page spreads the bar shows one page number; show both.
 
 ## After 1.0 (suggestions, in priority order)
 

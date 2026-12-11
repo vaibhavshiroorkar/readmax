@@ -1,8 +1,8 @@
 // Times two ways of walking a user-picked folder tree on Android.
 // Logs one SCAN_RESULT line with the full report.
 import { useState } from "react";
-import { pickFolder } from "../library/api";
-import { logFailure, logResult } from "./log";
+import { pickFolder } from "../library/folders";
+import { logFailure, logResult } from "../util/log";
 import { buildScanReport, measureScans, type ScanReport } from "./scan";
 import { SummaryTable } from "./SummaryTable";
 

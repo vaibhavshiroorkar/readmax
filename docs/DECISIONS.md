@@ -100,3 +100,12 @@ Both methods counted 500 files and 60 folders.
 - **Decision:** the scanner uses `DocumentsContract` queries. They are 3.5 times faster than `DocumentFile` on the same tree.
 - **Consequence:** even the fast method costs about 2.4 ms per file on the emulator, so a 5,000-file folder takes around 12 s. Scans run in the background and keep an index. Rescans skip folders whose last-modified time did not change. Assumed: SAF reports folder last-modified times reliably. M4 checks this.
 - **Seen on the emulator:** the system folder picker refuses the storage root ("Can't use this folder"). Users must pick real folders, which suits the "scan only what the user chose" rule.
+
+## 2026-12-11: M2 reader design
+
+- **Rust reads books by hash, never by a path from the page.** The file dialog runs in Rust, and Rust records the picked path in SQLite. The page asks for a book by its hash. foliate-js renders books in iframes that must allow scripts (a WebKit bug), so if a book script ever ran, it still could not ask Rust for other files.
+- **SQLite now, through rusqlite with bundled SQLite.** M3 needs it for the library anyway. Schema changes are numbered migrations tracked by `PRAGMA user_version`.
+- **Positions are saved only for the reader's own moves.** foliate-js tags each move with a reason. ReadMax saves on page turns, scrolls and contents jumps, and ignores re-layout ("anchor") and text selection. Opening a book and changing the font never write a position. This avoids the sync trap where a device that only opened a book overwrites newer progress.
+- **Reader settings are per device, in localStorage.** A phone and a PC want different fonts and margins, so they are not synced.
+- **PDF.js files are served from `public/pdfjs/`.** foliate-js locates them with a `new URL()` pattern that Vite cannot bundle. A small Vite plugin rewrites that one line, and fails the build if foliate-js changes it.
+- **The CSP allows scripts only from the app itself (`script-src 'self'`).** Verified 2026-12-11 in an embedded debug build: a test EPUB's inline script, external script, `onerror` handler and `javascript:` link were all blocked, while EPUB, PDF and CBZ still rendered. False in dev: `tauri dev` does not apply the CSP, and the `onerror` handler ran there.

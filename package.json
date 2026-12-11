@@ -1,13 +1,15 @@
 {
   "name": "readmax",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "bench:fixture": "node scripts/bench/make-bench-epub.ts",
-    "predev": "npm run bench:fixture",
+    "assets": "npm run bench:fixture && node scripts/assets/copy-pdfjs.ts",
+    "samples": "node scripts/samples/make-samples.ts",
+    "predev": "npm run assets",
     "dev": "vite",
-    "prebuild": "npm run bench:fixture",
+    "prebuild": "npm run assets",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",

@@ -1,31 +1,45 @@
+import { warn } from "@tauri-apps/plugin-log";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   createFoliateView,
   type FoliateView,
+  type LoadEvent,
   type RelocateDetail,
-  type RelocateEvent,
+  type RelocateReason,
 } from "./foliate";
 import "./ReaderView.css";
 
 interface ReaderViewProps {
   book: Blob;
+  /**
+   * Where to start: a CFI or section index, null for the start of the text, or
+   * undefined for the very first page (the benchmark uses this).
+   */
+  initialLocation?: string | number | null;
+  /** After the book is parsed and before the first page shows. */
+  onOpen?: (view: FoliateView) => void;
+  /** After the first page shows. */
   onReady?: (view: FoliateView) => void;
-  onRelocate?: (detail: RelocateDetail) => void;
+  onRelocate?: (detail: RelocateDetail, reason: RelocateReason) => void;
+  /** Each time a book document loads into an iframe. */
+  onLoad?: (doc: Document, index: number) => void;
   onError?: (error: unknown) => void;
 }
 
-/** Renders one book with foliate-js, paginated, without page-turn animation. */
+/** Renders one book with foliate-js. */
 export function ReaderView({
   book,
-  onReady,
-  onRelocate,
-  onError,
+  initialLocation,
+  ...handlers
 }: ReaderViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Callbacks live in a ref so a new callback identity does not reopen the book.
-  const callbacks = useRef({ onReady, onRelocate, onError });
+  const callbacks = useRef(handlers);
+  // Read once per book: a later change of start point must not reopen it.
+  const start = useRef(initialLocation);
   useLayoutEffect(() => {
-    callbacks.current = { onReady, onRelocate, onError };
+    callbacks.current = handlers;
+    start.current = initialLocation;
   });
 
   useEffect(() => {
@@ -34,16 +48,28 @@ export function ReaderView({
 
     let cancelled = false;
     const view = createFoliateView();
-    const handleRelocate = (event: Event) =>
-      callbacks.current.onRelocate?.((event as RelocateEvent).detail);
-    view.addEventListener("relocate", handleRelocate);
+    const handleLoad = (event: Event) => {
+      const { doc, index } = (event as LoadEvent).detail;
+      callbacks.current.onLoad?.(doc, index);
+    };
+    // The renderer's event carries the reason; by the time it reaches this
+    // listener, foliate has already updated view.lastLocation.
+    const handleRelocate = (event: Event) => {
+      const reason = (event as CustomEvent<{ reason: RelocateReason }>).detail
+        .reason;
+      if (view.lastLocation)
+        callbacks.current.onRelocate?.(view.lastLocation, reason);
+    };
+    view.addEventListener("load", handleLoad);
     container.append(view);
 
     (async () => {
       try {
         await view.open(book);
         if (cancelled) return;
-        await view.init({ showTextStart: false });
+        view.renderer.addEventListener("relocate", handleRelocate);
+        callbacks.current.onOpen?.(view);
+        await initAt(view, start.current);
         if (!cancelled) callbacks.current.onReady?.(view);
       } catch (error) {
         if (!cancelled) callbacks.current.onError?.(error);
@@ -52,11 +78,28 @@ export function ReaderView({
 
     return () => {
       cancelled = true;
-      view.removeEventListener("relocate", handleRelocate);
+      view.removeEventListener("load", handleLoad);
+      view.renderer?.removeEventListener("relocate", handleRelocate);
       view.close();
       view.remove();
     };
   }, [book]);
 
   return <div className="reader-view" ref={containerRef} />;
+}
+
+async function initAt(
+  view: FoliateView,
+  location: string | number | null | undefined,
+): Promise<void> {
+  if (location === undefined) return view.init({ showTextStart: false });
+  if (location === null) return view.init({ showTextStart: true });
+  try {
+    await view.init({ lastLocation: location });
+  } catch (error) {
+    void warn(
+      `Saved position ${String(location)} did not resolve, opening at the start: ${String(error)}`,
+    );
+    await view.init({ showTextStart: true });
+  }
 }

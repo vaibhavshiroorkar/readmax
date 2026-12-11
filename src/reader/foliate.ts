@@ -2,6 +2,12 @@
 // uses is declared here; add members as features need them.
 import "foliate-js/view.js";
 
+export interface TocItem {
+  label: string;
+  href: string;
+  subitems?: TocItem[] | null;
+}
+
 /** Progress through the book, as foliate-js reports it on every relocate. */
 export interface RelocateDetail {
   /** 0 to 1 through the whole book. */
@@ -10,22 +16,46 @@ export interface RelocateDetail {
   cfi: string;
   /** Spine section index (0-based) and section count. */
   section?: { current: number; total: number };
+  /** The table-of-contents entry the position falls under. */
+  tocItem?: TocItem | null;
+  /** The visible text. */
+  range?: Range | null;
+}
+
+/** Why the renderer moved. Only some reasons are the reader's own action. */
+export type RelocateReason =
+  "page" | "scroll" | "snap" | "navigation" | "selection" | "anchor";
+
+export interface FoliateBook {
+  metadata?: { title?: unknown; author?: unknown };
+  toc?: TocItem[];
+  dir?: string;
+}
+
+export interface FoliateRenderer extends HTMLElement {
+  setStyles?(css: string): void;
 }
 
 export interface FoliateView extends HTMLElement {
   open(book: Blob | File | string): Promise<void>;
   init(options: {
-    lastLocation?: string;
+    lastLocation?: string | number;
     showTextStart?: boolean;
   }): Promise<void>;
   next(distance?: number): Promise<void>;
   prev(distance?: number): Promise<void>;
+  goLeft(): Promise<void>;
+  goRight(): Promise<void>;
+  goTo(target: string | number): Promise<unknown>;
   close(): void;
+  readonly book: FoliateBook;
+  readonly isFixedLayout: boolean;
   readonly lastLocation: RelocateDetail | null;
-  readonly renderer: HTMLElement;
+  readonly renderer: FoliateRenderer;
 }
 
 export type RelocateEvent = CustomEvent<RelocateDetail>;
+export type LoadEvent = CustomEvent<{ doc: Document; index: number }>;
 
 export function createFoliateView(): FoliateView {
   return document.createElement("foliate-view") as FoliateView;

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FoliateView } from "../reader/foliate";
 import { ReaderView } from "../reader/ReaderView";
 import benchEpubUrl from "./fixtures/bench.epub?url";
-import { logFailure, logResult } from "./log";
+import { logFailure, logResult } from "../util/log";
 import { measureFrameInterval, measurePageTurns, nextPaint } from "./pageTurns";
 import { buildReport, collectEnvironment, type BenchReport } from "./report";
 import { SummaryTable } from "./SummaryTable";

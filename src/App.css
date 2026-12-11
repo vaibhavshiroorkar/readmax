@@ -15,19 +15,6 @@ body {
   margin: 0;
 }
 
-.shell {
-  display: grid;
-  place-content: center;
-  min-height: 100vh;
-  text-align: center;
-}
-
-.shell h1 {
-  margin: 0;
-  font-size: 2.5rem;
-  letter-spacing: -0.02em;
-}
-
 .hint {
   opacity: 0.6;
 }

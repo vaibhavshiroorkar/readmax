@@ -25,6 +25,9 @@ npm test
 step "Frontend build"
 npm run build
 
+step "Release build check"
+node scripts/checks/check-dist.ts
+
 step "Rust format check"
 cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 

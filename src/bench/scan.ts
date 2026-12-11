@@ -1,4 +1,8 @@
-import { listTree, type ListMethod, type TreeListing } from "../library/api";
+import {
+  listTree,
+  type ListMethod,
+  type TreeListing,
+} from "../library/folders";
 import { summarize, type Summary } from "./stats";
 
 export const METHODS: readonly ListMethod[] = [

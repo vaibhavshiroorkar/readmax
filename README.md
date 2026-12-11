@@ -2,7 +2,7 @@
 
 A reader for EPUB, PDF and comics on Android and Windows. Your library and reading progress sync through your own Google Drive, for free.
 
-Status: v0.2.0, the stack is measured (M1). Next is the Windows reader (M2). The app opens a generated test book in a benchmark screen, but cannot open your own books yet. See [docs/PENDING.md](docs/PENDING.md) for what comes next.
+Status: v0.3.0. On Windows, ReadMax opens EPUB, PDF and CBZ files and remembers your place. The library (M3) and Android reading (M4) come next: see [docs/PENDING.md](docs/PENDING.md).
 
 ## Get the code
 
@@ -36,6 +36,10 @@ To run it before every push:
 ```
 git config core.hooksPath .githooks
 ```
+
+## Sample books
+
+`npm run samples` writes test books to `samples/generated/`: a novel, a PDF, a comic, and `scripted.epub`, whose scripts must not run. Open them with "Open a book".
 
 ## Benchmarks
 
