@@ -10,7 +10,7 @@ You test by installing APKs on your phone, with no USB. Each step is checked on 
   - The user's verdict on 0.4.7 on their own phone.
 - [ ] **Phone baseline.** You run the page-turn and folder-scan benchmarks on the phone (pick a big book folder for the scan) and paste the results with the phone model: Chrome's reduced user-agent hides the model and Android version. They go into [DECISIONS.md](DECISIONS.md) and confirm or reverse the provisional Android go. A no-go on page turns means a native reader view for Android before the rest of M4.
 - [ ] E-ink mode on a real e-ink device (only checked on the emulator so far). Does the black flash clear ghosting, and is 120 ms long enough for one panel update?
-- [ ] Check that the folder picker accepts a subfolder of `Download` (assumed: only the `Download` root is refused). If many books sit loose in `Download`, say on the welcome screen to move them into a subfolder.
+- [ ] Welcome screen: if many books sit loose in `Download`, say to move them into a subfolder. The system picker refuses the `Download` root and accepts a subfolder (verified on the emulator, Android 17).
 - [ ] "Buttons don't work" on the user's phone (reported on 0.4.6, "like the contents"). Not reproduced on the emulator: Contents opens and jumps in the sample EPUB and PDF. 0.4.7 shows an error when a contents link leads nowhere. Needs the user's book, phone model and which buttons. (A different tap bug, bars that would not show, came in after 0.4.7 and was fixed before 0.5.0.)
 
 Research still open for M4:
