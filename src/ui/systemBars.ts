@@ -1,8 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { logFailure } from "../util/log";
-
-const isAndroid = navigator.userAgent.includes("Android");
+import { isAndroid } from "./platform";
 
 /** Colors Android's status and navigation bars to match the page under them.
  *  `light` means a light page, so the bar icons turn dark. A screen that is

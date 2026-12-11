@@ -9,6 +9,7 @@ import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
 import android.graphics.Color
 import android.view.View
+import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
@@ -40,10 +41,33 @@ class BarsArgs {
     var light: Boolean = true
 }
 
+@InvokeArg
+class ReaderModeArgs {
+    var keepAwake: Boolean = false
+    var volumeKeys: Boolean = false
+}
+
 @TauriPlugin
 class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     // Provider queries can be slow; keep them off the UI thread.
     private val worker = Executors.newSingleThreadExecutor()
+
+    /** Volume down turns to the next page, volume up to the previous one. */
+    fun onVolumeKey(next: Boolean) {
+        trigger("volumeKey", JSObject().apply { put("next", next) })
+    }
+
+    @Command
+    fun setReaderMode(invoke: Invoke) {
+        val args = invoke.parseArgs(ReaderModeArgs::class.java)
+        activity.runOnUiThread {
+            val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            if (args.keepAwake) activity.window.addFlags(flag)
+            else activity.window.clearFlags(flag)
+            volumeKeyTarget = if (args.volumeKeys) this else null
+            invoke.resolve()
+        }
+    }
 
     /** MainActivity pads the content view clear of the system bars, so its
      *  background is what shows behind them. Match it to the page. */
@@ -211,8 +235,13 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
-    private companion object {
-        val COLUMNS = arrayOf(
+    companion object {
+        /** Set while the reader takes the volume keys. MainActivity hands
+         *  them here instead of changing the volume. */
+        @Volatile
+        var volumeKeyTarget: LibraryPlugin? = null
+
+        private val COLUMNS = arrayOf(
             Document.COLUMN_DOCUMENT_ID,
             Document.COLUMN_DISPLAY_NAME,
             Document.COLUMN_MIME_TYPE,

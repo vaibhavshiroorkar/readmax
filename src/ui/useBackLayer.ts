@@ -3,8 +3,8 @@ import type { PluginListener } from "@tauri-apps/api/core";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { logFailure } from "../util/log";
 import { createBackStack } from "./back";
+import { isAndroid } from "./platform";
 
-const isAndroid = navigator.userAgent.includes("Android");
 let listener: Promise<PluginListener> | null = null;
 
 const stack = createBackStack((active) => {

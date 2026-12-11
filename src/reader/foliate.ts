@@ -20,6 +20,8 @@ export interface RelocateDetail {
   tocItem?: TocItem | null;
   /** The visible text. */
   range?: Range | null;
+  /** Estimated minutes left in this section and in the book. */
+  time?: { section: number; total: number };
 }
 
 /** Why the renderer moved. Only some reasons are the reader's own action. */

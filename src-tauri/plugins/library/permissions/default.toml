@@ -1,5 +1,12 @@
 "$schema" = "schemas/schema.json"
 
 [default]
-description = "Lets the app pick a library folder, list its contents and color the system bars."
-permissions = ["allow-pick-folder", "allow-list-tree", "allow-set-bars"]
+description = "Lets the app pick a library folder, list its contents, color the system bars, and while reading keep the screen on and take the volume keys."
+permissions = [
+  "allow-pick-folder",
+  "allow-list-tree",
+  "allow-set-bars",
+  "allow-set-reader-mode",
+  "allow-register-listener",
+  "allow-remove-listener",
+]

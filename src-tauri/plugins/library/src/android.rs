@@ -5,8 +5,8 @@ use tauri::{
 };
 
 use crate::{
-    BarsArgs, DirListing, DocEntry, ListTreeArgs, OpenedFile, PickedFolder, Result, TreeListing,
-    UriArgs,
+    BarsArgs, DirListing, DocEntry, ListTreeArgs, OpenedFile, PickedFolder, ReaderModeArgs, Result,
+    TreeListing, UriArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -33,6 +33,10 @@ impl<R: Runtime> Library<R> {
 
     pub fn set_bars(&self, args: BarsArgs) -> Result<()> {
         Ok(self.0.run_mobile_plugin("setBars", args)?)
+    }
+
+    pub fn set_reader_mode(&self, args: ReaderModeArgs) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("setReaderMode", args)?)
     }
 
     /// The children of one folder, a tree URI or a document URI under it.

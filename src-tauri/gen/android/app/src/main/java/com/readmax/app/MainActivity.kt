@@ -1,16 +1,30 @@
 package com.readmax.app
 
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.readmax.library.LibraryPlugin
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     keepClearOfSystemBars(findViewById(android.R.id.content))
+  }
+
+  // While a book is open the reader may take the volume keys to turn pages.
+  // The WebView never sees them, so they are caught here.
+  override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    val target = LibraryPlugin.volumeKeyTarget
+    val code = event.keyCode
+    if (target != null && (code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_UP)) {
+      if (event.action == KeyEvent.ACTION_DOWN) target.onVolumeKey(code == KeyEvent.KEYCODE_VOLUME_DOWN)
+      return true
+    }
+    return super.dispatchKeyEvent(event)
   }
 
   // Android 15+ draws apps edge to edge. WebViews older than 140 report wrong

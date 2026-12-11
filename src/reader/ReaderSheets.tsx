@@ -1,6 +1,7 @@
 // The reader's bottom sheets: contents, text, theme and layout.
 import { useEffect, useRef } from "react";
 import { Sheet } from "../ui/Sheet";
+import { isAndroid } from "../ui/platform";
 import type { TocItem } from "./foliate";
 import {
   RANGES,
@@ -299,6 +300,27 @@ export function LayoutSheet({
           </button>
         ))}
       </div>
+      {isAndroid && (
+        <>
+          <p className="sheet-label">Volume keys</p>
+          <div className="seg">
+            {(
+              [
+                [true, "Turn pages"],
+                [false, "Change volume"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={label}
+                aria-pressed={settings.volumeKeys === value}
+                onClick={() => onChange({ ...settings, volumeKeys: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </Sheet>
   );
 }

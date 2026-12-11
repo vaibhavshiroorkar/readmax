@@ -319,6 +319,30 @@
           "markdownDescription": "Denies the pick_folder command without any pre-configured scope."
         },
         {
+          "description": "Enables the register_listener command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-register-listener",
+          "markdownDescription": "Enables the register_listener command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the register_listener command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-register-listener",
+          "markdownDescription": "Denies the register_listener command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the remove_listener command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remove-listener",
+          "markdownDescription": "Enables the remove_listener command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remove_listener command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remove-listener",
+          "markdownDescription": "Denies the remove_listener command without any pre-configured scope."
+        },
+        {
           "description": "Enables the set_bars command without any pre-configured scope.",
           "type": "string",
           "const": "allow-set-bars",
@@ -331,10 +355,22 @@
           "markdownDescription": "Denies the set_bars command without any pre-configured scope."
         },
         {
-          "description": "Lets the app pick a library folder, list its contents and color the system bars.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`",
+          "description": "Enables the set_reader_mode command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-reader-mode",
+          "markdownDescription": "Enables the set_reader_mode command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_reader_mode command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-reader-mode",
+          "markdownDescription": "Denies the set_reader_mode command without any pre-configured scope."
+        },
+        {
+          "description": "Lets the app pick a library folder, list its contents, color the system bars, and while reading keep the screen on and take the volume keys.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Lets the app pick a library folder, list its contents and color the system bars.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`"
+          "markdownDescription": "Lets the app pick a library folder, list its contents, color the system bars, and while reading keep the screen on and take the volume keys.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-register-listener`\n- `allow-remove-listener`"
         }
       ]
     }

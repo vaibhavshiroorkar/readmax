@@ -24,6 +24,16 @@ pub struct BarsArgs {
     pub light: bool,
 }
 
+/// What the reader asks of the device while a book is open.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReaderModeArgs {
+    /// Keep the screen on.
+    pub keep_awake: bool,
+    /// Volume keys turn pages; the plugin sends a `volumeKey` event.
+    pub volume_keys: bool,
+}
+
 /// One child of a folder, as `DocumentsContract` reports it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -19,6 +19,7 @@ import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
 import { toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap } from "./metadata";
 import { jumpTo } from "./navigate";
+import { formatTimeLeft } from "./timeLeft";
 import { ReaderView } from "./ReaderView";
 import { LayoutSheet, TextSheet, ThemeSheet, TocSheet } from "./ReaderSheets";
 import { loadSettings, saveSettings, type ReaderSettings } from "./settings";
@@ -26,6 +27,7 @@ import { clientXInWindow, isTapForReader, keyAction, tapZone } from "./taps";
 import { THEMES } from "./themes";
 import { Icon, type IconName } from "../ui/Icon";
 import { reducedMotion, usePresence } from "../ui/presence";
+import { useReaderMode } from "../ui/readerMode";
 import { useSystemBars } from "../ui/systemBars";
 import { useBackLayer } from "../ui/useBackLayer";
 import "./ReaderScreen.css";
@@ -166,6 +168,13 @@ export function ReaderScreen({
     setNavError(null);
     move.catch((e: unknown) => setNavError(logFailure("JUMP_FAILED", e)));
   }
+
+  // Volume down reads on, volume up goes back, in the book's own direction.
+  useReaderMode(!leaving, settings.volumeKeys, (next) => {
+    if (!view) return;
+    setChrome(false);
+    turn(next ? view.next() : view.prev());
+  });
 
   // Listeners inside book iframes are added once per document, so they call
   // through a ref that always holds the current handlers.
@@ -424,9 +433,11 @@ function ProgressText({
     );
   }
   const percent = Math.round((location.fraction ?? 0) * 100);
+  const left = formatTimeLeft(location.time?.section);
   return (
     <>
       <span className="reader-chapter">{location.tocItem?.label ?? ""}</span>
+      {left && <span className="reader-left">{left} in chapter</span>}
       <span>{percent}%</span>
     </>
   );

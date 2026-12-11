@@ -8,9 +8,7 @@ You test by installing APKs on your phone, with no USB. Each step is checked on 
 
 - [ ] **Phone UI pass, the rest.** The new look from [design/phone-ui-mockup.html](../design/phone-ui-mockup.html) shipped in 0.4.7. Still open:
   - The user's verdict on 0.4.7 on their own phone.
-  - Volume keys turn pages. The screen stays on while reading.
   - Long-press a book opens Book details as a side panel; on a phone it should be a bottom sheet.
-  - Time left in the chapter, in the footer line.
 - [ ] **Phone baseline.** You run the page-turn and folder-scan benchmarks on the phone (pick a big book folder for the scan) and paste the results with the phone model: Chrome's reduced user-agent hides the model and Android version. They go into [DECISIONS.md](DECISIONS.md) and confirm or reverse the provisional Android go. A no-go on page turns means a native reader view for Android before the rest of M4.
 - [ ] **Rescans on Android.** On app start, on resume and by hand. Skip folders whose last-modified time did not change, if SAF reports it reliably (check on the emulator first).
 - [ ] **E-ink mode.** No animation, contrast theme, full refresh every N turns.

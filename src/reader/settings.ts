@@ -20,6 +20,8 @@ export interface ReaderSettings {
   justify: boolean;
   /** PDF and comic pages only. */
   pageFit: PageFit;
+  /** Android: volume down turns to the next page, volume up back. */
+  volumeKeys: boolean;
 }
 
 export const DEFAULT_SETTINGS: ReaderSettings = {
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   maxWidth: 720,
   justify: true,
   pageFit: "fit-page",
+  volumeKeys: true,
 };
 
 type NumericKey = "fontSize" | "lineHeight" | "margin" | "maxWidth";
@@ -87,6 +90,7 @@ export function parseSettings(raw: unknown): ReaderSettings {
     maxWidth: clampNumber(r.maxWidth, "maxWidth"),
     justify: typeof r.justify === "boolean" ? r.justify : d.justify,
     pageFit: pick(r.pageFit, CHOICES.pageFit, d.pageFit),
+    volumeKeys: typeof r.volumeKeys === "boolean" ? r.volumeKeys : d.volumeKeys,
   };
 }
 

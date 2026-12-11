@@ -6,8 +6,8 @@ use serde::de::DeserializeOwned;
 use tauri::{AppHandle, Runtime, plugin::PluginApi};
 
 use crate::{
-    BarsArgs, DirListing, DocEntry, Error, ListTreeArgs, OpenedFile, PickedFolder, Result,
-    TreeListing,
+    BarsArgs, DirListing, DocEntry, Error, ListTreeArgs, OpenedFile, PickedFolder, ReaderModeArgs,
+    Result, TreeListing,
 };
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -30,6 +30,12 @@ impl<R: Runtime> Library<R> {
 
     /// Desktop windows draw their own title bar; there is nothing to color.
     pub fn set_bars(&self, _args: BarsArgs) -> Result<()> {
+        Ok(())
+    }
+
+    /// A PC has no volume keys to take, and its screen timeout is the
+    /// user's own setting.
+    pub fn set_reader_mode(&self, _args: ReaderModeArgs) -> Result<()> {
         Ok(())
     }
 

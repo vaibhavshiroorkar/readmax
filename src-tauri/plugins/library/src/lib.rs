@@ -26,7 +26,7 @@ use unsupported::Library;
 pub use error::{Error, Result};
 pub use models::{
     BarsArgs, DirListing, DocEntry, ListMethod, ListTreeArgs, OpenedFile, PickedFolder,
-    TreeListing, UriArgs,
+    ReaderModeArgs, TreeListing, UriArgs,
 };
 
 /// Access the plugin from any Tauri manager (app, window, webview).
@@ -45,7 +45,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
         .invoke_handler(tauri::generate_handler![
             commands::pick_folder,
             commands::list_tree,
-            commands::set_bars
+            commands::set_bars,
+            commands::set_reader_mode
         ])
         .setup(|app, api| {
             #[cfg(target_os = "android")]
