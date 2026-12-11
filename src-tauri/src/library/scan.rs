@@ -12,7 +12,9 @@ use super::rules::{Reason, Rules};
 use super::series;
 use super::source;
 use super::walk::{Found, walk};
+use crate::books::commands::file_info;
 use crate::books::hash::partial_md5;
+use crate::books::models::BookEntry;
 use crate::error::{Error, Result};
 use crate::store::{FileState, ImportedMeta, Store};
 use serde::Serialize;
@@ -166,7 +168,7 @@ pub fn import(
     for (i, f) in w.found.iter().enumerate() {
         progress(i, total);
         let k = known.get(&f.path);
-        if unchanged(k, f) {
+        if unchanged(k, f) && k.is_some_and(|k| k.meta_done) {
             let k = k.expect("unchanged implies known");
             if k.missing {
                 lock(store)?.set_file_missing(&f.path, false)?;
@@ -237,16 +239,11 @@ fn import_file(
 ) -> Result<Option<String>> {
     let path = Path::new(&f.path);
     let hash = partial_md5(path)?;
+    let label = f.logical.display().to_string();
     let needs_meta = lock(store)?.needs_meta(&hash)?;
     let mut meta = BookMeta::default();
     if needs_meta {
-        match meta::read_meta(path, &f.format) {
-            Ok(m) => meta = m,
-            // The reader may still open it, so import it under its file name.
-            Err(e) => report
-                .problems
-                .push(format!("{}: no metadata: {e}", f.logical.display())),
-        }
+        meta = read_meta_noting(path, &f.format, &label, &mut report.problems);
         if f.format == "pdf"
             && rules.min_pdf_pages > 0
             && meta
@@ -267,34 +264,143 @@ fn import_file(
     s.ensure_book(&hash, &f.format, now)?;
     s.upsert_file(&f.path, &hash, Some(folder.id), f.size, f.mtime, now)?;
     if needs_meta {
-        s.apply_meta(
+        save_meta(
+            &s,
+            covers_dir,
             &hash,
-            &ImportedMeta {
-                title: meta.title,
-                author: (!meta.authors.is_empty()).then(|| meta.authors.join(", ")),
-                series: meta.series.as_ref().map(|x| x.name.clone()),
-                series_index: meta.series.as_ref().and_then(|x| x.index),
-                series_source: meta.series.as_ref().map(|x| x.source),
-                page_count: meta.page_count,
-            },
+            &f.format,
+            meta,
+            thumb,
+            now,
+            &label,
+            &mut report.problems,
         )?;
-        match thumb {
-            Some(Ok(jpeg)) => {
-                covers::save(covers_dir, &hash, &jpeg)?;
-                s.set_cover_version(&hash, now)?;
-            }
-            Some(Err(e)) => {
-                report
-                    .problems
-                    .push(format!("{}: bad cover: {e}", f.logical.display()));
-                s.set_cover_version(&hash, -1)?;
-            }
-            // PDF covers come from the page; other formats without one stay 0.
-            None if f.format != "pdf" => s.set_cover_version(&hash, -1)?,
-            None => {}
-        }
     }
     Ok(Some(hash))
+}
+
+/// Reads a book's metadata. A book whose metadata cannot be read is still
+/// imported under its file name, since the reader may open it anyway.
+fn read_meta_noting(
+    path: &Path,
+    format: &str,
+    label: &str,
+    problems: &mut Vec<String>,
+) -> BookMeta {
+    meta::read_meta(path, format).unwrap_or_else(|e| {
+        problems.push(format!("{label}: no metadata: {e}"));
+        BookMeta::default()
+    })
+}
+
+type Thumbnail = Option<std::result::Result<Vec<u8>, image::ImageError>>;
+
+#[allow(clippy::too_many_arguments)]
+fn save_meta(
+    s: &Store,
+    covers_dir: &Path,
+    hash: &str,
+    format: &str,
+    meta: BookMeta,
+    thumb: Thumbnail,
+    now: i64,
+    label: &str,
+    problems: &mut Vec<String>,
+) -> Result<()> {
+    s.apply_meta(
+        hash,
+        &ImportedMeta {
+            title: meta.title,
+            author: (!meta.authors.is_empty()).then(|| meta.authors.join(", ")),
+            series: meta.series.as_ref().map(|x| x.name.clone()),
+            series_index: meta.series.as_ref().and_then(|x| x.index),
+            series_source: meta.series.as_ref().map(|x| x.source),
+            page_count: meta.page_count,
+        },
+    )?;
+    match thumb {
+        Some(Ok(jpeg)) => {
+            covers::save(covers_dir, hash, &jpeg)?;
+            s.set_cover_version(hash, now)?;
+        }
+        Some(Err(e)) => {
+            problems.push(format!("{label}: bad cover: {e}"));
+            s.set_cover_version(hash, -1)?;
+        }
+        // PDF covers come from the page; other formats without one stay 0.
+        None if format != "pdf" => s.set_cover_version(hash, -1)?,
+        None => {}
+    }
+    Ok(())
+}
+
+/// Reads and stores metadata and cover for a book that still needs them.
+fn fill_meta(
+    store: &Mutex<Store>,
+    covers_dir: &Path,
+    hash: &str,
+    path: &str,
+    format: &str,
+    now: i64,
+    problems: &mut Vec<String>,
+) -> Result<()> {
+    if !lock(store)?.needs_meta(hash)? {
+        return Ok(());
+    }
+    let label = source::logical(path).display().to_string();
+    let meta = read_meta_noting(Path::new(path), format, &label, problems);
+    let thumb = meta.cover.as_deref().map(covers::thumbnail);
+    let s = lock(store)?;
+    save_meta(
+        &s, covers_dir, hash, format, meta, thumb, now, &label, problems,
+    )
+}
+
+/// Adds a book opened on its own, outside any folder, with its metadata and
+/// cover. Opening it again reads nothing twice.
+pub fn import_single(
+    store: &Mutex<Store>,
+    covers_dir: &Path,
+    path: &str,
+    hash: &str,
+    now: i64,
+) -> Result<BookEntry> {
+    let info = file_info(Path::new(path))?;
+    lock(store)?.upsert_book(hash, path, &info.format, info.size, info.mtime, now)?;
+    let mut problems = Vec::new();
+    fill_meta(
+        store,
+        covers_dir,
+        hash,
+        path,
+        &info.format,
+        now,
+        &mut problems,
+    )?;
+    for p in problems {
+        log::warn!("{p}");
+    }
+    lock(store)?
+        .book(hash)?
+        .ok_or_else(|| Error::Internal(format!("book {hash} vanished while it was added")))
+}
+
+/// Reads metadata for books opened on their own before ReadMax read it for
+/// them. Returns how many it read and the problems found.
+pub fn fill_loose_books(
+    store: &Mutex<Store>,
+    covers_dir: &Path,
+    now: i64,
+) -> Result<(usize, Vec<String>)> {
+    let loose = lock(store)?.loose_books_needing_meta()?;
+    let count = loose.len();
+    let mut problems = Vec::new();
+    for (hash, path, format) in loose {
+        if let Err(e) = fill_meta(store, covers_dir, &hash, &path, &format, now, &mut problems) {
+            problems.push(format!("{}: {e}", source::logical(&path).display()));
+        }
+    }
+    Ok((count, problems))
 }
 
 #[cfg(test)]
@@ -404,6 +510,64 @@ mod tests {
         // Saga 01 is alone now, so its filename guess goes away.
         let saga01 = books.iter().find(|b| b.file_name == "Saga 01.cbz").unwrap();
         assert_eq!(saga01.series, None);
+    }
+
+    #[test]
+    fn a_rescan_rereads_books_whose_metadata_is_pending() {
+        let (dir, store, folder) = setup();
+        let covers = dir.path().join("covers");
+        let rules = Rules::default();
+        import(&store, &folder, &rules, &covers, 1, |_, _| {}).unwrap();
+        let comic = store
+            .lock()
+            .unwrap()
+            .all_books()
+            .unwrap()
+            .into_iter()
+            .find(|b| b.cover_version > 0)
+            .unwrap();
+        std::fs::remove_file(covers::path(&covers, &comic.hash)).unwrap();
+        store.lock().unwrap().forget_meta(&comic.hash).unwrap();
+
+        let again = import(&store, &folder, &rules, &covers, 2, |_, _| {}).unwrap();
+        assert!(covers::path(&covers, &comic.hash).is_file());
+        assert_eq!(again.updated, 1, "{again:?}");
+    }
+
+    #[test]
+    fn books_opened_before_get_their_cover_in_the_background() {
+        let (dir, store, _folder) = setup();
+        let covers = dir.path().join("covers");
+        let path = dir.path().join("old.cbz");
+        write_zip(&path, &[("1.png", &crate::library::meta::testing_png())]);
+        let path = path.display().to_string();
+        let hash = partial_md5(Path::new(&path)).unwrap();
+        // How 0.4.4 recorded a book from "Open a file": no metadata read.
+        store
+            .lock()
+            .unwrap()
+            .upsert_book(&hash, &path, "cbz", 1, 1, 1)
+            .unwrap();
+
+        let (count, problems) = fill_loose_books(&store, &covers, 3).unwrap();
+        assert_eq!(count, 1);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(covers::path(&covers, &hash).is_file());
+        assert!(!store.lock().unwrap().needs_meta(&hash).unwrap());
+    }
+
+    #[test]
+    fn a_book_opened_on_its_own_gets_its_cover() {
+        let (dir, store, _folder) = setup();
+        let covers = dir.path().join("covers");
+        let path = dir.path().join("loose.cbz");
+        write_zip(&path, &[("1.png", &crate::library::meta::testing_png())]);
+        let path = path.display().to_string();
+        let hash = partial_md5(Path::new(&path)).unwrap();
+
+        let book = import_single(&store, &covers, &path, &hash, 7).unwrap();
+        assert!(book.cover_version > 0, "{book:?}");
+        assert!(covers::path(&covers, &hash).is_file());
     }
 
     #[test]

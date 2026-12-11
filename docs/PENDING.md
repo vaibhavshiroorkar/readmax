@@ -6,19 +6,24 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 
 You test by installing APKs on your phone, with no USB. Each step is checked on the Android emulator first. Speed is measured on the phone. No e-ink device is at hand, so e-ink mode is checked in grayscale on the emulator and the phone.
 
+- [ ] **Phone UI pass (next).** The user's verdict on 0.4.4: "not like a normal mobile app", far behind Moon+. The phone shows the desktop page shrunk. Make it behave like an Android app:
+  - Library: a top app bar (menu, title, search, overflow menu). The sidebar slides in from the left behind the menu button (the user's choice, not a top bar or bottom tabs). One "+" button for adding a folder or opening a file. Long-press a book for its actions in a bottom sheet. No serif page heading.
+  - Reader: full screen. A tap in the middle shows or hides the top and bottom bars. Taps on the edges and swipes turn pages. Font, theme and spacing in a bottom sheet. A progress slider. Volume keys turn pages. The screen stays on while reading.
+  - Android back: closes a sheet, then the reader, then the drawer, and only then leaves the app (today it leaves the app from the reader).
+  - Touch: 48 dp targets, pressed states, no hover-only controls.
 - [ ] **Phone baseline.** You run the page-turn and folder-scan benchmarks on the phone (pick a big book folder for the scan) and paste the results with the phone model: Chrome's reduced user-agent hides the model and Android version. They go into [DECISIONS.md](DECISIONS.md) and confirm or reverse the provisional Android go. A no-go on page turns means a native reader view for Android before the rest of M4.
 - [ ] **Rescans on Android.** On app start, on resume and by hand. Skip folders whose last-modified time did not change, if SAF reports it reliably (check on the emulator first).
-- [ ] **Reader on the phone.** Volume-key paging, the back button closes the reader, tap zones checked on a touch screen.
 - [ ] **E-ink mode.** No animation, contrast theme, full refresh every N turns.
 - [ ] Android build job in CI.
-- [ ] **Phone layout.** On a phone the sidebar fills the first screen. Keep the sidebar (the user's choice, not a top bar), but on narrow screens hide it behind a menu button and slide it in from the left, so books show first.
 - [ ] Check that the folder picker accepts a subfolder of `Download` (assumed: only the `Download` root is refused). If many books sit loose in `Download`, say on the welcome screen to move them into a subfolder.
 - [ ] A folder that is picked and then cancelled in the preview keeps its read grant. Release it on cancel.
 - [ ] "Open a file" on Android: check whether the book still opens after a restart. The dialog plugin's grant may last only until then (unknown).
+- [ ] Books opened with "Open a file" show their file name with its extension ("Loose Comic.cbz") when the book has no title of its own. Drop the extension.
 - [ ] Books opened with "Open a file" from Android's Recent or Downloads views have a URI with no name in it (`document:42`), so their file name in Book details shows that id. Store the provider's display name with the file.
 
 Research still open for M4:
 
+- [ ] **Moon+ gap list.** The user's feature-by-feature comparison with Moon+ Reader: which Moon+ features they use daily. Ranked, it orders the work after the phone UI pass.
 - [ ] Research first: mine the 1 to 3 star Play reviews of ReadEra, Moon+ and Readest, plus MobileRead and Reddit threads. Decides: what are the top 10 pains, and which does ReadMax already fix?
 - [ ] Research first: a ReadEra deep-dive (features, what its rating praises, document auto-detection, premium price, backup and restore). Decides: what must ReadMax match on day one so a ReadEra user does not feel a downgrade?
 - [ ] Research: platform design. Windows 11 Fluent (Mica, focus, scroll) against Material 3 on Android, and how far a WebView app can match each. Decides: keep one shared look (the 0.4.2 choice), or a native-feeling skin per platform?

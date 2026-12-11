@@ -5,13 +5,15 @@
 use super::hash::{partial_md5, partial_md5_of};
 use super::models::{BookEntry, Locator, Position};
 use crate::error::{Error, Result};
+use crate::library::LibraryState;
+use crate::library::scan::import_single;
 use crate::library::source::{self, format_of};
 use crate::store::Store;
 use std::io::{Read, Seek};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, State, ipc::Response};
+use tauri::{AppHandle, Manager, State, ipc::Response};
 use tauri_plugin_dialog::DialogExt;
 
 pub type SharedStore = Mutex<Store>;
@@ -64,23 +66,28 @@ pub(crate) fn file_info(path: &Path) -> Result<FileInfo> {
     })
 }
 
-fn register(store: &State<'_, SharedStore>, path: &Path, hash: &str) -> Result<BookEntry> {
-    let info = file_info(path)?;
-    Ok(lock(store)?.upsert_book(
-        hash,
-        &path.to_string_lossy(),
-        &info.format,
-        info.size,
-        info.mtime,
-        now_ms(),
-    )?)
+/// Hashes a file opened on its own and adds it with its metadata and cover.
+async fn open_single(app: AppHandle, path: String) -> Result<BookEntry> {
+    blocking(move || {
+        let hash = partial_md5(Path::new(&path))?;
+        let covers = app.state::<LibraryState>().covers_dir.clone();
+        import_single(
+            app.state::<SharedStore>().inner(),
+            &covers,
+            &path,
+            &hash,
+            now_ms(),
+        )
+    })
+    .await
 }
 
 /// Shows the system file dialog. Returns None when the user cancels.
 #[tauri::command]
-pub async fn pick_book(app: AppHandle, store: State<'_, SharedStore>) -> Result<Option<BookEntry>> {
+pub async fn pick_book(app: AppHandle) -> Result<Option<BookEntry>> {
+    let dialog = app.clone();
     let picked = blocking(move || {
-        Ok(app
+        Ok(dialog
             .dialog()
             .file()
             .add_filter("Books", super::BOOK_FORMATS)
@@ -89,31 +96,22 @@ pub async fn pick_book(app: AppHandle, store: State<'_, SharedStore>) -> Result<
     .await?;
     let Some(file) = picked else { return Ok(None) };
     // Android hands back a content:// URL, which `source` opens.
-    let path = PathBuf::from(match file {
+    let path = match file {
         tauri_plugin_dialog::FilePath::Path(p) => p.display().to_string(),
         tauri_plugin_dialog::FilePath::Url(u) => u.to_string(),
-    });
-    let hash = {
-        let path = path.clone();
-        blocking(move || Ok(partial_md5(&path)?)).await?
     };
-    register(&store, &path, &hash).map(Some)
+    open_single(app, path).await.map(Some)
 }
 
 /// Debug builds only: opens a path without the dialog, for automated checks.
 #[tauri::command]
-pub async fn debug_open_path(path: String, store: State<'_, SharedStore>) -> Result<BookEntry> {
+pub async fn debug_open_path(path: String, app: AppHandle) -> Result<BookEntry> {
     if !cfg!(debug_assertions) {
         return Err(Error::Internal(
             "debug_open_path is disabled in release builds".into(),
         ));
     }
-    let path = PathBuf::from(path);
-    let hash = {
-        let path = path.clone();
-        blocking(move || Ok(partial_md5(&path)?)).await?
-    };
-    register(&store, &path, &hash)
+    open_single(app, path).await
 }
 
 #[tauri::command]

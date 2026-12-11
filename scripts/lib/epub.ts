@@ -17,7 +17,13 @@ export interface EpubSpec {
   chapters: EpubChapter[];
   css?: string;
   /** Extra files under OEBPS/, listed in the manifest. */
-  resources?: { href: string; mediaType: string; data: string }[];
+  resources?: {
+    href: string;
+    mediaType: string;
+    data: string | Uint8Array;
+    /** Manifest properties, such as "cover-image". */
+    properties?: string;
+  }[];
   /** Marks chapters as scripted content (EPUB 3 "scripted" property). */
   scripted?: boolean;
   /** Written as Calibre series tags, which ReadMax reads for series. */
@@ -81,7 +87,7 @@ function packageOpf(spec: EpubSpec): string {
   );
   const resources = (spec.resources ?? []).map(
     (r, i) =>
-      `    <item id="res${i}" href="${r.href}" media-type="${r.mediaType}"/>`,
+      `    <item id="res${i}" href="${r.href}" media-type="${r.mediaType}"${r.properties ? ` properties="${r.properties}"` : ""}/>`,
   );
   const spine = spec.chapters
     .map((_, i) => `    <itemref idref="ch${pad(i + 1)}"/>`)
@@ -131,6 +137,7 @@ export function buildEpub(spec: EpubSpec): Uint8Array {
     files[`OEBPS/${chapterFile(i + 1)}`] = strToU8(chapterXhtml(chapter));
   });
   for (const r of spec.resources ?? [])
-    files[`OEBPS/${r.href}`] = strToU8(r.data);
+    files[`OEBPS/${r.href}`] =
+      typeof r.data === "string" ? strToU8(r.data) : r.data;
   return zipSync(files, { level: 6, mtime: FIXED_DATE });
 }

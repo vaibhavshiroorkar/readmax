@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.4.5 (2026-12-11)
+
+- Covers: books added with "Open a file" got no cover, title or author, since only folder scans read them. They are now read when opened. Books opened that way before get theirs at the next start.
+- Covers: EPUBs that point only to a cover page (by `<guide>` or by `<meta name="cover">` naming a page) now show the picture on that page. EPUBs that got no cover before are read again at the next scan.
+- Samples: "The Painted Map", an EPUB with a cover image and a picture in its text.
+
 ## 0.4.4 (2026-12-11)
 
 - New app icon: a white R on a black tile, drawn like NoteMax's N. Android gets an adaptive icon with a themed (monochrome) layer. The sources are in `src-tauri/app-icon/`; `npm run icons` makes every size.

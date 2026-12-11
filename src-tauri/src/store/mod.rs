@@ -90,6 +90,9 @@ const MIGRATIONS: &[&str] = &[
         key   TEXT PRIMARY KEY,
         value TEXT NOT NULL
     );",
+    // 3: 0.4.5 reads covers from cover pages. Read again the EPUBs that got
+    // none before, so the next scan finds their covers.
+    "UPDATE books SET meta_done = 0 WHERE format = 'epub' AND cover_version = -1",
 ];
 
 pub struct Store {
@@ -161,6 +164,29 @@ fn migrate_to(conn: &Connection, target: usize) -> rusqlite::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn v3_rereads_epubs_that_got_no_cover() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate_to(&conn, 2).unwrap();
+        conn.execute_batch(
+            "INSERT INTO books (hash, last_opened, format, cover_version, meta_done)
+             VALUES ('e', 0, 'epub', -1, 1),
+                    ('c', 0, 'epub', 5, 1),
+                    ('p', 0, 'pdf', -1, 1);",
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+        let done = |h: &str| -> bool {
+            conn.query_row("SELECT meta_done FROM books WHERE hash = ?1", [h], |r| {
+                r.get(0)
+            })
+            .unwrap()
+        };
+        assert!(!done("e"));
+        assert!(done("c"));
+        assert!(done("p"));
+    }
 
     #[test]
     fn migrations_run_once() {

@@ -82,6 +82,9 @@ fn run(app: AppHandle, covers_dir: PathBuf, rx: Receiver<Job>) {
                 continue;
             }
         };
+        if jobs.iter().any(|j| matches!(j, Job::All)) {
+            fill_loose(&app, &covers_dir);
+        }
         for folder in folders {
             let result = scan_one(&app, &covers_dir, &folder);
             if let Err(e) = &result {
@@ -100,6 +103,30 @@ fn run(app: AppHandle, covers_dir: PathBuf, rx: Receiver<Job>) {
                 },
             );
         }
+    }
+}
+
+/// Books opened on their own get no folder scan, so their metadata and
+/// covers are read here. Folder id 0 tells the page to reload its books.
+fn fill_loose(app: &AppHandle, covers_dir: &std::path::Path) {
+    let store = app.state::<SharedStore>();
+    match scan::fill_loose_books(&store, covers_dir, now_ms()) {
+        Ok((0, _)) => {}
+        Ok((count, problems)) => {
+            for p in problems {
+                log::warn!("{p}");
+            }
+            log::info!("read metadata for {count} books opened on their own");
+            let _ = app.emit(
+                "library:scanned",
+                Scanned {
+                    folder_id: 0,
+                    report: None,
+                    error: None,
+                },
+            );
+        }
+        Err(e) => log::error!("reading books opened on their own: {e}"),
     }
 }
 

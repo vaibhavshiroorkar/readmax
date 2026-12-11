@@ -19,10 +19,12 @@ pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
     let opf = zipfile::read_text(&mut zip, &opf_path)?;
     let package = parse_opf(&opf)?;
 
-    let cover = package.cover_href.and_then(|href| {
-        let name = resolve(&opf_path, &href);
-        zipfile::read_entry(&mut zip, &name, IMAGE_LIMIT).ok()
-    });
+    let image = match (package.cover_href, package.cover_page) {
+        (Some(href), _) => Some(resolve(&opf_path, &href)),
+        (None, Some(page)) => image_on_page(&mut zip, &resolve(&opf_path, &page)),
+        (None, None) => None,
+    };
+    let cover = image.and_then(|name| zipfile::read_entry(&mut zip, &name, IMAGE_LIMIT).ok());
     Ok(BookMeta {
         title: package.title,
         authors: package.authors,
@@ -32,12 +34,42 @@ pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
     })
 }
 
+/// The first picture on a cover page, as a path inside the archive. Covers
+/// drawn with SVG name their image in `<image xlink:href>`.
+fn image_on_page(zip: &mut zipfile::Archive, page: &str) -> Option<String> {
+    let text = match zipfile::read_text(zip, page) {
+        Ok(t) => t,
+        Err(e) => {
+            log::warn!("cover page {page} is unreadable: {e}");
+            return None;
+        }
+    };
+    let doc = match parse_xml(&text) {
+        Ok(d) => d,
+        Err(e) => {
+            log::warn!("cover page {page} is not valid XHTML: {e}");
+            return None;
+        }
+    };
+    let src = doc.descendants().find_map(|n| match n.tag_name().name() {
+        "img" => n.attribute("src"),
+        "image" => n
+            .attribute(("http://www.w3.org/1999/xlink", "href"))
+            .or_else(|| n.attribute("href")),
+        _ => None,
+    })?;
+    Some(resolve(page, src))
+}
+
 #[derive(Debug, Default, PartialEq)]
 struct Package {
     title: Option<String>,
     authors: Vec<String>,
     series: Option<SeriesInfo>,
+    /// The cover image itself, when the package marks one.
     cover_href: Option<String>,
+    /// A page that shows the cover, for packages that mark only that.
+    cover_page: Option<String>,
 }
 
 fn parse_opf(text: &str) -> Result<Package, MetaError> {
@@ -107,11 +139,13 @@ fn parse_opf(text: &str) -> Result<Package, MetaError> {
         source: "calibre",
     });
 
+    let (cover_href, cover_page) = covers(&doc, content("cover"));
     Ok(Package {
         title,
         authors: authors_only,
         series: epub3.or(calibre),
-        cover_href: cover_href(&doc, content("cover")),
+        cover_href,
+        cover_page,
     })
 }
 
@@ -121,9 +155,33 @@ fn role(n: &Node) -> Option<String> {
         .map(|a| a.value().to_owned())
 }
 
-/// EPUB3 `properties="cover-image"`, then EPUB2 `<meta name="cover">`, then a
-/// manifest image whose id or href says cover.
-fn cover_href(doc: &roxmltree::Document, cover_id: Option<String>) -> Option<String> {
+/// The cover image: EPUB3 `properties="cover-image"`, then EPUB2
+/// `<meta name="cover">`, then a manifest image whose id or href says cover.
+/// Failing those, the cover page: the `<guide>` cover reference, or a
+/// `<meta name="cover">` that names a page instead of an image.
+fn covers(doc: &roxmltree::Document, cover_id: Option<String>) -> (Option<String>, Option<String>) {
+    let image = cover_href(doc, cover_id.as_deref());
+    if image.is_some() {
+        return (image, None);
+    }
+    let guide = doc
+        .descendants()
+        .filter(|n| n.is_element() && n.tag_name().name() == "reference")
+        .find(|n| {
+            n.attribute("type")
+                .is_some_and(|t| t.eq_ignore_ascii_case("cover"))
+        })
+        .and_then(|n| n.attribute("href"));
+    let named_page = || {
+        let id = cover_id.as_deref()?;
+        doc.descendants()
+            .find(|n| n.tag_name().name() == "item" && n.attribute("id") == Some(id))?
+            .attribute("href")
+    };
+    (None, guide.or_else(named_page).map(str::to_owned))
+}
+
+fn cover_href(doc: &roxmltree::Document, cover_id: Option<&str>) -> Option<String> {
     let items: Vec<Node> = doc
         .descendants()
         .filter(|n| n.is_element() && n.tag_name().name() == "item")
@@ -140,8 +198,11 @@ fn cover_href(doc: &roxmltree::Document, cover_id: Option<String>) -> Option<Str
                 .is_some_and(|p| p.split_whitespace().any(|p| p == "cover-image"))
         })
         .or_else(|| {
-            let id = cover_id.as_deref()?;
-            items.iter().find(|n| n.attribute("id") == Some(id))
+            let id = cover_id?;
+            items
+                .iter()
+                .filter(is_image)
+                .find(|n| n.attribute("id") == Some(id))
         })
         .or_else(|| {
             items.iter().filter(is_image).find(|n| {
@@ -252,6 +313,66 @@ mod tests {
             ("The Expanse", Some(1.5), "calibre")
         );
         assert_eq!(p.cover_href.as_deref(), Some("../cover.jpg"));
+    }
+
+    #[test]
+    fn a_cover_page_is_found_when_no_image_is_marked() {
+        // Older EPUBs point at a cover page, by <guide> or by <meta name="cover">.
+        let guide = r#"<package xmlns="http://www.idpf.org/2007/opf" version="2.0">
+  <metadata/>
+  <manifest>
+    <item id="cp" href="Text/cover.xhtml" media-type="application/xhtml+xml"/>
+    <item id="img" href="Images/front.jpg" media-type="image/jpeg"/>
+  </manifest>
+  <guide><reference type="cover" href="Text/cover.xhtml" title="Cover"/></guide>
+</package>"#;
+        let p = parse_opf(guide).unwrap();
+        assert_eq!(p.cover_href, None);
+        assert_eq!(p.cover_page.as_deref(), Some("Text/cover.xhtml"));
+
+        let meta_to_page = guide
+            .replace(
+                "<metadata/>",
+                r#"<metadata><meta name="cover" content="cp"/></metadata>"#,
+            )
+            .replace(
+                r#"<guide><reference type="cover" href="Text/cover.xhtml" title="Cover"/></guide>"#,
+                "",
+            );
+        let p = parse_opf(&meta_to_page).unwrap();
+        assert_eq!(p.cover_href, None);
+        assert_eq!(p.cover_page.as_deref(), Some("Text/cover.xhtml"));
+    }
+
+    #[test]
+    fn reads_the_image_on_a_cover_page() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sigil.epub");
+        let opf = r#"<package xmlns="http://www.idpf.org/2007/opf" version="2.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>T</dc:title></metadata>
+  <manifest>
+    <item id="cp" href="Text/cover.xhtml" media-type="application/xhtml+xml"/>
+    <item id="img" href="Images/front.png" media-type="image/png"/>
+  </manifest>
+  <guide><reference type="cover" href="Text/cover.xhtml"/></guide>
+</package>"#;
+        let page = r#"<html xmlns="http://www.w3.org/1999/xhtml"><body>
+  <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <image xlink:href="../Images/front.png"/>
+  </svg>
+</body></html>"#;
+        let cover = png();
+        write_zip(
+            &path,
+            &[
+                ("mimetype", b"application/epub+zip"),
+                ("META-INF/container.xml", CONTAINER.as_bytes()),
+                ("OEBPS/content.opf", opf.as_bytes()),
+                ("OEBPS/Text/cover.xhtml", page.as_bytes()),
+                ("OEBPS/Images/front.png", &cover),
+            ],
+        );
+        assert_eq!(read(&path).unwrap().cover, Some(cover));
     }
 
     #[test]

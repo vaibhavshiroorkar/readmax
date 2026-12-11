@@ -13,6 +13,9 @@ pub struct FileState {
     pub size: i64,
     pub mtime: i64,
     pub missing: bool,
+    /// False while the book's metadata still has to be read, so a rescan
+    /// reads it even though the file did not change.
+    pub meta_done: bool,
 }
 
 /// Metadata read from a book file during import.
@@ -72,9 +75,10 @@ impl Store {
 
     /// Files recorded under a folder, by path.
     pub fn folder_files(&self, folder_id: i64) -> rusqlite::Result<HashMap<String, FileState>> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT path, hash, size, mtime, missing FROM files WHERE folder_id = ?1")?;
+        let mut stmt = self.conn.prepare(
+            "SELECT f.path, f.hash, f.size, f.mtime, f.missing, b.meta_done
+                 FROM files f JOIN books b ON b.hash = f.hash WHERE f.folder_id = ?1",
+        )?;
         stmt.query_map([folder_id], |r| {
             Ok((
                 r.get(0)?,
@@ -83,6 +87,7 @@ impl Store {
                     size: r.get(2)?,
                     mtime: r.get(3)?,
                     missing: r.get(4)?,
+                    meta_done: r.get(5)?,
                 },
             ))
         })?
@@ -132,6 +137,25 @@ impl Store {
             })
         })?
         .collect()
+    }
+
+    /// Books opened on their own, outside any folder, whose metadata was
+    /// never read: (hash, path, format).
+    pub fn loose_books_needing_meta(&self) -> rusqlite::Result<Vec<(String, String, String)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT b.hash, f.path, b.format FROM books b JOIN files f ON f.hash = b.hash
+             WHERE b.meta_done = 0 AND f.folder_id IS NULL AND f.missing = 0
+             GROUP BY b.hash",
+        )?;
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect()
+    }
+
+    #[cfg(test)]
+    pub fn forget_meta(&self, hash: &str) -> rusqlite::Result<()> {
+        self.conn
+            .execute("UPDATE books SET meta_done = 0 WHERE hash = ?1", [hash])?;
+        Ok(())
     }
 
     /// True until import metadata has been read for this book.
@@ -548,7 +572,8 @@ mod tests {
                 hash: "h".into(),
                 size: 100,
                 mtime: 5,
-                missing: false
+                missing: false,
+                meta_done: false,
             }
         );
     }

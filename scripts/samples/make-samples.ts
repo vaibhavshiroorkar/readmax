@@ -83,6 +83,37 @@ function smallEpub(title: string, series?: { name: string; index: number }) {
   });
 }
 
+/** A novel with a cover image and a picture in its first chapter, like most
+ *  real EPUBs and unlike the plain samples above. */
+function illustratedEpub(): Uint8Array {
+  return buildEpub({
+    identifier: "urn:readmax:sample:illustrated",
+    title: "The Painted Map",
+    author: "Sample Illustrator",
+    resources: [
+      {
+        href: "images/cover.png",
+        mediaType: "image/png",
+        data: comicPage(42),
+        properties: "cover-image",
+      },
+      {
+        href: "images/map.png",
+        mediaType: "image/png",
+        data: comicPage(8, 600, 400),
+      },
+    ],
+    chapters: [
+      {
+        title: "Chapter 1",
+        body: `    <p>The map, as the captain drew it:</p>
+    <p><img src="images/map.png" alt="A map showing the number 8"/></p>`,
+      },
+      { title: "Chapter 2", body: "    <p>The second chapter.</p>" },
+    ],
+  });
+}
+
 function textPdf(title: string, pages: number, linesPerPage: number) {
   return buildPdf(
     title,
@@ -116,6 +147,7 @@ export function buildSampleLibrary(): [string, Uint8Array | string][] {
       smallEpub("The Long Return", { name: "Road Trilogy", index: 2 }),
     ],
     ["Novels/Standalone.epub", smallEpub("Standalone")],
+    ["Novels/The Painted Map.epub", illustratedEpub()],
     ["Novels/Backup/The Long Road (copy).epub", road],
     ["Wheel/01 First Turning.epub", smallEpub("First Turning")],
     ["Wheel/02 Second Turning.epub", smallEpub("Second Turning")],
