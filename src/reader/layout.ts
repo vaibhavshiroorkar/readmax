@@ -5,6 +5,7 @@ import { THEMES } from "./themes";
 
 const FONT_STACKS = {
   garamond: '"EB Garamond Variable", Garamond, Georgia, serif',
+  literata: '"Literata Variable", Literata, Georgia, serif',
   serif: 'Georgia, "Iowan Old Style", "Times New Roman", serif',
   sans: 'system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
 } as const;
@@ -28,9 +29,13 @@ export function rendererAttributes(
 /** Boolean renderer attributes that rendererAttributes may leave out. */
 export const OPTIONAL_ATTRIBUTES = ["animated"];
 
-/** Bundled font CSS, under public/. Book documents live in their own frames,
- *  so they load it by absolute URL from the app's origin. */
-const GARAMOND_CSS = "/fonts/eb-garamond/index.css";
+/** Bundled font CSS, under public/ (scripts/assets/copy-fonts.ts). Book
+ *  documents live in their own frames, so they load it by absolute URL from
+ *  the app's origin. */
+const BUNDLED_CSS: Partial<Record<ReaderSettings["font"], string>> = {
+  garamond: "/fonts/eb-garamond/index.css",
+  literata: "/fonts/literata/index.css",
+};
 
 /** CSS for reflowable book documents (EPUB). `appOrigin` is where the app's
  *  own files are served, like "http://tauri.localhost". */
@@ -72,7 +77,7 @@ export function bookCss(s: ReaderSettings, appOrigin: string): string {
     a, a * { color: ${theme.link} !important; }`);
   }
   // @import is only valid before every other rule.
-  if (s.font === "garamond")
-    rules.unshift(`@import url("${appOrigin}${GARAMOND_CSS}");`);
+  const fontCss = BUNDLED_CSS[s.font];
+  if (fontCss) rules.unshift(`@import url("${appOrigin}${fontCss}");`);
   return rules.join("\n");
 }

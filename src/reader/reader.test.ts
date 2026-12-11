@@ -76,6 +76,29 @@ describe("layout", () => {
     expect(css).toContain('font-family: "EB Garamond Variable"');
   });
 
+  it("loads the bundled Literata when it is picked", () => {
+    const css = bookCss(
+      { ...DEFAULT_SETTINGS, font: "literata" },
+      "http://tauri.localhost",
+    );
+    expect(
+      css.startsWith(
+        '@import url("http://tauri.localhost/fonts/literata/index.css");',
+      ),
+    ).toBe(true);
+    expect(css).toContain('font-family: "Literata Variable"');
+    expect(css).not.toContain("eb-garamond");
+  });
+
+  it("keeps Literata when settings are loaded again", () => {
+    const saved = JSON.stringify({ font: "literata" });
+    const storage = {
+      getItem: (k: string) =>
+        k === "readmax.readerSettings.v2" ? saved : null,
+    } as Storage;
+    expect(loadSettings(storage).font).toBe("literata");
+  });
+
   it("leaves the publisher font alone when asked to", () => {
     const book = bookCss({ ...DEFAULT_SETTINGS, font: "publisher" }, "x");
     expect(book).not.toContain("font-family");

@@ -248,3 +248,15 @@ Criteria, in order: scan speed on a big folder; allowed on Google Play; the rule
 - **The fix:** accept a position within 1 px. One line in foliate's `paginator.js`, rewritten by `scripts/lib/foliatePatches.ts` when Vite builds. The PDF.js path rewrite moved there too. Each patch fails the build if upstream changes its line.
 - **Why not fork:** foliate-js stays a clean pinned submodule, so updating it stays a `git pull` plus a build that names any patch that no longer applies.
 - **Would change it:** many more patches, or upstream taking this fix (worth offering it to foliate-js).
+
+## 2026-12-12: fonts: no Bookerly, Literata bundled
+
+- **Bookerly:** Amazon's corporate typeface, made by Dalton Maag for Kindle. Free downloads exist, but no open licence covers them, and the font's own copyright notice forbids changes without Dalton Maag's written permission (verified, [Wikipedia](https://en.wikipedia.org/wiki/Bookerly) and [EditionGuard](https://www.editionguard.com/?p=17548)). The Arch Linux package lists its licence as unknown (verified, [AUR](https://aur.archlinux.org/pkgbase/ttf-bookerly)). So ReadMax does not ship it. No primary Amazon or Dalton Maag licence text was found (unknown); a written licence from them would change this.
+- **Literata** ships instead: Google Play Books' reading font, SIL OFL 1.1 (verified, the LICENSE in `@fontsource-variable/literata` 5.3.1). Weight axis only, 355 KB; the optical-size files would be 746 KB (measured).
+- **Next:** let the user add their own font file. That covers Bookerly for anyone who has a copy, without ReadMax distributing it.
+
+## 2026-12-12: online catalogs: legal defaults, any source the user adds
+
+- **Decided with the user:** ReadMax ships legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive) and lets the user add any source themselves, Anna's Archive included.
+- **Why not bundle Anna's Archive:** it indexes pirated copies. A built-in shadow library risks removal from Google Play (assumed from its public reputation; check Play's policy before the Play release). A source the user types in is the user's choice, as with a browser.
+- **How:** OPDS, the standard catalog feed. foliate-js ships `opds.js` (verified, the file exists). Sources without OPDS (Anna's Archive has none, assumed) need a second path: a page opened in the system browser, with downloads picked up from the Download folder.

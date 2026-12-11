@@ -83,6 +83,7 @@ function TocItems({
 
 const FONTS: [FontChoice, string, string][] = [
   ["garamond", "Garamond", '"EB Garamond Variable", Georgia, serif'],
+  ["literata", "Literata", '"Literata Variable", Georgia, serif'],
   ["publisher", "Book", "Georgia, serif"],
   ["serif", "Serif", 'Georgia, "Times New Roman", serif'],
   ["sans", "Sans", "system-ui, Roboto, sans-serif"],

@@ -5,7 +5,8 @@ import { REFRESH_CHOICES, type RefreshEvery } from "./eink";
 
 export type Flow = "paginated" | "scrolled";
 export type ThemeName = "light" | "sepia" | "dark" | "black" | "contrast";
-export type FontChoice = "garamond" | "publisher" | "serif" | "sans";
+export type FontChoice =
+  "garamond" | "literata" | "publisher" | "serif" | "sans";
 export type PageFit = "fit-page" | "fit-width";
 
 export interface ReaderSettings {
@@ -58,7 +59,7 @@ export const RANGES: Record<NumericKey, [number, number, number]> = {
 const CHOICES = {
   flow: ["paginated", "scrolled"],
   theme: ["light", "sepia", "dark", "black", "contrast"],
-  font: ["garamond", "publisher", "serif", "sans"],
+  font: ["garamond", "literata", "publisher", "serif", "sans"],
   pageFit: ["fit-page", "fit-width"],
 } as const;
 

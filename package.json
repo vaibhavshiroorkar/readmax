@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "5.3.1",
+    "@fontsource-variable/literata": "5.3.1",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-log": "^2.10.2",
     "@tauri-apps/plugin-process": "^2.4.0",
