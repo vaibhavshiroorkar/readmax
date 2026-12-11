@@ -2,7 +2,7 @@
 
 Milestones run in order. Each ends with a version tag. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 
-## UI pass (v0.4.1)
+## UI pass (v0.4.2)
 
 The M3 library works but looks raw. Principles are in DECISIONS.md (2026-12-11, positioning and UI direction).
 

@@ -2,7 +2,14 @@
 
 ## Unreleased
 
+## 0.4.1 (2026-12-11)
+
+- The Android build works again. The library's folder picker used a desktop-only dialog call; on Android, adding a folder now says it is not available yet (it comes in M4).
+- Local CI type-checks the Android build too, so desktop-only code fails before a tag instead of in the release build.
+
 ## 0.4.0 (2026-12-11)
+
+Tagged but never published: its Android build failed. 0.4.1 carries the same changes.
 
 - The start screen is now the library: a cover grid with search, sort, series, shelves, tags, "Continue reading", duplicates and missing files. Each book has a details panel for its series, shelves, tags and files.
 - Add the folders where your books live. ReadMax reads nothing else. Before importing, a preview shows what it found and what it will leave out, with examples for each rule.

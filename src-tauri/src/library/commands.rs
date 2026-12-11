@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager, State};
+#[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
 
 /// True when one folder contains the other. Their files would belong to two
@@ -44,6 +45,7 @@ pub fn library_folders(store: State<'_, SharedStore>) -> Result<Vec<Folder>> {
 
 /// Shows the folder dialog and previews what importing it would do. The path
 /// is kept until `add_picked_folder` or the next pick. None: cancelled.
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn pick_library_folder(
     app: AppHandle,
@@ -59,6 +61,16 @@ pub async fn pick_library_folder(
         .into_path()
         .map_err(|e| Error::Internal(format!("unusable folder path: {e}")))?;
     prepare_pick(path, &store, &lib).await.map(Some)
+}
+
+/// The dialog plugin has no folder picker on mobile. Android library folders
+/// come through the Storage Access Framework in M4.
+#[cfg(mobile)]
+#[tauri::command]
+pub async fn pick_library_folder() -> Result<Option<Preview>> {
+    Err(Error::Internal(
+        "library folders are not available on Android yet".into(),
+    ))
 }
 
 /// Checks a chosen folder against the library, previews it, and holds it for

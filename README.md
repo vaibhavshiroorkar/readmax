@@ -2,7 +2,7 @@
 
 A reader for EPUB, PDF and comics on Android and Windows. Your library and reading progress sync through your own Google Drive, for free.
 
-Status: v0.4.0. On Windows, ReadMax keeps a library of the folders you choose, with series, shelves, tags and covers, and opens EPUB, PDF and CBZ files where you left off. Android reading (M4) comes next: see [docs/PENDING.md](docs/PENDING.md).
+Status: v0.4.1. On Windows, ReadMax keeps a library of the folders you choose, with series, shelves, tags and covers, and opens EPUB, PDF and CBZ files where you left off. Android reading (M4) comes next: see [docs/PENDING.md](docs/PENDING.md).
 
 ## Install
 

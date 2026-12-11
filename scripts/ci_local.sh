@@ -37,4 +37,26 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --locked --workspace --all-tar
 step "Rust tests"
 cargo test --manifest-path src-tauri/Cargo.toml --locked --workspace
 
+# Desktop-only APIs (the folder dialog, the updater) compile on Windows but
+# break the Android release build, which only runs on a tag. Type-check the
+# Android target here so that shows up before tagging.
+step "Android check (clippy, arm64)"
+ndk="${NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
+if [ -z "$ndk" ] && [ -n "${LOCALAPPDATA:-}" ]; then
+  sdk_ndk="$LOCALAPPDATA/Android/Sdk/ndk"
+  [ -d "$sdk_ndk" ] && ndk="$sdk_ndk/$(ls "$sdk_ndk" | sort -V | tail -1)"
+fi
+if [ -z "$ndk" ] || [ ! -d "$ndk" ]; then
+  echo "No Android NDK found. Set NDK_HOME, or install one with Android Studio." >&2
+  exit 1
+fi
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) host=windows-x86_64 cc_suffix=.cmd ar_suffix=.exe ;;
+  *) host=linux-x86_64 cc_suffix= ar_suffix= ;;
+esac
+bin="$ndk/toolchains/llvm/prebuilt/$host/bin"
+CC_aarch64_linux_android="$bin/aarch64-linux-android29-clang$cc_suffix" \
+  AR_aarch64_linux_android="$bin/llvm-ar$ar_suffix" \
+  cargo clippy --manifest-path src-tauri/Cargo.toml --locked --target aarch64-linux-android --lib -- -D warnings
+
 printf '\nAll CI steps passed.\n'
