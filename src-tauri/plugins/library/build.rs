@@ -5,6 +5,8 @@ const COMMANDS: &[&str] = &[
     "list_tree",
     "set_bars",
     "set_reader_mode",
+    "check_apk_update",
+    "install_apk",
     "register_listener",
     "remove_listener",
 ];

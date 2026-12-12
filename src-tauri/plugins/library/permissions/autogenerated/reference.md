@@ -1,6 +1,6 @@
 ## Default Permission
 
-Lets the app pick a library folder, list its contents, color the system bars, and while reading keep the screen on and take the volume keys.
+Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, and install a newer Readmax APK from the releases repo.
 
 #### This default permission set includes the following:
 
@@ -8,6 +8,8 @@ Lets the app pick a library folder, list its contents, color the system bars, an
 - `allow-list-tree`
 - `allow-set-bars`
 - `allow-set-reader-mode`
+- `allow-check-apk-update`
+- `allow-install-apk`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -19,6 +21,58 @@ Lets the app pick a library folder, list its contents, color the system bars, an
 <th>Description</th>
 </tr>
 
+
+<tr>
+<td>
+
+`library:allow-check-apk-update`
+
+</td>
+<td>
+
+Enables the check_apk_update command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:deny-check-apk-update`
+
+</td>
+<td>
+
+Denies the check_apk_update command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:allow-install-apk`
+
+</td>
+<td>
+
+Enables the install_apk command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:deny-install-apk`
+
+</td>
+<td>
+
+Denies the install_apk command without any pre-configured scope.
+
+</td>
+</tr>
 
 <tr>
 <td>

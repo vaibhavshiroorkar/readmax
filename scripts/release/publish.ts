@@ -10,6 +10,7 @@ import { join } from "node:path";
 import {
   RELEASES_REPO,
   assetUrl,
+  buildApkManifest,
   buildManifest,
   changelogSection,
   parseTag,
@@ -76,6 +77,17 @@ function main(tag: string) {
   });
   const manifestPath = join(dir, "latest.json");
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+  const apkName = apk.split(/[\\/]/).pop()!;
+  const apkManifestPath = join(dir, "android.json");
+  writeFileSync(
+    apkManifestPath,
+    JSON.stringify(
+      buildApkManifest({ version, notes, url: assetUrl(tag, apkName) }),
+      null,
+      2,
+    ) + "\n",
+    "utf8",
+  );
   const notesPath = join(dir, "notes.md");
   writeFileSync(notesPath, notes + "\n", "utf8");
 
@@ -92,6 +104,7 @@ function main(tag: string) {
     installer,
     apk,
     manifestPath,
+    apkManifestPath,
   ]);
   console.log(
     `Published ${tag} to https://github.com/${RELEASES_REPO}/releases/tag/${tag}`,

@@ -278,3 +278,12 @@ The user asked for "settings proper with category and good amount of stuff". Set
 - **Why hyphenation keeps the old behaviour on upgrade:** before 0.4.11 justified text was hyphenated and left-aligned text was not. Saved settings without the new switch get it from their alignment.
 - **Why the app's look is apart from the book theme:** a sepia or black page and a dark library are separate wishes. The look is stored per device in localStorage and set on `<html>` as `data-look` before the first paint, so the library never flashes the other look.
 - **Left out, as suggestions in PENDING:** brightness by swiping the edge, custom book CSS, start with Windows, battery in the status line.
+
+## 2026-12-12: Android updates through android.json and the system installer
+
+The user asked for updates inside the app, since the APK is the only way to get Readmax on Android for now. Each release now publishes `android.json` (version, notes, APK link) beside `latest.json`. The app fetches it from the releases repo's `latest/download` link, downloads the APK into its cache and opens Android's installer through the FileProvider it already had.
+
+- A separate file, not an `android` entry in `latest.json`: the Tauri updater on Windows reads `latest.json`, and an unknown platform entry there is a risk for no gain.
+- No signature file of our own: Android refuses an update signed with a different key, which is the same guarantee the minisign check gives on Windows.
+- A failed check is logged, not shown. A reader is often offline; a red banner on every offline start would be noise.
+- Rejected: the Play in-app update API (needs Play distribution) and a third-party updater library (more code to trust for one download and one intent).

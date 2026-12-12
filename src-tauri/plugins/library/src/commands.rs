@@ -3,7 +3,10 @@
 
 use tauri::{AppHandle, Runtime, command};
 
-use crate::{BarsArgs, LibraryExt, ListTreeArgs, Picked, ReaderModeArgs, Result, TreeListing};
+use crate::{
+    ApkArgs, ApkInstall, ApkReleaseInfo, BarsArgs, LibraryExt, ListTreeArgs, Picked,
+    ReaderModeArgs, Result, TreeListing,
+};
 
 #[command]
 pub(crate) async fn pick_folder<R: Runtime>(app: AppHandle<R>) -> Result<Picked> {
@@ -29,4 +32,17 @@ pub(crate) async fn set_reader_mode<R: Runtime>(
     args: ReaderModeArgs,
 ) -> Result<()> {
     app.library().set_reader_mode(args)
+}
+
+#[command]
+pub(crate) async fn check_apk_update<R: Runtime>(app: AppHandle<R>) -> Result<ApkReleaseInfo> {
+    app.library().check_apk_update()
+}
+
+#[command]
+pub(crate) async fn install_apk<R: Runtime>(
+    app: AppHandle<R>,
+    args: ApkArgs,
+) -> Result<ApkInstall> {
+    app.library().install_apk(args)
 }

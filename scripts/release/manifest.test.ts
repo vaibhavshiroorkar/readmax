@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { parseApkRelease } from "../../src/update/apk.ts";
 import {
   assetUrl,
+  buildApkManifest,
   buildManifest,
   changelogSection,
   parseTag,
@@ -44,6 +46,18 @@ describe("release manifest", () => {
     expect(m.platforms["windows-x86_64"]).toEqual({
       signature: "sig-text",
       url: "https://github.com/vaibhavshiroorkar/readmax-releases/releases/download/v0.3.1/ReadMax_0.3.1_x64-setup.exe",
+    });
+  });
+
+  it("writes android.json in the form the app reads", () => {
+    const url = assetUrl("v0.4.11", "Readmax_0.4.11_arm64.apk");
+    const text = JSON.stringify(
+      buildApkManifest({ version: "0.4.11", notes: "- New.", url }),
+    );
+    expect(parseApkRelease(text)).toEqual({
+      version: "0.4.11",
+      notes: "- New.",
+      url,
     });
   });
 });

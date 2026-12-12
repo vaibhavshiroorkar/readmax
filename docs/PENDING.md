@@ -37,7 +37,7 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
        - Android emulator, books opened with Open a file: covers show (verified 2026-12-12, The Painted Map and Saga 01).
        - False: "Windows refuses covers (asset protocol scope)". Every refusal in the log came from builds started inside the Claude app's sandbox, which redirects `%LOCALAPPDATA%` into `Packages\Claude_...\LocalCache`. A cover then resolves to that path and misses the allowed folder. Replaying Tauri's match in a test program showed it (2026-12-12). Readmax started normally is not redirected (assumed; can't be seen from the sandbox). Check covers on Windows by hand, not from a session.
        - Not checked: books found by a folder scan on Android.
-     - [ ] Updates inside the app for the APK: check `latest.json`, download the new APK, hand it to Android's installer. Today Android updates only through Obtainium.
+     - [ ] Updates inside the app for the APK: built (android.json per release, download, Android's installer). Left: publish 0.4.11 with android.json, then check the update from 0.4.11 to the next release on your phone. Builds from before 0.4.11 cannot update themselves.
      - [ ] Remove an icon from inside the app. Which one: asked 2026-12-12.
      - [ ] Sign-in for sync, like Readest: an account entry in Settings with "Sign in with Google". This is M5's sign-in, moved earlier; the Google Cloud project is still needed from the user.
 2. **Word meaning on long press** (0.4.12)
@@ -131,7 +131,6 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 - Code-sign the Windows installer so SmartScreen stops warning. Needs a paid certificate, so it waits for the public release and your OK on the cost.
 - Make publishing fully automatic with a fine-grained token scoped to readmax-releases, if the local `release:publish` step becomes a chore.
-- On Android, show "a new version is available" in the app for people who do not use Obtainium.
 
 ## After 1.0 (suggestions, in priority order)
 

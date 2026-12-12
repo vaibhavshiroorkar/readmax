@@ -47,6 +47,11 @@ class ReaderModeArgs {
     var volumeKeys: Boolean = false
 }
 
+@InvokeArg
+class ApkArgs {
+    lateinit var url: String
+}
+
 @TauriPlugin
 class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     // Provider queries can be slow; keep them off the UI thread.
@@ -66,6 +71,49 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
             else activity.window.clearFlags(flag)
             volumeKeyTarget = if (args.volumeKeys) this else null
             invoke.resolve()
+        }
+    }
+
+    /** The newest release's android.json, as text; apk.ts reads it. */
+    @Command
+    fun checkApkUpdate(invoke: Invoke) {
+        worker.execute {
+            try {
+                invoke.resolve(JSObject().apply { put("json", ApkUpdater.fetchReleaseInfo()) })
+            } catch (e: Exception) {
+                invoke.reject("update check failed: ${e.message}")
+            }
+        }
+    }
+
+    /** Downloads the APK and opens Android's installer. Without the install
+     *  permission it opens that setting instead and answers needsPermission. */
+    @Command
+    fun installApk(invoke: Invoke) {
+        val args = invoke.parseArgs(ApkArgs::class.java)
+        try {
+            ApkUpdater.checkLink(args.url)
+        } catch (e: IllegalArgumentException) {
+            invoke.reject(e.message)
+            return
+        }
+        if (!ApkUpdater.mayInstall(activity)) {
+            activity.runOnUiThread { ApkUpdater.openInstallPermission(activity) }
+            invoke.resolve(JSObject().apply { put("status", "needsPermission") })
+            return
+        }
+        worker.execute {
+            try {
+                val apk = ApkUpdater.download(activity, args.url) { percent ->
+                    trigger("apkProgress", JSObject().apply { put("percent", percent) })
+                }
+                activity.runOnUiThread {
+                    ApkUpdater.startInstall(activity, apk)
+                    invoke.resolve(JSObject().apply { put("status", "installing") })
+                }
+            } catch (e: Exception) {
+                invoke.reject("update download failed: ${e.message}")
+            }
         }
     }
 

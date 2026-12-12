@@ -5,8 +5,8 @@ use tauri::{
 };
 
 use crate::{
-    BarsArgs, DirListing, DocEntry, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
-    TreeListing, UriArgs,
+    ApkArgs, ApkInstall, ApkReleaseInfo, BarsArgs, DirListing, DocEntry, ListTreeArgs, OpenedFile,
+    Picked, ReaderModeArgs, Result, TreeListing, UriArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -49,6 +49,14 @@ impl<R: Runtime> Library<R> {
 
     pub fn set_reader_mode(&self, args: ReaderModeArgs) -> Result<()> {
         Ok(self.0.run_mobile_plugin("setReaderMode", args)?)
+    }
+
+    pub fn check_apk_update(&self) -> Result<ApkReleaseInfo> {
+        Ok(self.0.run_mobile_plugin("checkApkUpdate", ())?)
+    }
+
+    pub fn install_apk(&self, args: ApkArgs) -> Result<ApkInstall> {
+        Ok(self.0.run_mobile_plugin("installApk", args)?)
     }
 
     /// The children of one folder, a tree URI or a document URI under it.

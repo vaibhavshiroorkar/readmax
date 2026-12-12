@@ -46,3 +46,16 @@ export function buildManifest(args: {
     },
   };
 }
+
+/**
+ * android.json: what the Android app reads to find a newer APK (see
+ * src/update/apk.ts). Kept apart from latest.json so the Tauri updater on
+ * Windows never sees an Android entry.
+ */
+export function buildApkManifest(args: {
+  version: string;
+  notes: string;
+  url: string;
+}) {
+  return { version: args.version, notes: args.notes, url: args.url };
+}

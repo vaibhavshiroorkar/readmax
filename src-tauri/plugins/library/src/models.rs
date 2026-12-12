@@ -35,6 +35,25 @@ pub struct ReaderModeArgs {
     pub volume_keys: bool,
 }
 
+/// The newest release's android.json, unparsed; the page checks it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApkReleaseInfo {
+    pub json: String,
+}
+
+/// The APK to download and hand to Android's installer.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApkArgs {
+    pub url: String,
+}
+
+/// `installing`: Android's installer is open. `needsPermission`: the
+/// "Install unknown apps" setting is open instead.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApkInstall {
+    pub status: String,
+}
+
 /// One child of a folder, as `DocumentsContract` reports it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

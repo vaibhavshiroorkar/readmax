@@ -295,6 +295,30 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the check_apk_update command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-check-apk-update",
+          "markdownDescription": "Enables the check_apk_update command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the check_apk_update command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-check-apk-update",
+          "markdownDescription": "Denies the check_apk_update command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the install_apk command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-install-apk",
+          "markdownDescription": "Enables the install_apk command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the install_apk command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-install-apk",
+          "markdownDescription": "Denies the install_apk command without any pre-configured scope."
+        },
+        {
           "description": "Enables the list_tree command without any pre-configured scope.",
           "type": "string",
           "const": "allow-list-tree",
@@ -367,10 +391,10 @@
           "markdownDescription": "Denies the set_reader_mode command without any pre-configured scope."
         },
         {
-          "description": "Lets the app pick a library folder, list its contents, color the system bars, and while reading keep the screen on and take the volume keys.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-register-listener`\n- `allow-remove-listener`",
+          "description": "Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, and install a newer Readmax APK from the releases repo.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-check-apk-update`\n- `allow-install-apk`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Lets the app pick a library folder, list its contents, color the system bars, and while reading keep the screen on and take the volume keys.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-register-listener`\n- `allow-remove-listener`"
+          "markdownDescription": "Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, and install a newer Readmax APK from the releases repo.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-check-apk-update`\n- `allow-install-apk`\n- `allow-register-listener`\n- `allow-remove-listener`"
         }
       ]
     }

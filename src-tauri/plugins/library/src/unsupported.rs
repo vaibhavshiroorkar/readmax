@@ -6,8 +6,8 @@ use serde::de::DeserializeOwned;
 use tauri::{AppHandle, Runtime, plugin::PluginApi};
 
 use crate::{
-    BarsArgs, DirListing, DocEntry, Error, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs,
-    Result, TreeListing,
+    ApkArgs, ApkInstall, ApkReleaseInfo, BarsArgs, DirListing, DocEntry, Error, ListTreeArgs,
+    OpenedFile, Picked, ReaderModeArgs, Result, TreeListing,
 };
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -45,6 +45,15 @@ impl<R: Runtime> Library<R> {
     /// user's own setting.
     pub fn set_reader_mode(&self, _args: ReaderModeArgs) -> Result<()> {
         Ok(())
+    }
+
+    /// Windows updates through the Tauri updater instead.
+    pub fn check_apk_update(&self) -> Result<ApkReleaseInfo> {
+        Err(Error::Unsupported("APK updates"))
+    }
+
+    pub fn install_apk(&self, _args: ApkArgs) -> Result<ApkInstall> {
+        Err(Error::Unsupported("APK updates"))
     }
 
     pub fn list_dir(&self, _uri: &str) -> Result<DirListing> {

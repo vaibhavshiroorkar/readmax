@@ -8,6 +8,7 @@
 - Pages and taps: page turn animation on or off; taps on the page can go back and forward, go forward on both sides (one hand), or only show the bars.
 - Reading screen: pick what the status line shows (chapter, time left, progress, clock). On Android, keeping the screen on is now a choice.
 - Windows: Settings can make the close button quit Readmax instead of hiding it to the tray.
+- Android: Readmax checks for a newer APK when it starts and offers to download it. Android's installer does the rest; the first time, Android asks you to allow installs from Readmax. Works from this version on.
 - Android: pull down on the library to check your folders for new books. The spinner stays until every folder has been scanned, or 30 seconds.
 - Fixed: the Add books sheet drew its two choices as boxes stuck together. The library's button style was overriding the sheet's.
 

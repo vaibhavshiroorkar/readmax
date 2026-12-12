@@ -1,3 +1,4 @@
+import { isAndroid } from "../ui/platform";
 import type { UpdateState } from "./useUpdate";
 
 export function UpdateBanner({
@@ -14,7 +15,9 @@ export function UpdateBanner({
       return (
         <div className="update-banner" role="status">
           <span>Readmax {state.version} is available.</span>
-          <button onClick={onInstall}>Install and restart</button>
+          <button onClick={onInstall}>
+            {isAndroid ? "Download and install" : "Install and restart"}
+          </button>
         </div>
       );
     case "installing":
@@ -22,6 +25,22 @@ export function UpdateBanner({
         <div className="update-banner" role="status">
           Downloading update
           {state.percent === null ? "..." : `: ${state.percent}%`}
+        </div>
+      );
+    case "permission":
+      return (
+        <div className="update-banner" role="status">
+          <span>
+            Android asks first: turn on "Allow from this source" for Readmax,
+            then come back.
+          </span>
+          <button onClick={onInstall}>Install {state.version}</button>
+        </div>
+      );
+    case "handedOff":
+      return (
+        <div className="update-banner" role="status">
+          Readmax {state.version} downloaded. Tap Update in Android's prompt.
         </div>
       );
     case "failed":

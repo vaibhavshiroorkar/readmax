@@ -1,12 +1,14 @@
 "$schema" = "schemas/schema.json"
 
 [default]
-description = "Lets the app pick a library folder, list its contents, color the system bars, and while reading keep the screen on and take the volume keys."
+description = "Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, and install a newer Readmax APK from the releases repo."
 permissions = [
   "allow-pick-folder",
   "allow-list-tree",
   "allow-set-bars",
   "allow-set-reader-mode",
+  "allow-check-apk-update",
+  "allow-install-apk",
   "allow-register-listener",
   "allow-remove-listener",
 ]
