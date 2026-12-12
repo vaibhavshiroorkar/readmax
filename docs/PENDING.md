@@ -54,7 +54,8 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
 
    - Decided 2026-12-12 (DECISIONS.md, "word meaning: ship WordNet in the app"): WordNet 2026 ships inside the app, so lookups work offline from the first one.
    - Built: selecting a word shows a Define bar; the sheet shows meanings by part of speech, most common first, with base forms ("running" -> "run", "mice" -> "mouse"). Checked with the real data in a Rust test.
-   - [ ] Check on the emulator and on Windows by hand; then release 0.4.12.
+   - Checked on the emulator (2026-12-12). Released in 0.4.12.
+   - [ ] Check on Windows by hand: double-click a word, tap Define.
    - [ ] Wiktionary section when online, credited CC BY-SA (suggestion: decide after using the offline sheet for a while).
    - [ ] Android: "Open in another app" (ACTION_PROCESS_TEXT) in the sheet, for people who use a dictionary app.
 3. **Online catalogs** (0.4.13)

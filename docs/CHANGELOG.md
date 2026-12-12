@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.12 (2026-12-12)
+
 - Word meaning: select a word in a book (long press on the phone) and tap Define. The meanings come from Open English WordNet 2026, built into the app, so they work offline. "running" finds "run", "mice" finds "mouse".
 - Development: the pre-push hook skips the Android APK build; GitHub CI still runs it on every push.
 - Settings > Account: sign in with Google, the account sync will use. Windows signs in through your browser and keeps the sign-in in Windows Credential Manager; Android uses Google's own account screens. Readmax asks only for its own hidden folder in your Drive. Not active until the Google project exists.
