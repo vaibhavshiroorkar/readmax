@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Development: the pre-push hook reads the ref list git sends it. Unread, it made `git push` of a branch and a tag die with exit 141 after CI passed (twice for 0.4.11).
+
 ## 0.4.11 (2026-12-12)
 
 - Settings, in the menu, in categories: Text, Colours, Pages and taps, Reading screen, Window (Windows), Library and About. The reader's Text, Theme and Layout buttons change the same settings. A reset puts reading settings back to their defaults.

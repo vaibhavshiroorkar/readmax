@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
 # Blocks a push when any CI step fails. Enable with:
 #   git config core.hooksPath .githooks
+# git writes one line per pushed ref to stdin. Read them all before the long
+# CI run: left unread, git can die of SIGPIPE when it writes them.
+cat > /dev/null
 exec bash "$(git rev-parse --show-toplevel)/scripts/ci_local.sh"
