@@ -1,6 +1,6 @@
 # Library grouping, Readest style
 
-Status: proposed 2026-12-13, waiting for the user's OK.
+Status: approved by the user 2026-12-13.
 
 ## Intent
 
@@ -58,7 +58,8 @@ Pick: A. What would change it: sync turning out to key groups by ID anyway.
 - **Tags**: one tile per tag; a book shows under each of its tags.
 - **Status**: three tiles worked out from progress: Not started (never opened), Reading (opened, under 99%), Finished (99% and up). No new stored field.
 - **Folders**: tiles follow the subfolders of each library folder, built from each book's path relative to its library folder. On Android the path is the document ID inside the folder grant (`primary:Books/Comics/x.cbz`). Read-only: renaming happens on disk, and the next rescan shows it.
-- Books whose files are all missing stay out of the tiles, as in today's grid; they show under "Missing files".
+- Books whose files are all missing show in their groups, as they show in today's All books grid. (An earlier draft said they stay out "as in today's grid": false, checked in `inView`.)
+- Books with no value for the grouping (no series, no author, no tags, in no group) show after the tiles under a heading: "Not in a series", "No author", "No tags", "Not in a group".
 - Searching shows a flat list of matching books, as today. Grouping returns when the search is cleared.
 - Group by None is today's grid.
 

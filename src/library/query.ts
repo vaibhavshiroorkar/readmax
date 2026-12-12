@@ -2,12 +2,19 @@
 // Pure functions over the full book list, which the page holds in memory.
 import type { SettingsCategory } from "../settings/categories";
 import type { BookEntry } from "./books";
+import type { GroupBy } from "./grouping";
 
 export type View =
   | { kind: "all" }
   | { kind: "reading" }
   | { kind: "series" }
-  | { kind: "seriesBooks"; name: string }
+  /** One tile of a grouping, opened; `from` is where Back returns. */
+  | {
+      kind: "group";
+      by: Exclude<GroupBy, "none">;
+      key: string;
+      from: "all" | "series";
+    }
   | { kind: "shelf"; id: number }
   | { kind: "tag"; tag: string }
   | { kind: "duplicates" }
@@ -47,8 +54,8 @@ export function inView(b: BookEntry, view: View): boolean {
       return true;
     case "reading":
       return isReading(b);
-    case "seriesBooks":
-      return b.series === view.name;
+    case "group":
+      return true;
     case "shelf":
       return b.shelves.includes(view.id);
     case "tag":
@@ -71,7 +78,7 @@ export function matches(b: BookEntry, search: string): boolean {
   return words.every((w) => hay.includes(w));
 }
 
-const collator = new Intl.Collator(undefined, {
+export const collator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base",
 });
@@ -111,39 +118,9 @@ export function booksFor(
   sort: SortKey,
 ): BookEntry[] {
   const shown = books.filter((b) => inView(b, view) && matches(b, search));
-  if (view.kind === "seriesBooks") return shown.sort(compareInSeries);
   if (view.kind === "reading")
     return shown.sort((a, b) => compareBooks(a, b, "opened"));
   return shown.sort((a, b) => compareBooks(a, b, sort));
-}
-
-export interface SeriesGroup {
-  name: string;
-  books: BookEntry[];
-  /** The book whose cover stands for the series: the lowest number. */
-  lead: BookEntry;
-  read: number;
-}
-
-export function groupSeries(books: BookEntry[]): SeriesGroup[] {
-  const groups = new Map<string, BookEntry[]>();
-  for (const b of books) {
-    if (!b.series) continue;
-    const list = groups.get(b.series) ?? [];
-    list.push(b);
-    groups.set(b.series, list);
-  }
-  return [...groups]
-    .map(([name, list]) => {
-      list.sort(compareInSeries);
-      return {
-        name,
-        books: list,
-        lead: list[0],
-        read: list.filter((b) => (b.progress ?? 0) >= 0.99).length,
-      };
-    })
-    .sort((a, b) => collator.compare(a.name, b.name));
 }
 
 export function allTags(books: BookEntry[]): string[] {

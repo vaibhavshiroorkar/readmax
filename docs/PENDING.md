@@ -71,8 +71,8 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - [ ] An in-app guide, "Set up your own server", Calibre first.
    - [ ] Check Google Play's policy before the Play release.
    - Checks: a Gutenberg book downloads and opens; a broken feed shows an error, not a blank page.
-4. **Library grouping, Readest style** (0.4.14 to 0.4.17). Requested 2026-12-13. Design: `docs/superpowers/specs/2026-12-13-library-grouping-design.md` (waiting for the user's OK). Groups are labels: a book can be in several (the user's choice).
-   - [ ] Group by switch and tiles: None, Groups, Series, Authors, Tags, Status, Folders.
+4. **Library grouping, Readest style** (0.4.14 to 0.4.17). Requested 2026-12-13. Design: `docs/superpowers/specs/2026-12-13-library-grouping-design.md` (approved 2026-12-13). Groups are labels: a book can be in several (the user's choice).
+   - Built: Group by switch and tiles (None, Groups, Series, Authors, Tags, Status, Folders), checked on the emulator except Groups and Tags (no shelves or tags there; covered by unit tests). Plan: `docs/superpowers/plans/2026-12-13-group-by.md`.
    - [ ] Select several books; Add to group, Move to group, Remove from this group.
    - [ ] Nested groups by name path (`Fiction/Fantasy`); the tree in the side menu.
    - [ ] Drag a book onto a book or a group tile.
@@ -127,6 +127,16 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 - Research: 10,000-book performance (SQLite queries, grid virtualization, cover cache size). Decides: does every interaction stay under 100 ms?
 - Research: metadata sources (Open Library, Google Books, Hardcover): terms, limits, quality, and ISBN extraction from EPUB and PDF. Decides: which source fills missing covers and series, free and legally?
 - Pick a cover image by hand, and a "regenerate covers" action.
+
+## Code cleanup (found 2026-12-13)
+
+Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its own commit, with no behavior change; tests stay green.
+
+- [ ] Split `src/reader` (28 loose files, over the 20-file limit) into subfolders by purpose, for example `reader/ui/`, `reader/text/` (selection, definitions) and `reader/settings/`. Move with `git mv` and fix imports in the same commit.
+- [ ] Split `src/catalog/CatalogsView.tsx` (520 lines): `SourceList`, `FeedView` and the download button into their own files.
+- [ ] Split `src/reader/ReaderScreen.tsx` (589 lines) and `src/reader/ReaderSheets.tsx` (506 lines) into smaller components.
+- [ ] Grouping work: put the group view in its own file instead of growing `src/library/ui/LibraryScreen.tsx` (449 lines).
+- [ ] Group by Folders decodes Android paths in TypeScript, as `logical()` does in Rust (`src-tauri/src/library/source.rs`): give both the same test cases.
 
 ## Release follow-ups (suggestions)
 

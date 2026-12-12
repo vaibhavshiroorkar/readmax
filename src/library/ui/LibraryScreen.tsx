@@ -9,8 +9,15 @@ import {
   type Preview,
 } from "../library";
 import {
+  groupBooks,
+  GROUP_BY_LABELS,
+  type BookGroup,
+  type GroupBy,
+  type Grouping,
+} from "../grouping";
+import {
   booksFor,
-  groupSeries,
+  matches,
   SORT_LABELS,
   type SortKey,
   type View,
@@ -22,7 +29,7 @@ import { useUpdate } from "../../update/useUpdate";
 import { logFailure } from "../../util/log";
 import { CatalogsView } from "../../catalog/CatalogsView";
 import { BookDetails } from "./BookDetails";
-import { BookGrid, SeriesGrid } from "./BookGrid";
+import { BookGrid, GroupGrid } from "./BookGrid";
 import { FoldersView } from "./FoldersView";
 import { categoryLabel } from "../../settings/categories";
 import { SettingsView } from "../../settings/SettingsView";
@@ -42,10 +49,24 @@ import { Welcome } from "./Welcome";
 import "./library.css";
 
 const SORT_KEY = "readmax.librarySort.v1";
+const GROUP_KEY = "readmax.groupBy";
 
 function loadSort(): SortKey {
   const s = localStorage.getItem(SORT_KEY);
   return s && s in SORT_LABELS ? (s as SortKey) : "title";
+}
+
+function loadGroupBy(): GroupBy {
+  const g = localStorage.getItem(GROUP_KEY);
+  return g && g in GROUP_BY_LABELS ? (g as GroupBy) : "none";
+}
+
+/** The grouping a view shows: the Series view always groups by series, All
+ *  books uses the saved choice, an opened group keeps its own. */
+function groupingFor(view: View, saved: GroupBy): GroupBy {
+  if (view.kind === "series") return "series";
+  if (view.kind === "group") return view.by;
+  return view.kind === "all" ? saved : "none";
 }
 
 interface Props {
@@ -68,9 +89,10 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     wasActive.current = active;
   }, [active, reload]);
   const update = useUpdate();
-  const [view, setView] = useState<View>({ kind: "all" });
+  const [viewState, setView] = useState<View>({ kind: "all" });
   const [search, setSearch] = useState("");
   const [sort, setSortState] = useState<SortKey>(loadSort);
+  const [groupBy, setGroupByState] = useState<GroupBy>(loadGroupBy);
   const [selected, setSelected] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,9 +103,9 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       active &&
       !drawer &&
       selected === null &&
-      view.kind !== "settings" &&
-      view.kind !== "folders" &&
-      view.kind !== "catalogs",
+      viewState.kind !== "settings" &&
+      viewState.kind !== "folders" &&
+      viewState.kind !== "catalogs",
     () =>
       rescanAll(lib.folders.map((f) => f.id))
         .then(lib.reload)
@@ -93,11 +115,40 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const addSheet = usePresence(adding || null);
 
   const books = useMemo(() => lib.books ?? [], [lib.books]);
-  const shown = useMemo(
-    () => booksFor(books, view, search, sort),
-    [books, view, search, sort],
+  const by = groupingFor(viewState, groupBy);
+  const grouping = useMemo((): Grouping | null => {
+    if (by === "none") return null;
+    // Groups take the chosen sort; series sort themselves by number.
+    return groupBooks(booksFor(books, { kind: "all" }, "", sort), by, {
+      shelves: lib.shelves,
+      folders: lib.folders,
+    });
+  }, [books, by, sort, lib.shelves, lib.folders]);
+  // An opened group that no longer exists (its last book left the shelf)
+  // shows the tiles it came from, instead of an empty page.
+  const opened: BookGroup | null =
+    viewState.kind === "group"
+      ? (grouping?.groups.find((g) => g.key === viewState.key) ?? null)
+      : null;
+  const view = useMemo(
+    (): View =>
+      viewState.kind === "group" && !opened
+        ? { kind: viewState.from }
+        : viewState,
+    [viewState, opened],
   );
-  const series = useMemo(() => groupSeries(shown), [shown]);
+  const shown = useMemo(
+    () =>
+      opened
+        ? opened.books.filter((b) => matches(b, search))
+        : booksFor(books, view, search, sort),
+    [opened, books, view, search, sort],
+  );
+  // Tiles show unless a search is on; a search lists matching books.
+  const tiles =
+    grouping && !search && (view.kind === "all" || view.kind === "series")
+      ? grouping
+      : null;
   // The home view opens with the books in progress, then everything.
   const home = view.kind === "all" && !search;
   const reading = useMemo(
@@ -111,7 +162,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   // Android back: closes what is open, then steps back to All books.
   useBackLayer(view.kind !== "all" || search !== "", () => {
     if (search) setSearch("");
-    else if (view.kind === "seriesBooks") setView({ kind: "series" });
+    else if (view.kind === "group") setView({ kind: view.from });
     else if (view.kind === "settings" && view.category)
       setView({ kind: "settings" });
     else setView({ kind: "all" });
@@ -126,6 +177,11 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     );
   };
   useBackLayer(preview !== null, cancelPreview);
+
+  function setGroupBy(g: GroupBy) {
+    localStorage.setItem(GROUP_KEY, g);
+    setGroupByState(g);
+  }
 
   function setSort(s: SortKey) {
     localStorage.setItem(SORT_KEY, s);
@@ -152,8 +208,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     });
 
   const title =
-    view.kind === "seriesBooks"
-      ? view.name
+    view.kind === "group"
+      ? (opened?.name ?? "")
       : view.kind === "shelf"
         ? (lib.shelves.find((s) => s.id === view.id)?.name ?? "Shelf")
         : view.kind === "tag"
@@ -173,6 +229,19 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
 
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
+
+  const continueRow = (
+    <section className="shelf-section" aria-labelledby="continue-head">
+      <h2 id="continue-head">Continue reading</h2>
+      <BookGrid
+        books={reading}
+        dir={lib.coverDir}
+        onOpen={onOpen}
+        onDetails={(b) => setSelected(b.hash)}
+        variant="row"
+      />
+    </section>
+  );
 
   function content() {
     if (view.kind === "settings")
@@ -208,18 +277,50 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onOpenFile={() => void openFile()}
         />
       );
-    if (view.kind === "series" && !search) {
-      return series.length ? (
-        <SeriesGrid
-          groups={series}
-          dir={lib.coverDir}
-          onPick={(name) => setView({ kind: "seriesBooks", name })}
-        />
-      ) : (
-        <p className="hint">
-          No series yet. Readmax finds them in book metadata and in numbered
-          file names.
-        </p>
+    if (tiles) {
+      if (view.kind === "series" && tiles.groups.length === 0)
+        return (
+          <p className="hint">
+            No series yet. Readmax finds them in book metadata and in numbered
+            file names.
+          </p>
+        );
+      return (
+        <>
+          {home && reading.length > 0 && continueRow}
+          <section className="shelf-section" aria-labelledby="groups-head">
+            <h2 id="groups-head">
+              {GROUP_BY_LABELS[by]}{" "}
+              <span className="count">{tiles.groups.length}</span>
+            </h2>
+            <GroupGrid
+              groups={tiles.groups}
+              dir={lib.coverDir}
+              onPick={(g) =>
+                setView({
+                  kind: "group",
+                  by: by as Exclude<GroupBy, "none">,
+                  key: g.key,
+                  from: view.kind === "series" ? "series" : "all",
+                })
+              }
+            />
+          </section>
+          {tiles.rest.length > 0 && (
+            <section className="shelf-section" aria-labelledby="rest-head">
+              <h2 id="rest-head">
+                {tiles.restLabel}{" "}
+                <span className="count">{tiles.rest.length}</span>
+              </h2>
+              <BookGrid
+                books={tiles.rest}
+                dir={lib.coverDir}
+                onOpen={onOpen}
+                onDetails={(b) => setSelected(b.hash)}
+              />
+            </section>
+          )}
+        </>
       );
     }
     if (shown.length === 0)
@@ -239,16 +340,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     if (!home || reading.length === 0) return grid;
     return (
       <>
-        <section className="shelf-section" aria-labelledby="continue-head">
-          <h2 id="continue-head">Continue reading</h2>
-          <BookGrid
-            books={reading}
-            dir={lib.coverDir}
-            onOpen={onOpen}
-            onDetails={(b) => setSelected(b.hash)}
-            variant="row"
-          />
-        </section>
+        {continueRow}
         <section className="shelf-section" aria-labelledby="all-head">
           <h2 id="all-head">
             All books <span className="count">{shown.length}</span>
@@ -266,7 +358,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     !noLibrary;
   const showSort =
     showFind &&
-    view.kind !== "seriesBooks" &&
+    !(view.kind === "group" && view.by === "series") &&
     view.kind !== "reading" &&
     view.kind !== "series";
 
@@ -332,11 +424,11 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
               <Icon name="back" size={24} />
             </button>
           )}
-          {view.kind === "seriesBooks" && (
+          {view.kind === "group" && (
             <button
               className="icon-btn"
-              aria-label="Back to series"
-              onClick={() => setView({ kind: "series" })}
+              aria-label={view.from === "series" ? "Back to series" : "Back"}
+              onClick={() => setView({ kind: view.from })}
             >
               <Icon name="back" size={24} />
             </button>
@@ -369,6 +461,25 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         )}
         {showSort && (
           <div className="chips" role="group" aria-label="Sort by">
+            {view.kind === "all" && !search && (
+              <label
+                className="chip group-chip"
+                data-on={groupBy !== "none" || undefined}
+              >
+                Group:
+                <select
+                  value={groupBy}
+                  aria-label="Group by"
+                  onChange={(e) => setGroupBy(e.target.value as GroupBy)}
+                >
+                  {Object.entries(GROUP_BY_LABELS).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {Object.entries(SORT_LABELS).map(([k, label]) => (
               <button
                 key={k}

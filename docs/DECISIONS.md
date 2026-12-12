@@ -362,3 +362,13 @@ Checked the default sources with curl before building (verified, 2026-12-13):
 - **Picked:** Kotlin `HttpURLConnection` on Android and reqwest on desktop, the same split as APK updates and sign-in. Runner-up: reqwest on both, if a third platform arrives.
 - **One feed model:** foliate-js's `opds.js` turns OPDS 1 Atom into the OPDS 2 JSON shape (verified, reading `getFeed`), so OPDS 2 feeds such as the Internet Archive's need no second parser.
 - **Downloads go into a library folder** and the folder is rescanned. On Android, folders now keep write access when picked. A folder added before this keeps only read access; Readmax says to add it again.
+
+## 2026-12-13: library grouping: groups are labels, nested by name
+
+The user asked for Readest-style grouping. Design: `docs/superpowers/specs/2026-12-13-library-grouping-design.md`.
+
+- **Labels, not folders** (the user's choice): a book can be in several groups. It covers the one-group case too, and today's shelves already work this way, so no shelf changes meaning. Readest's groups behave more like folders. "Move to group" gives the folder-style move in one step.
+- **Nesting by name path** (`Fiction/Fantasy`), not a `parent_id` column: no schema change, and M5 sync can match groups by name across devices, where row IDs differ. The cost is that renaming a parent rewrites its children's names in one transaction. What would change it: sync turning out to key groups by ID anyway.
+- **Group by Folders is a live view** of the subfolders, not a copy made at import as Readest does, so it stays right when files move on disk.
+- **Status comes from progress** (not started, reading, finished at 99%); no new stored field.
+- **Shipped in four steps**, one release each: Group by (0.4.14), selecting, nesting, dragging.

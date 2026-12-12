@@ -41,7 +41,7 @@ function Item({
 }) {
   const current =
     same(view, to) ||
-    (to.kind === "series" && view.kind === "seriesBooks") ||
+    (to.kind === "series" && view.kind === "group" && view.from === "series") ||
     (to.kind === "settings" && view.kind === "settings");
   return (
     <li>

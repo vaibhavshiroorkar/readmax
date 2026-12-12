@@ -6,7 +6,6 @@ import {
   coverTone,
   COVER_TONES,
   displayTitle,
-  groupSeries,
   matches,
 } from "./query";
 
@@ -103,22 +102,6 @@ describe("library query", () => {
     expect(
       titles(booksFor(all, { kind: "tag", tag: "x" }, "", "title")),
     ).toEqual(["T"]);
-  });
-
-  it("groups series by number, unnumbered last", () => {
-    const bs = [
-      book({ title: "Two", series: "S", seriesIndex: 2 }),
-      book({ title: "Extra", series: "S" }),
-      book({ title: "One", series: "S", seriesIndex: 1, progress: 1 }),
-      book({ title: "Alone" }),
-    ];
-    const [g] = groupSeries(bs);
-    expect(titles(g.books)).toEqual(["One", "Two", "Extra"]);
-    expect(displayTitle(g.lead)).toBe("One");
-    expect(g.read).toBe(1);
-    expect(
-      titles(booksFor(bs, { kind: "seriesBooks", name: "S" }, "", "added")),
-    ).toEqual(["One", "Two", "Extra"]);
   });
 
   it("lists tags once, sorted", () => {

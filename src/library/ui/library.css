@@ -424,10 +424,34 @@
   font-weight: 500;
 }
 
-.lib .chip[aria-pressed="true"] {
+.lib .chip[aria-pressed="true"],
+.lib .group-chip[data-on] {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--page);
+}
+
+/* "Group: Series": a label chip holding a bare select. Two classes beat the
+   library's own select style. */
+.lib .group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--line);
+}
+
+.lib .group-chip select {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.lib .group-chip option {
+  background: var(--raised);
+  color: var(--ink);
 }
 
 /* Sections on the home view */
@@ -573,6 +597,8 @@
   -webkit-line-clamp: 2;
   font-weight: 600;
   line-height: 1.25;
+  /* Folder tiles are named "Books/Novels/Fantasy": no spaces to wrap at. */
+  overflow-wrap: anywhere;
 }
 
 .book-sub {

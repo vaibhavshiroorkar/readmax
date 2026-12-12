@@ -1,5 +1,6 @@
 import type { BookEntry } from "../books";
-import { displayTitle, type SeriesGroup } from "../query";
+import type { BookGroup } from "../grouping";
+import { displayTitle } from "../query";
 import { Cover } from "./Cover";
 
 function Progress({ value }: { value: number | null }) {
@@ -121,26 +122,24 @@ function ContinueRow({
   );
 }
 
-export function SeriesGrid({
+/** One tile per group: the lead book's cover on a stack, the name, counts. */
+export function GroupGrid({
   groups,
   dir,
   onPick,
 }: {
-  groups: SeriesGroup[];
+  groups: BookGroup[];
   dir: string;
-  onPick: (name: string) => void;
+  onPick: (group: BookGroup) => void;
 }) {
   return (
     <ul className="grid">
       {groups.map((g) => (
-        <li key={g.name} className="book series">
-          <button
-            className="book-cover series-stack"
-            onClick={() => onPick(g.name)}
-          >
+        <li key={g.key} className="book series">
+          <button className="book-cover series-stack" onClick={() => onPick(g)}>
             <Cover book={g.lead} dir={dir} />
           </button>
-          <button className="book-text" onClick={() => onPick(g.name)}>
+          <button className="book-text" onClick={() => onPick(g)}>
             <span className="book-title">{g.name}</span>
             <span className="book-sub">
               {g.books.length} {g.books.length === 1 ? "book" : "books"}

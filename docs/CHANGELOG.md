@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Group by, in the library: see your books as tiles by shelf, series, author, tag, reading status or folder. A book with two authors or tags shows under each. The choice is remembered.
+
 ## 0.4.13 (2026-12-13)
 
 - Catalogs, in the side menu: browse and search Project Gutenberg, the Internet Archive or any OPDS catalog you add, and save free books straight into a library folder. Loans and paid books are left out and counted.
