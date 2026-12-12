@@ -28,14 +28,12 @@ Research still open for M4:
 
 The user asked for these. Focus: text books (comics on hold). Proposed order, smallest and most reused first; each milestone ships as its own test build.
 
-1. **Your own fonts** (0.4.10): built, waiting for the Android check and the user's phone.
-   - Done: TTF and OTF only. WOFF and WOFF2 are web formats; people who own a font have it as TTF or OTF (assumed). Font collections (.ttc) are refused with a message.
-2. **Settings screen** (0.4.11)
+1. **Settings screen** (0.4.11)
    - [ ] One Settings page from the menu drawer, grouped: Reading (defaults for font, size, spacing, margins, theme, page turn), Controls (tap zones, volume keys, swipe), Library (folders, rescan), App (theme, Windows: quit on close instead of hiding to the tray), About.
    - [ ] The reader's sheets stay for quick changes; Settings holds the defaults and everything else.
    - [ ] Moon+ and Readest options worth adding, one line each, for the user to keep or drop: first-line indent, paragraph spacing, letter spacing, use or ignore the book's fonts, footer items (clock, battery, time left), keep screen on, brightness by swiping the left edge, custom book CSS.
    - Checks: each setting survives a restart; defaults apply to a new book.
-3. **Word meaning on long press** (0.4.12)
+2. **Word meaning on long press** (0.4.12)
    - Hands-on finding (2026-12-12): Moon+, ReadEra and Lithium only hand the word to another app or a web search, which leaves the book. Readest shows a definition in a sheet over the page (Wiktionary, online), with a word list.
    - Sources (researched 2026-12-12):
 
@@ -52,7 +50,7 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - [ ] WordNet download, unzip into app data, word lookup with plural and tense forms ("ran" finds "run").
    - [ ] Wiktionary section when online, credited CC BY-SA.
    - Checks: lookup with the network off; a word that is not in WordNet says so; attribution shows.
-4. **Online catalogs** (0.4.13)
+3. **Online catalogs** (0.4.13)
    - Decided 2026-12-12 (DECISIONS.md, "online catalogs"): legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive), and the user can add any source, Anna's Archive included. OPDS for catalogs that have it (Calibre, Kavita, Komga too); a browser page plus the Download folder for sources without it.
    - [ ] Browse an OPDS feed, search it, download a book into a library folder.
    - [ ] Add and remove sources.
