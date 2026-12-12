@@ -71,7 +71,12 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - [ ] An in-app guide, "Set up your own server", Calibre first.
    - [ ] Check Google Play's policy before the Play release.
    - Checks: a Gutenberg book downloads and opens; a broken feed shows an error, not a blank page.
-4. **Share my library** (Windows), after catalogs. Requested 2026-12-12 in a side chat.
+4. **Library grouping, Readest style** (0.4.14 to 0.4.17). Requested 2026-12-13. Design: `docs/superpowers/specs/2026-12-13-library-grouping-design.md` (waiting for the user's OK). Groups are labels: a book can be in several (the user's choice).
+   - [ ] Group by switch and tiles: None, Groups, Series, Authors, Tags, Status, Folders.
+   - [ ] Select several books; Add to group, Move to group, Remove from this group.
+   - [ ] Nested groups by name path (`Fiction/Fantasy`); the tree in the side menu.
+   - [ ] Drag a book onto a book or a group tile.
+5. **Share my library** (Windows), after catalogs and grouping. Requested 2026-12-12 in a side chat.
    - [ ] Off by default. The phone pairs with a code or a QR code.
    - [ ] Serves only folders the user picks, over the home network, as an OPDS feed, so the phone reads it with the catalog code from step 3.
    - [ ] A SECURITY.md entry before it ships: it is the first network service Readmax runs.
