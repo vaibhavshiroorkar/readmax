@@ -318,3 +318,21 @@ Proposed in a side chat; the user approved it there ("Do it") and confirmed it i
 - Do not wait on GitHub CI after a push. Start the next task, check the run when it ends, and fix a failure at once.
 - Keep the emulator running between Android checks, and build one debug APK per feature rather than per small fix.
 - Batch features into releases.
+
+## 2026-12-12: word meaning: ship WordNet in the app
+
+The plan said "download WordNet on first use". Measured before building, with the real 2026 data (128,063 words, 185,181 senses):
+
+| Option                   | Size added                                                                               | Offline                 | Run-time code                                          |
+| ------------------------ | ---------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------ |
+| **Ship it in the app**   | 5.2 MB gzip to the APK; about 3 MB to the Windows installer (3.0 MB with LZMA, measured) | From the first lookup   | None: one build step                                   |
+| Download on first use    | None                                                                                     | After one online lookup | A downloader per platform, hash check, progress, retry |
+| Online only (Wiktionary) | None                                                                                     | No                      | Network errors while reading                           |
+
+- Picked shipping it. The runner-up, download on first use, wins if Readmax adds dictionaries for other languages.
+- Source: Open English WordNet 2026 edition, CC BY 4.0 plus the WordNet licence (verified, the repo's LICENSE.md). Credited in the sheet and in Settings > About.
+- `scripts/assets/make-dictionary.ts` downloads the release file and refuses it unless its SHA-256 matches the pinned one, then writes a gzipped table (git-ignored). Rust embeds it with `include_bytes!` and builds a SQLite index in app data on the first lookup: 0.48 s and 21.7 MB on the dev PC (measured, release build).
+- Senses keep WordNet's order, most common first. An alphabetical sort first broke this; a test now guards it.
+- Base forms use WordNet's own suffix rules plus its table of irregular forms. Each irregular form keeps its part of speech: the emulator showed "drew" opening on "draw" the noun ("a gully") until it did.
+- The index builds in 1.2 to 1.3 s on the emulator (measured, app log). The table's version is in the file names, and start-up deletes indexes from older versions.
+- Selecting a word hides the reader's bars, so the Define bar never covers the tool row.

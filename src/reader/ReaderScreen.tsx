@@ -24,7 +24,9 @@ import { jumpTo } from "./navigate";
 import { openErrorText } from "./openError";
 import { formatTimeLeft } from "./timeLeft";
 import { ReaderView } from "./ReaderView";
+import { DefinitionSheet } from "./DefinitionSheet";
 import { LayoutSheet, TextSheet, ThemeSheet, TocSheet } from "./ReaderSheets";
+import { wordToDefine } from "./selection";
 import { loadSettings, saveSettings, type ReaderSettings } from "./settings";
 import { loadUserFonts, type FontFile } from "./userFonts";
 import {
@@ -48,7 +50,7 @@ type Load =
   | { kind: "ready"; file: File; start: string | number | null }
   | { kind: "failed"; message: string };
 
-type Panel = "toc" | "text" | "theme" | "layout" | null;
+type Panel = "toc" | "text" | "theme" | "layout" | "define" | null;
 
 /** Relocations the reader did not cause: re-layout and text selection. */
 const NOT_USER_MOVES: readonly RelocateReason[] = ["anchor", "selection"];
@@ -104,6 +106,12 @@ export function ReaderScreen({
   const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
   const sheet = usePresence(panel);
+  // A word selected in the book, offered by the Define bar, and the word
+  // the definition sheet shows.
+  const [selected, setSelected] = useState<string | null>(null);
+  const [defining, setDefining] = useState<string | null>(null);
+  const selectionDoc = useRef<Document | null>(null);
+  const selectTimer = useRef<number | undefined>(undefined);
   const [title, setTitle] = useState(displayTitle(entry));
   const [saveError, setSaveError] = useState<string | null>(null);
   const [navError, setNavError] = useState<string | null>(null);
@@ -232,10 +240,39 @@ export function ReaderScreen({
 
   // Listeners inside book iframes are added once per document, so they call
   // through a ref that always holds the current handlers.
-  const actions = useRef({ tap: handleTap, key: handleKey });
-  useLayoutEffect(() => {
-    actions.current = { tap: handleTap, key: handleKey };
+  const actions = useRef({
+    tap: handleTap,
+    key: handleKey,
+    select: handleSelection,
   });
+  useLayoutEffect(() => {
+    actions.current = {
+      tap: handleTap,
+      key: handleKey,
+      select: handleSelection,
+    };
+  });
+
+  // Selections change many times while a finger drags the handles; read
+  // the final one.
+  function handleSelection(doc: Document) {
+    window.clearTimeout(selectTimer.current);
+    selectTimer.current = window.setTimeout(() => {
+      const word = wordToDefine(doc.getSelection()?.toString() ?? "");
+      selectionDoc.current = word ? doc : null;
+      setSelected(word);
+      // The Define bar takes the bottom bar's place.
+      if (word) setChrome(false);
+    }, 250);
+  }
+
+  function define() {
+    if (!selected) return;
+    setDefining(selected);
+    selectionDoc.current?.getSelection()?.removeAllRanges();
+    setSelected(null);
+    setPanel("define");
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => actions.current.key(e);
@@ -250,6 +287,7 @@ export function ReaderScreen({
         actions.current.tap(clientXInWindow(e, frame));
     });
     doc.addEventListener("keydown", (e) => actions.current.key(e));
+    doc.addEventListener("selectionchange", () => actions.current.select(doc));
   }
 
   const theme = THEMES[settings.theme];
@@ -390,6 +428,18 @@ export function ReaderScreen({
         </nav>
       </footer>
 
+      {selected && !panel && (
+        <button className="define-bar" onClick={define}>
+          Define <b>{selected}</b>
+        </button>
+      )}
+      {sheet.shown === "define" && defining && (
+        <DefinitionSheet
+          word={defining}
+          leaving={sheet.leaving}
+          onClose={close}
+        />
+      )}
       {sheet.shown === "toc" && (
         <TocSheet
           leaving={sheet.leaving}

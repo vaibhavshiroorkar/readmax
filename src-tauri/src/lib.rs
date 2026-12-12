@@ -1,6 +1,7 @@
 mod account;
 mod app_settings;
 mod books;
+mod dictionary;
 mod error;
 mod fonts;
 mod library;
@@ -35,6 +36,7 @@ pub fn run() {
         .setup(|app| {
             app_settings::setup(app)?;
             books::setup(app)?;
+            dictionary::setup(app)?;
             #[cfg(desktop)]
             tray::setup(app)?;
             #[cfg(desktop)]
@@ -43,6 +45,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             books::commands::pick_book,
+            dictionary::commands::define_word,
             books::commands::debug_open_path,
             books::commands::recent_books,
             books::commands::read_book,

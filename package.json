@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "bench:fixture": "node scripts/bench/make-bench-epub.ts",
-    "assets": "npm run bench:fixture && node scripts/assets/copy-pdfjs.ts && node scripts/assets/copy-fonts.ts",
+    "assets": "npm run bench:fixture && node scripts/assets/copy-pdfjs.ts && node scripts/assets/copy-fonts.ts && node scripts/assets/make-dictionary.ts",
     "samples": "node scripts/samples/make-samples.ts",
     "predev": "npm run assets",
     "dev": "vite",

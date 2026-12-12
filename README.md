@@ -29,6 +29,8 @@ npm install
 npm run tauri dev
 ```
 
+The first build downloads Open English WordNet (11 MB, checked against a pinned hash) for the offline dictionary. Rust embeds the result, so run `npm run assets` once before `cargo` commands on a fresh clone.
+
 ## Test
 
 Runs every CI step locally: typecheck, lint, format check, tests, builds and clippy.

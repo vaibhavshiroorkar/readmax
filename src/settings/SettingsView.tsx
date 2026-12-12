@@ -248,6 +248,10 @@ function About({ version }: { version: string | null }) {
         Reading fonts: EB Garamond and Literata, under the SIL Open Font
         License. Books are drawn with foliate-js (MIT) and PDF.js (Apache 2.0).
       </p>
+      <p className="settings-note">
+        Word meanings: Open English WordNet 2026 by the Open English Wordnet
+        team (CC BY 4.0), based on Princeton WordNet (WordNet License).
+      </p>
     </>
   );
 }

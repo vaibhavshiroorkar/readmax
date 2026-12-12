@@ -52,11 +52,11 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
      | kaikki.org (Wiktionary extracts)             | yes                | 254 MB to 1.5 GB (reports conflict)                                         | unknown for the extracts                                             | Too big to ship whole                                                                                 |
      | Android text actions (`ACTION_PROCESS_TEXT`) | depends on the app | none                                                                        | n/a                                                                  | Leaves the book; Android only                                                                         |
 
-   - Plan: a sheet over the page like Readest's. Offline WordNet, downloaded once on first use (about 10 MB), so lookup works without internet on both platforms; Wiktionary added when online for richer entries; "Open in another app" as a button on Android.
-   - [ ] Long press selects a word and opens the sheet; tap outside closes it.
-   - [ ] WordNet download, unzip into app data, word lookup with plural and tense forms ("ran" finds "run").
-   - [ ] Wiktionary section when online, credited CC BY-SA.
-   - Checks: lookup with the network off; a word that is not in WordNet says so; attribution shows.
+   - Decided 2026-12-12 (DECISIONS.md, "word meaning: ship WordNet in the app"): WordNet 2026 ships inside the app, so lookups work offline from the first one.
+   - Built: selecting a word shows a Define bar; the sheet shows meanings by part of speech, most common first, with base forms ("running" -> "run", "mice" -> "mouse"). Checked with the real data in a Rust test.
+   - [ ] Check on the emulator and on Windows by hand; then release 0.4.12.
+   - [ ] Wiktionary section when online, credited CC BY-SA (suggestion: decide after using the offline sheet for a while).
+   - [ ] Android: "Open in another app" (ACTION_PROCESS_TEXT) in the sheet, for people who use a dictionary app.
 3. **Online catalogs** (0.4.13)
    - Decided 2026-12-12 (DECISIONS.md, "online catalogs"): legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive), and the user can add any source, Anna's Archive included. OPDS for catalogs that have it (Calibre, Kavita, Komga too); a browser page plus the Download folder for sources without it.
    - [ ] Browse an OPDS feed, search it, download a book into a library folder.
