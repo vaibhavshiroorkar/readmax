@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.11 (2026-12-12)
+
 - Settings, in the menu, in categories: Text, Colours, Pages and taps, Reading screen, Window (Windows), Library and About. The reader's Text, Theme and Layout buttons change the same settings. A reset puts reading settings back to their defaults.
 - Text: a live preview, plus new options: hyphenation on or off, text weight, paragraph indent, space between paragraphs, word spacing and letter spacing. Each new option starts at the book's own style.
 - Colours: the app's look can follow the system, or stay light or dark.
