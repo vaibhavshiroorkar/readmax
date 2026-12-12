@@ -323,12 +323,13 @@ Proposed in a side chat; the user approved it there ("Do it") and confirmed it i
 
 The plan said "download WordNet on first use". Measured before building, with the real 2026 data (128,063 words, 185,181 senses):
 
-| Option                   | Size added                                                                               | Offline                 | Run-time code                                          |
-| ------------------------ | ---------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------ |
-| **Ship it in the app**   | 5.2 MB gzip to the APK; about 3 MB to the Windows installer (3.0 MB with LZMA, measured) | From the first lookup   | None: one build step                                   |
-| Download on first use    | None                                                                                     | After one online lookup | A downloader per platform, hash check, progress, retry |
-| Online only (Wiktionary) | None                                                                                     | No                      | Network errors while reading                           |
+| Option                   | Size added                                          | Offline                 | Run-time code                                          |
+| ------------------------ | --------------------------------------------------- | ----------------------- | ------------------------------------------------------ |
+| **Ship it in the app**   | 5.2 MB gzip to the APK and to the Windows installer | From the first lookup   | None: one build step                                   |
+| Download on first use    | None                                                | After one online lookup | A downloader per platform, hash check, progress, retry |
+| Online only (Wiktionary) | None                                                | No                      | Network errors while reading                           |
 
+- Measured in the 0.4.12 release: the APK grew 5.6 MB (14.7 to 20.3 MB) and the installer 5.4 MB (7.3 to 12.7 MB). False: the earlier claim that the installer would grow only about 3 MB. The table is already gzipped, so the installer's LZMA cannot shrink it again.
 - Picked shipping it. The runner-up, download on first use, wins if Readmax adds dictionaries for other languages.
 - Source: Open English WordNet 2026 edition, CC BY 4.0 plus the WordNet licence (verified, the repo's LICENSE.md). Credited in the sheet and in Settings > About.
 - `scripts/assets/make-dictionary.ts` downloads the release file and refuses it unless its SHA-256 matches the pinned one, then writes a gzipped table (git-ignored). Rust embeds it with `include_bytes!` and builds a SQLite index in app data on the first lookup: 0.48 s and 21.7 MB on the dev PC (measured, release build).
