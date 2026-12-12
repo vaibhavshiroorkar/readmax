@@ -123,6 +123,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 ## Release follow-ups (suggestions)
 
+- [ ] Move `actions/setup-java` from v4 to v5 in `ci.yml` and `release.yml`: GitHub CI warns that v4 is deprecated (seen 2026-12-13).
 - Research before any public release: a trademark and store search for "Readmax" (US, EU, India, Google Play, Microsoft Store). Renaming late is costly.
 - Research: import from rivals. Backup formats of Moon+ (.mrpro), ReadEra and KOReader (`.sdr` sidecar folders): can Readmax import positions, highlights and shelves in one step? Possibly the strongest growth lever.
 - Research: distribution (Play Store requirements, F-Droid rules, Microsoft Store against the NSIS installer, code-signing options such as Azure Trusted Signing or SignPath for open source).
