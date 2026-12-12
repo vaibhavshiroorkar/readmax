@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The side menu no longer shows the round R logo above its items; the Readmax name stays as its title.
 - Development: the pre-push hook reads the ref list git sends it. Unread, it made `git push` of a branch and a tag die with exit 141 after CI passed (twice for 0.4.11).
 
 ## 0.4.11 (2026-12-12)

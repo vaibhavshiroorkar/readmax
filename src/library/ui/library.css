@@ -215,23 +215,9 @@
 }
 
 .side-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
   margin: 0 0.6rem 1.25rem;
   font-size: 1.15rem;
   font-weight: 700;
-}
-
-.side-mark {
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: 0.55rem;
-  background: #111;
-  color: #fff;
-  font-size: 1.1rem;
 }
 
 .side-head-row {

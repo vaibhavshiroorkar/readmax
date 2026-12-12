@@ -91,12 +91,7 @@ export function Sidebar(props: SidebarProps) {
         aria-label="Library"
         {...swipe.handlers}
       >
-        <p className="side-brand">
-          <span className="side-mark" aria-hidden="true">
-            R
-          </span>
-          Readmax
-        </p>
+        <p className="side-brand">Readmax</p>
         <ul className="side-list">
           <Item
             view={view}
