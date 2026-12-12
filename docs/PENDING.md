@@ -72,7 +72,7 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - [ ] Check Google Play's policy before the Play release.
    - Checks: a Gutenberg book downloads and opens; a broken feed shows an error, not a blank page.
 4. **Library grouping, Readest style** (0.4.14 to 0.4.17). Requested 2026-12-13. Design: `docs/superpowers/specs/2026-12-13-library-grouping-design.md` (approved 2026-12-13). Groups are labels: a book can be in several (the user's choice).
-   - Built: Group by switch and tiles (None, Groups, Series, Authors, Tags, Status, Folders), checked on the emulator except Groups and Tags (no shelves or tags there; covered by unit tests). Plan: `docs/superpowers/plans/2026-12-13-group-by.md`.
+   - Built: Group by switch and tiles (None, Groups, Series, Authors, Tags, Status, Folders), checked on the emulator except Groups and Tags (no shelves or tags there; covered by unit tests). Plan: `docs/superpowers/plans/2026-12-13-group-by.md`. Released in 0.4.14.
    - [ ] Select several books; Add to group, Move to group, Remove from this group.
    - [ ] Nested groups by name path (`Fiction/Fantasy`); the tree in the side menu.
    - [ ] Drag a book onto a book or a group tile.
