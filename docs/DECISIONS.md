@@ -260,3 +260,11 @@ Criteria, in order: scan speed on a big folder; allowed on Google Play; the rule
 - **Decided with the user:** Readmax ships legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive) and lets the user add any source themselves, Anna's Archive included.
 - **Why not bundle Anna's Archive:** it indexes pirated copies. A built-in shadow library risks removal from Google Play (assumed from its public reputation; check Play's policy before the Play release). A source the user types in is the user's choice, as with a browser.
 - **How:** OPDS, the standard catalog feed. foliate-js ships `opds.js` (verified, the file exists). Sources without OPDS (Anna's Archive has none, assumed) need a second path: a page opened in the system browser, with downloads picked up from the Download folder.
+
+## 2026-12-12: settings: reader settings in the page, app settings in Rust
+
+Reader settings (font, size, theme and the rest) stay in the page's localStorage, per device, as before. Settings that Rust acts on live in `app-settings.json` in the app data folder (`src-tauri/src/app_settings.rs`). The first is the Windows close button: hide to the tray (default) or quit.
+
+- **Why:** the close button is handled in Rust, and it must work even when the page is busy or broken. Reading localStorage from Rust is not possible.
+- **Why one Settings page that reuses the sheets' controls:** the reader's Text, Theme and Layout sheets and the Settings page show the same components, so a control is written once and a change in either place is the same change.
+- **What would change it:** sync (M5). Settings that should follow the user between devices would move to the synced store; the per-device split stays.

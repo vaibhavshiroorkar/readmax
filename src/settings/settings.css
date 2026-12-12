@@ -1,0 +1,39 @@
+/* The Settings page. Its controls reuse the reader sheets' styles
+   (sheet.css, ReaderScreen.css), which read the --sheet-* colours the
+   library defines. */
+.settings {
+  display: grid;
+  /* minmax(0, ...): a grid column otherwise grows to its widest control
+     and runs off a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+  max-width: 36rem;
+  padding-bottom: 4rem;
+}
+
+.settings h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.settings-note {
+  margin: 0.5rem 0 0;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.settings-error {
+  margin: 0;
+  font-weight: 600;
+}
+
+.settings-link {
+  margin-top: 0.75rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}

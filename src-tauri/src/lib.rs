@@ -1,3 +1,4 @@
+mod app_settings;
 mod books;
 mod error;
 mod fonts;
@@ -31,6 +32,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_library::init())
         .setup(|app| {
+            app_settings::setup(app)?;
             books::setup(app)?;
             #[cfg(desktop)]
             tray::setup(app)?;
@@ -43,6 +45,8 @@ pub fn run() {
             books::commands::read_book,
             books::commands::set_book_meta,
             books::commands::get_position,
+            app_settings::get_app_settings,
+            app_settings::set_app_settings,
             fonts::commands::pick_font,
             fonts::commands::list_fonts,
             fonts::commands::read_font,

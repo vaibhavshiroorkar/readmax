@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Settings, in the menu: every reading setting in one place (font, size, spacing, margins, alignment, theme, pages or scroll, PDF page fit, volume keys on Android), a link to Folders and rules, and the version. The reader's Text, Theme and Layout buttons change the same settings.
+- Windows: Settings can make the close button quit Readmax instead of hiding it to the tray.
+
 ## 0.4.10 (2026-12-12)
 
 Test build: your own reading fonts, the tray on Windows, and the new name.

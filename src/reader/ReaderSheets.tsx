@@ -114,21 +114,33 @@ export function nearestSpacing(lineHeight: number): number {
   );
 }
 
-export function TextSheet({
-  settings,
-  onChange,
-  userFonts,
-  onFontsChange,
-  onClose,
-  leaving,
-}: {
+interface TextProps {
   settings: ReaderSettings;
   onChange: Change;
   userFonts: readonly FontFile[];
   onFontsChange: (files: readonly FontFile[]) => void;
-  onClose: () => void;
-  leaving?: boolean;
-}) {
+}
+
+export function TextSheet({
+  onClose,
+  leaving,
+  ...props
+}: TextProps & { onClose: () => void; leaving?: boolean }) {
+  return (
+    <Sheet title="Text" onClose={onClose} leaving={leaving}>
+      <TextControls {...props} />
+    </Sheet>
+  );
+}
+
+/** Font, size, spacing, margins and alignment: the Text sheet's body, also
+ *  shown on the Settings page. */
+export function TextControls({
+  settings,
+  onChange,
+  userFonts,
+  onFontsChange,
+}: TextProps) {
   const set = <K extends keyof ReaderSettings>(k: K, v: ReaderSettings[K]) =>
     onChange({ ...settings, [k]: v });
   const [fontError, setFontError] = useState<string | null>(null);
@@ -167,7 +179,7 @@ export function TextSheet({
   const spacing = nearestSpacing(settings.lineHeight);
   const wide = window.matchMedia("(min-width: 48rem)").matches;
   return (
-    <Sheet title="Text" onClose={onClose} leaving={leaving}>
+    <>
       <p className="sheet-label">Font</p>
       <div className="font-cards">
         {FONTS.map(([value, label, family]) => (
@@ -268,7 +280,7 @@ export function TextSheet({
           Justified
         </button>
       </div>
-    </Sheet>
+    </>
   );
 }
 
@@ -313,19 +325,27 @@ const THEME_LABELS: [ThemeName, string][] = [
   ["contrast", "Contrast"],
 ];
 
-export function ThemeSheet({
-  settings,
-  onChange,
-  onClose,
-  leaving,
-}: {
+interface ControlProps {
   settings: ReaderSettings;
   onChange: Change;
-  onClose: () => void;
-  leaving?: boolean;
-}) {
+}
+
+export function ThemeSheet({
+  onClose,
+  leaving,
+  ...props
+}: ControlProps & { onClose: () => void; leaving?: boolean }) {
   return (
     <Sheet title="Theme" onClose={onClose} leaving={leaving}>
+      <ThemeControls {...props} />
+    </Sheet>
+  );
+}
+
+/** Colour theme and e-ink: the Theme sheet's body. */
+export function ThemeControls({ settings, onChange }: ControlProps) {
+  return (
+    <>
       <div className="swatches">
         {THEME_LABELS.map(([name, label]) => (
           <button
@@ -383,7 +403,7 @@ export function ThemeSheet({
           </div>
         </>
       )}
-    </Sheet>
+    </>
   );
 }
 
@@ -393,60 +413,93 @@ export function LayoutSheet({
   onChange,
   onClose,
   leaving,
-}: {
-  settings: ReaderSettings;
+}: ControlProps & {
   fixedLayout: boolean;
-  onChange: Change;
   onClose: () => void;
   leaving?: boolean;
 }) {
-  const options = fixedLayout
-    ? ([
-        ["pageFit", "fit-page", "Whole page"],
-        ["pageFit", "fit-width", "Fit width"],
-      ] as const)
-    : ([
-        ["flow", "paginated", "Pages"],
-        ["flow", "scrolled", "Scroll"],
-      ] as const);
   return (
     <Sheet
       title={fixedLayout ? "Page fit" : "Layout"}
       onClose={onClose}
       leaving={leaving}
     >
-      <div className="seg">
-        {options.map(([key, value, label]) => (
-          <button
-            key={value}
-            aria-pressed={settings[key] === value}
-            onClick={() => onChange({ ...settings, [key]: value })}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {isAndroid && (
-        <>
-          <p className="sheet-label">Volume keys</p>
-          <div className="seg">
-            {(
-              [
-                [true, "Turn pages"],
-                [false, "Change volume"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={label}
-                aria-pressed={settings.volumeKeys === value}
-                onClick={() => onChange({ ...settings, volumeKeys: value })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </>
+      {fixedLayout ? (
+        <PageFitControls settings={settings} onChange={onChange} />
+      ) : (
+        <FlowControls settings={settings} onChange={onChange} />
       )}
+      <VolumeKeyControls settings={settings} onChange={onChange} />
     </Sheet>
+  );
+}
+
+function Choices<K extends "flow" | "pageFit" | "volumeKeys">({
+  settings,
+  onChange,
+  setting,
+  options,
+}: ControlProps & {
+  setting: K;
+  options: readonly (readonly [ReaderSettings[K], string])[];
+}) {
+  return (
+    <div className="seg">
+      {options.map(([value, label]) => (
+        <button
+          key={label}
+          aria-pressed={settings[setting] === value}
+          onClick={() => onChange({ ...settings, [setting]: value })}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Books that reflow (EPUB): pages or one long scroll. */
+export function FlowControls(props: ControlProps) {
+  return (
+    <Choices
+      {...props}
+      setting="flow"
+      options={[
+        ["paginated", "Pages"],
+        ["scrolled", "Scroll"],
+      ]}
+    />
+  );
+}
+
+/** Fixed pages (PDF, comics): the whole page or the page width. */
+export function PageFitControls(props: ControlProps) {
+  return (
+    <Choices
+      {...props}
+      setting="pageFit"
+      options={[
+        ["fit-page", "Whole page"],
+        ["fit-width", "Fit width"],
+      ]}
+    />
+  );
+}
+
+/** Android only; renders nothing elsewhere. */
+export function VolumeKeyControls(props: ControlProps) {
+  if (!isAndroid) return null;
+  return (
+    <>
+      <p className="sheet-label">Volume keys</p>
+      <Choices
+        {...props}
+        setting="volumeKeys"
+        options={[
+          [true, "Turn pages"],
+          [false, "Change volume"],
+        ]}
+      />
+    </>
   );
 }

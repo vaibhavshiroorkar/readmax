@@ -23,6 +23,7 @@ import { logFailure } from "../../util/log";
 import { BookDetails } from "./BookDetails";
 import { BookGrid, SeriesGrid } from "./BookGrid";
 import { FoldersView } from "./FoldersView";
+import { SettingsView } from "../../settings/SettingsView";
 import { ImportDialog } from "./ImportDialog";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
@@ -141,12 +142,20 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
               duplicates: "Duplicates",
               missing: "Missing files",
               folders: "Folders and rules",
+              settings: "Settings",
             }[view.kind];
 
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
 
   function content() {
+    if (view.kind === "settings")
+      return (
+        <SettingsView
+          version={update.version}
+          onFolders={() => setView({ kind: "folders" })}
+        />
+      );
     if (view.kind === "folders")
       return (
         <FoldersView
@@ -215,7 +224,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     );
   }
 
-  const showFind = view.kind !== "folders" && !noLibrary;
+  const showFind =
+    view.kind !== "folders" && view.kind !== "settings" && !noLibrary;
   const showSort =
     showFind &&
     view.kind !== "seriesBooks" &&
@@ -266,7 +276,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             </button>
           )}
           <h1>{noLibrary ? "Readmax" : title}</h1>
-          {!noLibrary && (
+          {!noLibrary && view.kind !== "settings" && (
             <button
               className="primary add-books"
               onClick={() => setAdding(true)}

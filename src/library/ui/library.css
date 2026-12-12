@@ -56,8 +56,9 @@
   }
 }
 
-/* Controls */
-.lib button,
+/* Controls. The Settings page shows the reader sheets' own controls, so
+   these defaults stay out of it; :where keeps their weight unchanged. */
+.lib button:where(:not(.settings *)),
 .lib input,
 .lib select,
 .lib textarea {
@@ -65,7 +66,7 @@
   color: inherit;
 }
 
-.lib button,
+.lib button:where(:not(.settings *)),
 .lib select {
   min-height: 2.5rem;
   padding: 0.45rem 1.1rem;
@@ -80,18 +81,18 @@
 }
 
 @media (hover: hover) {
-  .lib button:hover,
+  .lib button:where(:not(.settings *)):hover,
   .lib select:hover {
     background: color-mix(in srgb, var(--raised), var(--ink) 6%);
   }
 }
 
-.lib button:active {
+.lib button:where(:not(.settings *)):active {
   background: color-mix(in srgb, var(--raised), var(--ink) 11%);
   scale: 0.97;
 }
 
-.lib button:disabled {
+.lib button:where(:not(.settings *)):disabled {
   opacity: 0.45;
   cursor: default;
 }

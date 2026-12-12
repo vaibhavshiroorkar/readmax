@@ -235,6 +235,13 @@ export function Sidebar(props: SidebarProps) {
               icon="folder"
               n={props.folderCount}
             />
+            <Item
+              view={view}
+              onView={onView}
+              to={{ kind: "settings" }}
+              label="Settings"
+              icon="settings"
+            />
           </ul>
           {props.progress && (
             <p className="side-status" role="status">

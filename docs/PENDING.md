@@ -29,10 +29,9 @@ Research still open for M4:
 The user asked for these. Focus: text books (comics on hold). Proposed order, smallest and most reused first; each milestone ships as its own test build.
 
 1. **Settings screen** (0.4.11)
-   - [ ] One Settings page from the menu drawer, grouped: Reading (defaults for font, size, spacing, margins, theme, page turn), Controls (tap zones, volume keys, swipe), Library (folders, rescan), App (theme, Windows: quit on close instead of hiding to the tray), About.
-   - [ ] The reader's sheets stay for quick changes; Settings holds the defaults and everything else.
-   - [ ] Moon+ and Readest options worth adding, one line each, for the user to keep or drop: first-line indent, paragraph spacing, letter spacing, use or ignore the book's fonts, footer items (clock, battery, time left), keep screen on, brightness by swiping the left edge, custom book CSS.
-   - Checks: each setting survives a restart; defaults apply to a new book.
+   - Built: a Settings page in the menu drawer with Reading (the Text, Theme and Layout controls, shared with the reader's sheets), Window (Windows: the close button hides to the tray or quits), Library (a link to Folders and rules) and About. Checked: the close button both ways on Windows. Still to check: the page on Android.
+   - [ ] Tap zones and swipe options (Controls). Not built: today the left 30% goes back, the right 30% goes forward, and the middle shows the bars.
+   - [ ] Moon+ and Readest options for the user to keep or drop, one line each: first-line indent, paragraph spacing, letter spacing, use or ignore the book's fonts, footer items (clock, battery, time left), keep screen on, brightness by swiping the left edge, custom book CSS. Asked 2026-12-12.
 2. **Word meaning on long press** (0.4.12)
    - Hands-on finding (2026-12-12): Moon+, ReadEra and Lithium only hand the word to another app or a web search, which leaves the book. Readest shows a definition in a sheet over the page (Wiktionary, online), with a word list.
    - Sources (researched 2026-12-12):
@@ -54,8 +53,14 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - Decided 2026-12-12 (DECISIONS.md, "online catalogs"): legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive), and the user can add any source, Anna's Archive included. OPDS for catalogs that have it (Calibre, Kavita, Komga too); a browser page plus the Download folder for sources without it.
    - [ ] Browse an OPDS feed, search it, download a book into a library folder.
    - [ ] Add and remove sources.
+   - [ ] Feeds that need a login (Calibre content server, Calibre-Web, Kavita, Komga), with the password kept in the OS keychain (Windows Credential Manager, Android Keystore).
+   - [ ] An in-app guide, "Set up your own server", Calibre first.
    - [ ] Check Google Play's policy before the Play release.
    - Checks: a Gutenberg book downloads and opens; a broken feed shows an error, not a blank page.
+4. **Share my library** (Windows), after catalogs. Requested 2026-12-12 in a side chat.
+   - [ ] Off by default. The phone pairs with a code or a QR code.
+   - [ ] Serves only folders the user picks, over the home network, as an OPDS feed, so the phone reads it with the catalog code from step 3.
+   - [ ] A SECURITY.md entry before it ships: it is the first network service Readmax runs.
 
 Later font work: bundle more open fonts (Bitter, Merriweather, Source Serif, Charis SIL, Atkinson Hyperlegible; check each licence first).
 
@@ -94,6 +99,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 ## Library follow-ups (found in M3, not yet scheduled)
 
+- [ ] Windows: covers fail to load. The log shows `asset protocol not configured to allow the path` for files in `%LOCALAPPDATA%\com.readmax.app\covers` (60 times in the installed app's log since 2026-12-11, before the rename). The scope is `$APPCACHE/covers/**`; find why it does not match.
 - A file opened with "Open a file" on Android keeps its read grant forever. Release it when the book leaves the library (for example "Remove from library" on a book that is still on disk, which does not exist yet).
 - Watch for another unexplained loss like the M3 dev database wipe (see DECISIONS.md, 2026-12-11 M3 library design). If it happens, keep the database, WAL and backup files before relaunching, and replay the WAL commit by commit.
 - Books opened with "Open a file" have no library folder. They are never rescanned or watched, so a change on disk shows only when the book is opened.
@@ -122,6 +128,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 ## After 1.0 (suggestions, in priority order)
 
+- Raised by the user 2026-12-12, not yet decided: a link to Notemax (export highlights and notes in an open format, after M6 annotations); a community (shared shelves, reviews), which first needs hosting, moderation and a policy on pirated sources.
 - WebDAV and OneDrive sync providers.
 - PDF annotations saved into the file, PDF margin crop.
 - Comics: RTL manga, spreads with cover offset, webtoon strip, crop borders, CBR and CB7. On hold (user, 2026-12-12): the focus is text books first.

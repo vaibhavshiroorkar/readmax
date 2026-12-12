@@ -1,5 +1,6 @@
 //! Windows tray icon. Closing the window hides Readmax to the tray instead of
 //! quitting, so the library watcher keeps running; Quit in the tray menu exits.
+//! Settings can make the close button quit instead (`close_to_tray`).
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -42,6 +43,10 @@ pub fn setup(app: &mut App) -> tauri::Result<()> {
         let hidden = window.clone();
         window.on_window_event(move |event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
+                // Read at each close, so a change in Settings applies at once.
+                if !crate::app_settings::current(hidden.app_handle()).close_to_tray {
+                    return;
+                }
                 api.prevent_close();
                 if let Err(e) = hidden.hide() {
                     log::error!("TRAY_HIDE_FAILED: {e}");
