@@ -60,9 +60,13 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - [ ] Android: "Open in another app" (ACTION_PROCESS_TEXT) in the sheet, for people who use a dictionary app.
 3. **Online catalogs** (0.4.13)
    - Decided 2026-12-12 (DECISIONS.md, "online catalogs"): legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive), and the user can add any source, Anna's Archive included. OPDS for catalogs that have it (Calibre, Kavita, Komga too); a browser page plus the Download folder for sources without it.
-   - [ ] Browse an OPDS feed, search it, download a book into a library folder.
-   - [ ] Add and remove sources.
-   - [ ] Feeds that need a login (Calibre content server, Calibre-Web, Kavita, Komga), with the password kept in the OS keychain (Windows Credential Manager, Android Keystore).
+   - Built so far, 2026-12-13 (DECISIONS.md, "online catalogs: native HTTP"): Standard Ebooks needs a paid login, so the defaults are Project Gutenberg and the Internet Archive.
+   - Built: browse and search OPDS 1 and OPDS 2 feeds (Gutenberg and the Internet Archive checked on the emulator), download into a library folder (checked on Windows with a live Rust test against Gutenberg).
+   - [ ] Check a download on the phone: needs a library folder on the emulator, which needs your OK for the folder grant.
+   - [ ] Android: a folder added before 0.4.13 has read access only. Offer to grant write access in place instead of "add it again".
+   - Built: add and remove sources; removed built-ins can be shown again.
+   - [ ] Feeds that need a login (Calibre content server, Calibre-Web, Kavita, Komga, Standard Ebooks for Patrons Circle members), with the password kept in the OS keychain (Windows Credential Manager, Android Keystore).
+   - [ ] Decide on plain `http://` feeds on Android: release builds refuse them, and home servers often have no HTTPS (SECURITY.md).
    - [ ] An in-app guide, "Set up your own server", Calibre first.
    - [ ] Check Google Play's policy before the Play release.
    - Checks: a Gutenberg book downloads and opens; a broken feed shows an error, not a blank page.

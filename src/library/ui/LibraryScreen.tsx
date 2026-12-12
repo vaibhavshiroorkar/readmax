@@ -20,6 +20,7 @@ import { useRescanOnResume } from "../resumeRescan";
 import { UpdateBanner } from "../../update/UpdateBanner";
 import { useUpdate } from "../../update/useUpdate";
 import { logFailure } from "../../util/log";
+import { CatalogsView } from "../../catalog/CatalogsView";
 import { BookDetails } from "./BookDetails";
 import { BookGrid, SeriesGrid } from "./BookGrid";
 import { FoldersView } from "./FoldersView";
@@ -81,7 +82,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       !drawer &&
       selected === null &&
       view.kind !== "settings" &&
-      view.kind !== "folders",
+      view.kind !== "folders" &&
+      view.kind !== "catalogs",
     () =>
       rescanAll(lib.folders.map((f) => f.id))
         .then(lib.reload)
@@ -165,6 +167,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
                 duplicates: "Duplicates",
                 missing: "Missing files",
                 folders: "Folders and rules",
+                catalogs: "Catalogs",
                 settings: "Settings",
               }[view.kind];
 
@@ -188,6 +191,13 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           lastReport={lib.lastReport}
           onAdd={() => void addFolder()}
           onChanged={lib.reload}
+        />
+      );
+    if (view.kind === "catalogs")
+      return (
+        <CatalogsView
+          folders={lib.folders}
+          onAddFolder={() => void addFolder()}
         />
       );
     if (lib.books === null) return null;
@@ -250,7 +260,10 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   }
 
   const showFind =
-    view.kind !== "folders" && view.kind !== "settings" && !noLibrary;
+    view.kind !== "folders" &&
+    view.kind !== "settings" &&
+    view.kind !== "catalogs" &&
+    !noLibrary;
   const showSort =
     showFind &&
     view.kind !== "seriesBooks" &&
@@ -328,16 +341,18 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
               <Icon name="back" size={24} />
             </button>
           )}
-          <h1>{noLibrary ? "Readmax" : title}</h1>
-          {!noLibrary && view.kind !== "settings" && (
-            <button
-              className="primary add-books"
-              onClick={() => setAdding(true)}
-            >
-              <Icon name="plus" size={22} />
-              Add books
-            </button>
-          )}
+          <h1>{noLibrary && view.kind !== "catalogs" ? "Readmax" : title}</h1>
+          {!noLibrary &&
+            view.kind !== "settings" &&
+            view.kind !== "catalogs" && (
+              <button
+                className="primary add-books"
+                onClick={() => setAdding(true)}
+              >
+                <Icon name="plus" size={22} />
+                Add books
+              </button>
+            )}
         </header>
         <UpdateBanner state={update.state} onInstall={update.install} />
         {showFind && (

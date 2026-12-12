@@ -1,10 +1,13 @@
 mod account;
 mod app_settings;
 mod books;
+mod catalog;
 mod dictionary;
 mod error;
 mod fonts;
 mod library;
+#[cfg(desktop)]
+mod net;
 mod store;
 #[cfg(desktop)]
 mod tray;
@@ -41,11 +44,15 @@ pub fn run() {
             tray::setup(app)?;
             #[cfg(desktop)]
             tauri::Manager::manage(app, account::Account::new()?);
+            #[cfg(desktop)]
+            tauri::Manager::manage(app, catalog::Http::new()?);
             library::setup(app)
         })
         .invoke_handler(tauri::generate_handler![
             books::commands::pick_book,
             dictionary::commands::define_word,
+            catalog::commands::catalog_fetch,
+            catalog::commands::catalog_download,
             books::commands::debug_open_path,
             books::commands::recent_books,
             books::commands::read_book,

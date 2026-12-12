@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Catalogs, in the side menu: browse and search Project Gutenberg, the Internet Archive or any OPDS catalog you add, and save free books straight into a library folder. Loans and paid books are left out and counted.
+- Android: folders you add from now on keep write access, so catalogs can save into them. A folder added earlier says to add it again.
+
 ## 0.4.12 (2026-12-12)
 
 - Word meaning: select a word in a book (long press on the phone) and tap Define. The meanings come from Open English WordNet 2026, built into the app, so they work offline. "running" finds "run", "mice" finds "mouse".

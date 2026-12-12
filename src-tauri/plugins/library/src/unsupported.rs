@@ -7,7 +7,8 @@ use tauri::{AppHandle, Runtime, plugin::PluginApi};
 
 use crate::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry, Error,
-    GoogleToken, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result, TokenArgs, TreeListing,
+    GoogleToken, HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
+    TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved,
 };
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -63,6 +64,15 @@ impl<R: Runtime> Library<R> {
 
     pub fn install_apk(&self, _args: ApkArgs) -> Result<ApkInstall> {
         Err(Error::Unsupported("APK updates"))
+    }
+
+    /// Windows fetches catalogs with reqwest (src/catalog/desktop.rs).
+    pub fn http_get(&self, _args: HttpGetArgs) -> Result<HttpText> {
+        Err(Error::Unsupported("Kotlin HTTP"))
+    }
+
+    pub fn download_to_tree(&self, _args: TreeDownloadArgs) -> Result<TreeSaved> {
+        Err(Error::Unsupported("Downloads into folder grants"))
     }
 
     pub fn list_dir(&self, _uri: &str) -> Result<DirListing> {

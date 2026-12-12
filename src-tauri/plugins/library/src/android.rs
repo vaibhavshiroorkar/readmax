@@ -6,8 +6,8 @@ use tauri::{
 
 use crate::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry,
-    GoogleToken, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result, TokenArgs, TreeListing,
-    UriArgs,
+    GoogleToken, HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
+    TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved, UriArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -66,6 +66,17 @@ impl<R: Runtime> Library<R> {
 
     pub fn install_apk(&self, args: ApkArgs) -> Result<ApkInstall> {
         Ok(self.0.run_mobile_plugin("installApk", args)?)
+    }
+
+    /// Blocking: a catalog feed, through Android's own HTTP stack.
+    pub fn http_get(&self, args: HttpGetArgs) -> Result<HttpText> {
+        Ok(self.0.run_mobile_plugin("httpGet", args)?)
+    }
+
+    /// Blocking: downloads a book into a folder grant, reporting
+    /// `downloadProgress` events as `{ url, percent }`.
+    pub fn download_to_tree(&self, args: TreeDownloadArgs) -> Result<TreeSaved> {
+        Ok(self.0.run_mobile_plugin("downloadToTree", args)?)
     }
 
     /// The children of one folder, a tree URI or a document URI under it.

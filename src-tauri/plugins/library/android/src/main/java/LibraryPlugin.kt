@@ -38,6 +38,18 @@ class UriArgs {
 }
 
 @InvokeArg
+class HttpGetArgs {
+    lateinit var url: String
+}
+
+@InvokeArg
+class TreeDownloadArgs {
+    lateinit var url: String
+    lateinit var tree: String
+    lateinit var name: String
+}
+
+@InvokeArg
 class BarsArgs {
     lateinit var color: String
     var light: Boolean = true
@@ -188,6 +200,43 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    /** A catalog feed as text (see CatalogHttp). */
+    @Command
+    fun httpGet(invoke: Invoke) {
+        val args = invoke.parseArgs(HttpGetArgs::class.java)
+        worker.execute {
+            try {
+                val text = CatalogHttp.getText(args.url)
+                invoke.resolve(JSObject().apply {
+                    put("url", text.url)
+                    put("contentType", text.contentType)
+                    put("body", text.body)
+                })
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: e.toString())
+            }
+        }
+    }
+
+    /** A book from a catalog, saved into a library folder. */
+    @Command
+    fun downloadToTree(invoke: Invoke) {
+        val args = invoke.parseArgs(TreeDownloadArgs::class.java)
+        worker.execute {
+            try {
+                val name = CatalogHttp.downloadToTree(activity, args.url, args.tree, args.name) { percent ->
+                    trigger("downloadProgress", JSObject().apply {
+                        put("url", args.url)
+                        put("percent", percent)
+                    })
+                }
+                invoke.resolve(JSObject().apply { put("name", name) })
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: e.toString())
+            }
+        }
+    }
+
     /** MainActivity pads the content view clear of the system bars, so its
      *  background is what shows behind them. Match it to the page. */
     @Command
@@ -255,17 +304,20 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         })
     }
 
-    /** Resolves with the picked URI, keeping read access to it after restarts. */
+    /** Read, plus write when the picker granted it: a folder tree grants
+     *  both, so catalogs can save into it; a single file grants read. */
+    private fun grantFlags(result: ActivityResult): Int =
+        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            ((result.data?.flags ?: 0) and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+
+    /** Resolves with the picked URI, keeping access to it after restarts. */
     private fun keepPicked(invoke: Invoke, result: ActivityResult) {
         val uri = result.data?.data
         if (result.resultCode != Activity.RESULT_OK || uri == null) {
             invoke.resolve(JSObject().apply { put("uri", JSONObject.NULL) })
             return
         }
-        activity.contentResolver.takePersistableUriPermission(
-            uri,
-            Intent.FLAG_GRANT_READ_URI_PERMISSION,
-        )
+        activity.contentResolver.takePersistableUriPermission(uri, grantFlags(result))
         invoke.resolve(JSObject().apply { put("uri", uri.toString()) })
     }
 
@@ -359,10 +411,12 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     fun releaseFolder(invoke: Invoke) {
         val args = invoke.parseArgs(UriArgs::class.java)
         try {
-            activity.contentResolver.releasePersistableUriPermission(
-                Uri.parse(args.uri),
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
-            )
+            val uri = Uri.parse(args.uri)
+            // Release what is held: folders picked before 0.4.13 have read only.
+            val held = activity.contentResolver.persistedUriPermissions.find { it.uri == uri }
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                (if (held?.isWritePermission == true) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+            activity.contentResolver.releasePersistableUriPermission(uri, flags)
             invoke.resolve(JSObject())
         } catch (e: Exception) {
             invoke.reject(e.message ?: e.toString())

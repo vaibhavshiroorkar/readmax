@@ -227,6 +227,13 @@ export function Sidebar(props: SidebarProps) {
             <Item
               view={view}
               onView={onView}
+              to={{ kind: "catalogs" }}
+              label="Catalogs"
+              icon="globe"
+            />
+            <Item
+              view={view}
+              onView={onView}
               to={{ kind: "folders" }}
               label="Folders and rules"
               icon="folder"

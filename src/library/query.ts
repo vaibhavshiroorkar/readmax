@@ -13,6 +13,7 @@ export type View =
   | { kind: "duplicates" }
   | { kind: "missing" }
   | { kind: "folders" }
+  | { kind: "catalogs" }
   | { kind: "settings"; category?: SettingsCategory };
 
 export type SortKey = "title" | "author" | "added" | "opened" | "progress";
@@ -41,6 +42,7 @@ export function inView(b: BookEntry, view: View): boolean {
     case "all":
     case "series":
     case "folders":
+    case "catalogs":
     case "settings":
       return true;
     case "reading":

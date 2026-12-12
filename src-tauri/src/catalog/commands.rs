@@ -1,0 +1,115 @@
+use tauri::{AppHandle, State};
+
+use super::{DownloadArgs, Fetched, Saved, name};
+use crate::books::commands::SharedStore;
+use crate::error::{Error, Result};
+use crate::library::LibraryState;
+use crate::library::worker::Job;
+
+/// A catalog feed (OPDS 1 Atom or OPDS 2 JSON) as text.
+#[tauri::command]
+pub async fn catalog_fetch(url: String, app: AppHandle) -> Result<Fetched> {
+    name::check_url(&url)?;
+    fetch(app, url).await
+}
+
+/// Downloads a book into a library folder, then rescans that folder so the
+/// book shows up. Emits `catalog-progress` on Windows; Android reports
+/// through the plugin's `downloadProgress` event.
+#[tauri::command]
+pub async fn catalog_download(
+    args: DownloadArgs,
+    app: AppHandle,
+    store: State<'_, SharedStore>,
+    lib: State<'_, LibraryState>,
+) -> Result<Saved> {
+    name::check_url(&args.url)?;
+    let folder = store
+        .lock()
+        .map_err(|_| Error::Internal("store lock poisoned".into()))?
+        .folder(args.folder_id)?
+        .ok_or_else(|| Error::Internal(format!("no library folder {}", args.folder_id)))?;
+    let saved = download(app, args, folder.path).await?;
+    lib.worker.queue(Job::Folder(folder.id))?;
+    Ok(saved)
+}
+
+#[cfg(desktop)]
+async fn fetch(app: AppHandle, url: String) -> Result<Fetched> {
+    use tauri::Manager;
+    app.state::<super::Http>().fetch_text(&url).await
+}
+
+#[cfg(desktop)]
+async fn download(app: AppHandle, args: DownloadArgs, dir: String) -> Result<Saved> {
+    use tauri::{Emitter, Manager};
+    let http = app.state::<super::Http>();
+    let url = args.url.clone();
+    let path = http
+        .download(
+            &args.url,
+            &args.mime,
+            &args.title,
+            args.author.as_deref(),
+            std::path::Path::new(&dir),
+            |percent| {
+                let _ = app.emit(
+                    "catalog-progress",
+                    super::Progress {
+                        url: url.clone(),
+                        percent,
+                    },
+                );
+            },
+        )
+        .await?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    log::info!("CATALOG saved {name} from {}", args.url);
+    Ok(Saved { name })
+}
+
+#[cfg(mobile)]
+async fn fetch(app: AppHandle, url: String) -> Result<Fetched> {
+    use tauri_plugin_library::{HttpGetArgs, LibraryExt};
+    let got = crate::books::commands::blocking(move || {
+        app.library()
+            .http_get(HttpGetArgs { url })
+            .map_err(|e| Error::Internal(e.to_string()))
+    })
+    .await?;
+    Ok(Fetched {
+        url: got.url,
+        content_type: got.content_type,
+        body: got.body,
+    })
+}
+
+#[cfg(mobile)]
+async fn download(app: AppHandle, args: DownloadArgs, tree: String) -> Result<Saved> {
+    use tauri_plugin_library::{LibraryExt, TreeDownloadArgs};
+    // Android trusts the feed's type: the file name is fixed before Kotlin
+    // starts, so only this code decides names.
+    let ext = name::extension(&args.mime, &args.url).ok_or_else(|| {
+        Error::Internal(format!(
+            "{} is not a book Readmax opens ({})",
+            args.url, args.mime
+        ))
+    })?;
+    let file = name::file_name(&args.title, args.author.as_deref(), ext);
+    let url = args.url.clone();
+    let saved = crate::books::commands::blocking(move || {
+        app.library()
+            .download_to_tree(TreeDownloadArgs {
+                url,
+                tree,
+                name: file,
+            })
+            .map_err(|e| Error::Internal(e.to_string()))
+    })
+    .await?;
+    log::info!("CATALOG saved {} from {}", saved.name, args.url);
+    Ok(Saved { name: saved.name })
+}

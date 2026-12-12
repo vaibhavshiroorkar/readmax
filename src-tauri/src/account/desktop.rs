@@ -5,7 +5,7 @@
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, Once};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::google::{self, Client, Reply};
@@ -41,25 +41,9 @@ fn client() -> Result<&'static Client> {
         .ok_or_else(|| Error::Internal("Google sign-in is not set up in this build yet.".into()))
 }
 
-/// reqwest is built without a bundled crypto provider (rustls-no-provider);
-/// rustls's ring provider is already in the app, so install it once.
-fn install_crypto_provider() {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        if rustls::crypto::CryptoProvider::get_default().is_none() {
-            // rustls 0.23.48 deprecates ring for lacking post-quantum key
-            // exchange. The only provider with it is aws-lc-rs, a C library
-            // that is hard to build here; Tauri's updater makes the same
-            // call. Err only means another thread installed one first.
-            #[allow(deprecated)]
-            let _ = rustls::crypto::ring::default_provider().install_default();
-        }
-    });
-}
-
 impl Account {
     pub fn new() -> Result<Self> {
-        install_crypto_provider();
+        crate::net::install_crypto_provider();
         let store = windows_native_keyring_store::Store::new()
             .map_err(|e| internal("Credential Manager", e))?;
         let http = reqwest::Client::builder()

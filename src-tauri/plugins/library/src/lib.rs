@@ -26,8 +26,8 @@ use unsupported::Library;
 pub use error::{Error, Result};
 pub use models::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry,
-    GoogleToken, ListMethod, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, TokenArgs,
-    TreeListing, UriArgs,
+    GoogleToken, HttpGetArgs, HttpText, ListMethod, ListTreeArgs, OpenedFile, Picked,
+    ReaderModeArgs, TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved, UriArgs,
 };
 
 /// Access the plugin from any Tauri manager (app, window, webview).

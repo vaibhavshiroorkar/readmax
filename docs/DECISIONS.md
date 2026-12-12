@@ -337,3 +337,28 @@ The plan said "download WordNet on first use". Measured before building, with th
 - Base forms use WordNet's own suffix rules plus its table of irregular forms. Each irregular form keeps its part of speech: the emulator showed "drew" opening on "draw" the noun ("a gully") until it did.
 - The index builds in 1.2 to 1.3 s on the emulator (measured, app log). The table's version is in the file names, and start-up deletes indexes from older versions.
 - Selecting a word hides the reader's bars, so the Define bar never covers the tool row.
+
+## 2026-12-13: online catalogs: native HTTP, one feed model, Gutenberg first
+
+Checked the default sources with curl before building (verified, 2026-12-13):
+
+| Source                 | Feed                                        | Open to all                                                              | CORS                                    |
+| ---------------------- | ------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
+| Project Gutenberg      | `gutenberg.org/ebooks.opds/`, OPDS 1 (Atom) | Yes                                                                      | `*` on the feed; **none** on book files |
+| Standard Ebooks        | `standardebooks.org/feeds/opds`             | No: 401, needs a paid Patrons Circle email                               | `*`                                     |
+| Internet Archive (old) | `bookserver.archive.org/catalog/`           | Dead: no answer in 20 s                                                  | n/a                                     |
+| Internet Archive       | `archive.org/services/opds`, OPDS 2 (JSON)  | Yes, but 3 of the first 4 search results were loans that need an account | `*`                                     |
+
+- **Defaults change:** Project Gutenberg and the Internet Archive, showing only books with a free download. Standard Ebooks drops out of the defaults: its feed is for paying patrons. It comes back as a preset once feeds with a login work (PENDING).
+- **HTTP in native code, not the page.** Criteria: works for feeds and files without CORS, works on Android, streams large files to disk, small to maintain.
+
+| Option                                    | No-CORS servers                          | Android TLS                                        | Streams to disk           | Cost                                                                      |
+| ----------------------------------------- | ---------------------------------------- | -------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------- |
+| Page `fetch`                              | No: Gutenberg book files fail (verified) | Yes                                                | No (whole file in memory) | Wider CSP `connect-src`                                                   |
+| `tauri-plugin-http` 2.10.0                | Yes                                      | Yes (assumed, webpki roots)                        | No, through the page      | A second reqwest (0.12 beside our 0.13, verified from crates.io)          |
+| reqwest on both, webpki roots on Android  | Yes                                      | Yes, but ignores the phone's own certificate store | Yes                       | Android still needs Kotlin to write into a folder grant                   |
+| **Kotlin on Android, reqwest on desktop** | Yes                                      | Yes, the phone's own trust store and proxy         | Yes                       | Two small implementations; both already exist for APK updates and sign-in |
+
+- **Picked:** Kotlin `HttpURLConnection` on Android and reqwest on desktop, the same split as APK updates and sign-in. Runner-up: reqwest on both, if a third platform arrives.
+- **One feed model:** foliate-js's `opds.js` turns OPDS 1 Atom into the OPDS 2 JSON shape (verified, reading `getFeed`), so OPDS 2 feeds such as the Internet Archive's need no second parser.
+- **Downloads go into a library folder** and the folder is rescanned. On Android, folders now keep write access when picked. A folder added before this keeps only read access; Readmax says to add it again.

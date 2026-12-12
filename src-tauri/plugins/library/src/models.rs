@@ -66,6 +66,35 @@ pub struct ApkArgs {
     pub url: String,
 }
 
+/// A web page or feed to fetch as text (catalogs).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HttpGetArgs {
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HttpText {
+    /// After redirects.
+    pub url: String,
+    pub content_type: String,
+    pub body: String,
+}
+
+/// A book to download into a folder grant (a tree URI), under `name`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TreeDownloadArgs {
+    pub url: String,
+    pub tree: String,
+    pub name: String,
+}
+
+/// The name the folder gave the file: it may add " (1)" to a taken name.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TreeSaved {
+    pub name: String,
+}
+
 /// `installing`: Android's installer is open. `needsPermission`: the
 /// "Install unknown apps" setting is open instead.
 #[derive(Debug, Clone, Serialize, Deserialize)]
