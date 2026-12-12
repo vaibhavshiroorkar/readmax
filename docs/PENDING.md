@@ -64,6 +64,8 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - Built: browse and search OPDS 1 and OPDS 2 feeds (Gutenberg and the Internet Archive checked on the emulator), download into a library folder (checked on Windows with a live Rust test, and on the emulator: Gutenberg's Alice EPUB saved into a SAF folder, rescanned with its cover, and opened).
    - [ ] Android: a folder added before 0.4.13 has read access only. Offer to grant write access in place instead of "add it again".
    - Built: add and remove sources; removed built-ins can be shown again.
+   - Released in 0.4.13.
+   - [ ] Check on Windows by hand: browse, search, and download a book.
    - [ ] Feeds that need a login (Calibre content server, Calibre-Web, Kavita, Komga, Standard Ebooks for Patrons Circle members), with the password kept in the OS keychain (Windows Credential Manager, Android Keystore).
    - [ ] Decide on plain `http://` feeds on Android: release builds refuse them, and home servers often have no HTTPS (SECURITY.md).
    - [ ] An in-app guide, "Set up your own server", Calibre first.
