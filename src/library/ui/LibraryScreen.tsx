@@ -1,41 +1,22 @@
 // The start screen: the library, with folders, shelves, tags and series.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pickBook, type BookEntry } from "../books";
 import {
   addPickedFolder,
   cancelPickedFolder,
   createShelf,
   pickLibraryFolder,
+  rescanAll,
   type Preview,
 } from "../library";
-import {
-  groupBooks,
-  GROUP_BY_LABELS,
-  type BookGroup,
-  type GroupBy,
-  type Grouping,
-} from "../grouping";
-import {
-  booksFor,
-  matches,
-  SORT_LABELS,
-  type SortKey,
-  type View,
-} from "../query";
 import { useLibrary } from "../useLibrary";
 import { useRescanOnResume } from "../resumeRescan";
 import { UpdateBanner } from "../../update/UpdateBanner";
 import { useUpdate } from "../../update/useUpdate";
 import { logFailure } from "../../util/log";
 import { CatalogsView } from "../../catalog/CatalogsView";
-import { BookDetails } from "./BookDetails";
-import { BookGrid, GroupGrid } from "./BookGrid";
-import { FoldersView } from "./FoldersView";
-import { categoryLabel } from "../../settings/categories";
 import { SettingsView } from "../../settings/SettingsView";
-import { ImportDialog } from "./ImportDialog";
 import { Icon } from "../../ui/Icon";
-import { Sheet } from "../../ui/Sheet";
 import { usePresence } from "../../ui/presence";
 import { useLook } from "../../ui/look";
 import { useSystemBars } from "../../ui/systemBars";
@@ -43,31 +24,16 @@ import { useBackLayer } from "../../ui/useBackLayer";
 import { isAndroid } from "../../ui/platform";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
 import { PULL_TRIGGER } from "../../ui/pull";
-import { rescanAll } from "../library";
+import { AddBooksSheet } from "./AddBooksSheet";
+import { BookDetails } from "./BookDetails";
+import { BookViews } from "./BookViews";
+import { FoldersView } from "./FoldersView";
+import { ImportDialog } from "./ImportDialog";
+import { LibraryToolbar } from "./LibraryToolbar";
 import { Sidebar } from "./Sidebar";
+import { useLibraryView } from "./useLibraryView";
 import { Welcome } from "./Welcome";
 import "./library.css";
-
-const SORT_KEY = "readmax.librarySort.v1";
-const GROUP_KEY = "readmax.groupBy";
-
-function loadSort(): SortKey {
-  const s = localStorage.getItem(SORT_KEY);
-  return s && s in SORT_LABELS ? (s as SortKey) : "title";
-}
-
-function loadGroupBy(): GroupBy {
-  const g = localStorage.getItem(GROUP_KEY);
-  return g && g in GROUP_BY_LABELS ? (g as GroupBy) : "none";
-}
-
-/** The grouping a view shows: the Series view always groups by series, All
- *  books uses the saved choice, an opened group keeps its own. */
-function groupingFor(view: View, saved: GroupBy): GroupBy {
-  if (view.kind === "series") return "series";
-  if (view.kind === "group") return view.by;
-  return view.kind === "all" ? saved : "none";
-}
 
 interface Props {
   /** False while a book covers the library. */
@@ -89,11 +55,9 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     wasActive.current = active;
   }, [active, reload]);
   const update = useUpdate();
-  const [viewState, setView] = useState<View>({ kind: "all" });
-  const [search, setSearch] = useState("");
-  const [sort, setSortState] = useState<SortKey>(loadSort);
-  const [groupBy, setGroupByState] = useState<GroupBy>(loadGroupBy);
-  const [selected, setSelected] = useState<string | null>(null);
+  const lv = useLibraryView(lib);
+  const { view, viewState, setView, search, setSearch, books } = lv;
+  const [detailsHash, setDetailsHash] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -102,7 +66,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     isAndroid &&
       active &&
       !drawer &&
-      selected === null &&
+      detailsHash === null &&
       viewState.kind !== "settings" &&
       viewState.kind !== "folders" &&
       viewState.kind !== "catalogs",
@@ -114,50 +78,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const [adding, setAdding] = useState(false);
   const addSheet = usePresence(adding || null);
 
-  const books = useMemo(() => lib.books ?? [], [lib.books]);
-  const by = groupingFor(viewState, groupBy);
-  const grouping = useMemo((): Grouping | null => {
-    if (by === "none") return null;
-    // Groups take the chosen sort; series sort themselves by number.
-    return groupBooks(booksFor(books, { kind: "all" }, "", sort), by, {
-      shelves: lib.shelves,
-      folders: lib.folders,
-    });
-  }, [books, by, sort, lib.shelves, lib.folders]);
-  // An opened group that no longer exists (its last book left the shelf)
-  // shows the tiles it came from, instead of an empty page.
-  const opened: BookGroup | null =
-    viewState.kind === "group"
-      ? (grouping?.groups.find((g) => g.key === viewState.key) ?? null)
-      : null;
-  const view = useMemo(
-    (): View =>
-      viewState.kind === "group" && !opened
-        ? { kind: viewState.from }
-        : viewState,
-    [viewState, opened],
-  );
-  const shown = useMemo(
-    () =>
-      opened
-        ? opened.books.filter((b) => matches(b, search))
-        : booksFor(books, view, search, sort),
-    [opened, books, view, search, sort],
-  );
-  // Tiles show unless a search is on; a search lists matching books.
-  const tiles =
-    grouping && !search && (view.kind === "all" || view.kind === "series")
-      ? grouping
-      : null;
-  // The home view opens with the books in progress, then everything.
-  const home = view.kind === "all" && !search;
-  const reading = useMemo(
-    () =>
-      home ? booksFor(books, { kind: "reading" }, "", sort).slice(0, 8) : [],
-    [home, books, sort],
-  );
-  const details = usePresence(selected);
-  const selectedBook = books.find((b) => b.hash === details.shown) ?? null;
+  const details = usePresence(detailsHash);
+  const detailsBook = books.find((b) => b.hash === details.shown) ?? null;
 
   // Android back: closes what is open, then steps back to All books.
   useBackLayer(view.kind !== "all" || search !== "", () => {
@@ -168,7 +90,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     else setView({ kind: "all" });
   });
   useBackLayer(drawer, () => setDrawer(false));
-  useBackLayer(selected !== null, () => setSelected(null));
+  useBackLayer(detailsHash !== null, () => setDetailsHash(null));
   useRescanOnResume();
   const cancelPreview = () => {
     setPreview(null);
@@ -177,16 +99,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     );
   };
   useBackLayer(preview !== null, cancelPreview);
-
-  function setGroupBy(g: GroupBy) {
-    localStorage.setItem(GROUP_KEY, g);
-    setGroupByState(g);
-  }
-
-  function setSort(s: SortKey) {
-    localStorage.setItem(SORT_KEY, s);
-    setSortState(s);
-  }
 
   async function attempt(tag: string, action: () => Promise<void>) {
     setError(null);
@@ -207,41 +119,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       if (entry) onOpen(entry);
     });
 
-  const title =
-    view.kind === "group"
-      ? (opened?.name ?? "")
-      : view.kind === "shelf"
-        ? (lib.shelves.find((s) => s.id === view.id)?.name ?? "Shelf")
-        : view.kind === "tag"
-          ? `Tagged ${view.tag}`
-          : view.kind === "settings" && view.category
-            ? categoryLabel(view.category)
-            : {
-                all: "Library",
-                reading: "Continue reading",
-                series: "Series",
-                duplicates: "Duplicates",
-                missing: "Missing files",
-                folders: "Folders and rules",
-                catalogs: "Catalogs",
-                settings: "Settings",
-              }[view.kind];
-
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
-
-  const continueRow = (
-    <section className="shelf-section" aria-labelledby="continue-head">
-      <h2 id="continue-head">Continue reading</h2>
-      <BookGrid
-        books={reading}
-        dir={lib.coverDir}
-        onOpen={onOpen}
-        onDetails={(b) => setSelected(b.hash)}
-        variant="row"
-      />
-    </section>
-  );
 
   function content() {
     if (view.kind === "settings")
@@ -277,77 +156,13 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onOpenFile={() => void openFile()}
         />
       );
-    if (tiles) {
-      if (view.kind === "series" && tiles.groups.length === 0)
-        return (
-          <p className="hint">
-            No series yet. Readmax finds them in book metadata and in numbered
-            file names.
-          </p>
-        );
-      return (
-        <>
-          {home && reading.length > 0 && continueRow}
-          <section className="shelf-section" aria-labelledby="groups-head">
-            <h2 id="groups-head">
-              {GROUP_BY_LABELS[by]}{" "}
-              <span className="count">{tiles.groups.length}</span>
-            </h2>
-            <GroupGrid
-              groups={tiles.groups}
-              dir={lib.coverDir}
-              onPick={(g) =>
-                setView({
-                  kind: "group",
-                  by: by as Exclude<GroupBy, "none">,
-                  key: g.key,
-                  from: view.kind === "series" ? "series" : "all",
-                })
-              }
-            />
-          </section>
-          {tiles.rest.length > 0 && (
-            <section className="shelf-section" aria-labelledby="rest-head">
-              <h2 id="rest-head">
-                {tiles.restLabel}{" "}
-                <span className="count">{tiles.rest.length}</span>
-              </h2>
-              <BookGrid
-                books={tiles.rest}
-                dir={lib.coverDir}
-                onOpen={onOpen}
-                onDetails={(b) => setSelected(b.hash)}
-              />
-            </section>
-          )}
-        </>
-      );
-    }
-    if (shown.length === 0)
-      return (
-        <p className="hint">
-          {search ? `Nothing matches "${search}".` : "Nothing here yet."}
-        </p>
-      );
-    const grid = (
-      <BookGrid
-        books={shown}
+    return (
+      <BookViews
+        lv={lv}
         dir={lib.coverDir}
         onOpen={onOpen}
-        onDetails={(b) => setSelected(b.hash)}
+        onDetails={(b) => setDetailsHash(b.hash)}
       />
-    );
-    if (!home || reading.length === 0) return grid;
-    return (
-      <>
-        {continueRow}
-        <section className="shelf-section" aria-labelledby="all-head">
-          <h2 id="all-head">
-            All books <span className="count">{shown.length}</span>
-          </h2>
-          {grid}
-        </section>
-      </>
     );
   }
 
@@ -433,7 +248,9 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
               <Icon name="back" size={24} />
             </button>
           )}
-          <h1>{noLibrary && view.kind !== "catalogs" ? "Readmax" : title}</h1>
+          <h1>
+            {noLibrary && view.kind !== "catalogs" ? "Readmax" : lv.title}
+          </h1>
           {!noLibrary &&
             view.kind !== "settings" &&
             view.kind !== "catalogs" && (
@@ -447,96 +264,26 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             )}
         </header>
         <UpdateBanner state={update.state} onInstall={update.install} />
-        {showFind && (
-          <label className="search-field">
-            <Icon name="search" />
-            <input
-              type="search"
-              value={search}
-              placeholder="Search title, author, series, tag"
-              aria-label="Search the library"
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-        )}
-        {showSort && (
-          <div className="chips" role="group" aria-label="Sort by">
-            {view.kind === "all" && !search && (
-              <label
-                className="chip group-chip"
-                data-on={groupBy !== "none" || undefined}
-              >
-                Group:
-                <select
-                  value={groupBy}
-                  aria-label="Group by"
-                  onChange={(e) => setGroupBy(e.target.value as GroupBy)}
-                >
-                  {Object.entries(GROUP_BY_LABELS).map(([k, label]) => (
-                    <option key={k} value={k}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {Object.entries(SORT_LABELS).map(([k, label]) => (
-              <button
-                key={k}
-                className="chip"
-                aria-pressed={sort === k}
-                onClick={() => setSort(k as SortKey)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        {showFind && <LibraryToolbar lv={lv} showSort={showSort} />}
         {(error ?? lib.error) && <p className="error">{error ?? lib.error}</p>}
         {content()}
       </main>
       {addSheet.shown && (
-        <Sheet
-          title="Add books"
-          onClose={() => setAdding(false)}
+        <AddBooksSheet
           leaving={addSheet.leaving}
-        >
-          <button
-            className="sheet-option"
-            onClick={() => {
-              setAdding(false);
-              void addFolder();
-            }}
-          >
-            <Icon name="folder" size={24} />
-            <span>
-              Add a folder
-              <small>Readmax watches it and picks up new books.</small>
-            </span>
-          </button>
-          <button
-            className="sheet-option"
-            onClick={() => {
-              setAdding(false);
-              void openFile();
-            }}
-          >
-            <Icon name="file" size={24} />
-            <span>
-              Open a file
-              <small>One book, opened now.</small>
-            </span>
-          </button>
-        </Sheet>
+          onClose={() => setAdding(false)}
+          onAddFolder={() => void addFolder()}
+          onOpenFile={() => void openFile()}
+        />
       )}
-      {selectedBook && (
+      {detailsBook && (
         <BookDetails
-          key={selectedBook.hash}
-          book={selectedBook}
+          key={detailsBook.hash}
+          book={detailsBook}
           shelves={lib.shelves}
           dir={lib.coverDir}
           onOpen={onOpen}
-          onClose={() => setSelected(null)}
+          onClose={() => setDetailsHash(null)}
           onChanged={lib.reload}
           leaving={details.leaving}
         />
