@@ -287,3 +287,23 @@ The user asked for updates inside the app, since the APK is the only way to get 
 - No signature file of our own: Android refuses an update signed with a different key, which is the same guarantee the minisign check gives on Windows.
 - A failed check is logged, not shown. A reader is often offline; a red banner on every offline start would be noise.
 - Rejected: the Play in-app update API (needs Play distribution) and a third-party updater library (more code to trust for one download and one intent).
+
+## 2026-12-12: Google sign-in: tokens in native code, Drive calls from the page
+
+The user asked for sign-in like Readest's before word meaning, so M5's sign-in moved earlier. The "sync research (M5)" entry already chose the flows (browser, loopback and PKCE on Windows; AuthorizationClient on Android). This entry decides where the HTTP calls run.
+
+Criteria, in order: no new TLS or crypto stack to build for Android; the refresh token never reaches the page; one implementation of the Drive calls; little new code to trust.
+
+| Option                                                      | Android TLS                                                                                                                                                                         | Refresh token  | Drive calls        | New code |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------ | -------- |
+| Rust reqwest everywhere, platform verifier                  | Needs JNI setup and the verifier's Android library (verified: reqwest 0.13 uses rustls-platform-verifier, and on Android rustls gets no crypto provider in this tree, `cargo tree`) | Rust           | One, in Rust       | High     |
+| Rust reqwest everywhere, bundled root certificates and ring | Works, but the roots go stale between releases (assumed)                                                                                                                            | Rust           | One, in Rust       | Medium   |
+| Kotlin HTTP on Android, Rust on Windows                     | Platform TLS                                                                                                                                                                        | Native         | Two                | High     |
+| **Native code for tokens, page `fetch` for Drive**          | Platform TLS (the WebView's)                                                                                                                                                        | Native on both | One, in TypeScript | Low      |
+
+- Picked the last. Drive and the token revoke endpoint answer the cross-origin preflight for both page origins, `http://tauri.localhost` and `https://tauri.localhost` (verified with curl, 2026-12-12).
+- Runner-up: reqwest with bundled roots. It would win if sync had to run with no page open.
+- Windows uses reqwest from Rust only for the token endpoint. Tauri already builds reqwest, rustls with ring, sha2, base64 and getrandom, so nothing new compiles (verified, Cargo.lock). reqwest's `rustls` feature was rejected: it pulls in aws-lc-sys, a C library.
+- rustls 0.23.48 marks ring as deprecated for lacking post-quantum key exchange. Readmax still uses it, as Tauri's updater does; aws-lc-rs is the only provider with post-quantum support.
+- The Desktop client secret is in the source. Google treats it as public for desktop apps (verified, "sync research (M5)").
+- A Drive scope the user unticks on the consent screen fails sign-in with a reason, instead of failing later in sync.

@@ -1,0 +1,164 @@
+// Settings > Account: sign in with Google, the account sync will use.
+import { useEffect, useState } from "react";
+import {
+  accessToken,
+  cancelSignIn,
+  signIn,
+  signOut,
+  whoAmI,
+} from "../account/google";
+import { isAndroid } from "../ui/platform";
+import { logFailure } from "../util/log";
+
+type State =
+  | { kind: "checking" }
+  | { kind: "signedOut"; note?: string }
+  | { kind: "signingIn" }
+  | { kind: "signedIn"; name: string | null }
+  | { kind: "failed"; message: string };
+
+async function current(): Promise<State> {
+  const token = await accessToken();
+  if (!token) return { kind: "signedOut" };
+  return { kind: "signedIn", name: await whoAmI(token) };
+}
+
+export function AccountCategory() {
+  const [state, setState] = useState<State>({ kind: "checking" });
+
+  useEffect(() => {
+    let live = true;
+    current().then(
+      (s) => live && setState(s),
+      (e: unknown) =>
+        live &&
+        setState({
+          kind: "failed",
+          message: logFailure("ACCOUNT check failed", e),
+        }),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function startSignIn() {
+    setState({ kind: "signingIn" });
+    try {
+      await signIn();
+      setState(await current());
+    } catch (e) {
+      setState({
+        kind: "failed",
+        message: logFailure("ACCOUNT sign-in failed", e),
+      });
+    }
+  }
+
+  async function startSignOut() {
+    try {
+      const revoked = await signOut();
+      setState({
+        kind: "signedOut",
+        note: revoked
+          ? undefined
+          : "Signed out here, but Google could not be reached to cancel Readmax's access. You can remove it at myaccount.google.com/permissions.",
+      });
+    } catch (e) {
+      setState({
+        kind: "failed",
+        message: logFailure("ACCOUNT sign-out failed", e),
+      });
+    }
+  }
+
+  return (
+    <>
+      <p className="settings-intro">
+        Sign in with Google to keep your place in step between your phone and
+        your PC. Readmax keeps its data in a hidden folder in your own Google
+        Drive. It cannot see or change your other files.
+      </p>
+      <p className="settings-note">
+        Sync itself arrives in a later version. Signing in now is enough: it
+        will start on its own.
+      </p>
+      <div className="settings-account">{body()}</div>
+    </>
+  );
+
+  function body() {
+    switch (state.kind) {
+      case "checking":
+        return <p className="settings-note">Checking...</p>;
+      case "signedOut":
+        return (
+          <>
+            {state.note && (
+              <p className="settings-note" role="status">
+                {state.note}
+              </p>
+            )}
+            <button
+              className="settings-primary"
+              onClick={() => void startSignIn()}
+            >
+              Sign in with Google
+            </button>
+          </>
+        );
+      case "signingIn":
+        return isAndroid ? (
+          <p className="settings-note" role="status">
+            Signing in...
+          </p>
+        ) : (
+          <>
+            <p className="settings-note" role="status">
+              Finish signing in in your browser, then come back here.
+            </p>
+            <button
+              className="settings-link"
+              onClick={() =>
+                void cancelSignIn().catch((e: unknown) =>
+                  logFailure("ACCOUNT cancel failed", e),
+                )
+              }
+            >
+              Cancel
+            </button>
+          </>
+        );
+      case "signedIn":
+        return (
+          <>
+            <p className="settings-account-name">
+              {state.name
+                ? `Signed in as ${state.name}`
+                : "Signed in to Google"}
+            </p>
+            <button
+              className="settings-link"
+              onClick={() => void startSignOut()}
+            >
+              Sign out
+            </button>
+          </>
+        );
+      case "failed":
+        return (
+          <>
+            <p className="settings-error" role="alert">
+              {state.message}
+            </p>
+            <button
+              className="settings-link"
+              onClick={() => void startSignIn()}
+            >
+              Try again
+            </button>
+          </>
+        );
+    }
+  }
+}

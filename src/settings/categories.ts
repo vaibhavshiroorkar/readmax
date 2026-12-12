@@ -2,7 +2,14 @@
 import type { IconName } from "../ui/Icon";
 
 export type SettingsCategory =
-  "text" | "colours" | "pages" | "screen" | "window" | "library" | "about";
+  | "account"
+  | "text"
+  | "colours"
+  | "pages"
+  | "screen"
+  | "window"
+  | "library"
+  | "about";
 
 export interface CategoryInfo {
   id: SettingsCategory;
@@ -14,6 +21,12 @@ export interface CategoryInfo {
 }
 
 export const CATEGORIES: readonly CategoryInfo[] = [
+  {
+    id: "account",
+    label: "Account",
+    hint: "Sign in with Google for sync",
+    icon: "person",
+  },
   {
     id: "text",
     label: "Text",

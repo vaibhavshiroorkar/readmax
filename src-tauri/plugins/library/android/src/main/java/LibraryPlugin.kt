@@ -12,6 +12,8 @@ import android.view.View
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import androidx.activity.result.ActivityResult
+import androidx.activity.result.IntentSenderRequest
+import com.google.android.gms.common.api.ApiException
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -48,6 +50,17 @@ class ReaderModeArgs {
 }
 
 @InvokeArg
+class AuthorizeArgs {
+    /** Show Google's consent screen when needed; otherwise answer null. */
+    var interactive: Boolean = false
+}
+
+@InvokeArg
+class TokenArgs {
+    lateinit var token: String
+}
+
+@InvokeArg
 class ApkArgs {
     lateinit var url: String
 }
@@ -72,6 +85,64 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
             volumeKeyTarget = if (args.volumeKeys) this else null
             invoke.resolve()
         }
+    }
+
+    /** An access token for Drive, or null when the user has not agreed yet
+     *  and the call was not interactive. Interactive calls show Google's
+     *  account and consent screens when needed. */
+    @Command
+    fun googleAuthorize(invoke: Invoke) {
+        val args = invoke.parseArgs(AuthorizeArgs::class.java)
+        GoogleAuth.client(activity).authorize(GoogleAuth.request())
+            .addOnSuccessListener { result ->
+                val pending = result.pendingIntent
+                when {
+                    result.accessToken != null && !GoogleAuth.hasDriveScope(result) ->
+                        invoke.reject(GoogleAuth.SCOPE_MISSING)
+                    result.accessToken != null -> resolveToken(invoke, result.accessToken)
+                    result.hasResolution() && args.interactive && pending != null ->
+                        startIntentSenderForResult(
+                            invoke,
+                            IntentSenderRequest.Builder(pending.intentSender).build(),
+                            "onGoogleAuthorized",
+                        )
+                    else -> resolveToken(invoke, null)
+                }
+            }
+            .addOnFailureListener { e -> invoke.reject("Google sign-in failed: ${e.message}") }
+    }
+
+    @ActivityCallback
+    fun onGoogleAuthorized(invoke: Invoke, result: ActivityResult) {
+        if (result.resultCode != Activity.RESULT_OK) {
+            invoke.reject("Sign-in cancelled.")
+            return
+        }
+        val auth = try {
+            GoogleAuth.client(activity).getAuthorizationResultFromIntent(result.data)
+        } catch (e: ApiException) {
+            invoke.reject("Google sign-in failed: ${e.message}")
+            return
+        }
+        when {
+            auth.accessToken == null -> invoke.reject("Google returned no access token. Try again.")
+            !GoogleAuth.hasDriveScope(auth) -> invoke.reject(GoogleAuth.SCOPE_MISSING)
+            else -> resolveToken(invoke, auth.accessToken)
+        }
+    }
+
+    private fun resolveToken(invoke: Invoke, token: String?) {
+        invoke.resolve(JSObject().apply { put("accessToken", token ?: JSONObject.NULL) })
+    }
+
+    /** Drops a token from Play services' cache, after the page revoked it at
+     *  Google on sign-out, so the next call does not hand it back. */
+    @Command
+    fun googleClearToken(invoke: Invoke) {
+        val args = invoke.parseArgs(TokenArgs::class.java)
+        GoogleAuth.client(activity).clearToken(GoogleAuth.clearRequest(args.token))
+            .addOnSuccessListener { invoke.resolve() }
+            .addOnFailureListener { e -> invoke.reject("Could not clear the token: ${e.message}") }
     }
 
     /** The newest release's android.json, as text; apk.ts reads it. */

@@ -63,6 +63,23 @@ adb logcat | grep -E "BENCH_RESULT|SCAN_RESULT"
 
 For the folder-scan test, `bash scripts/bench/push-scan-folder.sh` puts a 500-file tree in `Download/ReadmaxScanTest`. In the app, open Folder scan and pick that folder.
 
+## Google sign-in setup (once, free)
+
+Sync keeps a hidden folder in each reader's own Google Drive. Readmax needs one Google Cloud project for that, owned by the maintainer. It asks only for `drive.appdata`, a non-sensitive scope, so Google's app review is not needed (see DECISIONS.md, "sync research (M5)").
+
+In [console.cloud.google.com](https://console.cloud.google.com):
+
+1. Create a project named `Readmax`.
+2. APIs and services, Library: enable **Google Drive API**.
+3. Google Auth Platform, Branding: app name `Readmax`, your support email, your developer contact email.
+4. Audience: user type **External**, then **Publish app** so the status reads **In production**. In "Testing", sign-ins expire after 7 days and only listed test users can sign in.
+5. Data Access, Add or remove scopes: add `https://www.googleapis.com/auth/drive.appdata` and nothing else.
+6. Clients, Create client, three times:
+   - **Desktop app**, named `Readmax Windows`. Copy its client ID and client secret. For desktop apps Google treats the secret as public; it ships in the app.
+   - **Android**, named `Readmax Android`: package `com.readmax.app`, SHA-1 `12:41:54:2D:FF:14:E7:5A:58:A0:82:D7:AB:1D:05:08:9F:5F:48:E1` (the release key, from the signed 0.4.11 APK).
+   - **Android**, named `Readmax Android debug`: same package, SHA-1 `E3:A5:B7:F3:77:7D:3E:78:A8:81:9E:DB:E5:B4:0A:14:C5:FF:D9:B8` (the debug key, for emulator tests).
+7. Send the maintainer's session the Desktop client ID and secret. The Android clients need nothing copied: Google matches them by package and SHA-1.
+
 ## Docs
 
 - [docs/PENDING.md](docs/PENDING.md): open work, in order.

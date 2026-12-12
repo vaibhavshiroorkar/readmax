@@ -1,0 +1,36 @@
+package com.readmax.library
+
+import android.app.Activity
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.AuthorizationResult
+import com.google.android.gms.auth.api.identity.ClearTokenRequest
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.Scope
+
+/**
+ * Google sign-in on Android through Play services' AuthorizationClient.
+ * Google matches the app by package name and signing key (the Android
+ * OAuth clients in the Readmax Cloud project), so no client ID is needed
+ * here, and Android keeps the grant: Readmax stores no token of its own.
+ */
+object GoogleAuth {
+    /** Readmax's own hidden folder in the user's Drive; nothing else. */
+    const val DRIVE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
+
+    fun client(activity: Activity) = Identity.getAuthorizationClient(activity)
+
+    fun request(): AuthorizationRequest =
+        AuthorizationRequest.builder()
+            .setRequestedScopes(listOf(Scope(DRIVE_APPDATA)))
+            .build()
+
+    /** The consent screen lets people untick the scope; sync needs it. */
+    fun hasDriveScope(result: AuthorizationResult): Boolean =
+        result.grantedScopes.contains(DRIVE_APPDATA)
+
+    fun clearRequest(token: String): ClearTokenRequest =
+        ClearTokenRequest.builder().setToken(token).build()
+
+    const val SCOPE_MISSING =
+        "Readmax needs its own folder in your Google Drive to sync. Sign in again and leave that box ticked."
+}

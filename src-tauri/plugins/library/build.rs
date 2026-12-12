@@ -7,6 +7,8 @@ const COMMANDS: &[&str] = &[
     "set_reader_mode",
     "check_apk_update",
     "install_apk",
+    "google_authorize",
+    "google_clear_token",
     "register_listener",
     "remove_listener",
 ];

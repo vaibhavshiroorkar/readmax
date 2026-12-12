@@ -1,6 +1,6 @@
 ## Default Permission
 
-Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, and install a newer Readmax APK from the releases repo.
+Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, install a newer Readmax APK from the releases repo, and get a Google access token for Readmax's Drive folder.
 
 #### This default permission set includes the following:
 
@@ -10,6 +10,8 @@ Lets the app pick a library folder, list its contents, color the system bars, wh
 - `allow-set-reader-mode`
 - `allow-check-apk-update`
 - `allow-install-apk`
+- `allow-google-authorize`
+- `allow-google-clear-token`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -44,6 +46,58 @@ Enables the check_apk_update command without any pre-configured scope.
 <td>
 
 Denies the check_apk_update command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:allow-google-authorize`
+
+</td>
+<td>
+
+Enables the google_authorize command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:deny-google-authorize`
+
+</td>
+<td>
+
+Denies the google_authorize command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:allow-google-clear-token`
+
+</td>
+<td>
+
+Enables the google_clear_token command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:deny-google-clear-token`
+
+</td>
+<td>
+
+Denies the google_clear_token command without any pre-configured scope.
 
 </td>
 </tr>

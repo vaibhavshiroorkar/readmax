@@ -183,3 +183,27 @@
 .settings-page > .settings-reset {
   margin-top: 1.25rem;
 }
+
+/* Account: the sign-in button is the page's one filled button. */
+.settings-account {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  margin-top: 1rem;
+}
+
+.settings-primary {
+  margin-top: 0.75rem;
+  padding: 0.7rem 1.25rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.settings-account-name {
+  margin: 0;
+  font-weight: 600;
+}

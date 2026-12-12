@@ -17,6 +17,7 @@ import {
   setAppSettings,
   type AppSettings,
 } from "./appSettings";
+import { AccountCategory } from "./AccountCategory";
 import { CATEGORIES, type SettingsCategory } from "./categories";
 import {
   ColoursCategory,
@@ -70,6 +71,8 @@ export function SettingsView({
   const controls = { settings: reader, onChange: changeReader };
   function page() {
     switch (category) {
+      case "account":
+        return <AccountCategory />;
       case "text":
         return (
           <TextCategory

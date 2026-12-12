@@ -4,8 +4,8 @@
 use tauri::{AppHandle, Runtime, command};
 
 use crate::{
-    ApkArgs, ApkInstall, ApkReleaseInfo, BarsArgs, LibraryExt, ListTreeArgs, Picked,
-    ReaderModeArgs, Result, TreeListing,
+    ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, GoogleToken, LibraryExt,
+    ListTreeArgs, Picked, ReaderModeArgs, Result, TokenArgs, TreeListing,
 };
 
 #[command]
@@ -45,4 +45,20 @@ pub(crate) async fn install_apk<R: Runtime>(
     args: ApkArgs,
 ) -> Result<ApkInstall> {
     app.library().install_apk(args)
+}
+
+#[command]
+pub(crate) async fn google_authorize<R: Runtime>(
+    app: AppHandle<R>,
+    args: AuthorizeArgs,
+) -> Result<GoogleToken> {
+    app.library().google_authorize(args)
+}
+
+#[command]
+pub(crate) async fn google_clear_token<R: Runtime>(
+    app: AppHandle<R>,
+    args: TokenArgs,
+) -> Result<()> {
+    app.library().google_clear_token(args)
 }

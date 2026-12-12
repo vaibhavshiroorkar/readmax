@@ -35,6 +35,25 @@ pub struct ReaderModeArgs {
     pub volume_keys: bool,
 }
 
+/// `interactive`: show Google's screens when consent is needed.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AuthorizeArgs {
+    #[serde(default)]
+    pub interactive: bool,
+}
+
+/// An access token for Drive; None when the user has not agreed yet.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GoogleToken {
+    pub access_token: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TokenArgs {
+    pub token: String,
+}
+
 /// The newest release's android.json, unparsed; the page checks it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApkReleaseInfo {

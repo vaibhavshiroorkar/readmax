@@ -55,3 +55,17 @@ notify-debouncer-full = "0.8"
 tauri-plugin-process = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
+# Desktop Google sign-in (see DECISIONS.md, "Google sign-in"). Tauri already
+# builds reqwest, rustls with ring, sha2, base64 and getrandom, so these add
+# no new TLS or crypto code. Android signs in through Kotlin instead, and the
+# page calls Drive with fetch on both platforms.
+reqwest = { version = "0.13", default-features = false, features = ["json", "form", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+sha2 = "0.11"
+base64 = "0.23"
+getrandom = "0.4"
+keyring-core = "1.1"
+tauri-plugin-opener = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-native-keyring-store = "1.1"

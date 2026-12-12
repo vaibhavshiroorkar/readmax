@@ -39,7 +39,7 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
        - False: "Windows refuses covers (asset protocol scope)". Every refusal in the log came from builds started inside the Claude app's sandbox, which redirects `%LOCALAPPDATA%` into `Packages\Claude_...\LocalCache`. A cover then resolves to that path and misses the allowed folder. Replaying Tauri's match in a test program showed it (2026-12-12). Readmax started normally is not redirected (assumed; can't be seen from the sandbox). Check covers on Windows by hand, not from a session.
        - Not checked: books found by a folder scan on Android.
      - [ ] Updates inside the app for the APK: built (android.json per release, download, Android's installer). 0.4.11 is the first release with android.json. Left: check the update from 0.4.11 to the next release on your phone. Builds from before 0.4.11 cannot update themselves.
-     - [ ] Sign-in for sync, like Readest: an account entry in Settings with "Sign in with Google". This is M5's sign-in, moved earlier; the Google Cloud project is still needed from the user.
+     - [ ] Sign-in for sync, like Readest: Settings > Account, "Sign in with Google". M5's sign-in, moved earlier (the user, 2026-12-12). Built: the Windows flow (browser, PKCE, Credential Manager), the Android flow (AuthorizationClient), the Account page. Left: your Cloud project (README, "Google sign-in setup"); then the Desktop client ID and secret go into `src-tauri/src/account/google.rs`, and sign-in is checked on Windows and the emulator.
 2. **Word meaning on long press** (0.4.12)
    - Hands-on finding (2026-12-12): Moon+, ReadEra and Lithium only hand the word to another app or a web search, which leaves the book. Readest shows a definition in a sheet over the page (Wiktionary, online), with a word list.
    - Sources (researched 2026-12-12):
@@ -76,9 +76,8 @@ Later font work: bundle more open fonts (Bitter, Merriweather, Source Serif, Cha
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
 
-- [ ] You: create the Google Cloud project, consent screen (External, In production, `drive.appdata` only), and the Desktop and Android OAuth clients. Send the two client IDs. Steps go in the README when M5 starts.
-- [ ] Windows sign-in: system browser, loopback redirect, PKCE, refresh token in Credential Manager.
-- [ ] Android sign-in: `AuthorizationClient` in the Kotlin plugin. Check that a second `authorize()` returns a token without a prompt.
+- [ ] You: create the Google Cloud project (README, "Google sign-in setup") and send the Desktop client ID and secret.
+- [ ] Sign-in: built early, see "Sign-in for sync" above. Check on the emulator that a second `authorize()` returns a token without a prompt.
 - [ ] Research still open: CFI drift. Does a CFI saved on the phone land on the same paragraph on the PC? Test with one book on both before trusting the text-snippet fallback.
 - [ ] Google Drive app-data folder: list, read and write the change logs.
 - [ ] Per-device append-only change logs, merge on read.

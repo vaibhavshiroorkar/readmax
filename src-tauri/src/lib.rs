@@ -1,3 +1,4 @@
+mod account;
 mod app_settings;
 mod books;
 mod error;
@@ -36,6 +37,8 @@ pub fn run() {
             books::setup(app)?;
             #[cfg(desktop)]
             tray::setup(app)?;
+            #[cfg(desktop)]
+            tauri::Manager::manage(app, account::Account::new()?);
             library::setup(app)
         })
         .invoke_handler(tauri::generate_handler![
@@ -45,6 +48,11 @@ pub fn run() {
             books::commands::read_book,
             books::commands::set_book_meta,
             books::commands::get_position,
+            account::commands::account_signed_in,
+            account::commands::account_sign_in,
+            account::commands::account_cancel_sign_in,
+            account::commands::account_access_token,
+            account::commands::account_sign_out,
             app_settings::get_app_settings,
             app_settings::set_app_settings,
             fonts::commands::pick_font,

@@ -6,8 +6,8 @@ use serde::de::DeserializeOwned;
 use tauri::{AppHandle, Runtime, plugin::PluginApi};
 
 use crate::{
-    ApkArgs, ApkInstall, ApkReleaseInfo, BarsArgs, DirListing, DocEntry, Error, ListTreeArgs,
-    OpenedFile, Picked, ReaderModeArgs, Result, TreeListing,
+    ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry, Error,
+    GoogleToken, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result, TokenArgs, TreeListing,
 };
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -45,6 +45,15 @@ impl<R: Runtime> Library<R> {
     /// user's own setting.
     pub fn set_reader_mode(&self, _args: ReaderModeArgs) -> Result<()> {
         Ok(())
+    }
+
+    /// Windows signs in through the app's own account commands.
+    pub fn google_authorize(&self, _args: AuthorizeArgs) -> Result<GoogleToken> {
+        Err(Error::Unsupported("Google sign-in through Play services"))
+    }
+
+    pub fn google_clear_token(&self, _args: TokenArgs) -> Result<()> {
+        Err(Error::Unsupported("Google sign-in through Play services"))
     }
 
     /// Windows updates through the Tauri updater instead.

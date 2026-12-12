@@ -27,7 +27,7 @@
         "img-src": "'self' blob: data: asset: http://asset.localhost",
         "font-src": "'self' blob: data:",
         "media-src": "'self' blob:",
-        "connect-src": "'self' ipc: http://ipc.localhost blob:",
+        "connect-src": "'self' ipc: http://ipc.localhost blob: https://www.googleapis.com https://oauth2.googleapis.com",
         "frame-src": "'self' blob:",
         "worker-src": "'self' blob:",
         "object-src": "'none'",

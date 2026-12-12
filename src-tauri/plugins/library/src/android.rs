@@ -5,8 +5,9 @@ use tauri::{
 };
 
 use crate::{
-    ApkArgs, ApkInstall, ApkReleaseInfo, BarsArgs, DirListing, DocEntry, ListTreeArgs, OpenedFile,
-    Picked, ReaderModeArgs, Result, TreeListing, UriArgs,
+    ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry,
+    GoogleToken, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result, TokenArgs, TreeListing,
+    UriArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -49,6 +50,14 @@ impl<R: Runtime> Library<R> {
 
     pub fn set_reader_mode(&self, args: ReaderModeArgs) -> Result<()> {
         Ok(self.0.run_mobile_plugin("setReaderMode", args)?)
+    }
+
+    pub fn google_authorize(&self, args: AuthorizeArgs) -> Result<GoogleToken> {
+        Ok(self.0.run_mobile_plugin("googleAuthorize", args)?)
+    }
+
+    pub fn google_clear_token(&self, args: TokenArgs) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("googleClearToken", args)?)
     }
 
     pub fn check_apk_update(&self) -> Result<ApkReleaseInfo> {
