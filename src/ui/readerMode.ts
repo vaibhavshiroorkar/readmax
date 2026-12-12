@@ -3,12 +3,12 @@ import { useEffect, useRef } from "react";
 import { logFailure } from "../util/log";
 import { isAndroid } from "./platform";
 
-/** While a book is open on Android: keep the screen on, and when
- *  `volumeKeys` is set, take the volume keys to turn pages. Leaving the
- *  book gives both back. Does nothing on a PC. */
+/** While a book is open on Android: keep the screen on when `keepAwake`
+ *  is set, and take the volume keys to turn pages when `volumeKeys` is.
+ *  Leaving the book gives both back. Does nothing on a PC. */
 export function useReaderMode(
   open: boolean,
-  volumeKeys: boolean,
+  { keepAwake, volumeKeys }: { keepAwake: boolean; volumeKeys: boolean },
   onVolumeKey: (next: boolean) => void,
 ) {
   const latest = useRef(onVolumeKey);
@@ -19,7 +19,7 @@ export function useReaderMode(
   useEffect(() => {
     if (!isAndroid) return;
     const takeKeys = open && volumeKeys;
-    setMode(open, takeKeys);
+    setMode(open && keepAwake, takeKeys);
     if (!takeKeys) return () => setMode(false, false);
     const listener = addPluginListener<{ next: boolean }>(
       "library",
@@ -37,7 +37,7 @@ export function useReaderMode(
           .catch((e: unknown) => logFailure("VOLUME_KEYS_OFF_FAILED", e)),
       );
     };
-  }, [open, volumeKeys]);
+  }, [open, keepAwake, volumeKeys]);
 }
 
 function setMode(keepAwake: boolean, volumeKeys: boolean) {

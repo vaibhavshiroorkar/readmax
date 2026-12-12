@@ -23,7 +23,7 @@ export function rendererAttributes(
     gap: `${s.margin}%`,
     "max-inline-size": `${s.maxWidth}px`,
     // foliate slides pages, and lets a swipe drag the page, only when set.
-    ...(motion && { animated: "" }),
+    ...(motion && s.animate && { animated: "" }),
   };
 }
 
@@ -70,6 +70,32 @@ function fontRules(
   };
 }
 
+const INDENTS = { none: "0", indent: "1.5em" } as const;
+const PARAGRAPH_SPACING = { none: "0", small: "0.5em", large: "1em" } as const;
+
+/** Rules only for the options set away from the book's own styles, so a
+ *  book keeps its look until the reader asks otherwise. */
+function paragraphRules(s: ReaderSettings): string[] {
+  const p: string[] = [];
+  if (s.indent !== "book")
+    p.push(`text-indent: ${INDENTS[s.indent]} !important;`);
+  if (s.paragraphSpacing !== "book")
+    p.push(
+      `margin-block: ${PARAGRAPH_SPACING[s.paragraphSpacing]} !important;`,
+    );
+  const rules = p.length ? [`p { ${p.join(" ")} }`] : [];
+  const text: string[] = [];
+  if (s.wordSpacing > 0)
+    text.push(`word-spacing: ${s.wordSpacing / 100}em !important;`);
+  if (s.letterSpacing > 0)
+    text.push(`letter-spacing: ${s.letterSpacing / 100}em !important;`);
+  // Not !important, and on blocks only: bold words inside stay bolder.
+  if (s.fontWeight !== 400) text.push(`font-weight: ${s.fontWeight};`);
+  if (text.length)
+    rules.push(`body, p, li, blockquote, dd { ${text.join(" ")} }`);
+  return rules;
+}
+
 /** CSS for reflowable book documents (EPUB). `appOrigin` is where the app's
  *  own files are served, like "http://tauri.localhost". */
 export function bookCss(
@@ -87,10 +113,11 @@ export function bookCss(
     `p, li, blockquote, dd {
       line-height: ${s.lineHeight} !important;
       text-align: ${s.justify ? "justify" : "start"};
-      hyphens: ${s.justify ? "auto" : "manual"};
+      hyphens: ${s.hyphenate ? "auto" : "manual"};
       widows: 2;
       orphans: 2;
     }`,
+    ...paragraphRules(s),
     // Keep explicit alignment the book asks for.
     `[align="left"] { text-align: left; }
      [align="right"] { text-align: right; }

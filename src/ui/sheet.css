@@ -126,7 +126,9 @@
   font-weight: 600;
 }
 
-.sheet-option {
+/* .sheet .sheet-option: the library's general button rule (.lib button)
+   would otherwise win and give each option a border and padding. */
+.sheet .sheet-option {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -143,8 +145,12 @@
   cursor: pointer;
 }
 
+.sheet .sheet-option + .sheet-option {
+  margin-top: 0.25rem;
+}
+
 @media (hover: hover) {
-  .sheet-option:hover {
+  .sheet .sheet-option:hover {
     background: var(--sheet-fill, #f1f1ef);
   }
 }

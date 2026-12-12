@@ -40,7 +40,9 @@ function Item({
   onView: (v: View) => void;
 }) {
   const current =
-    same(view, to) || (to.kind === "series" && view.kind === "seriesBooks");
+    same(view, to) ||
+    (to.kind === "series" && view.kind === "seriesBooks") ||
+    (to.kind === "settings" && view.kind === "settings");
   return (
     <li>
       <button

@@ -32,6 +32,7 @@ import {
   isTapForReader,
   keyAction,
   swipeTurned,
+  tapAction,
   tapZone,
 } from "./taps";
 import { THEMES } from "./themes";
@@ -188,10 +189,15 @@ export function ReaderScreen({
     if (panel) return setPanel(null);
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect || !view) return;
-    const zone = tapZone(clientX - rect.left, rect.width);
-    if (zone === "middle") return setChrome((shown) => !shown);
+    const action = tapAction(
+      tapZone(clientX - rect.left, rect.width),
+      settings.tapZones,
+    );
+    if (action === "bars") return setChrome((shown) => !shown);
     setChrome(false);
-    turn(zone === "left" ? view.goLeft() : view.goRight());
+    if (action === "left") turn(view.goLeft());
+    else if (action === "right") turn(view.goRight());
+    else turn(view.next());
   }
 
   function handleKey(event: KeyboardEvent) {
@@ -218,7 +224,7 @@ export function ReaderScreen({
   }
 
   // Volume down reads on, volume up goes back, in the book's own direction.
-  useReaderMode(!leaving, settings.volumeKeys, (next) => {
+  useReaderMode(!leaving, settings, (next) => {
     if (!view) return;
     setChrome(false);
     turn(next ? view.next() : view.prev());
@@ -325,7 +331,11 @@ export function ReaderScreen({
         className={chrome ? "reader-running" : "reader-running shown"}
         aria-hidden="true"
       >
-        <ProgressText location={location} fixedLayout={fixed} />
+        <ProgressText
+          location={location}
+          fixedLayout={fixed}
+          settings={settings}
+        />
       </div>
       {error && (
         <p className="reader-toast" role="alert">
@@ -467,29 +477,63 @@ function Scrubber({
   );
 }
 
+/** The line under the page while the bars are hidden. Settings pick what
+ *  it shows; the empty chapter span keeps the rest pushed to the right. */
 function ProgressText({
   location,
   fixedLayout,
+  settings: s,
 }: {
   location: RelocateDetail | null;
   fixedLayout: boolean;
+  settings: ReaderSettings;
 }) {
+  const clock = useClock(s.statusClock);
   if (!location) return <span />;
   if (fixedLayout && location.section) {
     const { current, total } = location.section;
     return (
-      <span>
-        Page {current + 1} of {total}
-      </span>
+      <>
+        <span className="reader-chapter">{clock}</span>
+        {s.statusProgress && (
+          <span>
+            Page {current + 1} of {total}
+          </span>
+        )}
+      </>
     );
   }
   const percent = Math.round((location.fraction ?? 0) * 100);
-  const left = formatTimeLeft(location.time?.section);
+  const left = s.statusTimeLeft && formatTimeLeft(location.time?.section);
   return (
     <>
-      <span className="reader-chapter">{location.tocItem?.label ?? ""}</span>
+      <span className="reader-chapter">
+        {s.statusChapter ? (location.tocItem?.label ?? "") : ""}
+      </span>
+      {clock && <span>{clock}</span>}
       {left && <span className="reader-left">{left} in chapter</span>}
-      <span>{percent}%</span>
+      {s.statusProgress && <span>{percent}%</span>}
     </>
   );
+}
+
+/** The time as the system formats it, updated each minute, or null. */
+function useClock(on: boolean): string | null {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!on) return;
+    setNow(new Date());
+    // Wake at the next minute, then every minute.
+    let timer = window.setTimeout(
+      function tick() {
+        setNow(new Date());
+        timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000));
+      },
+      60_000 - (Date.now() % 60_000),
+    );
+    return () => window.clearTimeout(timer);
+  }, [on]);
+  return on
+    ? now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : null;
 }

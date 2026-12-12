@@ -2,6 +2,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { BookEntry } from "./books";
+import { waitForScans } from "./refresh";
 
 export interface Folder {
   id: number;
@@ -151,6 +152,35 @@ export function onScanProgress(
 
 export function onScanned(cb: (r: ScanResult) => void): Promise<UnlistenFn> {
   return listen<ScanResult>("library:scanned", (e) => cb(e.payload));
+}
+
+/** Longest a pull to refresh waits for the scans to finish. A big folder
+ *  keeps scanning after; its books appear when it ends. */
+const REFRESH_WAIT_MS = 30_000;
+
+/** Rescans every folder and resolves when each has reported, or at the
+ *  time limit. */
+export async function rescanAll(folderIds: readonly number[]): Promise<void> {
+  // Listen before asking, so a fast scan cannot finish unheard.
+  let report: ((folderId: number) => void) | null = null;
+  const unlisten = await onScanned((r) => report?.(r.folderId));
+  try {
+    const done = waitForScans(
+      folderIds,
+      (cb) => {
+        report = cb;
+        return () => (report = null);
+      },
+      REFRESH_WAIT_MS,
+    );
+    await rescanFolder(null);
+    if ((await done) === "timeout")
+      console.warn(
+        `Pull to refresh: scans still running after ${REFRESH_WAIT_MS} ms; their books appear when they end.`,
+      );
+  } finally {
+    unlisten();
+  }
 }
 
 /** URL of a cached cover, or null when the book has none. */

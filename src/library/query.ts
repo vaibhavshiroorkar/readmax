@@ -1,5 +1,6 @@
 // What the library screen shows: which books, in what order, grouped how.
 // Pure functions over the full book list, which the page holds in memory.
+import type { SettingsCategory } from "../settings/categories";
 import type { BookEntry } from "./books";
 
 export type View =
@@ -12,7 +13,7 @@ export type View =
   | { kind: "duplicates" }
   | { kind: "missing" }
   | { kind: "folders" }
-  | { kind: "settings" };
+  | { kind: "settings"; category?: SettingsCategory };
 
 export type SortKey = "title" | "author" | "added" | "opened" | "progress";
 

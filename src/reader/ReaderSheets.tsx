@@ -91,7 +91,7 @@ function TocItems({
   ));
 }
 
-const FONTS: [BuiltInFont, string, string][] = [
+export const FONTS: [BuiltInFont, string, string][] = [
   ["garamond", "Garamond", '"EB Garamond Variable", Georgia, serif'],
   ["literata", "Literata", '"Literata Variable", Georgia, serif'],
   ["publisher", "Book", "Georgia, serif"],
@@ -284,7 +284,7 @@ export function TextControls({
   );
 }
 
-function Slider({
+export function Slider({
   label,
   value,
   range: [min, max, step],
@@ -325,7 +325,7 @@ const THEME_LABELS: [ThemeName, string][] = [
   ["contrast", "Contrast"],
 ];
 
-interface ControlProps {
+export interface ControlProps {
   settings: ReaderSettings;
   onChange: Change;
 }
@@ -434,7 +434,8 @@ export function LayoutSheet({
   );
 }
 
-function Choices<K extends "flow" | "pageFit" | "volumeKeys">({
+/** One setting as a row of buttons, one per value. */
+export function Choices<K extends keyof ReaderSettings>({
   settings,
   onChange,
   setting,

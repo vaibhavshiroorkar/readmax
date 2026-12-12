@@ -27,6 +27,13 @@ function parseFont(value: unknown): FontChoice {
   return pick(value, CHOICES.font, DEFAULT_SETTINGS.font);
 }
 export type PageFit = "fit-page" | "fit-width";
+/** "book" leaves the book's own CSS in charge. */
+export type Indent = "book" | "none" | "indent";
+export type ParagraphSpacing = "book" | "none" | "small" | "large";
+export type FontWeight = 400 | 500 | 600;
+/** sides: left back, right forward. forward: both sides forward, for one
+ *  hand. off: a tap anywhere shows or hides the bars. */
+export type TapZones = "sides" | "forward" | "off";
 
 export interface ReaderSettings {
   flow: Flow;
@@ -40,6 +47,13 @@ export interface ReaderSettings {
   /** Widest a text column may get, in CSS pixels. */
   maxWidth: number;
   justify: boolean;
+  hyphenate: boolean;
+  indent: Indent;
+  paragraphSpacing: ParagraphSpacing;
+  /** Extra space, in hundredths of an em. 0 keeps the book's. */
+  wordSpacing: number;
+  letterSpacing: number;
+  fontWeight: FontWeight;
   /** PDF and comic pages only. */
   pageFit: PageFit;
   /** Android: volume down turns to the next page, volume up back. */
@@ -48,6 +62,16 @@ export interface ReaderSettings {
    *  page turns to clear ghosting. */
   eink: boolean;
   refreshEvery: RefreshEvery;
+  /** Pages slide when turned (off on e-ink and with reduced motion anyway). */
+  animate: boolean;
+  tapZones: TapZones;
+  /** Android: the screen stays on while a book is open. */
+  keepAwake: boolean;
+  /** What the line under the page shows while the bars are hidden. */
+  statusChapter: boolean;
+  statusTimeLeft: boolean;
+  statusProgress: boolean;
+  statusClock: boolean;
 }
 
 export const DEFAULT_SETTINGS: ReaderSettings = {
@@ -59,13 +83,32 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   margin: 6,
   maxWidth: 720,
   justify: true,
+  hyphenate: true,
+  indent: "book",
+  paragraphSpacing: "book",
+  wordSpacing: 0,
+  letterSpacing: 0,
+  fontWeight: 400,
   pageFit: "fit-page",
   volumeKeys: true,
   eink: false,
   refreshEvery: 10,
+  animate: true,
+  tapZones: "sides",
+  keepAwake: true,
+  statusChapter: true,
+  statusTimeLeft: true,
+  statusProgress: true,
+  statusClock: false,
 };
 
-type NumericKey = "fontSize" | "lineHeight" | "margin" | "maxWidth";
+type NumericKey =
+  | "fontSize"
+  | "lineHeight"
+  | "margin"
+  | "maxWidth"
+  | "wordSpacing"
+  | "letterSpacing";
 
 /** min, max and step for each number setting. */
 export const RANGES: Record<NumericKey, [number, number, number]> = {
@@ -73,6 +116,8 @@ export const RANGES: Record<NumericKey, [number, number, number]> = {
   lineHeight: [1, 2.4, 0.1],
   margin: [0, 20, 1],
   maxWidth: [400, 1400, 40],
+  wordSpacing: [0, 50, 5],
+  letterSpacing: [0, 10, 1],
 };
 
 const CHOICES = {
@@ -80,7 +125,16 @@ const CHOICES = {
   theme: ["light", "sepia", "dark", "black", "contrast"],
   font: ["garamond", "literata", "publisher", "serif", "sans"],
   pageFit: ["fit-page", "fit-width"],
+  indent: ["book", "none", "indent"],
+  paragraphSpacing: ["book", "none", "small", "large"],
+  tapZones: ["sides", "forward", "off"],
 } as const;
+
+const FONT_WEIGHTS: readonly FontWeight[] = [400, 500, 600];
+
+function bool(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
 
 const STORAGE_KEY = "readmax.readerSettings.v2";
 /** 0.4 settings. Their font was "publisher" by default, not by choice. */
@@ -108,6 +162,7 @@ export function parseSettings(raw: unknown): ReaderSettings {
     unknown
   >;
   const d = DEFAULT_SETTINGS;
+  const justify = bool(r.justify, d.justify);
   return {
     flow: pick(r.flow, CHOICES.flow, d.flow),
     theme: pick(r.theme, CHOICES.theme, d.theme),
@@ -116,13 +171,33 @@ export function parseSettings(raw: unknown): ReaderSettings {
     lineHeight: clampNumber(r.lineHeight, "lineHeight"),
     margin: clampNumber(r.margin, "margin"),
     maxWidth: clampNumber(r.maxWidth, "maxWidth"),
-    justify: typeof r.justify === "boolean" ? r.justify : d.justify,
+    justify,
+    // Before 0.4.11, justified text was hyphenated and left-aligned was not.
+    hyphenate: bool(r.hyphenate, justify),
+    indent: pick(r.indent, CHOICES.indent, d.indent),
+    paragraphSpacing: pick(
+      r.paragraphSpacing,
+      CHOICES.paragraphSpacing,
+      d.paragraphSpacing,
+    ),
+    wordSpacing: clampNumber(r.wordSpacing, "wordSpacing"),
+    letterSpacing: clampNumber(r.letterSpacing, "letterSpacing"),
+    fontWeight: FONT_WEIGHTS.includes(r.fontWeight as FontWeight)
+      ? (r.fontWeight as FontWeight)
+      : d.fontWeight,
     pageFit: pick(r.pageFit, CHOICES.pageFit, d.pageFit),
-    volumeKeys: typeof r.volumeKeys === "boolean" ? r.volumeKeys : d.volumeKeys,
-    eink: typeof r.eink === "boolean" ? r.eink : d.eink,
+    volumeKeys: bool(r.volumeKeys, d.volumeKeys),
+    eink: bool(r.eink, d.eink),
     refreshEvery: REFRESH_CHOICES.includes(r.refreshEvery as RefreshEvery)
       ? (r.refreshEvery as RefreshEvery)
       : d.refreshEvery,
+    animate: bool(r.animate, d.animate),
+    tapZones: pick(r.tapZones, CHOICES.tapZones, d.tapZones),
+    keepAwake: bool(r.keepAwake, d.keepAwake),
+    statusChapter: bool(r.statusChapter, d.statusChapter),
+    statusTimeLeft: bool(r.statusTimeLeft, d.statusTimeLeft),
+    statusProgress: bool(r.statusProgress, d.statusProgress),
+    statusClock: bool(r.statusClock, d.statusClock),
   };
 }
 

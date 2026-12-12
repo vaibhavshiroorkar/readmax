@@ -2,8 +2,14 @@
 
 ## Unreleased
 
-- Settings, in the menu: every reading setting in one place (font, size, spacing, margins, alignment, theme, pages or scroll, PDF page fit, volume keys on Android), a link to Folders and rules, and the version. The reader's Text, Theme and Layout buttons change the same settings.
+- Settings, in the menu, in categories: Text, Colours, Pages and taps, Reading screen, Window (Windows), Library and About. The reader's Text, Theme and Layout buttons change the same settings. A reset puts reading settings back to their defaults.
+- Text: a live preview, plus new options: hyphenation on or off, text weight, paragraph indent, space between paragraphs, word spacing and letter spacing. Each new option starts at the book's own style.
+- Colours: the app's look can follow the system, or stay light or dark.
+- Pages and taps: page turn animation on or off; taps on the page can go back and forward, go forward on both sides (one hand), or only show the bars.
+- Reading screen: pick what the status line shows (chapter, time left, progress, clock). On Android, keeping the screen on is now a choice.
 - Windows: Settings can make the close button quit Readmax instead of hiding it to the tray.
+- Android: pull down on the library to check your folders for new books. The spinner stays until every folder has been scanned, or 30 seconds.
+- Fixed: the Add books sheet drew its two choices as boxes stuck together. The library's button style was overriding the sheet's.
 
 ## 0.4.10 (2026-12-12)
 

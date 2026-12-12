@@ -13,6 +13,12 @@ const PATHS = {
   folder: "M3 6.5h6l2 2h10v10.5H3z",
   gauge: "M4.5 17a8 8 0 1 1 15 0M12 13l4-4",
   plus: "M12 5v14M5 12h14",
+  chevron: "M9.5 6l6 6-6 6",
+  refresh: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4",
+  screen:
+    "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM10.5 18h3",
+  window: "M4 5h16v14H4zM4 9h16",
+  info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.5h.01",
   search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20",
   file: "M6 3h8l4 4v14H6zM14 3v4h4",
   menu: "M4 7h16M4 12h16M4 17h16",

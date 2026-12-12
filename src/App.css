@@ -4,11 +4,10 @@
   background: #fafafa;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #e6e1e5;
-    background: #121212;
-  }
+/* ui/look.ts sets data-look: the system's choice unless Settings picks one. */
+:root[data-look="dark"] {
+  color: #e6e1e5;
+  background: #121212;
 }
 
 body {

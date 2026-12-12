@@ -23,13 +23,19 @@ import { logFailure } from "../../util/log";
 import { BookDetails } from "./BookDetails";
 import { BookGrid, SeriesGrid } from "./BookGrid";
 import { FoldersView } from "./FoldersView";
+import { categoryLabel } from "../../settings/categories";
 import { SettingsView } from "../../settings/SettingsView";
 import { ImportDialog } from "./ImportDialog";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 import { usePresence } from "../../ui/presence";
-import { usePrefersDark, useSystemBars } from "../../ui/systemBars";
+import { useLook } from "../../ui/look";
+import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
+import { isAndroid } from "../../ui/platform";
+import { usePullToRefresh } from "../../ui/usePullToRefresh";
+import { PULL_TRIGGER } from "../../ui/pull";
+import { rescanAll } from "../library";
 import { Sidebar } from "./Sidebar";
 import { Welcome } from "./Welcome";
 import "./library.css";
@@ -50,7 +56,7 @@ interface Props {
 
 export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const lib = useLibrary();
-  const dark = usePrefersDark();
+  const { dark } = useLook();
   // The library page colors in library.css.
   useSystemBars(dark ? "#0f1012" : "#ffffff", !dark, active);
   // Back from a book: its progress and "Continue reading" changed.
@@ -68,6 +74,19 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  // Android has no folder watcher: a pull from the top rescans every folder.
+  const pull = usePullToRefresh(
+    isAndroid &&
+      active &&
+      !drawer &&
+      selected === null &&
+      view.kind !== "settings" &&
+      view.kind !== "folders",
+    () =>
+      rescanAll(lib.folders.map((f) => f.id))
+        .then(lib.reload)
+        .catch((e: unknown) => setError(logFailure("REFRESH_FAILED", e))),
+  );
   const [adding, setAdding] = useState(false);
   const addSheet = usePresence(adding || null);
 
@@ -91,6 +110,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   useBackLayer(view.kind !== "all" || search !== "", () => {
     if (search) setSearch("");
     else if (view.kind === "seriesBooks") setView({ kind: "series" });
+    else if (view.kind === "settings" && view.category)
+      setView({ kind: "settings" });
     else setView({ kind: "all" });
   });
   useBackLayer(drawer, () => setDrawer(false));
@@ -135,15 +156,17 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         ? (lib.shelves.find((s) => s.id === view.id)?.name ?? "Shelf")
         : view.kind === "tag"
           ? `Tagged ${view.tag}`
-          : {
-              all: "Library",
-              reading: "Continue reading",
-              series: "Series",
-              duplicates: "Duplicates",
-              missing: "Missing files",
-              folders: "Folders and rules",
-              settings: "Settings",
-            }[view.kind];
+          : view.kind === "settings" && view.category
+            ? categoryLabel(view.category)
+            : {
+                all: "Library",
+                reading: "Continue reading",
+                series: "Series",
+                duplicates: "Duplicates",
+                missing: "Missing files",
+                folders: "Folders and rules",
+                settings: "Settings",
+              }[view.kind];
 
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
@@ -153,6 +176,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       return (
         <SettingsView
           version={update.version}
+          category={view.category}
+          onCategory={(category) => setView({ kind: "settings", category })}
           onFolders={() => setView({ kind: "folders" })}
         />
       );
@@ -258,6 +283,25 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         onBench={onBench}
       />
       <main className="lib-main">
+        {(pull.offset > 0 || pull.refreshing) && (
+          <div
+            className={pull.refreshing ? "pull refreshing" : "pull"}
+            style={{
+              translate: `-50% ${pull.offset}px`,
+              opacity: Math.min(1, pull.offset / PULL_TRIGGER),
+            }}
+            role="status"
+            aria-label={
+              pull.refreshing
+                ? "Checking your folders for new books"
+                : "Pull to check your folders"
+            }
+          >
+            <span style={{ rotate: `${pull.offset * 3}deg` }}>
+              <Icon name="refresh" size={22} />
+            </span>
+          </div>
+        )}
         <header className="appbar">
           <button
             className="icon-btn appbar-menu"
@@ -266,6 +310,15 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           >
             <Icon name="menu" size={24} />
           </button>
+          {view.kind === "settings" && view.category && (
+            <button
+              className="icon-btn"
+              aria-label="Back to Settings"
+              onClick={() => setView({ kind: "settings" })}
+            >
+              <Icon name="back" size={24} />
+            </button>
+          )}
           {view.kind === "seriesBooks" && (
             <button
               className="icon-btn"

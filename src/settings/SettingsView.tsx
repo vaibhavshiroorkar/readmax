@@ -1,20 +1,15 @@
-// The Settings page, from the menu drawer. Reading settings are the same
-// ones the reader's sheets change, shown here all at once; they apply to
-// the next book opened on this device.
+// The Settings page, from the menu drawer: a list of categories, each
+// opening its own page. Reading settings are the ones the reader's sheets
+// change too; they apply to the next book opened on this device.
 import { useEffect, useState } from "react";
 import {
-  FlowControls,
-  PageFitControls,
-  TextControls,
-  ThemeControls,
-  VolumeKeyControls,
-} from "../reader/ReaderSheets";
-import {
+  DEFAULT_SETTINGS,
   loadSettings,
   saveSettings,
   type ReaderSettings,
 } from "../reader/settings";
 import { loadUserFonts, type FontFile } from "../reader/userFonts";
+import { Icon, type IconName } from "../ui/Icon";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import {
@@ -22,13 +17,24 @@ import {
   setAppSettings,
   type AppSettings,
 } from "./appSettings";
+import { CATEGORIES, type SettingsCategory } from "./categories";
+import {
+  ColoursCategory,
+  PagesCategory,
+  ScreenCategory,
+  TextCategory,
+} from "./ReadingCategories";
 import "./settings.css";
 
 export function SettingsView({
   version,
+  category,
+  onCategory,
   onFolders,
 }: {
   version: string | null;
+  category: SettingsCategory | undefined;
+  onCategory: (category: SettingsCategory) => void;
   onFolders: () => void;
 }) {
   const [reader, setReader] = useState<ReaderSettings>(() => loadSettings());
@@ -62,6 +68,39 @@ export function SettingsView({
   }
 
   const controls = { settings: reader, onChange: changeReader };
+  function page() {
+    switch (category) {
+      case "text":
+        return (
+          <TextCategory
+            {...controls}
+            userFonts={userFonts}
+            onFontsChange={setUserFonts}
+          />
+        );
+      case "colours":
+        return <ColoursCategory {...controls} />;
+      case "pages":
+        return <PagesCategory {...controls} />;
+      case "screen":
+        return <ScreenCategory {...controls} />;
+      case "window":
+        return app && <WindowCategory app={app} onChange={changeApp} />;
+      case "about":
+        return <About version={version} />;
+      case "library":
+        return null; // Opens Folders and rules instead.
+      case undefined:
+        return (
+          <CategoryList
+            onCategory={onCategory}
+            onFolders={onFolders}
+            onReset={() => changeReader(DEFAULT_SETTINGS)}
+          />
+        );
+    }
+  }
+
   return (
     <div className="settings">
       {error && (
@@ -69,70 +108,143 @@ export function SettingsView({
           {error}
         </p>
       )}
-      <section>
-        <h2>Reading</h2>
-        <p className="settings-note">
-          For every book on this device. The Text, Theme and Layout buttons in a
-          book change the same settings.
-        </p>
-        <TextControls
-          {...controls}
-          userFonts={userFonts}
-          onFontsChange={setUserFonts}
-        />
-        <p className="sheet-label">Theme</p>
-        <ThemeControls {...controls} />
-        <p className="sheet-label">EPUB books</p>
-        <FlowControls {...controls} />
-        <p className="sheet-label">PDF and comic pages</p>
-        <PageFitControls {...controls} />
-        <VolumeKeyControls {...controls} />
-      </section>
-
-      {app && (
-        <section>
-          <h2>Window</h2>
-          <p className="sheet-label">Close button</p>
-          <div className="seg">
-            {(
-              [
-                [true, "Hide to the tray"],
-                [false, "Quit Readmax"],
-              ] as const
-            ).map(([closeToTray, label]) => (
-              <button
-                key={label}
-                aria-pressed={app.closeToTray === closeToTray}
-                onClick={() => void changeApp({ ...app, closeToTray })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="settings-note">
-            Hidden, Readmax keeps watching your folders for new books. Quit is
-            also in the tray icon's menu.
-          </p>
-        </section>
-      )}
-
-      <section>
-        <h2>Library</h2>
-        <p className="settings-note">
-          Folders, rescans and which files to skip are in Folders and rules.
-        </p>
-        <button className="settings-link" onClick={onFolders}>
-          Open Folders and rules
-        </button>
-      </section>
-
-      <section>
-        <h2>About</h2>
-        <p className="settings-note">
-          {version ? `Readmax ${version}.` : "Readmax."} Reading fonts: EB
-          Garamond and Literata, under the SIL Open Font License.
-        </p>
-      </section>
+      <div className="settings-page">{page()}</div>
     </div>
+  );
+}
+
+function CategoryList({
+  onCategory,
+  onFolders,
+  onReset,
+}: {
+  onCategory: (category: SettingsCategory) => void;
+  onFolders: () => void;
+  onReset: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [reset, setReset] = useState(false);
+  const shown = CATEGORIES.filter((c) => !(c.desktopOnly && isAndroid));
+  return (
+    <>
+      <p className="settings-note settings-intro">
+        For this device. The Text, Theme and Layout buttons in a book change the
+        same reading settings.
+      </p>
+      <nav className="settings-list" aria-label="Settings">
+        {shown.map((c) => (
+          <Row
+            key={c.id}
+            icon={c.icon}
+            label={c.label}
+            hint={c.hint}
+            // Library's settings already have a page: Folders and rules.
+            onClick={() =>
+              c.id === "library" ? onFolders() : onCategory(c.id)
+            }
+          />
+        ))}
+      </nav>
+      <div className="settings-reset">
+        {reset ? (
+          <p className="settings-note" role="status">
+            Reading settings are back to their defaults.
+          </p>
+        ) : (
+          <button
+            className="settings-link"
+            onClick={() => {
+              if (!confirming) return setConfirming(true);
+              onReset();
+              setReset(true);
+            }}
+          >
+            {confirming
+              ? "Tap again to reset reading settings"
+              : "Reset reading settings"}
+          </button>
+        )}
+        {!reset && (
+          <p className="settings-note">
+            Fonts you added, your library and your place in each book stay.
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Row({
+  icon,
+  label,
+  hint,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <button className="settings-row" onClick={onClick}>
+      <Icon name={icon} size={22} />
+      <span>
+        {label}
+        <small>{hint}</small>
+      </span>
+      <Icon name="chevron" size={20} />
+    </button>
+  );
+}
+
+function WindowCategory({
+  app,
+  onChange,
+}: {
+  app: AppSettings;
+  onChange: (next: AppSettings) => Promise<void>;
+}) {
+  return (
+    <>
+      <p className="sheet-label">Close button</p>
+      <div className="seg">
+        {(
+          [
+            [true, "Hide to the tray"],
+            [false, "Quit Readmax"],
+          ] as const
+        ).map(([closeToTray, label]) => (
+          <button
+            key={label}
+            aria-pressed={app.closeToTray === closeToTray}
+            onClick={() => void onChange({ ...app, closeToTray })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="settings-note">
+        Hidden, Readmax keeps watching your folders for new books. Quit is also
+        in the tray icon's menu.
+      </p>
+    </>
+  );
+}
+
+function About({ version }: { version: string | null }) {
+  return (
+    <>
+      <p className="settings-about-name">
+        Readmax{version ? ` ${version}` : ""}
+      </p>
+      <p className="settings-note">
+        A reader for EPUB, PDF and comic books, on Android and Windows.
+      </p>
+      <p className="sheet-label">Licences</p>
+      <p className="settings-note">
+        Reading fonts: EB Garamond and Literata, under the SIL Open Font
+        License. Books are drawn with foliate-js (MIT) and PDF.js (Apache 2.0).
+      </p>
+    </>
   );
 }

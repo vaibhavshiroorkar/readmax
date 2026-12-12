@@ -1,4 +1,5 @@
 import type { RelocateReason } from "./foliate";
+import type { TapZones } from "./settings";
 export type TapZone = "left" | "middle" | "right";
 
 /** Share of the width taken by each side zone. The middle gets the rest. */
@@ -11,6 +12,16 @@ export function tapZone(x: number, width: number): TapZone {
   if (f < SIDE_ZONE) return "left";
   if (f > 1 - SIDE_ZONE) return "right";
   return "middle";
+}
+
+export type TapAction = "left" | "right" | "next" | "bars";
+
+/** What a tap in `zone` does under the chosen tap layout. Left and right
+ *  follow the screen, so a right-to-left book still turns the way it reads. */
+export function tapAction(zone: TapZone, zones: TapZones): TapAction {
+  if (zone === "middle" || zones === "off") return "bars";
+  if (zones === "forward") return "next";
+  return zone;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { logFailure } from "../util/log";
 import { isAndroid } from "./platform";
 
@@ -13,17 +13,4 @@ export function useSystemBars(color: string, light: boolean, enabled = true) {
       (e: unknown) => logFailure("SET_BARS_FAILED", e),
     );
   }, [color, light, enabled]);
-}
-
-/** Follows the system's dark mode setting. */
-export function usePrefersDark(): boolean {
-  const query = "(prefers-color-scheme: dark)";
-  const [dark, setDark] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const list = window.matchMedia(query);
-    const onChange = () => setDark(list.matches);
-    list.addEventListener("change", onChange);
-    return () => list.removeEventListener("change", onChange);
-  }, []);
-  return dark;
 }

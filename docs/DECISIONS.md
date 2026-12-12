@@ -268,3 +268,13 @@ Reader settings (font, size, theme and the rest) stay in the page's localStorage
 - **Why:** the close button is handled in Rust, and it must work even when the page is busy or broken. Reading localStorage from Rust is not possible.
 - **Why one Settings page that reuses the sheets' controls:** the reader's Text, Theme and Layout sheets and the Settings page show the same components, so a control is written once and a change in either place is the same change.
 - **What would change it:** sync (M5). Settings that should follow the user between devices would move to the synced store; the per-device split stays.
+
+## 2026-12-12: settings in categories; new text options default to the book's style
+
+The user asked for "settings proper with category and good amount of stuff". Settings opens on a list of categories, and each one opens its own page, the way Android's own settings and Moon+ work. The Text page gets a sample paragraph, since no book is open there.
+
+- **Why categories over one long page:** with about thirty controls, one page on a phone is a long scroll with no landmarks. A list of six rows with a one-line hint each shows where things are.
+- **Why the new text options start at "Book's own":** a book's indents and paragraph gaps are part of its design (poetry, letters, block quotes). Readmax only overrides them when the reader picks a value, so an upgrade changes nothing on the page.
+- **Why hyphenation keeps the old behaviour on upgrade:** before 0.4.11 justified text was hyphenated and left-aligned text was not. Saved settings without the new switch get it from their alignment.
+- **Why the app's look is apart from the book theme:** a sepia or black page and a dark library are separate wishes. The look is stored per device in localStorage and set on `<html>` as `data-look` before the first paint, so the library never flashes the other look.
+- **Left out, as suggestions in PENDING:** brightness by swiping the edge, custom book CSS, start with Windows, battery in the status line.

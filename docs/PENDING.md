@@ -29,9 +29,17 @@ Research still open for M4:
 The user asked for these. Focus: text books (comics on hold). Proposed order, smallest and most reused first; each milestone ships as its own test build.
 
 1. **Settings screen** (0.4.11)
-   - Built: a Settings page in the menu drawer with Reading (the Text, Theme and Layout controls, shared with the reader's sheets), Window (Windows: the close button hides to the tray or quits), Library (a link to Folders and rules) and About. Checked: the close button both ways on Windows. Still to check: the page on Android.
-   - [ ] Tap zones and swipe options (Controls). Not built: today the left 30% goes back, the right 30% goes forward, and the middle shows the bars.
-   - [ ] Moon+ and Readest options for the user to keep or drop, one line each: first-line indent, paragraph spacing, letter spacing, use or ignore the book's fonts, footer items (clock, battery, time left), keep screen on, brightness by swiping the left edge, custom book CSS. Asked 2026-12-12.
+   - Built and checked on the Android emulator 2026-12-12: categories, the new text, colour, page and status line options, reset. See CHANGELOG, Unreleased.
+   - [ ] Check on Windows by hand (the Window category, the app's look). Release as test build 0.4.11.
+   - Suggestions, not planned: brightness by swiping the left edge, custom book CSS, start Readmax with Windows, battery in the status line (no reliable web API on Android).
+   - Then, before word meaning (the user, 2026-12-12, "after completion"):
+     - [ ] Covers still not visible. Where: asked 2026-12-12. Checked so far:
+       - Android emulator, books opened with Open a file: covers show (verified 2026-12-12, The Painted Map and Saga 01).
+       - False: "Windows refuses covers (asset protocol scope)". Every refusal in the log came from builds started inside the Claude app's sandbox, which redirects `%LOCALAPPDATA%` into `Packages\Claude_...\LocalCache`. A cover then resolves to that path and misses the allowed folder. Replaying Tauri's match in a test program showed it (2026-12-12). Readmax started normally is not redirected (assumed; can't be seen from the sandbox). Check covers on Windows by hand, not from a session.
+       - Not checked: books found by a folder scan on Android.
+     - [ ] Updates inside the app for the APK: check `latest.json`, download the new APK, hand it to Android's installer. Today Android updates only through Obtainium.
+     - [ ] Remove an icon from inside the app. Which one: asked 2026-12-12.
+     - [ ] Sign-in for sync, like Readest: an account entry in Settings with "Sign in with Google". This is M5's sign-in, moved earlier; the Google Cloud project is still needed from the user.
 2. **Word meaning on long press** (0.4.12)
    - Hands-on finding (2026-12-12): Moon+, ReadEra and Lithium only hand the word to another app or a web search, which leaves the book. Readest shows a definition in a sheet over the page (Wiktionary, online), with a word list.
    - Sources (researched 2026-12-12):
@@ -99,7 +107,6 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 ## Library follow-ups (found in M3, not yet scheduled)
 
-- [ ] Windows: covers fail to load. The log shows `asset protocol not configured to allow the path` for files in `%LOCALAPPDATA%\com.readmax.app\covers` (60 times in the installed app's log since 2026-12-11, before the rename). The scope is `$APPCACHE/covers/**`; find why it does not match.
 - A file opened with "Open a file" on Android keeps its read grant forever. Release it when the book leaves the library (for example "Remove from library" on a book that is still on disk, which does not exist yet).
 - Watch for another unexplained loss like the M3 dev database wipe (see DECISIONS.md, 2026-12-11 M3 library design). If it happens, keep the database, WAL and backup files before relaunching, and replay the WAL commit by commit.
 - Books opened with "Open a file" have no library folder. They are never rescanned or watched, so a change on disk shows only when the book is opened.

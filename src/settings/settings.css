@@ -6,7 +6,7 @@
   /* minmax(0, ...): a grid column otherwise grows to its widest control
      and runs off a phone screen. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 2.5rem;
+  gap: 1.5rem;
   max-width: 36rem;
   padding-bottom: 4rem;
 }
@@ -36,4 +36,150 @@
   background: none;
   color: inherit;
   font: inherit;
+}
+
+.settings-intro {
+  margin: 0;
+}
+
+/* The category list: icon, label over hint, chevron. */
+.settings-list {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.settings-row:first-child {
+  border-top: 0;
+}
+
+.settings-row:active {
+  background: var(--press);
+}
+
+@media (hover: hover) {
+  .settings-row:hover {
+    background: var(--hover);
+  }
+}
+
+.settings-row > span,
+.settings-toggle > span:first-child {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 1rem;
+}
+
+.settings-row small,
+.settings-toggle small {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.settings-row .icon:last-child {
+  color: var(--ink-soft);
+}
+
+.settings-reset {
+  display: grid;
+  justify-items: start;
+}
+
+/* An on/off row. The switch is drawn, not an input, so the whole row is
+   the target. */
+.settings-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: 0.5rem;
+  padding: 0.4rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.settings-switch {
+  position: relative;
+  width: 2.75rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background-color 0.15s;
+}
+
+.settings-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: translate 0.15s;
+}
+
+[aria-checked="true"] > .settings-switch {
+  background: var(--accent);
+}
+
+[aria-checked="true"] > .settings-switch::after {
+  background: var(--accent-ink);
+  translate: 1.15rem 0;
+}
+
+.settings-toggle:focus-visible,
+.settings-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* A sample page in the chosen font, size, spacing and theme. */
+.settings-preview {
+  margin-bottom: 0.5rem;
+  padding-block: 0.9rem;
+  border: 1px solid;
+  border-radius: 0.9rem;
+}
+
+.settings-about-name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.settings-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0;
+}
+
+.settings-page > .settings-list,
+.settings-page > .settings-reset {
+  margin-top: 1.25rem;
 }
