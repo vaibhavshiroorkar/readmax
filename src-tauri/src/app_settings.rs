@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{App, AppHandle, Manager, State};
+use tauri::{App, Manager, State};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -82,8 +82,9 @@ fn lock(shared: &Shared) -> Result<std::sync::MutexGuard<'_, AppSettings>> {
         .map_err(|_| Error::Internal("app settings lock poisoned".into()))
 }
 
-/// The current settings, for Rust code such as the tray.
-pub fn current(app: &AppHandle) -> AppSettings {
+/// The current settings, for Rust code such as the tray (desktop only).
+#[cfg(desktop)]
+pub fn current(app: &tauri::AppHandle) -> AppSettings {
     match app
         .try_state::<Shared>()
         .map(|s| lock(&s).map(|g| g.clone()))
