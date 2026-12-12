@@ -4,4 +4,5 @@
 # git writes one line per pushed ref to stdin. Read them all before the long
 # CI run: left unread, git can die of SIGPIPE when it writes them.
 cat > /dev/null
-exec bash "$(git rev-parse --show-toplevel)/scripts/ci_local.sh"
+# The Android APK build is left to GitHub CI (DECISIONS.md, "faster pushes").
+READMAX_SKIP_APK=1 exec bash "$(git rev-parse --show-toplevel)/scripts/ci_local.sh"

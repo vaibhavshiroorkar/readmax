@@ -307,3 +307,14 @@ Criteria, in order: no new TLS or crypto stack to build for Android; the refresh
 - rustls 0.23.48 marks ring as deprecated for lacking post-quantum key exchange. Readmax still uses it, as Tauri's updater does; aws-lc-rs is the only provider with post-quantum support.
 - The Desktop client secret is in the source. Google treats it as public for desktop apps (verified, "sync research (M5)").
 - A Drive scope the user unticks on the consent screen fails sign-in with a reason, instead of failing later in sync.
+
+## 2026-12-12: faster pushes
+
+Proposed in a side chat; the user approved it there ("Do it") and confirmed it in this session ("Yes, slim it").
+
+- The pre-push hook no longer builds the Android APK. It still runs everything else in `scripts/ci_local.sh`: npm ci, typecheck, lint, format, frontend tests and build, Rust format, Windows clippy and tests, and Android arm64 clippy. GitHub CI runs the full script, APK build included, on every push; the Release workflow builds the signed APK.
+- This narrows the global rule "run every CI step locally before every push" for this repo: a Kotlin or Gradle error now shows up first in GitHub CI, minutes after the push, instead of before it. Clippy still catches Rust errors for Android.
+- Push once per feature, not once per commit. Commits stay small.
+- Do not wait on GitHub CI after a push. Start the next task, check the run when it ends, and fix a failure at once.
+- Keep the emulator running between Android checks, and build one debug APK per feature rather than per small fix.
+- Batch features into releases.

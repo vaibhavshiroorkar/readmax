@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Development: the pre-push hook skips the Android APK build; GitHub CI still runs it on every push.
 - Settings > Account: sign in with Google, the account sync will use. Windows signs in through your browser and keeps the sign-in in Windows Credential Manager; Android uses Google's own account screens. Readmax asks only for its own hidden folder in your Drive. Not active until the Google project exists.
 - The side menu no longer shows the round R logo above its items; the Readmax name stays as its title.
 - Development: the pre-push hook reads the ref list git sends it. Unread, it made `git push` of a branch and a tag die with exit 141 after CI passed (twice for 0.4.11).

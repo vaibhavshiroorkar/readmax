@@ -37,7 +37,7 @@ Runs every CI step locally: typecheck, lint, format check, tests, builds and cli
 bash scripts/ci_local.sh
 ```
 
-To run it before every push:
+To run it before every push (the hook skips the slow Android APK build, which GitHub CI runs):
 
 ```
 git config core.hooksPath .githooks
