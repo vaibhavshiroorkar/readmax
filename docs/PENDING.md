@@ -87,8 +87,8 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - Built: a first pass at redundant text. The Online library back button was a second "Online library" under the title (now an arrow); the Online library intro and the empty group hint are shorter. Released in 0.4.19.
    - [ ] More redundant text: ask the user which screens they mean.
    - Built: hold a group (or right-click on the PC), in the side menu or as a tile, for Open, Rename or move, and Delete. Checked in the browser and on the emulator. Released in 0.4.19.
-   - [ ] Online library: keep OPDS catalogs, and add a browser for sites without OPDS ("like Anna's Archive, Z-Library"). Design note first: see "Website sources" in `docs/DECISIONS.md` once written.
-   - [ ] Readmax on the web, "for easy accessibility". Research and a design note first; the user decides before any build.
+   - [ ] Online library: keep OPDS catalogs, and add a browser for sites without OPDS ("like Anna's Archive, Z-Library"). Design note written: `docs/superpowers/specs/2026-12-13-website-sources-design.md` (recommends saved sites in your own browser plus "open with Readmax" and a Downloads scan). Waiting for the user: which meaning of "like Anna's Archive" they want, and approval.
+   - [ ] Readmax on the web, "for easy accessibility". Design note written: `docs/superpowers/specs/2026-12-13-readmax-web-design.md` (recommends a reader-only web page first, growing into the full app). Waiting for the user's answers to its two questions.
 6. **Share my library** (Windows), after catalogs and grouping. Requested 2026-12-12 in a side chat.
    - [ ] Off by default. The phone pairs with a code or a QR code.
    - [ ] Serves only folders the user picks, over the home network, as an OPDS feed, so the phone reads it with the catalog code from step 3.
