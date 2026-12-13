@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.20 (2026-12-14)
+
 - Search the web for selected text. Select a word, a sentence or a paragraph in a book and tap Search: Google opens in your browser on Windows, and in a Chrome tab over the book on Android (Back returns to the page). A word or short phrase still offers Define beside it.
 - Group by Folders on Android: a file name with a stray `%` no longer leaves its whole path undecoded, so the book lands in the right folder.
 - Code: Android path decoding in TypeScript and Rust runs the same test cases (`src/library/androidPaths.cases.json`).
