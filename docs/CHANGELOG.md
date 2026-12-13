@@ -9,6 +9,7 @@
 - Research: top 10 reader pains, a ReadEra deep-dive, metadata sources and a 10,000-book benchmark (COMPETITORS.md, DECISIONS.md).
 - Code: `CatalogsView` split into `SourceList`, `FeedView`, `DownloadButton` and `CatalogControls`. No change in behaviour.
 - Code: the library's page switch moved out of `LibraryScreen` into `LibraryPage`. No change in behaviour.
+- Code: `ReaderSheets` split into `TocSheet` and `TextControls`; `ReaderScreen` (603 to 315 lines) split into `ReaderBars`, `ReaderPanels`, `ReaderStatus`, `readerStyle` and `useBookFile`. No change in behaviour.
 
 ## 0.4.19 (2026-12-13)
 

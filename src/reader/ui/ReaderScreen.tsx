@@ -1,18 +1,7 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
-import {
-  getPosition,
-  readBook,
-  savePosition,
-  setBookMeta,
-  toFile,
-  type BookEntry,
-} from "../../library/books";
+// The reading screen: the book, its bars and sheets, taps, keys and the
+// saved place.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { savePosition, setBookMeta, type BookEntry } from "../../library/books";
 import { displayTitle } from "../../library/query";
 import { logFailure } from "../../util/log";
 import type {
@@ -20,29 +9,10 @@ import type {
   RelocateDetail,
   RelocateReason,
 } from "../engine/foliate";
-import {
-  bookCss,
-  OPTIONAL_ATTRIBUTES,
-  rendererAttributes,
-} from "../engine/layout";
-import { toInitTarget, toLocator } from "../engine/locator";
+import { toLocator } from "../engine/locator";
 import { formatAuthors, fromLanguageMap, realTitle } from "../engine/metadata";
 import { FLASH_MS, refreshDue, setEinkScreen } from "../engine/eink";
-import { jumpTo } from "../engine/navigate";
 import { openErrorText } from "../engine/openError";
-import { formatTimeLeft } from "../engine/timeLeft";
-import { ReaderView } from "./ReaderView";
-import { DefinitionSheet } from "./DefinitionSheet";
-import { LayoutSheet, ThemeSheet } from "./ReaderSheets";
-import { TextSheet } from "./TextControls";
-import { TocSheet } from "./TocSheet";
-import { wordToDefine } from "../text/selection";
-import {
-  loadSettings,
-  saveSettings,
-  type ReaderSettings,
-} from "../settings/settings";
-import { loadUserFonts, type FontFile } from "../settings/userFonts";
 import {
   clientXInWindow,
   isTapForReader,
@@ -51,43 +21,23 @@ import {
   tapAction,
   tapZone,
 } from "../engine/taps";
+import { loadSettings, saveSettings } from "../settings/settings";
 import { THEMES } from "../settings/themes";
-import { Icon, type IconName } from "../../ui/Icon";
-import { reducedMotion, usePresence } from "../../ui/presence";
+import { wordToDefine } from "../text/selection";
+import { usePresence } from "../../ui/presence";
 import { useReaderMode } from "../../ui/readerMode";
 import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
+import { ReaderBars, type Panel } from "./ReaderBars";
+import { ReaderPanels } from "./ReaderPanels";
+import { ProgressText } from "./ReaderStatus";
+import { ReaderView } from "./ReaderView";
+import { applySettings, themeStyle } from "./readerStyle";
+import { useBookFile, useUserFonts } from "./useBookFile";
 import "./ReaderScreen.css";
-
-type Load =
-  | { kind: "loading" }
-  | { kind: "ready"; file: File; start: string | number | null }
-  | { kind: "failed"; message: string };
-
-type Panel = "toc" | "text" | "theme" | "layout" | "define" | null;
 
 /** Relocations the reader did not cause: re-layout and text selection. */
 const NOT_USER_MOVES: readonly RelocateReason[] = ["anchor", "selection"];
-
-function applySettings(
-  view: FoliateView,
-  settings: ReaderSettings,
-  userFonts: readonly FontFile[],
-) {
-  const attrs = rendererAttributes(
-    settings,
-    view.isFixedLayout,
-    !reducedMotion(),
-  );
-  for (const name of OPTIONAL_ATTRIBUTES)
-    if (!(name in attrs)) view.renderer.removeAttribute(name);
-  for (const [name, value] of Object.entries(attrs))
-    view.renderer.setAttribute(name, value);
-  if (!view.isFixedLayout)
-    view.renderer.setStyles?.(
-      bookCss(settings, window.location.origin, userFonts),
-    );
-}
 
 export function ReaderScreen({
   entry,
@@ -99,23 +49,11 @@ export function ReaderScreen({
   /** Closed already, and playing its exit. */
   leaving?: boolean;
 }) {
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const [load, setLoad] = useBookFile(entry);
   const [settings, setSettings] = useState(() => loadSettings());
   const [view, setView] = useState<FoliateView | null>(null);
-  const [userFonts, setUserFonts] = useState<readonly FontFile[]>([]);
+  const [userFonts, setUserFonts] = useUserFonts();
 
-  useEffect(() => {
-    let cancelled = false;
-    loadUserFonts().then(
-      (files) => {
-        if (!cancelled) setUserFonts(files);
-      },
-      (error: unknown) => logFailure("FONTS load failed", error),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, []);
   const [location, setLocation] = useState<RelocateDetail | null>(null);
   const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
@@ -136,29 +74,6 @@ export function ReaderScreen({
   // Positions are saved only after the book has opened at its start point.
   const ready = useRef(false);
   useBackLayer(!leaving, onExit);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([readBook(entry.hash), getPosition(entry.hash)])
-      .then(([bytes, position]) => {
-        if (cancelled) return;
-        setLoad({
-          kind: "ready",
-          file: toFile(entry, bytes),
-          start: position ? toInitTarget(position.locator) : null,
-        });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled)
-          setLoad({
-            kind: "failed",
-            message: logFailure("OPEN_FAILED", error),
-          });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [entry]);
 
   useEffect(() => {
     saveSettings(settings);
@@ -307,22 +222,7 @@ export function ReaderScreen({
   const theme = THEMES[settings.theme];
   // With the bars shown, the system bars sit next to them, not the page.
   useSystemBars(chrome ? theme.panel : theme.bg, !theme.dark, !leaving);
-  const sheetBg = theme.dark ? theme.panel : theme.bg;
-  const style = {
-    "--reader-bg": theme.bg,
-    "--reader-fg": theme.fg,
-    "--reader-panel": theme.panel,
-    "--reader-border": theme.border,
-    "--reader-link": theme.link,
-    "--sheet-bg": sheetBg,
-    "--sheet-ink": theme.fg,
-    "--sheet-ink-2": `color-mix(in srgb, ${theme.fg}, ${theme.bg} 40%)`,
-    "--sheet-line": theme.border,
-    "--sheet-fill": theme.dark
-      ? `color-mix(in srgb, ${theme.fg} 12%, ${sheetBg})`
-      : theme.panel,
-    colorScheme: theme.dark ? "dark" : "light",
-  } as CSSProperties;
+  const style = themeStyle(theme);
 
   if (load.kind === "failed") {
     return (
@@ -336,21 +236,8 @@ export function ReaderScreen({
     );
   }
 
-  const toc = view?.book.toc ?? [];
   const fixed = !!view?.isFixedLayout;
   const close = () => setPanel(null);
-  const tools: [Exclude<Panel, null>, IconName, string][] = fixed
-    ? [
-        ["toc", "toc", "Contents"],
-        ["theme", "theme", "Theme"],
-        ["layout", "fit", "Page fit"],
-      ]
-    : [
-        ["toc", "toc", "Contents"],
-        ["text", "text", "Text"],
-        ["theme", "theme", "Theme"],
-        ["layout", "layout", "Layout"],
-      ];
   const error =
     navError ?? (saveError && `Could not save your place: ${saveError}`);
 
@@ -395,209 +282,34 @@ export function ReaderScreen({
         </p>
       )}
 
-      {/* The bars stay mounted, so they slide out as well as in. */}
-      <header
-        className={
-          chrome
-            ? "reader-bar reader-bar-top"
-            : "reader-bar reader-bar-top hidden"
-        }
-        inert={!chrome}
-      >
-        <button
-          className="reader-icon-btn"
-          aria-label="Back to library"
-          onClick={onExit}
-        >
-          <Icon name="back" size={24} />
-        </button>
-        <div className="reader-title">
-          <h1 title={title}>{title}</h1>
-          {location?.tocItem?.label && <p>{location.tocItem.label.trim()}</p>}
-        </div>
-      </header>
-      <footer
-        className={
-          chrome
-            ? "reader-bar reader-bar-bottom"
-            : "reader-bar reader-bar-bottom hidden"
-        }
-        inert={!chrome}
-      >
-        {view && location && (
-          <Scrubber view={view} location={location} onJump={jump} />
-        )}
-        <nav className="reader-tools" aria-label="Reader tools">
-          {tools.map(([name, icon, label]) => (
-            <button
-              key={name}
-              className="reader-tool"
-              aria-pressed={panel === name}
-              onClick={() => setPanel(name)}
-            >
-              <Icon name={icon} size={24} />
-              {label}
-            </button>
-          ))}
-        </nav>
-      </footer>
+      <ReaderBars
+        shown={chrome}
+        title={title}
+        view={view}
+        location={location}
+        panel={panel}
+        onPanel={setPanel}
+        onExit={onExit}
+        onJump={jump}
+      />
 
       {selected && !panel && (
         <button className="define-bar" onClick={define}>
           Define <b>{selected}</b>
         </button>
       )}
-      {sheet.shown === "define" && defining && (
-        <DefinitionSheet
-          word={defining}
-          leaving={sheet.leaving}
-          onClose={close}
-        />
-      )}
-      {sheet.shown === "toc" && (
-        <TocSheet
-          leaving={sheet.leaving}
-          toc={toc}
-          currentHref={location?.tocItem?.href}
-          onClose={close}
-          onSelect={(href) => {
-            close();
-            if (view) jump(jumpTo(view, href));
-          }}
-        />
-      )}
-      {sheet.shown === "text" && (
-        <TextSheet
-          settings={settings}
-          onChange={setSettings}
-          userFonts={userFonts}
-          onFontsChange={setUserFonts}
-          onClose={close}
-          leaving={sheet.leaving}
-        />
-      )}
-      {sheet.shown === "theme" && (
-        <ThemeSheet
-          leaving={sheet.leaving}
-          settings={settings}
-          onChange={setSettings}
-          onClose={close}
-        />
-      )}
-      {sheet.shown === "layout" && (
-        <LayoutSheet
-          leaving={sheet.leaving}
-          settings={settings}
-          fixedLayout={fixed}
-          onChange={setSettings}
-          onClose={close}
-        />
-      )}
-    </div>
-  );
-}
-
-/** Drag to move through the book. The jump happens on release, so dragging
- *  does not load every chapter on the way. */
-function Scrubber({
-  view,
-  location,
-  onJump,
-}: {
-  view: FoliateView;
-  location: RelocateDetail;
-  onJump: (move: Promise<unknown>) => void;
-}) {
-  const fixed = view.isFixedLayout && location.section;
-  const max = fixed ? location.section!.total - 1 : 1000;
-  const at = fixed
-    ? location.section!.current
-    : Math.round((location.fraction ?? 0) * 1000);
-  const [draft, setDraft] = useState<number | null>(null);
-  const value = draft ?? at;
-  const commit = () => {
-    if (draft === null) return;
-    setDraft(null);
-    onJump(fixed ? view.goTo(draft) : view.goToFraction(draft / 1000));
-  };
-  return (
-    <div className="scrubber">
-      <span>
-        {fixed ? `${value + 1} / ${max + 1}` : `${Math.round(value / 10)}%`}
-      </span>
-      <input
-        className="slider"
-        type="range"
-        min={0}
-        max={max}
-        value={value}
-        aria-label="Position in the book"
-        onChange={(e) => setDraft(Number(e.target.value))}
-        onPointerUp={commit}
-        onKeyUp={commit}
-        onBlur={commit}
+      <ReaderPanels
+        sheet={sheet}
+        defining={defining}
+        view={view}
+        location={location}
+        settings={settings}
+        onSettings={setSettings}
+        userFonts={userFonts}
+        onFontsChange={setUserFonts}
+        onClose={close}
+        onJump={jump}
       />
     </div>
   );
-}
-
-/** The line under the page while the bars are hidden. Settings pick what
- *  it shows; the empty chapter span keeps the rest pushed to the right. */
-function ProgressText({
-  location,
-  fixedLayout,
-  settings: s,
-}: {
-  location: RelocateDetail | null;
-  fixedLayout: boolean;
-  settings: ReaderSettings;
-}) {
-  const clock = useClock(s.statusClock);
-  if (!location) return <span />;
-  if (fixedLayout && location.section) {
-    const { current, total } = location.section;
-    return (
-      <>
-        <span className="reader-chapter">{clock}</span>
-        {s.statusProgress && (
-          <span>
-            Page {current + 1} of {total}
-          </span>
-        )}
-      </>
-    );
-  }
-  const percent = Math.round((location.fraction ?? 0) * 100);
-  const left = s.statusTimeLeft && formatTimeLeft(location.time?.section);
-  return (
-    <>
-      <span className="reader-chapter">
-        {s.statusChapter ? (location.tocItem?.label ?? "") : ""}
-      </span>
-      {clock && <span>{clock}</span>}
-      {left && <span className="reader-left">{left} in chapter</span>}
-      {s.statusProgress && <span>{percent}%</span>}
-    </>
-  );
-}
-
-/** The time as the system formats it, updated each minute, or null. */
-function useClock(on: boolean): string | null {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    if (!on) return;
-    setNow(new Date());
-    // Wake at the next minute, then every minute.
-    let timer = window.setTimeout(
-      function tick() {
-        setNow(new Date());
-        timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000));
-      },
-      60_000 - (Date.now() % 60_000),
-    );
-    return () => window.clearTimeout(timer);
-  }, [on]);
-  return on
-    ? now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-    : null;
 }
