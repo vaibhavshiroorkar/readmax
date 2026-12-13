@@ -1,0 +1,46 @@
+/* Shown while text is selected in the book: Define and Search. */
+.selection-bar {
+  position: fixed;
+  left: 50%;
+  /* Clears the status line (chapter, time, progress) under the page. */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 3.25rem);
+  z-index: 20;
+  translate: -50% 0;
+  display: flex;
+  max-width: calc(100% - 2rem);
+  overflow: hidden;
+  border: 1px solid var(--reader-border);
+  border-radius: 999px;
+  background: var(--reader-panel);
+  color: var(--reader-fg);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+}
+
+.selection-bar button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.7rem 1.2rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+/* A long word gives way first; Search always shows whole. */
+.selection-bar button:first-child:not(:last-child) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.selection-bar button + button {
+  flex: none;
+  border-left: 1px solid var(--reader-border);
+}
+
+.selection-bar button:active {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}

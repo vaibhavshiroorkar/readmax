@@ -3312,6 +3312,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "ttf-parser",
+ "url",
  "windows-native-keyring-store",
  "zip",
 ]

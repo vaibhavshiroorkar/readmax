@@ -11,3 +11,10 @@ export function wordToDefine(text: string): string | null {
   if (!word || word.length > MAX_CHARS || !/\p{L}/u.test(word)) return null;
   return word;
 }
+
+/** What a selection offers to search the web for: any text with a letter or
+ *  a digit, on one line. Rust shortens it and builds the link. */
+export function textToSearch(text: string): string | null {
+  const line = text.trim().split(/\s+/).join(" ");
+  return /[\p{L}\p{N}]/u.test(line) ? line : null;
+}

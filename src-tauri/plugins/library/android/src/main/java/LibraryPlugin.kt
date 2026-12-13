@@ -38,6 +38,11 @@ class UriArgs {
 }
 
 @InvokeArg
+class WebArgs {
+    lateinit var url: String
+}
+
+@InvokeArg
 class HttpGetArgs {
     lateinit var url: String
 }
@@ -196,6 +201,21 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
                 }
             } catch (e: Exception) {
                 invoke.reject("update download failed: ${e.message}")
+            }
+        }
+    }
+
+    /** A Google search for text selected in a book (see WebTab). */
+    @Command
+    fun openWeb(invoke: Invoke) {
+        val args = invoke.parseArgs(WebArgs::class.java)
+        activity.runOnUiThread {
+            try {
+                WebTab.checkLink(args.url)
+                WebTab.open(activity, args.url)
+                invoke.resolve()
+            } catch (e: Exception) {
+                invoke.reject(e.message)
             }
         }
     }

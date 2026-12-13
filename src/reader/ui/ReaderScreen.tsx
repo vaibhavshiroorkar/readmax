@@ -23,13 +23,14 @@ import {
 } from "../engine/taps";
 import { loadSettings, saveSettings } from "../settings/settings";
 import { THEMES } from "../settings/themes";
-import { wordToDefine } from "../text/selection";
+import { textToSearch, wordToDefine } from "../text/selection";
 import { usePresence } from "../../ui/presence";
 import { useReaderMode } from "../../ui/readerMode";
 import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
 import { ReaderBars, type Panel } from "./ReaderBars";
 import { ReaderPanels } from "./ReaderPanels";
+import { SelectionBar, type BookSelection } from "./SelectionBar";
 import { ProgressText } from "./ReaderStatus";
 import { ReaderView } from "./ReaderView";
 import { applySettings, themeStyle } from "./readerStyle";
@@ -58,9 +59,9 @@ export function ReaderScreen({
   const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
   const sheet = usePresence(panel);
-  // A word selected in the book, offered by the Define bar, and the word
+  // Text selected in the book, offered by the selection bar, and the word
   // the definition sheet shows.
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<BookSelection | null>(null);
   const [defining, setDefining] = useState<string | null>(null);
   const selectionDoc = useRef<Document | null>(null);
   const selectTimer = useRef<number | undefined>(undefined);
@@ -187,19 +188,23 @@ export function ReaderScreen({
   function handleSelection(doc: Document) {
     window.clearTimeout(selectTimer.current);
     selectTimer.current = window.setTimeout(() => {
-      const word = wordToDefine(doc.getSelection()?.toString() ?? "");
-      selectionDoc.current = word ? doc : null;
-      setSelected(word);
-      // The Define bar takes the bottom bar's place.
-      if (word) setChrome(false);
+      const raw = doc.getSelection()?.toString() ?? "";
+      const text = textToSearch(raw);
+      selectionDoc.current = text ? doc : null;
+      setSelected(text ? { text, word: wordToDefine(raw) } : null);
+      // The selection bar takes the bottom bar's place.
+      if (text) setChrome(false);
     }, 250);
   }
 
-  function define() {
-    if (!selected) return;
-    setDefining(selected);
+  function clearSelection() {
     selectionDoc.current?.getSelection()?.removeAllRanges();
     setSelected(null);
+  }
+
+  function define(word: string) {
+    setDefining(word);
+    clearSelection();
     setPanel("define");
   }
 
@@ -294,9 +299,12 @@ export function ReaderScreen({
       />
 
       {selected && !panel && (
-        <button className="define-bar" onClick={define}>
-          Define <b>{selected}</b>
-        </button>
+        <SelectionBar
+          selection={selected}
+          onDefine={define}
+          onDone={clearSelection}
+          onError={setNavError}
+        />
       )}
       <ReaderPanels
         sheet={sheet}

@@ -39,6 +39,8 @@ regex = "1.13.2"
 ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] }
 # Reads the embedded dictionary table; already in the tree through lopdf.
 flate2 = "1"
+# Encodes the search link; already in the tree through Tauri.
+url = "2"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

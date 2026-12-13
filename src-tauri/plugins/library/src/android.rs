@@ -7,7 +7,7 @@ use tauri::{
 use crate::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry,
     GoogleToken, HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
-    TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved, UriArgs,
+    TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved, UriArgs, WebArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -58,6 +58,11 @@ impl<R: Runtime> Library<R> {
 
     pub fn google_clear_token(&self, args: TokenArgs) -> Result<()> {
         Ok(self.0.run_mobile_plugin("googleClearToken", args)?)
+    }
+
+    /// Opens a Google search in a Chrome tab over Readmax.
+    pub fn open_web(&self, args: WebArgs) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("openWeb", args)?)
     }
 
     pub fn check_apk_update(&self) -> Result<ApkReleaseInfo> {

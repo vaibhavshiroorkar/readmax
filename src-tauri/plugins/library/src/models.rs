@@ -66,6 +66,13 @@ pub struct ApkArgs {
     pub url: String,
 }
 
+/// A Google search link to open over the app (Custom Tabs). Kotlin opens
+/// only `https://www.google.com/search?q=` links.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WebArgs {
+    pub url: String,
+}
+
 /// A web page or feed to fetch as text (catalogs).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HttpGetArgs {

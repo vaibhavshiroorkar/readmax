@@ -30,6 +30,8 @@ dependencies {
     // ActivityResult for the folder picker callback; same version as Tauri's dialog plugin.
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.documentfile:documentfile:1.1.0")
+    // Custom Tabs: web searches open over the book (WebTab.kt).
+    implementation("androidx.browser:browser:1.10.0")
     // Google sign-in for sync: AuthorizationClient (GoogleAuth.kt).
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation(project(":tauri-android"))

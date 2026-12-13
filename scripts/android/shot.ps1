@@ -27,7 +27,7 @@ try {
             $g.Dispose()
             $dst.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
         } finally { $dst.Dispose() }
-        Write-Output "$Out ${w}x$h (taps: multiply by $([int](1 / $Scale)))"
+        Write-Output "$Out ${w}x$h (taps: multiply by $([math]::Round(1 / $Scale, 2)))"
     } finally { $src.Dispose() }
 } finally {
     Remove-Item $raw -ErrorAction SilentlyContinue

@@ -11,6 +11,7 @@ mod net;
 mod store;
 #[cfg(desktop)]
 mod tray;
+mod web_search;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -51,6 +52,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             books::commands::pick_book,
             dictionary::commands::define_word,
+            web_search::search_web,
             catalog::commands::catalog_fetch,
             catalog::commands::catalog_download,
             catalog::commands::catalog_allow_writes,

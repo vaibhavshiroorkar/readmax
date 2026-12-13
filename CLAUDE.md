@@ -26,6 +26,16 @@
   leaves node running on Windows; it locks `node_modules` and `npm ci` fails
   with EPERM.
 
+## Working in a worktree
+
+- A fresh worktree needs `git submodule update --init`, `npm ci` and
+  `npm run assets` (or a copy of `src-tauri/dictionary/` from the main
+  checkout) before the Rust build or the tests run.
+- Pointing `CARGO_TARGET_DIR` at the main checkout's `src-tauri/target`
+  saves a full Rust build, but the Android build then skips writing
+  `TauriActivity.kt` into this worktree's `gen/android/.../generated/`.
+  Copy that file from the main checkout before `tauri android build`.
+
 ## Process
 
 - A medium UI feature gets one short design note, approved once. Skip a
