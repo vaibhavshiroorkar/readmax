@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.18 (2026-12-13)
+
 - A book opened for the first time starts on its cover page when it has one, instead of skipping to the start of the text. Swipe on to reach the text.
 
 ## 0.4.17 (2026-12-13)
