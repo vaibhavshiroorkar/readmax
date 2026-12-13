@@ -1,0 +1,44 @@
+# Readmax: notes for Claude sessions
+
+## Checking the app on the Android emulator
+
+- Take screenshots with `scripts/android/shot.ps1 -Out <file>`, not a raw
+  `adb exec-out screencap`. It saves a half-size image (540x1200), about a
+  quarter of the tokens, and text stays readable.
+- Tap coordinates are full-size pixels: double what you read off a half-size
+  shot.
+- Batch a sequence of taps and waits into one command, then take one shot at
+  the end. Take a shot before the next batch whenever a step can change the
+  screen in a way you cannot predict (a back key, a dialog, a search).
+- Read text before looking at pixels. To find a button or check a label, use
+  `adb shell uiautomator dump` and read the XML. Take a shot only to judge
+  layout or looks.
+- Scroll to the top before tapping fixed coordinates. On a scrolled page a
+  remembered tap can land on a book instead.
+
+## Working on the page
+
+- Iterate on layout and CSS in the browser first: `npm run dev`, with the
+  window set to phone width. Build the APK once, at the end, to confirm on
+  Android. A debug APK build takes minutes; a page reload takes a second.
+
+## Process
+
+- A medium UI feature gets one short design note, approved once. Skip a
+  separate plan document unless the work spans several sessions.
+- One session per feature. Start a fresh one for the next feature; the
+  spec, the plan and `docs/PENDING.md` carry the context.
+
+## Releasing
+
+1. Mark the item "Released in X.Y.Z" in `docs/PENDING.md` and commit it.
+   The next step refuses to run while tracked files have changes.
+2. `npm run release:prepare -- X.Y.Z "short title"` bumps every version
+   file, stamps the changelog, commits and tags. It also refuses an empty
+   Unreleased section.
+3. Push: `git push origin HEAD:main vX.Y.Z` (the pre-push hook runs the CI).
+4. Watch the Release run by the FULL commit SHA:
+   `gh run list --workflow release.yml --commit <full sha>`. A short SHA
+   finds nothing.
+5. `npm run release:publish -- vX.Y.Z`, then check `latest.json` and
+   `android.json` under the readmax-releases latest download.
