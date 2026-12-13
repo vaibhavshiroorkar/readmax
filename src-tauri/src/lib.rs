@@ -91,6 +91,7 @@ pub fn run() {
             library::commands::rename_shelf,
             library::commands::delete_shelf,
             library::commands::set_on_shelf,
+            library::commands::change_shelves,
             library::commands::covers_dir,
             library::commands::pdfs_without_cover,
             library::commands::save_cover,

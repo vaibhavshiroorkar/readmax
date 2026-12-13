@@ -349,6 +349,35 @@ impl Store {
         .collect()
     }
 
+    /// Adds and removes many books in one transaction, so a move never
+    /// leaves a book in both groups or in neither. Removes first: moving into
+    /// the group a book is already in keeps it there. Unknown hashes (a book a
+    /// rescan just dropped) are skipped.
+    pub fn change_shelves(
+        &mut self,
+        hashes: &[String],
+        add: Option<i64>,
+        remove: Option<i64>,
+    ) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        for hash in hashes {
+            if let Some(shelf) = remove {
+                tx.execute(
+                    "DELETE FROM shelf_books WHERE shelf_id = ?1 AND hash = ?2",
+                    params![shelf, hash],
+                )?;
+            }
+            if let Some(shelf) = add {
+                tx.execute(
+                    "INSERT OR IGNORE INTO shelf_books (shelf_id, hash)
+                     SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM books WHERE hash = ?2)",
+                    params![shelf, hash],
+                )?;
+            }
+        }
+        tx.commit()
+    }
+
     pub fn set_on_shelf(&self, shelf_id: i64, hash: &str, on: bool) -> rusqlite::Result<()> {
         if on {
             self.conn.execute(
@@ -561,6 +590,34 @@ mod tests {
         s.set_on_shelf(shelf.id, "h", false).unwrap();
         s.delete_shelf(shelf.id).unwrap();
         assert!(s.book("h").unwrap().unwrap().shelves.is_empty());
+    }
+
+    #[test]
+    fn moves_many_books_between_shelves_at_once() {
+        let (mut s, f) = store_with_folder();
+        import(&s, f, "C:/Books/1.epub", "h1");
+        import(&s, f, "C:/Books/2.epub", "h2");
+        let a = s.create_shelf("A", 1).unwrap();
+        let b = s.create_shelf("B", 1).unwrap();
+        let on = |s: &Store, h: &str| s.book(h).unwrap().unwrap().shelves;
+        let both = ["h1".to_owned(), "h2".to_owned()];
+        s.change_shelves(&both, Some(a.id), None).unwrap();
+
+        // A hash the library no longer has is skipped, not an error.
+        let with_gone = ["h1".to_owned(), "h2".to_owned(), "gone".to_owned()];
+        s.change_shelves(&with_gone, Some(b.id), Some(a.id))
+            .unwrap();
+        assert_eq!(on(&s, "h1"), [b.id]);
+        assert_eq!(on(&s, "h2"), [b.id]);
+
+        // Moving into the group a book is already in keeps it there.
+        s.change_shelves(&["h1".to_owned()], Some(b.id), Some(b.id))
+            .unwrap();
+        assert_eq!(on(&s, "h1"), [b.id]);
+
+        s.change_shelves(&["h2".to_owned()], None, Some(b.id))
+            .unwrap();
+        assert!(on(&s, "h2").is_empty());
     }
 
     #[test]

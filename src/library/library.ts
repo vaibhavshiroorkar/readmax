@@ -129,6 +129,12 @@ export const renameShelf = (id: number, name: string): Promise<void> =>
   invoke("rename_shelf", { id, name });
 export const deleteShelf = (id: number): Promise<void> =>
   invoke("delete_shelf", { id });
+/** Adds the books to `add`, takes them off `remove`, or both: a move. */
+export const changeShelves = (
+  hashes: string[],
+  add: number | null,
+  remove: number | null,
+): Promise<void> => invoke("change_shelves", { hashes, add, remove });
 export const setOnShelf = (
   shelfId: number,
   hash: string,

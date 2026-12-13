@@ -343,6 +343,17 @@ pub fn set_on_shelf(
     Ok(lock(&store)?.set_on_shelf(shelf_id, &hash, on)?)
 }
 
+/// Adds the books to `add`, takes them off `remove`, or both (a move).
+#[tauri::command]
+pub fn change_shelves(
+    hashes: Vec<String>,
+    add: Option<i64>,
+    remove: Option<i64>,
+    store: State<'_, SharedStore>,
+) -> Result<()> {
+    Ok(lock(&store)?.change_shelves(&hashes, add, remove)?)
+}
+
 /// The folder covers are cached in; the page builds asset URLs from it.
 #[tauri::command]
 pub fn covers_dir(lib: State<'_, LibraryState>) -> String {
