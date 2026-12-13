@@ -16,6 +16,12 @@
 - Scroll to the top before tapping fixed coordinates. On a scrolled page a
   remembered tap can land on a book instead.
 
+- To reach a server on this PC from the emulator, use
+  `adb reverse tcp:<port> tcp:<port>` and `127.0.0.1:<port>` on the phone.
+  The emulator's `10.0.2.2` route timed out from a Claude session.
+- `cargo test --lib serve_for_emulator -- --ignored --nocapture` serves a
+  test book for Share my library on port 41751 for ten minutes.
+
 ## Working on the page
 
 - Iterate on layout and CSS in the browser first: `npm run dev`, with the

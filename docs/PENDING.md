@@ -90,7 +90,7 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - [x] Off by default. The phone pairs with an address and a 6-digit code; HTTPS with the certificate pinned at pairing.
    - [x] Serves only folders the user picks, over the home network, as an OPDS feed, read by the catalog code from step 3.
    - [x] A SECURITY.md entry.
-   - [ ] Check on Windows by hand: Settings, Share my library, the firewall prompt, and a real phone on the same Wi-Fi. The emulator check used the real server code with a test library, not the app's settings screen.
+   - [ ] Check on Windows by hand: Settings, Share my library, the firewall prompt, and a real phone on the same Wi-Fi. The emulator check (2026-12-14) paired, browsed and downloaded a book from the real server code with a test library, through `adb reverse`; the emulator's `10.0.2.2` route to the PC timed out from this session. The app's settings screen and the Windows store wiring are not yet run.
    - [ ] QR code pairing: the PC shows a QR with the address, code and full pin; the phone scans it (Play services code scanner, or a `readmax://` link). Closes the trust-on-first-use gap.
    - Suggestion, not planned: find the PC by mDNS instead of typing its address.
    - Paused 2026-12-14 before the design note; resumed the same day when the user approved the note in the Share my library session.

@@ -48,6 +48,7 @@ pub fn run() {
             tauri::Manager::manage(app, account::Account::new()?);
             #[cfg(desktop)]
             tauri::Manager::manage(app, catalog::Http::new()?);
+            #[cfg(desktop)]
             tauri::Manager::manage(app, share::commands::ShareState::default());
             library::setup(app)
         })

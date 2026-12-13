@@ -15,6 +15,7 @@
 - Code: `CatalogsView` split into `SourceList`, `FeedView`, `DownloadButton` and `CatalogControls`. No change in behaviour.
 - Code: the library's page switch moved out of `LibraryScreen` into `LibraryPage`. No change in behaviour.
 - Code: `ReaderSheets` split into `TocSheet` and `TextControls`; `ReaderScreen` (603 to 315 lines) split into `ReaderBars`, `ReaderPanels`, `ReaderStatus`, `readerStyle` and `useBookFile`. No change in behaviour.
+- Share my library: on Windows, Settings, Share my library serves the folders you tick to your phone over home Wi-Fi. It is off by default. On the phone, Online library, Pair with a PC takes the PC's address and a 6-digit code, then the PC shows up as a catalog. Traffic is HTTPS with the PC's certificate pinned at pairing.
 
 ## 0.4.19 (2026-12-13)
 
