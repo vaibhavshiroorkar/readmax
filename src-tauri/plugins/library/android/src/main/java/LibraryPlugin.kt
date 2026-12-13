@@ -267,6 +267,41 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     @ActivityCallback
     fun onFolderPicked(invoke: Invoke, result: ActivityResult) = keepPicked(invoke, result)
 
+    /**
+     * Folders picked before 0.4.13 kept read access only. This opens the
+     * picker at the same folder so the user can allow writing in place.
+     * Answers granted false when the user cancels or picks another folder;
+     * a different pick is not kept.
+     */
+    @Command
+    fun grantWrite(invoke: Invoke) {
+        val args = invoke.parseArgs(UriArgs::class.java)
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(args.uri))
+        }
+        startActivityForResult(invoke, intent, "onWriteGranted")
+    }
+
+    @ActivityCallback
+    fun onWriteGranted(invoke: Invoke, result: ActivityResult) {
+        val want = Uri.parse(invoke.parseArgs(UriArgs::class.java).uri)
+        val got = result.data?.data
+        val flags = grantFlags(result)
+        val granted = result.resultCode == Activity.RESULT_OK && got != null &&
+            sameTree(want, got) && (flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0
+        // Keep the grant on the URI the library stores, so later checks match.
+        if (granted) activity.contentResolver.takePersistableUriPermission(want, flags)
+        invoke.resolve(JSObject().apply { put("granted", granted) })
+    }
+
+    /** The picker may spell the same tree's URI differently; compare by id. */
+    private fun sameTree(a: Uri, b: Uri): Boolean = try {
+        a.authority == b.authority &&
+            DocumentsContract.getTreeDocumentId(a) == DocumentsContract.getTreeDocumentId(b)
+    } catch (e: IllegalArgumentException) {
+        false
+    }
+
     /** One book. OPEN_DOCUMENT, unlike GET_CONTENT, can grant lasting access. */
     @Command
     fun pickFile(invoke: Invoke) {

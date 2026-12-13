@@ -5,6 +5,7 @@
 - Code: `src/reader` split into `engine/`, `settings/`, `text/` and `ui/` folders. No change in behaviour.
 - A small cover breaks its title between words only, never mid-word.
 - Development: CI and release workflows use `checkout` v5, `setup-node` v5, `setup-java` v5 and `upload-artifact` v6, all on Node 24.
+- Android: a library folder added before 0.4.13 could not take catalog downloads. The failed download now offers "Allow downloads", which opens the folder picker at that folder; choose it to allow writing, and the book saves. No need to remove and add the folder again.
 
 ## 0.4.19 (2026-12-13)
 

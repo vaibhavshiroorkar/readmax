@@ -35,6 +35,20 @@ export async function searchUrl(
   );
 }
 
+/** Android's answer when a folder was added before 0.4.13 with read access
+ *  only (CatalogHttp.NO_WRITE). */
+const READ_ONLY = "Readmax can only read this folder.";
+
+export function isReadOnlyFolder(message: string): boolean {
+  return message.includes(READ_ONLY);
+}
+
+/** Opens Android's folder picker at the folder so the user can allow
+ *  downloads into it. True when writing is now allowed. */
+export function allowWrites(folderId: number): Promise<boolean> {
+  return invoke<boolean>("catalog_allow_writes", { folderId });
+}
+
 /** Saves a book into a library folder; resolves with its file name. */
 export async function downloadBook(
   download: Download,

@@ -24,14 +24,51 @@ pub async fn catalog_download(
     lib: State<'_, LibraryState>,
 ) -> Result<Saved> {
     name::check_url(&args.url)?;
-    let folder = store
-        .lock()
-        .map_err(|_| Error::Internal("store lock poisoned".into()))?
-        .folder(args.folder_id)?
-        .ok_or_else(|| Error::Internal(format!("no library folder {}", args.folder_id)))?;
+    let folder = folder(&store, args.folder_id)?;
     let saved = download(app, args, folder.path).await?;
     lib.worker.queue(Job::Folder(folder.id))?;
     Ok(saved)
+}
+
+/// Android: a folder added before 0.4.13 has read access only. Opens the
+/// folder picker at it so the user can allow downloads in place. True when
+/// the folder can now be written. The page names the folder by id, so it
+/// can only ask about a folder already in the library.
+#[tauri::command]
+pub async fn catalog_allow_writes(
+    folder_id: i64,
+    app: AppHandle,
+    store: State<'_, SharedStore>,
+) -> Result<bool> {
+    let folder = folder(&store, folder_id)?;
+    allow_writes(app, folder.path).await
+}
+
+fn folder(store: &State<'_, SharedStore>, id: i64) -> Result<crate::library::models::Folder> {
+    store
+        .lock()
+        .map_err(|_| Error::Internal("store lock poisoned".into()))?
+        .folder(id)?
+        .ok_or_else(|| Error::Internal(format!("no library folder {id}")))
+}
+
+#[cfg(desktop)]
+async fn allow_writes(_app: AppHandle, _path: String) -> Result<bool> {
+    // Windows folders are plain paths: there is no grant to widen.
+    Ok(true)
+}
+
+#[cfg(mobile)]
+async fn allow_writes(app: AppHandle, path: String) -> Result<bool> {
+    use tauri_plugin_library::LibraryExt;
+    let granted = crate::books::commands::blocking(move || {
+        app.library()
+            .grant_write(&path)
+            .map_err(|e| Error::Internal(format!("folder picker: {e}")))
+    })
+    .await?;
+    log::info!("CATALOG write access granted: {granted}");
+    Ok(granted)
 }
 
 #[cfg(desktop)]

@@ -20,7 +20,7 @@ object CatalogHttp {
     private const val MAX_FEED_BYTES = 8 * 1024 * 1024
     private const val MAX_REDIRECTS = 5
     const val NO_WRITE =
-        "Readmax can only read this folder. Remove it in Folders and add it again to allow downloads into it."
+        "Readmax can only read this folder. Allow downloads to save books into it."
 
     class Text(val url: String, val contentType: String, val body: String)
 

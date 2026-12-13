@@ -5,7 +5,13 @@ import { displayPath, type Folder } from "../library/library";
 import { Icon } from "../ui/Icon";
 import { useBackLayer } from "../ui/useBackLayer";
 import { logFailure } from "../util/log";
-import { downloadBook, fetchFeed, searchUrl } from "./api";
+import {
+  allowWrites,
+  downloadBook,
+  fetchFeed,
+  isReadOnlyFolder,
+  searchUrl,
+} from "./api";
 import type { Download, Feed, Publication } from "./feed";
 import {
   addSource,
@@ -25,7 +31,7 @@ type Page =
 type Saving =
   | { kind: "progress"; percent: number | null }
   | { kind: "saved"; name: string }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; message: string; readOnly?: boolean };
 
 const FOLDER_KEY = "readmax.catalogs.folder";
 
@@ -107,6 +113,21 @@ export function CatalogsView({
       setSaving((s) => ({ ...s, [dl.href]: { kind: "saved", name } }));
     } catch (e) {
       const message = logFailure("CATALOG download", e);
+      const readOnly = isReadOnlyFolder(message);
+      setSaving((s) => ({
+        ...s,
+        [dl.href]: { kind: "failed", message, readOnly },
+      }));
+    }
+  }
+
+  /** Widens a pre-0.4.13 read-only folder grant, then retries the book. */
+  async function allowAndSave(pub: Publication, dl: Download) {
+    if (!target) return;
+    try {
+      if (await allowWrites(target.id)) await save(pub, dl);
+    } catch (e) {
+      const message = logFailure("CATALOG allow writes", e);
       setSaving((s) => ({ ...s, [dl.href]: { kind: "failed", message } }));
     }
   }
@@ -184,7 +205,12 @@ export function CatalogsView({
           canSave={target !== null}
           saving={saving}
           onOpen={(href) => go([...trail, href])}
-          onSave={(pub, dl) => void save(pub, dl)}
+          onSave={(pub, dl) => {
+            const last = saving[dl.href];
+            void (last?.kind === "failed" && last.readOnly
+              ? allowAndSave(pub, dl)
+              : save(pub, dl));
+          }}
           onMore={async (next) => {
             try {
               const more = await fetchFeed(next);
@@ -512,7 +538,11 @@ function DownloadButton({
   return (
     <>
       <button disabled={disabled} onClick={onSave}>
-        {state?.kind === "failed" ? `Retry ${download.label}` : download.label}
+        {state?.kind !== "failed"
+          ? download.label
+          : state.readOnly
+            ? "Allow downloads"
+            : `Retry ${download.label}`}
       </button>
       {state?.kind === "failed" && (
         <span className="catalog-error" role="alert">

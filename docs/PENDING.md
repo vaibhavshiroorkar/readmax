@@ -63,7 +63,7 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - Decided 2026-12-12 (DECISIONS.md, "online catalogs"): legal catalogs by default (Project Gutenberg, Standard Ebooks, Internet Archive), and the user can add any source, Anna's Archive included. OPDS for catalogs that have it (Calibre, Kavita, Komga too); a browser page plus the Download folder for sources without it.
    - Built so far, 2026-12-13 (DECISIONS.md, "online catalogs: native HTTP"): Standard Ebooks needs a paid login, so the defaults are Project Gutenberg and the Internet Archive.
    - Built: browse and search OPDS 1 and OPDS 2 feeds (Gutenberg and the Internet Archive checked on the emulator), download into a library folder (checked on Windows with a live Rust test, and on the emulator: Gutenberg's Alice EPUB saved into a SAF folder, rescanned with its cover, and opened).
-   - [ ] Android: a folder added before 0.4.13 has read access only. Offer to grant write access in place instead of "add it again".
+   - [ ] Android: a folder added before 0.4.13 has read access only. Offer to grant write access in place instead of "add it again". Built 2026-12-14: a failed download shows "Allow downloads", which opens the picker at that folder and keeps the new grant, then retries. Verified: unit test for the error check; on the emulator the picker opens at the folder, picking it answers true and keeps the grant, picking another folder answers false. Next: try the button on a phone that really holds a pre-0.4.13 grant.
    - Built: add and remove sources; removed built-ins can be shown again.
    - Released in 0.4.13.
    - [ ] Check on Windows by hand: browse, search, and download a book.

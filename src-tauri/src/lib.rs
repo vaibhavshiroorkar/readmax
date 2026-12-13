@@ -53,6 +53,7 @@ pub fn run() {
             dictionary::commands::define_word,
             catalog::commands::catalog_fetch,
             catalog::commands::catalog_download,
+            catalog::commands::catalog_allow_writes,
             books::commands::debug_open_path,
             books::commands::recent_books,
             books::commands::read_book,

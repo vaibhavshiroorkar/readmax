@@ -99,6 +99,15 @@ impl<R: Runtime> Library<R> {
             .run_mobile_plugin("statFile", UriArgs { uri: uri.into() })?)
     }
 
+    /// Opens the picker at a tree held read-only; true when the user
+    /// allowed writing to that same tree.
+    pub fn grant_write(&self, uri: &str) -> Result<bool> {
+        let got: Granted = self
+            .0
+            .run_mobile_plugin("grantWrite", UriArgs { uri: uri.into() })?;
+        Ok(got.granted)
+    }
+
     /// Gives back the persisted read grant on a tree.
     pub fn release_folder(&self, uri: &str) -> Result<()> {
         let _: Released = self
@@ -106,6 +115,11 @@ impl<R: Runtime> Library<R> {
             .run_mobile_plugin("releaseFolder", UriArgs { uri: uri.into() })?;
         Ok(())
     }
+}
+
+#[derive(serde::Deserialize)]
+struct Granted {
+    granted: bool,
 }
 
 /// `releaseFolder` answers with an empty object.
