@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Book details has a Delete book button. Deleting removes the book and its progress from Readmax. The files stay on your device. Open the file again to put it back in your library.
+- EPUBs show cover pages referenced by their guide, even if they also have a navigation document. Library thumbnails can now use covers linked from EPUB navigation. Rescan your folders to retry missing EPUB covers.
+
 ## 0.4.21 (2026-12-14)
 
 - Share my library: on Windows, Settings, Share my library serves the folders you tick to your phone over home Wi-Fi. It is off by default. On the phone, Online library, Pair with a PC takes the PC's address and a 6-digit code, then the PC shows up as a catalog. Traffic is HTTPS with the PC's certificate pinned at pairing.

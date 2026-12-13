@@ -297,15 +297,29 @@ impl Store {
         )
     }
 
-    /// Removes a book whose files are all missing, with its position, shelves
-    /// and tags. Refuses while any copy is present.
-    pub fn forget_book(&self, hash: &str) -> rusqlite::Result<bool> {
-        let removed = self.conn.execute(
-            "DELETE FROM books WHERE hash = ?1 AND NOT EXISTS
-                (SELECT 1 FROM files WHERE files.hash = ?1 AND missing = 0)",
+    /// Keep watched folders from bringing back a book the user deleted.
+    pub fn delete_book(&mut self, hash: &str) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        tx.execute(
+            "INSERT OR IGNORE INTO deleted_books (hash) SELECT hash FROM books WHERE hash = ?1",
             [hash],
         )?;
-        Ok(removed > 0)
+        tx.execute("DELETE FROM books WHERE hash = ?1", [hash])?;
+        tx.commit()
+    }
+
+    pub fn book_was_deleted(&self, hash: &str) -> rusqlite::Result<bool> {
+        self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM deleted_books WHERE hash = ?1)",
+            [hash],
+            |row| row.get(0),
+        )
+    }
+
+    pub fn allow_book_import(&self, hash: &str) -> rusqlite::Result<()> {
+        self.conn
+            .execute("DELETE FROM deleted_books WHERE hash = ?1", [hash])?;
+        Ok(())
     }
 
     /// Replaces a book's tags. Tags are trimmed; empty and repeated ones dropped.
@@ -410,16 +424,6 @@ mod tests {
         let left: Vec<_> = s.all_books().unwrap().into_iter().map(|b| b.hash).collect();
         assert_eq!(left, ["read"]);
         assert_eq!(s.book("read").unwrap().unwrap().copies, 0);
-    }
-
-    #[test]
-    fn forget_refuses_present_books() {
-        let (s, f) = store_with_folder();
-        import(&s, f, "C:/Books/x.epub", "h");
-        assert!(!s.forget_book("h").unwrap());
-        s.set_file_missing("C:/Books/x.epub", true).unwrap();
-        assert!(s.forget_book("h").unwrap());
-        assert!(s.book("h").unwrap().is_none());
     }
 
     #[test]

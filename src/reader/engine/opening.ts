@@ -8,6 +8,10 @@ interface Landmark {
 
 export interface OpeningBook {
   landmarks?: Landmark[] | null;
+  resources?: {
+    guide?: Landmark[];
+    cover?: { href: string };
+  };
   /** The spine. EPUB sections have their href as `id`; PDF pages a number. */
   sections: { id: string | number; linear?: string }[];
 }
@@ -15,14 +19,25 @@ export interface OpeningBook {
 const file = (href: string) => href.split("#")[0];
 const name = (href: string) => file(href).split("/").pop()?.toLowerCase();
 
-/** The cover page's href: the guide or landmarks entry of type cover when it
- *  names a page of the book, else a first page whose file is "cover.*". */
+/** Find a cover that is part of the spine, including non-linear front matter. */
 export function coverPage(book: OpeningBook): string | null {
-  const isPage = (href: string) =>
-    book.sections.some((s) => s.id === file(href));
-  const marked = book.landmarks?.find((m) => m.type.includes("cover"));
-  if (marked && isPage(marked.href)) return marked.href;
-  const first = book.sections.find((s) => s.linear !== "no");
-  if (typeof first?.id !== "string") return null;
-  return name(first.id)?.split(".")[0] === "cover" ? first.id : null;
+  const marked = [...(book.landmarks ?? []), ...(book.resources?.guide ?? [])]
+    .filter((entry) =>
+      entry.type.some((type) => type.toLowerCase() === "cover"),
+    )
+    .map((entry) => entry.href);
+  if (book.resources?.cover?.href) marked.push(book.resources.cover.href);
+  for (const href of marked) {
+    const page = file(href);
+    // A cover reference may name the image or a page outside the spine.
+    if (book.sections.some((section) => section.id === page)) return page;
+  }
+  for (const section of book.sections) {
+    if (typeof section.id !== "string") return null;
+    const stem = name(section.id)?.replace(/\.[^.]+$/, "");
+    if (stem && /^(front[-_ ]?)?cover([-_ ]?page)?$/.test(stem))
+      return section.id;
+    if (section.linear !== "no") break;
+  }
+  return null;
 }

@@ -44,6 +44,42 @@ describe("where a new book opens", () => {
     ).toBe("Text/cover.xhtml");
   });
 
+  it("uses a guide cover when the navigation landmark only points to art", () => {
+    expect(
+      coverPage({
+        landmarks: [{ type: ["cover"], href: "Images/jacket.png" }],
+        resources: {
+          guide: [{ type: ["Cover"], href: "Text/front.xhtml#caption" }],
+        },
+        sections: [
+          { id: "Text/front.xhtml", linear: "no" },
+          { id: "Text/ch1.xhtml" },
+        ],
+      }),
+    ).toBe("Text/front.xhtml");
+  });
+
+  it("uses a manifest cover reference when it names a spine page", () => {
+    expect(
+      coverPage({
+        resources: { cover: { href: "Text/jacket.xhtml" } },
+        sections: sections("Text/jacket.xhtml", "Text/ch1.xhtml"),
+      }),
+    ).toBe("Text/jacket.xhtml");
+  });
+
+  it("finds a non-linear front cover before the first reading page", () => {
+    expect(
+      coverPage({
+        sections: [
+          { id: "nav.xhtml", linear: "no" },
+          { id: "Text/front-cover.xhtml", linear: "no" },
+          { id: "Text/ch1.xhtml" },
+        ],
+      }),
+    ).toBe("Text/front-cover.xhtml");
+  });
+
   it("finds nothing in a book without a cover page", () => {
     expect(
       coverPage({ sections: sections("ch1.xhtml", "cover-notes.xhtml") }),

@@ -19,12 +19,20 @@ pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
     let opf = zipfile::read_text(&mut zip, &opf_path)?;
     let package = parse_opf(&opf)?;
 
-    let image = match (package.cover_href, package.cover_page) {
-        (Some(href), _) => Some(resolve(&opf_path, &href)),
-        (None, Some(page)) => image_on_page(&mut zip, &resolve(&opf_path, &page)),
-        (None, None) => None,
-    };
-    let cover = image.and_then(|name| zipfile::read_entry(&mut zip, &name, IMAGE_LIMIT).ok());
+    let cover = package
+        .cover_href
+        .and_then(|href| {
+            zipfile::read_entry(&mut zip, &resolve(&opf_path, &href), IMAGE_LIMIT).ok()
+        })
+        .or_else(|| {
+            let page = package.cover_page?;
+            read_cover_page(&mut zip, &resolve(&opf_path, &page))
+        })
+        .or_else(|| {
+            let nav = resolve(&opf_path, &package.nav_href?);
+            let page = cover_landmark(&mut zip, &nav)?;
+            read_cover_page(&mut zip, &page)
+        });
     Ok(BookMeta {
         title: package.title,
         authors: package.authors,
@@ -32,6 +40,29 @@ pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
         page_count: None,
         cover,
     })
+}
+
+fn cover_landmark(zip: &mut zipfile::Archive, nav: &str) -> Option<String> {
+    const EPUB_TYPE: (&str, &str) = ("http://www.idpf.org/2007/ops", "type");
+    let text = zipfile::read_text(zip, nav).ok()?;
+    let doc = parse_xml(&text).ok()?;
+    let has_type = |node: Node, kind: &str| {
+        node.attribute(EPUB_TYPE)
+            .is_some_and(|types| types.split_whitespace().any(|t| t == kind))
+    };
+    let landmarks = doc
+        .descendants()
+        .find(|n| n.has_tag_name("nav") && has_type(*n, "landmarks"))?;
+    let href = landmarks
+        .descendants()
+        .find(|n| n.has_tag_name("a") && has_type(*n, "cover"))?
+        .attribute("href")?;
+    Some(resolve(nav, href))
+}
+
+fn read_cover_page(zip: &mut zipfile::Archive, page: &str) -> Option<Vec<u8>> {
+    let image = image_on_page(zip, page)?;
+    zipfile::read_entry(zip, &image, IMAGE_LIMIT).ok()
 }
 
 /// The first picture on a cover page, as a path inside the archive. Covers
@@ -70,6 +101,7 @@ struct Package {
     cover_href: Option<String>,
     /// A page that shows the cover, for packages that mark only that.
     cover_page: Option<String>,
+    nav_href: Option<String>,
 }
 
 fn parse_opf(text: &str) -> Result<Package, MetaError> {
@@ -139,6 +171,13 @@ fn parse_opf(text: &str) -> Result<Package, MetaError> {
         source: "calibre",
     });
 
+    let nav_href = named("item")
+        .into_iter()
+        .find(|n| {
+            n.attribute("properties")
+                .is_some_and(|p| p.split_whitespace().any(|p| p == "nav"))
+        })
+        .and_then(|n| attr(&n, "href"));
     let (cover_href, cover_page) = covers(&doc, content("cover"));
     Ok(Package {
         title,
@@ -146,6 +185,7 @@ fn parse_opf(text: &str) -> Result<Package, MetaError> {
         series: epub3.or(calibre),
         cover_href,
         cover_page,
+        nav_href,
     })
 }
 
@@ -161,9 +201,6 @@ fn role(n: &Node) -> Option<String> {
 /// `<meta name="cover">` that names a page instead of an image.
 fn covers(doc: &roxmltree::Document, cover_id: Option<String>) -> (Option<String>, Option<String>) {
     let image = cover_href(doc, cover_id.as_deref());
-    if image.is_some() {
-        return (image, None);
-    }
     let guide = doc
         .descendants()
         .filter(|n| n.is_element() && n.tag_name().name() == "reference")
@@ -175,10 +212,17 @@ fn covers(doc: &roxmltree::Document, cover_id: Option<String>) -> (Option<String
     let named_page = || {
         let id = cover_id.as_deref()?;
         doc.descendants()
-            .find(|n| n.tag_name().name() == "item" && n.attribute("id") == Some(id))?
+            .find(|n| {
+                n.has_tag_name("item")
+                    && n.attribute("id") == Some(id)
+                    && matches!(
+                        n.attribute("media-type"),
+                        Some("application/xhtml+xml" | "text/html")
+                    )
+            })?
             .attribute("href")
     };
-    (None, guide.or_else(named_page).map(str::to_owned))
+    (image, guide.or_else(named_page).map(str::to_owned))
 }
 
 fn cover_href(doc: &roxmltree::Document, cover_id: Option<&str>) -> Option<String> {
@@ -370,6 +414,39 @@ mod tests {
                 ("OEBPS/content.opf", opf.as_bytes()),
                 ("OEBPS/Text/cover.xhtml", page.as_bytes()),
                 ("OEBPS/Images/front.png", &cover),
+            ],
+        );
+        assert_eq!(read(&path).unwrap().cover, Some(cover));
+    }
+
+    #[test]
+    fn finds_cover_art_through_epub3_navigation_landmarks() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("landmarks.epub");
+        let opf = br#"<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+  <manifest>
+    <item id="nav" href="Navigation/nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="art" href="missing.png" media-type="image/png" properties="cover-image"/>
+  </manifest>
+</package>"#;
+        let nav = br#"<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+  <body><nav epub:type="landmarks"><ol>
+    <li><a epub:type="cover" href="../Text/front%20page.xhtml#jacket">Cover</a></li>
+  </ol></nav></body>
+</html>"#;
+        let page = br#"<html xmlns="http://www.w3.org/1999/xhtml"><body>
+  <img src="../Images/jacket.png" alt="Jacket"/>
+</body></html>"#;
+        let cover = png();
+        write_zip(
+            &path,
+            &[
+                ("mimetype", b"application/epub+zip"),
+                ("META-INF/container.xml", CONTAINER.as_bytes()),
+                ("OEBPS/content.opf", opf),
+                ("OEBPS/Navigation/nav.xhtml", nav),
+                ("OEBPS/Text/front page.xhtml", page),
+                ("OEBPS/Images/jacket.png", &cover),
             ],
         );
         assert_eq!(read(&path).unwrap().cover, Some(cover));

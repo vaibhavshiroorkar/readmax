@@ -190,7 +190,7 @@ pub fn import(
                 }
                 hashes.push((f, hash));
             }
-            Ok(None) => report.skipped_pages += 1,
+            Ok(None) => {}
             Err(e) => report.problems.push(format!(
                 "{}: {e}",
                 relative(root, &f.logical.to_string_lossy())
@@ -226,8 +226,7 @@ pub fn import(
     Ok(report)
 }
 
-/// Hashes and records one new or changed file. Returns None when a rule that
-/// needs the file read (PDF page count) rejects it.
+/// Hashes and records a file unless the user deleted it or a rule excludes it.
 fn import_file(
     store: &Mutex<Store>,
     folder: &Folder,
@@ -240,7 +239,13 @@ fn import_file(
     let path = Path::new(&f.path);
     let hash = partial_md5(path)?;
     let label = f.logical.display().to_string();
-    let needs_meta = lock(store)?.needs_meta(&hash)?;
+    let needs_meta = {
+        let s = lock(store)?;
+        if s.book_was_deleted(&hash)? {
+            return Ok(None);
+        }
+        s.needs_meta(&hash)?
+    };
     let mut meta = BookMeta::default();
     if needs_meta {
         meta = read_meta_noting(path, &f.format, &label, &mut report.problems);
@@ -255,12 +260,16 @@ fn import_file(
             })
             .map_err(|e| Error::Internal(e.to_string()))?;
             lock(store)?.add_skipped_file(&f.path, folder.id, f.size, f.mtime, &reason)?;
+            report.skipped_pages += 1;
             return Ok(None);
         }
     }
     let thumb = meta.cover.as_deref().map(covers::thumbnail);
 
     let s = lock(store)?;
+    if s.book_was_deleted(&hash)? {
+        return Ok(None);
+    }
     s.ensure_book(&hash, &f.format, now)?;
     s.upsert_file(&f.path, &hash, Some(folder.id), f.size, f.mtime, now)?;
     if needs_meta {
@@ -351,6 +360,9 @@ fn fill_meta(
     let meta = read_meta_noting(Path::new(path), format, &label, problems);
     let thumb = meta.cover.as_deref().map(covers::thumbnail);
     let s = lock(store)?;
+    if s.book_was_deleted(hash)? {
+        return Ok(());
+    }
     save_meta(
         &s, covers_dir, hash, format, meta, thumb, now, &label, problems,
     )
@@ -372,6 +384,7 @@ pub fn import_single(
         if source::is_content(path) {
             s.set_file_name(path, &info.name)?;
         }
+        s.allow_book_import(hash)?;
     }
     let mut problems = Vec::new();
     fill_meta(
@@ -516,6 +529,47 @@ mod tests {
         // Saga 01 is alone now, so its filename guess goes away.
         let saga01 = books.iter().find(|b| b.file_name == "Saga 01.cbz").unwrap();
         assert_eq!(saga01.series, None);
+    }
+
+    #[test]
+    fn deletion_survives_scans_until_the_user_opens_the_file() {
+        let (dir, store, folder) = setup();
+        let covers = dir.path().join("covers");
+        let rules = Rules::default();
+        let saga = Path::new(&folder.path).join("Saga");
+        let path = saga.join("Saga 01.cbz");
+        let copy = saga.join("Copy.cbz");
+        std::fs::copy(&path, &copy).unwrap();
+        let hash = partial_md5(&path).unwrap();
+
+        import(&store, &folder, &rules, &covers, 1, |_, _| {}).unwrap();
+        {
+            let mut s = store.lock().unwrap();
+            let book = s.book(&hash).unwrap().unwrap();
+            assert_eq!(book.copies, 2);
+            let position = crate::books::models::Locator::Page {
+                index: 0,
+                total: 1,
+                fraction: 0.0,
+            };
+            s.save_position(&hash, &position, 1).unwrap();
+            s.delete_book(&hash).unwrap();
+            s.delete_book(&hash).unwrap();
+            assert!(s.position(&hash).unwrap().is_none());
+        }
+
+        let report = import(&store, &folder, &rules, &covers, 2, |_, _| {}).unwrap();
+        assert_eq!(report.added, 0);
+        assert!(store.lock().unwrap().book(&hash).unwrap().is_none());
+        assert!(path.is_file() && copy.is_file());
+
+        let book = import_single(&store, &covers, path.to_str().unwrap(), &hash, 3).unwrap();
+        assert_eq!(book.copies, 1);
+        import(&store, &folder, &rules, &covers, 4, |_, _| {}).unwrap();
+        assert_eq!(
+            store.lock().unwrap().book(&hash).unwrap().unwrap().copies,
+            2
+        );
     }
 
     #[test]

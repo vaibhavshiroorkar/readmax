@@ -1,16 +1,19 @@
+import { useState } from "react";
 import type { BookEntry } from "../books";
 import { coverUrl } from "../library";
 import { coverTone, displayTitle } from "../query";
 
 /** The cached cover, or a typographic one in the book's own tone. */
 export function Cover({ book, dir }: { book: BookEntry; dir: string }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = coverUrl(dir, book);
   // No native image drag: it would take the pointer from useBookDrag.
-  if (url)
+  if (url && url !== failedUrl)
     return (
       <img
         className="cover"
         src={url}
+        onError={() => setFailedUrl(url)}
         alt=""
         loading="lazy"
         draggable={false}

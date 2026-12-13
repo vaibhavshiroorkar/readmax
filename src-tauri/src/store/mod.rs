@@ -104,6 +104,9 @@ const MIGRATIONS: &[&str] = &[
     // 5: the provider's name for a file whose path holds none (an Android
     // content URI ending in an id like msf:42). NULL when the path says it.
     "ALTER TABLE files ADD COLUMN name TEXT",
+    // 6: keep deleted books out of scans and retry missing EPUB art.
+    "CREATE TABLE deleted_books (hash TEXT PRIMARY KEY);
+     UPDATE books SET meta_done = 0 WHERE format = 'epub' AND cover_version = -1",
 ];
 
 pub struct Store {

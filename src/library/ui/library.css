@@ -802,6 +802,12 @@
   font-size: 0.85rem;
 }
 
+.details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .details-section {
   margin-top: 1.4rem;
   padding-top: 1.1rem;

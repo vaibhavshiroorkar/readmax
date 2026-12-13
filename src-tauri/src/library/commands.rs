@@ -277,16 +277,22 @@ pub fn book_files(hash: String, store: State<'_, SharedStore>) -> Result<Vec<Fil
     Ok(lock(&store)?.files_of(&hash)?)
 }
 
-/// Removes a book whose files are all gone, with its position, shelves and tags.
+/// Removes the library entry and its cached cover. The source files stay in place.
 #[tauri::command]
-pub fn forget_book(hash: String, store: State<'_, SharedStore>) -> Result<()> {
-    if lock(&store)?.forget_book(&hash)? {
-        Ok(())
-    } else {
-        Err(Error::Internal(
-            "this book still has a file on disk; remove the file or its folder first".into(),
-        ))
+pub fn delete_book(
+    hash: String,
+    store: State<'_, SharedStore>,
+    lib: State<'_, LibraryState>,
+) -> Result<()> {
+    let mut s = lock(&store)?;
+    s.delete_book(&hash)?;
+    if covers::is_valid_hash(&hash)
+        && let Err(e) = std::fs::remove_file(covers::path(&lib.covers_dir, &hash))
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        log::warn!("Could not remove cached cover for {hash}: {e}");
     }
+    Ok(())
 }
 
 #[tauri::command]
@@ -403,16 +409,17 @@ pub async fn save_cover(
     if lock(&store)?.book(&hash)?.is_none() {
         return Err(Error::UnknownBook(hash));
     }
-    let dir = lib.covers_dir.clone();
-    let save_hash = hash.clone();
-    let version = blocking(move || {
-        let jpeg = covers::thumbnail(&bytes)
-            .map_err(|e| Error::Internal(format!("bad cover image: {e}")))?;
-        covers::save(&dir, &save_hash, &jpeg)?;
-        Ok(now_ms())
+    let jpeg = blocking(move || {
+        covers::thumbnail(&bytes).map_err(|e| Error::Internal(format!("bad cover image: {e}")))
     })
     .await?;
-    lock(&store)?.set_cover_version(&hash, version)?;
+    let s = lock(&store)?;
+    if s.book(&hash)?.is_none() {
+        return Err(Error::UnknownBook(hash));
+    }
+    covers::save(&lib.covers_dir, &hash, &jpeg)?;
+    let version = now_ms();
+    s.set_cover_version(&hash, version)?;
     Ok(version)
 }
 

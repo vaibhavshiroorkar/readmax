@@ -113,8 +113,8 @@ export const setRules = (rules: Rules): Promise<void> =>
 export const defaultRules = (): Promise<Rules> => invoke("default_rules");
 export const bookFiles = (hash: string): Promise<FileEntry[]> =>
   invoke("book_files", { hash });
-export const forgetBook = (hash: string): Promise<void> =>
-  invoke("forget_book", { hash });
+export const deleteBook = (hash: string): Promise<void> =>
+  invoke("delete_book", { hash });
 export const setSeries = (
   hash: string,
   series: string | null,

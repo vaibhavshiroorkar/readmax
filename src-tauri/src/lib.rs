@@ -97,7 +97,7 @@ pub fn run() {
             library::commands::set_rules,
             library::commands::default_rules,
             library::commands::book_files,
-            library::commands::forget_book,
+            library::commands::delete_book,
             library::commands::set_series,
             library::commands::set_tags,
             library::commands::list_shelves,

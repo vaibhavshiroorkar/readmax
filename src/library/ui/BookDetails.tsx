@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import type { BookEntry } from "../books";
 import {
   bookFiles,
+  deleteBook,
   displayPath,
-  forgetBook,
   setOnShelf,
   setSeries,
   setTags,
@@ -51,6 +51,8 @@ export function BookDetails({
   const [index, setIndex] = useState(book.seriesIndex?.toString() ?? "");
   const [tags, setTagText] = useState(book.tags.join(", "));
   const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     bookFiles(book.hash)
@@ -76,6 +78,15 @@ export function BookDetails({
     }
   }
 
+  async function remove() {
+    setDeleting(true);
+    await run("DELETE_BOOK_FAILED", async () => {
+      await deleteBook(book.hash);
+      onClose();
+    });
+    setDeleting(false);
+  }
+
   const n = Number.parseFloat(index);
   const seriesChanged =
     series.trim() !== (book.series ?? "") ||
@@ -98,12 +109,46 @@ export function BookDetails({
       <h2 className="details-title">{displayTitle(book)}</h2>
       {book.author && <p className="details-author">{book.author}</p>}
       <p className="details-meta">{meta.join(", ")}</p>
-      {book.copies > 0 && (
-        <button className="primary" onClick={() => onOpen(book)}>
-          {book.lastOpened > 0 ? "Continue reading" : "Start reading"}
-        </button>
+      {confirmDelete ? (
+        <div>
+          <p className="details-note">
+            Delete this book and its reading progress from Readmax? Your files
+            stay on your device.
+          </p>
+          <div className="details-actions">
+            <button
+              autoFocus
+              onClick={() => setConfirmDelete(false)}
+              disabled={deleting}
+            >
+              Cancel
+            </button>
+            <button
+              className="danger"
+              onClick={() => void remove()}
+              disabled={deleting}
+            >
+              {deleting ? "Deleting..." : "Delete book"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="details-actions">
+          {book.copies > 0 && (
+            <button className="primary" onClick={() => onOpen(book)}>
+              {book.lastOpened > 0 ? "Continue reading" : "Start reading"}
+            </button>
+          )}
+          <button className="danger" onClick={() => setConfirmDelete(true)}>
+            Delete book
+          </button>
+        </div>
       )}
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
 
       <section className="details-section">
         <h3>Series</h3>
@@ -195,23 +240,10 @@ export function BookDetails({
           ))}
         </ul>
         {book.copies === 0 && (
-          <>
-            <p className="details-note">
-              The file is gone. If you moved it, put it in a library folder and
-              it comes back with your place. Otherwise remove the book.
-            </p>
-            <button
-              className="danger"
-              onClick={() =>
-                void run("FORGET_FAILED", async () => {
-                  await forgetBook(book.hash);
-                  onClose();
-                })
-              }
-            >
-              Remove from library
-            </button>
-          </>
+          <p className="details-note">
+            The file is gone. If you moved it, put it in a library folder to
+            pick up where you left off.
+          </p>
         )}
       </section>
     </>
