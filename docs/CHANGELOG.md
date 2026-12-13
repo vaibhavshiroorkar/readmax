@@ -5,6 +5,7 @@
 - Groups inside groups: name a group `Fiction/Fantasy` and it sits inside `Fiction`. The side menu's Shelves section is now Groups, shown as a tree. Opening a group shows its subgroups as tiles, then its own books, with the path back above the title; Back steps up one level.
 - Rename and delete a group from its page. Renaming moves its subgroups with it, and changing the path moves the group (`Fiction/Fantasy` to `Fantasy`). Deleting asks whether to delete the subgroups too or move them up a level. Books stay in the library.
 - Add to group shows the tree, and New group accepts `/` to nest. A name that differs from another group's only in capital letters is refused.
+- A text field in a sheet that starts focused keeps the focus, so typing reaches it.
 - Development: the opened group page, the side menu tree and the group sheets have their own files, and the store's group code moved to `store/groups.rs`, so `LibraryScreen.tsx` and `store/library.rs` did not grow.
 
 ## 0.4.15 (2026-12-13)

@@ -98,7 +98,7 @@
 - [x] **Step 2:** The side menu tree, the picker tree, the group page with rename and delete.
 - [x] **Step 3: Run all page checks:** `npm run -s typecheck; npx eslint .; npx prettier --check .; npx vitest run`.
 - [x] **Step 4: Check at phone width** with `npm run dev` and a mocked library.
-- [ ] **Step 5: Check on the emulator:** make `Fiction/Fantasy` from the picker, see `Fiction` as a tile and in the side menu, open it, open `Fantasy`, Back twice, rename `Fiction`, delete with and without subgroups.
+- [x] **Step 5: Check on the emulator:** make `Fiction/Fantasy` from the picker, see `Fiction` as a tile and in the side menu, open it, open `Fantasy`, Back twice, rename `Fiction`, delete with and without subgroups.
 - [ ] **Step 6: Commit** with CHANGELOG Unreleased and PENDING updated.
 
 ## Changes made while building
@@ -108,4 +108,5 @@
 - `pickGroup` also gives the typed path the case of existing levels, so "New group" shows the name the store will save (`poems/New` shows as `Poems/New`).
 - An opened group that has a row but no books stays open (the empty-group hint, Rename, Delete). In 0.4.15 an emptied group fell back to the tiles.
 - The phone-width check used Playwright with an in-memory stand-in for the Tauri commands, injected as an init script (not in the repo).
+- The emulator showed the rename field without focus: `Sheet` focused its own panel after mounting, taking the focus from an `autoFocus` field. Fixed in `Sheet` with a regression test (`src/ui/Sheet.test.tsx`).
 - Known gap: while searching inside a group, Move and Remove act on the opened group's own row, so a matching book that sits only in a subgroup is not moved out of it.
