@@ -22,7 +22,6 @@ Research still open for M4:
 - [ ] Research: which e-ink devices to test on (Boox, Hisense, Meebook, Bigme), the Onyx SDK for refresh control, and WebView speed on them.
 - [ ] **Hands-on rival testing on the emulator** (started 2026-12-12). Moon+ Reader 10.8, ReadEra 26.12.04 and Lithium 0.26 are installed from Google Play; the same four sample books sit in `Documents/TestBooks`. Done for Moon+, ReadEra, Lithium and Readest (COMPETITORS.md, the "Hands-on" sections). Still to do: KOReader, which waits for the user to allow "All files access"; and page-turn frame timing for Readest, rerun when nothing else loads the PC.
 - [ ] Page-turn smoothness: on the emulator Readmax had 13 to 16% late frames over 20 swipes (two runs), Moon+ 4% (`dumpsys gfxinfo`). An emulator number; the phone baseline above confirms or rules it out.
-- [ ] The small cover in "Continue reading" breaks a title mid-word ("Benchmar / k"). Break between words only.
 
 ## Requested 2026-12-12 (to plan and schedule)
 
@@ -152,7 +151,6 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 
 ## Release follow-ups (suggestions)
 
-- [ ] Update the GitHub Actions in `ci.yml` and `release.yml`: `setup-java` v4 is deprecated (use v5), and `checkout`, `setup-node` and `upload-artifact` v4 run on Node 20, which GitHub is retiring (both warnings seen 2026-12-13).
 - Research before any public release: a trademark and store search for "Readmax" (US, EU, India, Google Play, Microsoft Store). Renaming late is costly.
 - Research: import from rivals. Backup formats of Moon+ (.mrpro), ReadEra and KOReader (`.sdr` sidecar folders): can Readmax import positions, highlights and shelves in one step? Possibly the strongest growth lever.
 - Research: distribution (Play Store requirements, F-Droid rules, Microsoft Store against the NSIS installer, code-signing options such as Azure Trusted Signing or SignPath for open source).

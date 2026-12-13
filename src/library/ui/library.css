@@ -543,7 +543,8 @@
   font-family: var(--serif);
   font-size: 1.05rem;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  /* Words stay whole: a word too long for a small cover is clipped, not split. */
+  overflow-wrap: normal;
 }
 
 .cover-made-author {
