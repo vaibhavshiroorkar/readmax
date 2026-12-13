@@ -66,7 +66,10 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   );
   const selecting = chosen.length > 0;
   const [notice, setNotice] = useNotice();
-  const [detailsHash, setDetailsHash] = useState<string | null>(null);
+  const [requestedDetails, setRequestedDetails] = useState<{
+    hash: string;
+    confirmRemoval?: boolean;
+  } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -76,7 +79,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       active &&
       !drawer &&
       !selecting &&
-      detailsHash === null &&
+      requestedDetails === null &&
       viewState.kind !== "settings" &&
       viewState.kind !== "folders" &&
       viewState.kind !== "catalogs",
@@ -88,8 +91,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const [adding, setAdding] = useState(false);
   const addSheet = usePresence(adding || null);
 
-  const details = usePresence(detailsHash);
-  const detailsBook = books.find((b) => b.hash === details.shown) ?? null;
+  const details = usePresence(requestedDetails);
+  const detailsBook = books.find((b) => b.hash === details.shown?.hash) ?? null;
 
   // Android back: closes what is open, then steps back to All books.
   useBackLayer(view.kind !== "all" || search !== "", () => {
@@ -100,7 +103,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     else setView({ kind: "all" });
   });
   useBackLayer(drawer, () => setDrawer(false));
-  useBackLayer(detailsHash !== null, () => setDetailsHash(null));
+  useBackLayer(requestedDetails !== null, () => setRequestedDetails(null));
   useRescanOnResume();
   const cancelPreview = () => {
     setPreview(null);
@@ -205,6 +208,10 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
               )
             }
             onCancel={sel.clear}
+            onRemoveBook={(hash) => {
+              sel.clear();
+              setRequestedDetails({ hash, confirmRemoval: true });
+            }}
             run={run}
           />
         ) : (
@@ -231,7 +238,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           selected={sel.picked}
           onSelect={(b, range) => sel.select(b.hash, range)}
           onOpen={onOpen}
-          onDetails={(b) => setDetailsHash(b.hash)}
+          onDetails={(b) => setRequestedDetails({ hash: b.hash })}
           onAddFolder={() => void addFolder()}
           onOpenFile={() => void openFile()}
           run={run}
@@ -254,8 +261,9 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           shelves={lib.shelves}
           dir={lib.coverDir}
           onOpen={onOpen}
-          onClose={() => setDetailsHash(null)}
+          onClose={() => setRequestedDetails(null)}
           onChanged={lib.reload}
+          confirmRemoval={details.shown?.confirmRemoval}
           leaving={details.leaving}
         />
       )}

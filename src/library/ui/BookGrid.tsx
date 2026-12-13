@@ -96,6 +96,17 @@ export function BookGrid({
               <Icon name="check" size={18} />
             </span>
           </button>
+          {!selecting && (
+            <button
+              className="book-details-btn"
+              aria-label={`Book details for ${displayTitle(b)}`}
+              title="Book details"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => onDetails(b)}
+            >
+              <Icon name="info" size={20} />
+            </button>
+          )}
           <button
             className="book-text"
             onClick={(e) => {

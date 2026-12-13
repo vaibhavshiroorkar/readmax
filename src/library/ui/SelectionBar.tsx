@@ -19,6 +19,7 @@ export function SelectionBar({
   tree,
   onSelectAll,
   onCancel,
+  onRemoveBook,
   run,
 }: {
   /** The selected books that are still in the library. */
@@ -31,6 +32,7 @@ export function SelectionBar({
   tree: GroupNode[];
   onSelectAll: () => void;
   onCancel: () => void;
+  onRemoveBook: (hash: string) => void;
   /** Applies a change, reloads the library, ends selecting, says `done`. */
   run: (change: () => Promise<void>, done: string) => void;
 }) {
@@ -96,6 +98,11 @@ export function SelectionBar({
               Remove from this group
             </button>
           </>
+        )}
+        {hashes.length === 1 && (
+          <button className="danger" onClick={() => onRemoveBook(hashes[0])}>
+            Remove from library
+          </button>
         )}
       </div>
       {sheet.shown && (

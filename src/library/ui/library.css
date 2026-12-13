@@ -484,6 +484,7 @@
 }
 
 .book {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -510,6 +511,28 @@
 .lib .book-cover:active {
   background: none;
   translate: 0 -1px;
+}
+
+.lib .book-details-btn {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.7);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .lib .book-details-btn:hover {
+    background: #000;
+  }
 }
 
 .cover {

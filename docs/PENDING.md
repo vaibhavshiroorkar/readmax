@@ -5,6 +5,7 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 ## M4: Android (v0.5.0)
 
 - [x] Delete books from Book details and fix missing EPUB cover pages and thumbnails. Released in 0.4.22.
+- [x] Show Remove from library in Book details and in the toolbar when one book is selected. Released in 0.4.23.
 
 You test by installing APKs on your phone, with no USB. Each step is checked on the Android emulator first. Speed is measured on the phone. No e-ink device is at hand, so e-ink mode is checked in grayscale on the emulator and the phone.
 

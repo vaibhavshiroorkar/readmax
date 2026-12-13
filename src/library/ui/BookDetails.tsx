@@ -32,6 +32,7 @@ interface Props {
   onOpen: (b: BookEntry) => void;
   onClose: () => void;
   onChanged: () => Promise<void>;
+  confirmRemoval?: boolean;
   /** Closed already, and playing its exit. */
   leaving?: boolean;
 }
@@ -43,6 +44,7 @@ export function BookDetails({
   onOpen,
   onClose,
   onChanged,
+  confirmRemoval = false,
   leaving = false,
 }: Props) {
   const narrow = useNarrow();
@@ -51,7 +53,7 @@ export function BookDetails({
   const [index, setIndex] = useState(book.seriesIndex?.toString() ?? "");
   const [tags, setTagText] = useState(book.tags.join(", "));
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(confirmRemoval);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -112,7 +114,7 @@ export function BookDetails({
       {confirmDelete ? (
         <div>
           <p className="details-note">
-            Delete this book and its reading progress from Readmax? Your files
+            Remove this book and its reading progress from Readmax? Your files
             stay on your device.
           </p>
           <div className="details-actions">
@@ -128,7 +130,7 @@ export function BookDetails({
               onClick={() => void remove()}
               disabled={deleting}
             >
-              {deleting ? "Deleting..." : "Delete book"}
+              {deleting ? "Removing..." : "Remove book"}
             </button>
           </div>
         </div>
@@ -140,7 +142,7 @@ export function BookDetails({
             </button>
           )}
           <button className="danger" onClick={() => setConfirmDelete(true)}>
-            Delete book
+            Remove from library
           </button>
         </div>
       )}
