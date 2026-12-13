@@ -90,6 +90,18 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - [ ] Off by default. The phone pairs with a code or a QR code.
    - [ ] Serves only folders the user picks, over the home network, as an OPDS feed, so the phone reads it with the catalog code from step 3.
    - [ ] A SECURITY.md entry before it ships: it is the first network service Readmax runs.
+   - Paused 2026-12-14 at the user's word, before the design note, for the 2026-12-14 list below.
+
+## Requested 2026-12-14 (proposed order, waiting for the user's OK)
+
+The user asked for these on 2026-12-14 and for advice on what else to put first.
+
+1. [ ] **Search the web for selected text**, like Google's own "Search" on a selection. Works on a word, a sentence or a paragraph (the Define bar takes one word only, `wordToDefine` in `src/reader/selection.ts`). Opens Google in the browser on Windows and in a Chrome overlay (Custom Tabs) or the Google app on Android (assumed; Google refuses to load inside another app's frame, and its free search API is not an option, assumed). Small.
+2. [ ] **Smoothness pass.** Screen changes, sheets and page turns with no flash, jump or late frame. Measured before and after: page turns had 13 to 16% late frames on the emulator against Moon+'s 4% (see M4). Needs the phone baseline (M4) and the user's list of glitches they see.
+3. [ ] **Internet tab** in the side menu: saved sites (the user adds Anna's Archive or any site; Readmax ships no shadow library as a preset, DECISIONS 2026-12-12). Answers the question in `docs/superpowers/specs/2026-12-13-website-sources-design.md`: the user wants a place inside the app. Proposed: an in-app web view on Windows (Tauri `on_download` puts books straight into the library folder) and a Chrome overlay on Android, with new downloads picked up from `Download`. Update that note, spike the Windows web view, get approval.
+4. [ ] **Sync: seamless and efficient** (M5). Sign-in with Google is built and waits on the user's Google Cloud project (M5, first item).
+5. [ ] **Other sign-in options for sync.** Proposed order: WebDAV (Nextcloud, Koofr; needs no app registration), then Dropbox and OneDrive (each needs a free app registration by the user). Which ones the user uses decides the order.
+6. Suggested by Claude, not yet asked for: highlights and notes (M6) before 1.0; the code cleanup splits before the smoothness pass, since the big reader files are where the transitions live; a backup and restore of the library database (one unexplained loss happened in M3).
 
 Later font work: bundle more open fonts (Bitter, Merriweather, Source Serif, Charis SIL, Atkinson Hyperlegible; check each licence first).
 
