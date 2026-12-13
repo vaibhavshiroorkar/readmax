@@ -14,12 +14,12 @@ Success: on the emulator, the release-config APK pairs with this PC, lists a sha
 
 The release APK sets `usesCleartextTraffic=false` (`src-tauri/gen/android/app/build.gradle.kts`). Android's network security config matches domain names only. It cannot say "cleartext for 192.168.x.x" (verified: the `<domain>` element takes host names, no CIDR; Android docs).
 
-| Option | Works in release | Traffic private on shared Wi-Fi | Effort | Risk |
-|---|---|---|---|---|
-| A. Turn cleartext on, Kotlin refuses `http://` unless the host is a private IP | yes (assumed) | no: anyone on the Wi-Fi reads books and the token | small | weakens a global setting other code relies on |
-| B. Self-signed cert made on first share, its SHA-256 pinned at pairing (in the QR code) | yes (assumed: custom TrustManager in Kotlin, rustls verifier on Windows) | yes | medium: `rcgen` + `rustls` server, pin check in Kotlin and Rust | lost pin means re-pair; that is the intended failure |
-| C. Certificate from a public CA via a DNS name (e.g. sslip.io-style) | yes | yes | large: needs a domain and renewal | depends on an outside service; breaks offline |
-| D. Simplest: user-installed CA on the phone | only with `user` trust anchors in config | yes | small for us, hard for the user | teaches users to install CAs |
+| Option                                                                                  | Works in release                                                         | Traffic private on shared Wi-Fi                   | Effort                                                          | Risk                                                 |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------- |
+| A. Turn cleartext on, Kotlin refuses `http://` unless the host is a private IP          | yes (assumed)                                                            | no: anyone on the Wi-Fi reads books and the token | small                                                           | weakens a global setting other code relies on        |
+| B. Self-signed cert made on first share, its SHA-256 pinned at pairing (in the QR code) | yes (assumed: custom TrustManager in Kotlin, rustls verifier on Windows) | yes                                               | medium: `rcgen` + `rustls` server, pin check in Kotlin and Rust | lost pin means re-pair; that is the intended failure |
+| C. Certificate from a public CA via a DNS name (e.g. sslip.io-style)                    | yes                                                                      | yes                                               | large: needs a domain and renewal                               | depends on an outside service; breaks offline        |
+| D. Simplest: user-installed CA on the phone                                             | only with `user` trust anchors in config                                 | yes                                               | small for us, hard for the user                                 | teaches users to install CAs                         |
 
 **Pick: B.** It keeps release cleartext off and encrypts on cafe or shared-house Wi-Fi. Runner-up: A. What would change it: if Android's WebView-free Kotlin client cannot pin cleanly, fall back to A with the private-IP check.
 

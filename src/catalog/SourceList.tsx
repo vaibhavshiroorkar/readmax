@@ -1,5 +1,7 @@
 // The list of OPDS catalogs, with the form that adds one.
 import { type FormEvent, useState } from "react";
+import { PairForm } from "../share/PairForm";
+import { isAndroid } from "../ui/platform";
 import { Icon } from "../ui/Icon";
 import {
   addSource,
@@ -107,6 +109,7 @@ export function SourceList({
         )}
         <button type="submit">Add catalog</button>
       </form>
+      {isAndroid && <PairForm onPaired={onChange} />}
     </div>
   );
 }

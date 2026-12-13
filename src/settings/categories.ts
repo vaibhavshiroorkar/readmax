@@ -8,6 +8,7 @@ export type SettingsCategory =
   | "pages"
   | "screen"
   | "window"
+  | "share"
   | "library"
   | "about";
 
@@ -56,6 +57,13 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     label: "Window",
     hint: "What the close button does",
     icon: "window",
+    desktopOnly: true,
+  },
+  {
+    id: "share",
+    label: "Share my library",
+    hint: "Read your PC's books on your phone",
+    icon: "globe",
     desktopOnly: true,
   },
   {

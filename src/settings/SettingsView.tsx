@@ -17,6 +17,7 @@ import {
   setAppSettings,
   type AppSettings,
 } from "./appSettings";
+import { ShareCategory } from "../share/ShareCategory";
 import { AccountCategory } from "./AccountCategory";
 import { CATEGORIES, type SettingsCategory } from "./categories";
 import {
@@ -89,6 +90,8 @@ export function SettingsView({
         return <ScreenCategory {...controls} />;
       case "window":
         return app && <WindowCategory app={app} onChange={changeApp} />;
+      case "share":
+        return <ShareCategory />;
       case "about":
         return <About version={version} />;
       case "library":
