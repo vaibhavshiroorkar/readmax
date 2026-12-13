@@ -58,14 +58,20 @@
 - Create: `src/library/ui/useBookDrag.ts`, `src/library/ui/DragLayer.tsx`
 - Modify: `src/library/ui/BookViews.tsx`, `src/library/ui/BookGrid.tsx` (data attributes, long-press), `src/library/ui/Cover.tsx` (no native image drag), `src/ui/usePullToRefresh.ts` (a touch another gesture took is not a pull), `src/library/ui/groups.css`
 
-- [ ] **Step 1: Build** the hook and the layer: the lifted look, the cover copy under the pointer, the ring on the target, the up bar, edge scrolling, the click guard, the Rename sheet for a new group.
-- [ ] **Step 2: Check in the browser** at phone width with the mocked library (vite and Playwright, as for nested groups): drag a book onto a book, onto a tile, up a level; nothing on a search; a short press still opens.
-- [ ] **Step 3: Run all page checks:** `npm run -s typecheck; npm run lint; npm run format:check; npm test`.
+- [x] **Step 1: Build** the hook and the layer: the lifted look, the cover copy under the pointer, the ring on the target, the up bar, edge scrolling, the click guard, the Rename sheet for a new group.
+- [x] **Step 2: Check in the browser** at phone width with the mocked library (vite and Playwright, as for nested groups): drag a book onto a book, onto a tile, up a level; nothing on a search; a short press still opens.
+- [x] **Step 3: Run all page checks:** `npm run -s typecheck; npm run lint; npm run format:check; npm test`.
 
 ### Task 3: The emulator
 
-- [ ] **Step 1: Measure** on the emulator with `adb shell input motionevent` (down, hold, move, up): a long-press with no move selects; hold then move drags and does not scroll; a quick swipe scrolls; a pull at the top still refreshes.
-- [ ] **Step 2: Decide:** if dragging fights with scrolling, ship selecting only on the phone, keep dragging on the PC, and write that here and in `docs/DECISIONS.md`.
-- [ ] **Step 3: Commit** with CHANGELOG Unreleased and PENDING updated.
+- [x] **Step 1: Measure** on the emulator with `adb shell input motionevent` (down, hold, move, up): a long-press with no move selects; hold then move drags and does not scroll; a quick swipe scrolls; a pull at the top still refreshes.
+- [x] **Step 2: Decide:** if dragging fights with scrolling, ship selecting only on the phone, keep dragging on the PC, and write that here and in `docs/DECISIONS.md`.
+- [x] **Step 3: Commit** with CHANGELOG Unreleased and PENDING updated.
 
 ## Changes made while building
+
+- Inside a top-level group the bar reads "Take out of Fiction", not "Move up a level": there is no level above, and the drop takes the book out of the group.
+- The new group's Rename sheet opens where you are (`DragLayer`), not on the group's own page, so a drag in All books does not move you elsewhere.
+- Dragging is pointer-only. The keyboard path to the same result is selecting and Add to group.
+- Browser check (Playwright, phone width, mocked backend): book on book makes `Untitled group` and opens Rename; Rename sends `rename_group`; a drop on the Fiction tile adds; inside Fiction a drop on a book makes `Fiction/Untitled group` and moves both; the bar takes a book out of Fiction; a drop back on its own book does nothing and opens nothing; a quick click opens; Ctrl-click selects; nothing lifts while searching.
+- Emulator (Android 17, `input motionevent`): dragging does not fight scrolling, so it ships on the phone too (DECISIONS.md, 2026-12-13, "dragging books ships on the phone too"). Checked: still press selects; quick swipe and slow scroll scroll; hold then move drags onto a book (new group, Rename with the keyboard), onto a tile, and onto "Take out of Classics"; pull to refresh works; a lifted book dragged down at the top does not pull; a drop on empty space does nothing.

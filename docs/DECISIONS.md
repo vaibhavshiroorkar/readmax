@@ -372,3 +372,11 @@ The user asked for Readest-style grouping. Design: `docs/superpowers/specs/2026-
 - **Group by Folders is a live view** of the subfolders, not a copy made at import as Readest does, so it stays right when files move on disk.
 - **Status comes from progress** (not started, reading, finished at 99%); no new stored field.
 - **Shipped in four steps**, one release each: Group by (0.4.14), selecting, nesting, dragging.
+
+## 2026-12-13: dragging books ships on the phone too, 500 ms hold
+
+A book held still (within 8 px) for 500 ms lifts and can be dragged. On a touch screen, a lifted book that stays still another 500 ms, or is let go, starts selecting.
+
+- **Why:** the design asked whether dragging fights scrolling on the phone; if so, dragging would be PC-only. It does not (verified on the emulator, Android 17, with `adb shell input motionevent`): a quick swipe and a slow scroll that starts on a book both scroll; a still press selects; hold then move drags onto a book, a group tile and the bar at the top; pull to refresh still works, and a lifted book dragged down at the top does not pull. The WebView's own long-press (400 ms, `long_press_timeout`) fires first and is ignored; it does not cancel the touch.
+- **How the touch is kept:** once a book lifts, a capture listener cancels `touchmove`, so the page does not scroll under it, and the pull to refresh lets go of a touch another gesture cancelled.
+- **Would change it:** a real finger on the user's phone. `input motionevent` has no jitter and about 200 ms between events, so the 500 ms hold and the 8 px still zone are not yet checked by hand.

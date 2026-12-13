@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Drag books into groups. Hold a book still for half a second, then drag it onto another book to make "Untitled group" with both (its Rename sheet opens), or onto a group tile to put it there. Inside a group a drop moves the book, and a bar at the top moves it up a level (or out of a top-level group). Dragging works in All books grouped by None or Groups and inside your groups; it is off while searching or selecting.
+- On the phone, a long-press selects once the book stays still for another half second, or when you let go, so the same press can lift a book to drag instead.
 - Development: `npm run release:prepare -- X.Y.Z "title"` bumps every version file, stamps the changelog, commits and tags in one step. It refuses to run with uncommitted tracked changes or an empty Unreleased section.
 - Development: the format and lint checks skip `.claude/`. A Claude session's worktree there made the pre-push format check fail on its build files.
 
