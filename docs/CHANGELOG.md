@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.23 (2026-12-14)
+
 - Each library card has a Book details button. With one book selected, the toolbar offers Remove from library. Both paths ask before removing the book and its reading progress. The original files stay on your device.
 
 ## 0.4.22 (2026-12-14)
