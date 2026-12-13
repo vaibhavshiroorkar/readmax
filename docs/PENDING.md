@@ -151,7 +151,8 @@ Findings: COMPETITORS.md ("Top 10 pains", "ReadEra deep-dive") and DECISIONS.md 
 
 Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its own commit, with no behavior change; tests stay green.
 
-- [ ] Group by Folders decodes Android paths in TypeScript, as `logical()` does in Rust (`src-tauri/src/library/source.rs`): give both the same test cases.
+- [ ] Split `src/library/ui` (28 loose files on 2026-12-14, over the 20-file limit) into subfolders by purpose.
+- [ ] `displayPath` in `src/library/library.ts` decodes Android URIs with its own `decodeURIComponent`, which gives up on a malformed escape. Make it use `readable()` from `grouping.ts` and add it to `androidPaths.cases.json`.
 
 ## Release follow-ups (suggestions)
 

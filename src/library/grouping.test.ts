@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { authorNames, folderOf, groupBooks, groupTiles } from "./grouping";
+import androidPaths from "./androidPaths.cases.json";
+import {
+  authorNames,
+  folderOf,
+  groupBooks,
+  groupTiles,
+  readable,
+} from "./grouping";
 import { findGroup, groupTree } from "./groupTree";
 import type { Folder } from "./library";
 import { displayTitle } from "./query";
@@ -159,4 +166,10 @@ describe("grouping", () => {
       ["folder:Books/Comics", "Books/Comics", ["C"]],
     ]);
   });
+});
+
+// The same cases run against logical() in src-tauri/src/library/source.rs.
+describe("Android paths decode as in Rust", () => {
+  for (const { uri, logical } of androidPaths)
+    it(logical, () => expect(readable(uri)).toBe(logical));
 });

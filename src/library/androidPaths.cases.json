@@ -1,0 +1,26 @@
+[
+  {
+    "uri": "content://com.android.externalstorage.documents/tree/primary%3ABooks",
+    "logical": "primary:Books"
+  },
+  {
+    "uri": "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2FSci%20Fi%2FDune.epub",
+    "logical": "primary:Books/Sci Fi/Dune.epub"
+  },
+  {
+    "uri": "content://com.android.externalstorage.documents/tree/1A2B-3C4D%3AComics/document/1A2B-3C4D%3AComics%2FA.cbz",
+    "logical": "1A2B-3C4D:Comics/A.cbz"
+  },
+  {
+    "uri": "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2FCaf%C3%A9.epub",
+    "logical": "primary:Books/Café.epub"
+  },
+  {
+    "uri": "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2F100%.epub",
+    "logical": "primary:Books/100%.epub"
+  },
+  {
+    "uri": "content://com.android.externalstorage.documents/tree/primary%3ABooks/document/primary%3ABooks%2F%zz%20x.epub",
+    "logical": "primary:Books/%zz x.epub"
+  }
+]

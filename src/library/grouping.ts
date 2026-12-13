@@ -176,7 +176,7 @@ export function folderOf(path: string, folders: Folder[]): string | null {
 
 /** A path with "/" separators. An Android URI becomes its decoded document
  *  id, "primary:Books/Dune.epub", as `logical()` does in Rust (source.rs). */
-function readable(path: string): string {
+export function readable(path: string): string {
   let p = path;
   if (path.startsWith("content://")) {
     const doc = path.lastIndexOf("/document/");
@@ -190,14 +190,23 @@ function readable(path: string): string {
   return p.replace(/\\/g, "/").replace(/\/+$/, "");
 }
 
-/** Like Rust's lenient percent_decode: a malformed escape stays as written,
- *  so one odd file name cannot blank the library. */
+/** Like Rust's lenient percent_decode: each valid %XX becomes its byte, a
+ *  malformed escape stays as written, and the bytes read as UTF-8. One odd
+ *  file name cannot blank the library. */
 function decode(s: string): string {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
+  const bytes: number[] = [];
+  for (let i = 0; i < s.length;) {
+    const hex = s.slice(i + 1, i + 3);
+    if (s[i] === "%" && /^[0-9a-fA-F]{2}$/.test(hex)) {
+      bytes.push(parseInt(hex, 16));
+      i += 3;
+    } else {
+      const ch = String.fromCodePoint(s.codePointAt(i)!);
+      bytes.push(...new TextEncoder().encode(ch));
+      i += ch.length;
+    }
   }
+  return new TextDecoder().decode(new Uint8Array(bytes));
 }
 
 /** "C:/Lib/Books" gives "Books"; Android's "primary:Books" gives "Books". */

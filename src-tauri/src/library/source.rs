@@ -304,6 +304,20 @@ mod tests {
         );
     }
 
+    /// The same cases run against `readable()` in src/library/grouping.ts.
+    #[test]
+    fn logical_paths_match_the_shared_cases() {
+        let cases: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../../../src/library/androidPaths.cases.json"))
+                .unwrap();
+        assert!(!cases.is_empty());
+        for case in cases {
+            let uri = case["uri"].as_str().unwrap();
+            let want = case["logical"].as_str().unwrap();
+            assert_eq!(logical(uri), PathBuf::from(want), "{uri}");
+        }
+    }
+
     #[test]
     fn formats_come_from_the_extension() {
         assert_eq!(format_of("A.CBZ"), "cbz");

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Group by Folders on Android: a file name with a stray `%` no longer leaves its whole path undecoded, so the book lands in the right folder.
+- Code: Android path decoding in TypeScript and Rust runs the same test cases (`src/library/androidPaths.cases.json`).
 - Code: `src/reader` split into `engine/`, `settings/`, `text/` and `ui/` folders. No change in behaviour.
 - A small cover breaks its title between words only, never mid-word.
 - Development: CI and release workflows use `checkout` v5, `setup-node` v5, `setup-java` v5 and `upload-artifact` v6, all on Node 24.
