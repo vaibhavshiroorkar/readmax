@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A book opened for the first time starts on its cover page when it has one, instead of skipping to the start of the text. Swipe on to reach the text.
+
 ## 0.4.17 (2026-12-13)
 
 - Drag books into groups. Hold a book still for half a second, then drag it onto another book to make "Untitled group" with both (its Rename sheet opens), or onto a group tile to put it there. Inside a group a drop moves the book, and a bar at the top moves it up a level (or out of a top-level group). Dragging works in All books grouped by None or Groups and inside your groups; it is off while searching or selecting.
