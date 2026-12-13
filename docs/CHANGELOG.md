@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.21 (2026-12-14)
+
 - Share my library: on Windows, Settings, Share my library serves the folders you tick to your phone over home Wi-Fi. It is off by default. On the phone, Online library, Pair with a PC takes the PC's address and a 6-digit code, then the PC shows up as a catalog. Traffic is HTTPS with the PC's certificate pinned at pairing.
 
 ## 0.4.20 (2026-12-14)

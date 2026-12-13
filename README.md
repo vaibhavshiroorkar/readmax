@@ -2,7 +2,7 @@
 
 A reader for EPUB, PDF and comics on Android and Windows. Your library and reading progress sync through your own Google Drive, for free.
 
-Status: v0.4.20. On Windows, Readmax keeps a library of the folders you choose, with series, shelves, tags and covers, grouped the way you like, and opens EPUB, PDF and CBZ files where you left off. Select a word to see its meaning, offline. Browse free catalogs such as Project Gutenberg and save books straight into your library. On Android, 0.4.20 is a test build with the rest of M4's features: volume keys, e-ink mode, rescans when the app comes back, pull to refresh, files that stay open after a restart, and updates from inside the app. M4 (0.5.0) closes after the phone checks listed in [docs/PENDING.md](docs/PENDING.md).
+Status: v0.4.21. On Windows, Readmax keeps a library of the folders you choose, with series, shelves, tags and covers, grouped the way you like, and opens EPUB, PDF and CBZ files where you left off. Select a word to see its meaning, offline. Browse free catalogs such as Project Gutenberg and save books straight into your library. On Android, 0.4.21 is a test build with the rest of M4's features: volume keys, e-ink mode, rescans when the app comes back, pull to refresh, files that stay open after a restart, and updates from inside the app. M4 (0.5.0) closes after the phone checks listed in [docs/PENDING.md](docs/PENDING.md).
 
 ## Install
 
