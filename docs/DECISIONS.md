@@ -380,3 +380,65 @@ A book held still (within 8 px) for 500 ms lifts and can be dragged. On a touch 
 - **Why:** the design asked whether dragging fights scrolling on the phone; if so, dragging would be PC-only. It does not (verified on the emulator, Android 17, with `adb shell input motionevent`): a quick swipe and a slow scroll that starts on a book both scroll; a still press selects; hold then move drags onto a book, a group tile and the bar at the top; pull to refresh still works, and a lifted book dragged down at the top does not pull. The WebView's own long-press (400 ms, `long_press_timeout`) fires first and is ignored; it does not cancel the touch.
 - **How the touch is kept:** once a book lifts, a capture listener cancels `touchmove`, so the page does not scroll under it, and the pull to refresh lets go of a touch another gesture cancelled.
 - **Would change it:** a real finger on the user's phone. `input motionevent` has no jitter and about 200 ms between events, so the 500 ms hold and the 8 px still zone are not yet checked by hand.
+
+## 2026-12-14: metadata source: Open Library first, asked only when the user wants it
+
+**Criteria**, set before comparing: free and legal for a distributed app with no server (must); no secret shipped in the app (must); may be used in a paid version later (high); covers and series quality (high); simple terms (medium).
+
+| Source                                        | Free for a serverless app                                                                  | Secret in the app                 | Paid app allowed                                                               | Quality                                         | Terms                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Open Library                                  | Yes; 1 request/s, 3/s with a User-Agent and email; covers by ISBN 100 per 5 min (verified) | None (verified: no key mentioned) | Not forbidden; "not a backend for high-traffic commercial services" (verified) | Measured below                                  | Cache; no bulk crawl; courtesy link. No licence named for data or covers (verified) |
+| Google Books                                  | Needs a key; a keyless call returned 429 here (verified)                                   | API key                           | No user fee without written permission (verified, terms)                       | Unknown: not measured                           | "Powered by Google", a link per result, no reordering (verified)                    |
+| Hardcover                                     | A personal token or OAuth per user (verified)                                              | None with OAuth                   | Some restrictions on user data (verified)                                      | Unknown: not measured; series data assumed good | Beta, "could break"; images are user uploads, DMCA policy advised (verified)        |
+| Simplest: none, read only what is in the file | Yes                                                                                        | None                              | Yes                                                                            | Already built                                   | None                                                                                |
+
+Sources: [Open Library API](https://openlibrary.org/developers/api), [Covers API](https://openlibrary.org/dev/docs/api/covers), [licensing](https://openlibrary.org/developers/licensing), [Google Books terms](https://developers.google.com/books/terms), [branding](https://developers.google.com/books/branding), [Hardcover API docs source](https://github.com/hardcoverapp/hardcover-docs/blob/main/src/content/docs/api/Getting-Started.mdx).
+
+**Measured** (2026-12-14, 20 books searched by title and author on `search.json`, popular English titles plus two Indian and two Japanese): 20 found, 19 with a cover id, 19 with an ISBN, 4 with a series name out of about 10 series books. One first result was the wrong book of the series ("The Three-Body Problem" gave "The Dark Forest"). Cover correctness was not checked by eye.
+
+**Decision:** use Open Library for missing covers. Keep series from the file and the folder names; take Open Library's series only as a suggestion. Look up one book when the user taps "Find cover", not a background sweep, and cache the answer. Show the match before saving it. **Runner-up:** Hardcover through OAuth, if series turns out to matter more than covers. **What would change it:** a measured Hardcover series hit rate far above 4 of 10, or Open Library limiting us.
+
+The User-Agent asks for a contact address: use a project address, not a personal one (to be chosen).
+
+**ISBN from the file** (not built, not measured):
+
+- EPUB: `dc:identifier` in the OPF. Accept `urn:isbn:...`, `opf:scheme="ISBN"` and EPUB 3 `identifier-type`, then check the check digit, since many identifiers are UUIDs. `meta/epub.rs` does not read it today (verified).
+- PDF: the XMP `prism:isbn` or `dc:identifier` if present, else search the text of the first few pages for "ISBN". Scanned PDFs have no text.
+- How often real files carry one is **unknown**. Measure on the user's library before relying on it. Title and author search is the fallback and the case measured above.
+
+## 2026-12-14: 10,000 books: two things miss the 100 ms target
+
+Target: every interaction under 100 ms. Scripts: [bench/library-10k](bench/library-10k/). Run on the PC at commit 705a977. The phone numbers are Chrome with the CPU slowed 4 times, a stand-in, **not** a phone.
+
+**SQLite** (Python's SQLite 3.53.0, the real schema and `BOOK_SELECT`, median of 7; verified):
+
+| Books in groups | `all_books` | With an index on `shelf_books(hash)` |
+| --------------- | ----------- | ------------------------------------ |
+| 0               | 143 ms      | 159 ms                               |
+| 1,000           | 1,062 ms    | 149 ms                               |
+| 5,000           | 4,328 ms    | 167 ms                               |
+| 10,000          | 9,626 ms    | 154 ms                               |
+
+`shelf_books` has the key `(shelf_id, hash)`, so looking up by `hash` scans the whole table for every book (`SCAN shelf_books` in the query plan). This grows with books times memberships. Counting one folder's books takes 5 ms. `library_books` is a plain (not `async`) Tauri command, so this time likely blocks the window (assumed from Tauri's threading rules; not observed).
+
+**The library screen** (the real React app, production build, faked backend, Chrome 159, 412 x 915; verified):
+
+|                                          | 1,000 books | 10,000 | 10,000 + `content-visibility` | 1,000, CPU x4 | 10,000, CPU x4 | 10,000 + cv, x4 |
+| ---------------------------------------- | ----------- | ------ | ----------------------------- | ------------- | -------------- | --------------- |
+| First grid                               | 0.7 s       | 3.4 s  | 2.7 s                         | 4.2 s         | 26 s           | 14 s            |
+| Type one letter in search                | 55 ms       | 466 ms | 259 ms                        | 423 ms        | 2.6 s          | 1.6 s           |
+| Clear the search                         | 304 ms      | 2.3 s  | 1.0 s                         | 1.6 s         | 15 s           | 7.6 s           |
+| Late frames while scrolling (over 25 ms) | 0 of 120    | 5      | 9                             | 1             | 84             | 118             |
+| DOM elements                             | 9.8k        | 95k    | 95k                           | 9.8k          | 95k            | 95k             |
+
+The grid draws every book. `loading="lazy"` works (119 covers requested of 10,000), and parsing the 3.6 MB list takes 7 ms, so the cost is the DOM.
+
+**Cover cache:** 20 real Open Library covers resized to 360 px, JPEG 82: mean 40 KiB, median 35, max 71 (verified; Pillow, not the app's Rust encoder). 10,000 books: about **400 MB** on disk. No size cap is needed yet, but nothing deletes a cover when its book is removed (searched the code; only a test removes one).
+
+**Decision:**
+
+1. Add the index in a new migration. It is one line and removes the multi-second load.
+2. Virtualize the grid (render only rows near the screen). `content-visibility` alone helps search by about half and makes scrolling worse on a slow CPU, so it is not enough. Libraries were not compared; do that when building.
+3. Delete a book's cover when the book is pruned. Leave the cache size uncapped.
+
+Not measured: a real phone, the Android WebView, folder scan time at 10,000 files, memory on a phone.

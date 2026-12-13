@@ -16,8 +16,6 @@ You test by installing APKs on your phone, with no USB. Each step is checked on 
 Research still open for M4:
 
 - [ ] **Moon+ gap list.** The user's feature-by-feature comparison with Moon+ Reader: which Moon+ features they use daily. Ranked, it orders the work after the phone UI pass.
-- [ ] Research first: mine the 1 to 3 star Play reviews of ReadEra, Moon+ and Readest, plus MobileRead and Reddit threads. Decides: what are the top 10 pains, and which does Readmax already fix?
-- [ ] Research first: a ReadEra deep-dive (features, what its rating praises, document auto-detection, premium price, backup and restore). Decides: what must Readmax match on day one so a ReadEra user does not feel a downgrade?
 - [ ] Research: platform design. Windows 11 Fluent (Mica, focus, scroll) against Material 3 on Android, and how far a WebView app can match each. Decides: keep one shared look (the 0.4.2 choice), or a native-feeling skin per platform?
 - [ ] Research: which e-ink devices to test on (Boox, Hisense, Meebook, Bigme), the Onyx SDK for refresh control, and WebView speed on them.
 - [ ] **Hands-on rival testing on the emulator** (started 2026-12-12). Moon+ Reader 10.8, ReadEra 26.12.04 and Lithium 0.26 are installed from Google Play; the same four sample books sit in `Documents/TestBooks`. Done for Moon+, ReadEra, Lithium and Readest (COMPETITORS.md, the "Hands-on" sections). Still to do: KOReader, which waits for the user to allow "All files access"; and page-turn frame timing for Readest, rerun when nothing else loads the PC.
@@ -136,9 +134,18 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 - Edit a book's title and author in the details panel (the store already supports it).
 - An "inbox" folder: Readmax watches it, hashes each new book, reads its metadata, and moves it to Author/Series/NN Title in the library. A book whose hash is already in the library is skipped. (User idea.)
 - "Next in series": suggest the next unread book of a series you are reading. (User idea.)
-- Research: 10,000-book performance (SQLite queries, grid virtualization, cover cache size). Decides: does every interaction stay under 100 ms?
-- Research: metadata sources (Open Library, Google Books, Hardcover): terms, limits, quality, and ISBN extraction from EPUB and PDF. Decides: which source fills missing covers and series, free and legally?
 - Pick a cover image by hand, and a "regenerate covers" action.
+
+## From the 2026-12-14 research
+
+Findings: COMPETITORS.md ("Top 10 pains", "ReadEra deep-dive") and DECISIONS.md (2026-12-14).
+
+- [ ] **Bug: the library takes seconds to load when many books are in groups** (4.3 s with 5,000, measured). Add an index on `shelf_books(hash)` in a new migration, with a test on the query plan.
+- [ ] Virtualize the library grid. At 10,000 books a search keystroke takes 0.5 s on the PC and 2.6 s at a quarter of its speed.
+- [ ] Delete a book's cached cover when the book is pruned.
+- [ ] Before asking ReadEra users to switch: backup and restore of library data in one file (suggestion).
+- [ ] Open MOBI, AZW3 and FB2 (also under Reader follow-ups; ReadEra users expect them).
+- [ ] "Find cover" for one book through Open Library (suggestion). Needs a project contact address for the User-Agent: you choose it.
 
 ## Code cleanup (found 2026-12-13)
 

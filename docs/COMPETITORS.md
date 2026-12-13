@@ -81,6 +81,51 @@ Status of each app comes from the sections below. "Paid" means the feature needs
 | Ads in free version              | Yes                          | No (assumed)  | Yes          | No                           | No                  | Never                       | n/a                        |
 | Open source                      | No                           | No            | Yes          | Yes (AGPL)                   | Yes (AGPL)          | License decided pre-release | n/a                        |
 
+## Top 10 pains (mined 2026-12-14)
+
+**Sample.** Google Play, US store, English, phone filter, "Most relevant" order: about 100 one-star, 80 two-star and 100 three-star ReadEra reviews; about 100, 80 and 80 for Moon+; 23 reviews at 1 to 3 stars out of the first 120 for Readest (1.7K ratings, 4.5). Reviews run from 2018 to December 2026. The script read more than it printed: roughly 60 to 70 one-star, 30 to 50 two-star and 30 to 40 three-star per big app were read. Plus MobileRead, GitHub and search results. Reddit threads did not come up in search, so Reddit is **unknown**.
+
+**How sure.** Each pain is verified as said by users (read on the store page). The order is a judgement, not a count, so treat the rank as **assumed**. "Readmax" is checked against 0.4.19 code and docs.
+
+| #   | Pain                                                                                                       | Who                                                                                | Examples seen                                                                                                                                                                   | Readmax                                                                                                 |
+| --- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | Ads that interrupt reading: full screen, video, sound, a cookie wall                                       | Moon+ free                                                                         | Many 1 to 3 star reviews, with up to 120 "helpful" votes                                                                                                                        | **Fixed**: no ads                                                                                       |
+| 2   | Wants all files on the phone, scans them unasked, lists non-books                                          | ReadEra, Moon+                                                                     | "scans every folder on your phone" (Dec 2026); Moon+ all-files demand                                                                                                           | **Fixed**: only the folders you pick, with exclude rules and a preview                                  |
+| 3   | Copies, moves or deletes your files; storage fills with duplicates                                         | ReadEra (copies to Download, deletes from Trash), Readest (duplicates the library) | Several in each                                                                                                                                                                 | **Fixed**: books are read where they are; no code deletes a book file (searched `src-tauri` 2026-12-14) |
+| 4   | Lost notes, highlights, bookmarks, position or whole library after an update or a new phone                | All three                                                                          | "lost all of my notes"; restore from an old file wiped Moon+ books                                                                                                              | **Partly**: books keyed by content hash, database backed up before upgrades. No export or restore yet   |
+| 5   | No sync, or sync that needs setup, costs money or goes backward                                            | All three                                                                          | ReadEra "no cross platform"; Moon+ Dropbox broke; Readest issues [5859](https://github.com/readest/readest/issues/5859), [6881](https://github.com/readest/readest/issues/6881) | **Not yet** (M5)                                                                                        |
+| 6   | PDF reading: cannot enlarge or reflow text, margins, crashes on big files                                  | All three                                                                          | The most repeated ReadEra 3-star theme                                                                                                                                          | **Not fixed**: two fit modes only, no reflow or crop                                                    |
+| 7   | Read-aloud: locked behind payment in the background, bad voice, stops                                      | All three                                                                          | Very common in ReadEra and Readest                                                                                                                                              | **Not built** (after 1.0)                                                                               |
+| 8   | Controls hard to find, bars vanish or will not show, accidental page turns                                 | ReadEra, Moon+                                                                     | "bars disappearing" for a year in one review                                                                                                                                    | **Partly**: plain UI, tap zones; one bars bug of ours was fixed before 0.5.0                            |
+| 9   | Highlight colours, custom fonts and other basics behind Premium                                            | ReadEra, Moon+                                                                     | Colours and TTS named most                                                                                                                                                      | **Fixed for fonts** (free); highlights are M6                                                           |
+| 10  | Book will not open, freezes, or renders wrongly (RTL, symbols, maths, SVG), slow import of large libraries | All three                                                                          | Readest import slows badly at 2,815 books ([3714](https://github.com/readest/readest/issues/3714))                                                                              | **Unknown**: not tested against hard books. See the 10,000-book result in DECISIONS.md                  |
+
+Next three worth fixing, after sync: restore and export (4), PDF zoom and crop (6), highlights with free colours (M6).
+
+## ReadEra deep-dive (2026-12-14)
+
+- **Price:** $14.99 once in the US store, 4.8 from 67.9K ratings, 100K+ installs, 30-day refund stated on the page. Verified, [Play](https://play.google.com/store/apps/details?id=org.readera.premium&hl=en&gl=US). The free app shows 4.9 from 1.62M, 50M+.
+- **Premium:** Google Drive sync (books, progress, bookmarks, quotes), background read-aloud, one page of all quotes and notes, one dictionary word list, own fonts, library view modes, extra quote colours, page thumbnails. Verified, same page and [readera.org/premium](https://readera.org/premium).
+- **What reviews praise** (positive reviews read on the free app): no ads, works offline, no account, free, many formats, remembers the page, simple clean UI, finds books by itself, collections and series, highlights and dictionary. Verified as review claims.
+- **Auto-detection:** with "All files access" it scans the whole device; without it, it lists only books handed to it. It can be limited to Downloads or chosen folders, with exclusions. Verified by use (hands-on below). Reviews from 2020 to 2026 object to the permission.
+- **Backup and restore:** Settings has a local backup and restore that leaves out the book files (verified, hands-on). A third-party tool reads it as a `.bak` file holding `library.json` (assumed from [readera-cites](https://readera-cites.netlify.app/); not opened here). The December 2026 release note says backup was improved for very large libraries (verified, Play). Restore was not run: **unknown** how it matches files on a new phone.
+- **Formats:** EPUB, PDF, DOC, DOCX, RTF, MOBI, AZW3, DJVU, FB2, TXT, ODT, CHM, CBZ, CBR, and Markdown since December 2026. Verified, Play.
+
+### Day one: what Readmax must match
+
+| ReadEra has, free                                 | Readmax 0.4.19                        | Needed?                                           |
+| ------------------------------------------------- | ------------------------------------- | ------------------------------------------------- |
+| Opens and remembers the page                      | Yes                                   | Done                                              |
+| Finds books without setup                         | Folders you pick                      | Keep ours; make the first pick easy               |
+| Series, authors, collections, To Read / Have Read | Series, authors, groups, tags, status | Done                                              |
+| Highlights, bookmarks, quotes, notes              | No                                    | **Yes**, M6. The largest gap                      |
+| Dictionary on long press                          | Yes, offline                          | Done, and better                                  |
+| MOBI, AZW3, FB2                                   | No (foliate-js can read them)         | **Yes**, cheap                                    |
+| DOC, DOCX, DJVU, CHM, ODT                         | No                                    | No. Say "books, not office files"                 |
+| Read aloud (foreground)                           | No                                    | Probably; decide after M6                         |
+| Backup and restore of data                        | No                                    | **Yes**: one file, before asking anyone to switch |
+| Search inside a book                              | Unknown: not checked                  | Check                                             |
+
 ## The apps in detail
 
 ### Moon+ Reader (Android only)
@@ -139,7 +184,7 @@ Installed from Google Play on the Android 17 emulator (x86_64, 1080x2400). All v
 
 ### ReadEra (Android)
 
-- **Pricing:** Premium is a one-time payment for all your devices. Verified, [readera.org/premium](https://readera.org/premium). About £14.49 in one UK listing; rated 4.8 from about 63k ratings. Verified (aggregator), [android-stats](https://android-stats.com/d/org.readera.premium/reviews).
+- **Pricing:** Premium is a one-time payment for all your devices. Verified, [readera.org/premium](https://readera.org/premium). $14.99 in the US store (see the deep-dive above).
 - **Premium features:**
   - Google Drive sync of books, documents, progress, bookmarks and quotes.
   - One list of all quotes, notes and reviews.
