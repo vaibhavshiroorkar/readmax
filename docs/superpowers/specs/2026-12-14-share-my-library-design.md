@@ -1,6 +1,6 @@
 # Share my library: design note
 
-Step 6 of "Requested 2026-12-12" in `docs/PENDING.md`. Status: approved by the user 2026-12-14; built in 0.4.20 with the changes under "Built differently".
+Step 6 of "Requested 2026-12-12" in `docs/PENDING.md`. Status: approved by the user 2026-12-14; built in 0.4.21 with the changes under "Built differently".
 
 ## Goal
 
