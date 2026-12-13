@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Development: `npm run release:prepare -- X.Y.Z "title"` bumps every version file, stamps the changelog, commits and tags in one step. It refuses to run with uncommitted tracked changes or an empty Unreleased section.
+- Development: the format and lint checks skip `.claude/`. A Claude session's worktree there made the pre-push format check fail on its build files.
 
 ## 0.4.16 (2026-12-13)
 
