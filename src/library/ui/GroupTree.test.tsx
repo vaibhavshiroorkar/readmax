@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { HOLD_MS } from "../drag";
+import { groupTree } from "../groupTree";
+import { shelf } from "../testing";
+import { GroupTree } from "./GroupTree";
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => {
+  // A hold leaves a click guard that a timer removes (swallowClick.ts).
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+  document.body.innerHTML = "";
+});
+
+function show(onMenu: (path: string) => void, onOpen = vi.fn()) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  act(() => {
+    createRoot(host).render(
+      <GroupTree
+        tree={groupTree([shelf(1, "Fiction")])}
+        books={[]}
+        view={{ kind: "all" }}
+        onOpen={onOpen}
+        onCreate={() => undefined}
+        onMenu={onMenu}
+      />,
+    );
+  });
+  return host.querySelector<HTMLButtonElement>(".side-item")!;
+}
+
+/** jsdom has no PointerEvent; React reads only the type and these fields. */
+function pointer(el: Element, type: string, pointerType = "touch") {
+  const e = new MouseEvent(type, { bubbles: true, clientX: 10, clientY: 10 });
+  Object.defineProperty(e, "pointerType", { value: pointerType });
+  act(() => {
+    el.dispatchEvent(e);
+  });
+}
+
+describe("holding a group in the side menu", () => {
+  // Found on the emulator (0.4.19 work): Android fires no contextmenu on a
+  // long-press over plain text, so the menu never opened there.
+  it("opens its menu after a still touch", () => {
+    vi.useFakeTimers();
+    const onMenu = vi.fn();
+    const item = show(onMenu);
+    pointer(item, "pointerdown");
+    act(() => {
+      vi.advanceTimersByTime(HOLD_MS);
+    });
+    expect(onMenu).toHaveBeenCalledWith("Fiction");
+  });
+
+  it("does not open it on a short tap, which opens the group", () => {
+    vi.useFakeTimers();
+    const onMenu = vi.fn();
+    const onOpen = vi.fn();
+    const item = show(onMenu, onOpen);
+    pointer(item, "pointerdown");
+    pointer(item, "pointerup");
+    act(() => {
+      vi.advanceTimersByTime(HOLD_MS);
+      item.click();
+    });
+    expect(onMenu).not.toHaveBeenCalled();
+    expect(onOpen).toHaveBeenCalledWith("Fiction");
+  });
+
+  it("opens it on a right-click", () => {
+    const onMenu = vi.fn();
+    const item = show(onMenu);
+    act(() => {
+      item.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
+    });
+    expect(onMenu).toHaveBeenCalledTimes(1);
+  });
+});

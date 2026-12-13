@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Hold a group in the side menu or on its tile (right-click on the PC) to open, rename or move, or delete it.
+- Online library: the back button is an arrow beside the search box, so the search box has the row to itself. The intro is one sentence.
+- A group with no books says so in one line.
+
 ## 0.4.18 (2026-12-13)
 
 - A book opened for the first time starts on its cover page when it has one, instead of skipping to the start of the text. Swipe on to reach the text.

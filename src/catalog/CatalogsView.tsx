@@ -123,9 +123,13 @@ export function CatalogsView({
   return (
     <div className="catalog">
       <div className="catalog-bar">
-        <button className="catalog-back" onClick={back}>
-          <Icon name="back" />
-          {trail.length > 1 ? "Back" : "Online library"}
+        <button
+          className="icon-btn catalog-back"
+          aria-label={trail.length > 1 ? "Back" : "Back to Online library"}
+          title="Back"
+          onClick={back}
+        >
+          <Icon name="back" size={24} />
         </button>
         {(source.search || root?.search) && (
           <SearchForm
@@ -239,8 +243,8 @@ function SourceList({
   return (
     <div className="catalog">
       <p className="catalog-intro">
-        Free books from online catalogs, saved into a library folder. Any OPDS
-        catalog works, including your own Calibre, Kavita or Komga server.
+        Free books from OPDS catalogs, including your own Calibre, Kavita or
+        Komga server.
       </p>
       <ul className="catalog-list">
         {sources.map((s) => (

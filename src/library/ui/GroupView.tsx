@@ -1,13 +1,11 @@
 // One of your own groups, opened: the path back up, Rename and Delete, its
 // subgroups as tiles, then the books placed directly in it.
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { BookEntry } from "../books";
 import { keyPath } from "../grouping";
 import type { GroupNode } from "../groupTree";
-import { deleteGroup, renameGroup } from "../library";
-import { usePresence } from "../../ui/presence";
 import { GroupGrid } from "./BookGrid";
-import { DeleteGroupSheet, RenameGroupSheet } from "./GroupSheets";
+import type { GroupStep } from "./GroupMenu";
 import type { LibraryView } from "./useLibraryView";
 import "./groups.css";
 
@@ -48,26 +46,30 @@ export function GroupView({
   node,
   dir,
   grid,
-  run,
+  onGroupMenu,
 }: {
   lv: LibraryView;
   node: GroupNode;
   dir: string;
   grid: (books: BookEntry[]) => ReactNode;
-  run: RunChange;
+  /** Rename and Delete, here or held on a subgroup tile (GroupMenu). */
+  onGroupMenu: (path: string, step?: GroupStep) => void;
 }) {
-  const [editing, setEditing] = useState<"rename" | "delete" | null>(null);
-  const sheet = usePresence(editing);
   const { subgroups, shown } = lv;
-  const close = () => setEditing(null);
 
   return (
     <>
       <div className="chips group-actions">
-        <button className="chip" onClick={() => setEditing("rename")}>
+        <button
+          className="chip"
+          onClick={() => onGroupMenu(node.path, "rename")}
+        >
           Rename
         </button>
-        <button className="chip" onClick={() => setEditing("delete")}>
+        <button
+          className="chip"
+          onClick={() => onGroupMenu(node.path, "delete")}
+        >
           Delete
         </button>
       </div>
@@ -80,6 +82,7 @@ export function GroupView({
             groups={subgroups}
             dir={dir}
             onPick={(g) => lv.openGroup(keyPath(g.key))}
+            onMenu={(g) => onGroupMenu(keyPath(g.key))}
           />
         </section>
       )}
@@ -96,39 +99,8 @@ export function GroupView({
         ))}
       {shown.length === 0 && subgroups.length === 0 && (
         <p className="hint">
-          No books here yet. Select books in the library (press and hold, or
-          Ctrl-click), then choose Add to group.
+          No books yet. Select books in the library, then Add to group.
         </p>
-      )}
-      {sheet.shown === "rename" && (
-        <RenameGroupSheet
-          node={node}
-          leaving={sheet.leaving}
-          onClose={close}
-          onRename={(to) => {
-            close();
-            run(
-              () => renameGroup(node.path, to),
-              `Renamed to ${to}.`,
-              () => lv.openGroup(to),
-            );
-          }}
-        />
-      )}
-      {sheet.shown === "delete" && (
-        <DeleteGroupSheet
-          node={node}
-          leaving={sheet.leaving}
-          onClose={close}
-          onDelete={(subgroups) => {
-            close();
-            run(
-              () => deleteGroup(node.path, subgroups),
-              `Deleted ${node.name}.`,
-              lv.up,
-            );
-          }}
-        />
       )}
     </>
   );

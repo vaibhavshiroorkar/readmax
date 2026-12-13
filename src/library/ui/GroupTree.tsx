@@ -6,6 +6,7 @@ import { keyPath } from "../grouping";
 import { booksUnder, type GroupNode } from "../groupTree";
 import type { View } from "../query";
 import { Icon } from "../../ui/Icon";
+import { useHold } from "./useHold";
 import "./groups.css";
 
 /** The path of the group on screen, lowercased, or null. */
@@ -21,14 +22,18 @@ export function GroupTree({
   view,
   onOpen,
   onCreate,
+  onMenu,
 }: {
   tree: GroupNode[];
   books: BookEntry[];
   view: View;
   onOpen: (path: string) => void;
   onCreate: (name: string) => void;
+  /** Long-press or right-click: the group's options (GroupMenu). */
+  onMenu: (path: string) => void;
 }) {
   const [typing, setTyping] = useState<string | null>(null);
+  const hold = useHold();
   // Paths the user opened, lowercased. The open group's parents show too.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const current = openPath(view);
@@ -75,6 +80,7 @@ export function GroupTree({
                   current === n.path.toLowerCase() ? "page" : undefined
                 }
                 onClick={() => onOpen(n.path)}
+                {...hold(() => onMenu(n.path))}
               >
                 <Icon name="shelf" />
                 <span className="side-label">{n.name}</span>

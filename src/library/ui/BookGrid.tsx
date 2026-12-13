@@ -4,6 +4,7 @@ import { displayTitle } from "../query";
 import { Icon } from "../../ui/Icon";
 import { isAndroid } from "../../ui/platform";
 import { Cover } from "./Cover";
+import { useHold } from "./useHold";
 
 function Progress({ value }: { value: number | null }) {
   if (value === null || value <= 0) return null;
@@ -114,11 +115,16 @@ export function GroupGrid({
   groups,
   dir,
   onPick,
+  onMenu,
 }: {
   groups: BookGroup[];
   dir: string;
   onPick: (group: BookGroup) => void;
+  /** Long-press or right-click: the group's options (your own groups). */
+  onMenu?: (group: BookGroup) => void;
 }) {
+  const hold = useHold();
+  const menu = (g: BookGroup) => (onMenu ? hold(() => onMenu(g)) : {});
   return (
     <ul className="grid">
       {groups.map((g) => (
@@ -128,10 +134,14 @@ export function GroupGrid({
           // Your own groups take dropped books (useBookDrag).
           data-group={g.key.startsWith("group:") ? keyPath(g.key) : undefined}
         >
-          <button className="book-cover series-stack" onClick={() => onPick(g)}>
+          <button
+            className="book-cover series-stack"
+            onClick={() => onPick(g)}
+            {...menu(g)}
+          >
             <Cover book={g.lead} dir={dir} />
           </button>
-          <button className="book-text" onClick={() => onPick(g)}>
+          <button className="book-text" onClick={() => onPick(g)} {...menu(g)}>
             <span className="book-title">{g.name}</span>
             <span className="book-sub">
               {g.books.length} {g.books.length === 1 ? "book" : "books"}

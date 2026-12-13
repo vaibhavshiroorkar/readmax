@@ -18,6 +18,7 @@ import {
 } from "../drag";
 import { findGroup, type GroupNode } from "../groupTree";
 import { changeShelves, createShelf } from "../library";
+import { swallowNextClick } from "../../ui/swallowClick";
 import type { RunChange } from "./GroupView";
 
 interface Options {
@@ -228,20 +229,6 @@ export function useBookDrag(options: Options): BookDrag {
   }, [options.enabled]);
 
   return { dragging, renaming, stopRenaming: () => setRenaming(null) };
-}
-
-/** The click that follows a drop or a long-press would open or toggle the
- *  book under it. Only the next one, and only briefly. */
-function swallowNextClick() {
-  const stop = (e: Event) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-  window.addEventListener("click", stop, { capture: true, once: true });
-  setTimeout(
-    () => window.removeEventListener("click", stop, { capture: true }),
-    400,
-  );
 }
 
 function apply(plan: DropPlan, o: Options, onFresh: (path: string) => void) {

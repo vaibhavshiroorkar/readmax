@@ -20,6 +20,7 @@ interface SidebarProps {
   onView: (v: View) => void;
   onOpenGroup: (path: string) => void;
   onCreateGroup: (name: string) => void;
+  onGroupMenu: (path: string) => void;
   onBench?: () => void;
 }
 
@@ -115,6 +116,7 @@ export function Sidebar(props: SidebarProps) {
           view={view}
           onOpen={props.onOpenGroup}
           onCreate={props.onCreateGroup}
+          onMenu={props.onGroupMenu}
         />
 
         {(duplicates > 0 || missing > 0) && (

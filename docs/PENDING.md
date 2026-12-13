@@ -82,7 +82,14 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - Built: drag a book onto a book (new group), onto a group tile, or onto the bar at the top of a group; on the phone a still long-press selects. Checked in the browser at phone width and on the emulator. Plan: `docs/superpowers/plans/2026-12-13-drag-books.md`. Released in 0.4.17.
    - [ ] Check dragging with a real finger on your phone (the emulator's injected touches have no jitter), and with a mouse on Windows.
    - Built: simpler library sections (design `docs/superpowers/specs/2026-12-13-library-sections-design.md`): Recently read first, no Continue reading, a shorter side menu, Online library. Checked at phone width with the mocked library and on the emulator (the order, the side menu). Released in 0.4.16.
-5. **Share my library** (Windows), after catalogs and grouping. Requested 2026-12-12 in a side chat.
+5. **Requested 2026-12-13 (after 0.4.18)**, in the user's words where it matters:
+   - [ ] The search box in Online library is cut off. Not reproduced: it shows whole on the emulator at font size 1.0 and 1.3, and in the browser from 360 to 411 px wide. 0.4.19 puts the back arrow and the search box on one row, which gives the box more room. Asked the user for a screenshot.
+   - Built: a first pass at redundant text. The Online library back button was a second "Online library" under the title (now an arrow); the Online library intro and the empty group hint are shorter. Released in 0.4.19.
+   - [ ] More redundant text: ask the user which screens they mean.
+   - Built: hold a group (or right-click on the PC), in the side menu or as a tile, for Open, Rename or move, and Delete. Checked in the browser and on the emulator. Released in 0.4.19.
+   - [ ] Online library: keep OPDS catalogs, and add a browser for sites without OPDS ("like Anna's Archive, Z-Library"). Design note first: see "Website sources" in `docs/DECISIONS.md` once written.
+   - [ ] Readmax on the web, "for easy accessibility". Research and a design note first; the user decides before any build.
+6. **Share my library** (Windows), after catalogs and grouping. Requested 2026-12-12 in a side chat.
    - [ ] Off by default. The phone pairs with a code or a QR code.
    - [ ] Serves only folders the user picks, over the home network, as an OPDS feed, so the phone reads it with the catalog code from step 3.
    - [ ] A SECURITY.md entry before it ships: it is the first network service Readmax runs.
@@ -140,6 +147,7 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 
 - [ ] Split `src/reader` (28 loose files, over the 20-file limit) into subfolders by purpose, for example `reader/ui/`, `reader/text/` (selection, definitions) and `reader/settings/`. Move with `git mv` and fix imports in the same commit.
 - [ ] Split `src/catalog/CatalogsView.tsx` (520 lines): `SourceList`, `FeedView` and the download button into their own files.
+- [ ] Split `src/library/ui/LibraryScreen.tsx` (318 lines on 2026-12-13): for example the page switch in `content()` into its own component.
 - [ ] Split `src/reader/ReaderScreen.tsx` (589 lines) and `src/reader/ReaderSheets.tsx` (506 lines) into smaller components.
 - [ ] Group by Folders decodes Android paths in TypeScript, as `logical()` does in Rust (`src-tauri/src/library/source.rs`): give both the same test cases.
 

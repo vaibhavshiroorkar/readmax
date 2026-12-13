@@ -1,9 +1,10 @@
 // The library's book pages: group tiles, an opened group, or a grid.
 import type { BookEntry } from "../books";
-import { GROUP_BY_LABELS, type GroupBy } from "../grouping";
+import { GROUP_BY_LABELS, keyPath, type GroupBy } from "../grouping";
 import { displayTitle } from "../query";
 import { BookGrid, GroupGrid } from "./BookGrid";
 import { DragLayer } from "./DragLayer";
+import type { GroupStep } from "./GroupMenu";
 import { GroupView, type RunChange } from "./GroupView";
 import { useBookDrag } from "./useBookDrag";
 import type { LibraryView } from "./useLibraryView";
@@ -24,6 +25,7 @@ export function BookViews({
   selected,
   onSelect,
   run,
+  onGroupMenu,
 }: {
   lv: LibraryView;
   dir: string;
@@ -32,6 +34,7 @@ export function BookViews({
   selected: ReadonlySet<string>;
   onSelect: (b: BookEntry, range: string[] | null) => void;
   run: RunChange;
+  onGroupMenu: (path: string, step?: GroupStep) => void;
 }) {
   const { tiles, shown, search, by } = lv;
   const draggable = canDrag(lv, selected.size > 0);
@@ -72,7 +75,13 @@ export function BookViews({
     // A search inside a group lists matching books, like any other search.
     if (lv.node && !search)
       return (
-        <GroupView lv={lv} node={lv.node} dir={dir} grid={grid} run={run} />
+        <GroupView
+          lv={lv}
+          node={lv.node}
+          dir={dir}
+          grid={grid}
+          onGroupMenu={onGroupMenu}
+        />
       );
     if (tiles)
       return (
@@ -85,6 +94,9 @@ export function BookViews({
             <GroupGrid
               groups={tiles.groups}
               dir={dir}
+              onMenu={
+                by === "groups" ? (g) => onGroupMenu(keyPath(g.key)) : undefined
+              }
               onPick={(g) =>
                 lv.setView({
                   kind: "group",

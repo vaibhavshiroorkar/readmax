@@ -20,12 +20,14 @@ import { usePresence } from "../../ui/presence";
 import { useLook } from "../../ui/look";
 import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
+import { useNotice } from "../../ui/useNotice";
 import { isAndroid } from "../../ui/platform";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
 import { AddBooksSheet } from "./AddBooksSheet";
 import { BookDetails } from "./BookDetails";
 import { BookViews } from "./BookViews";
 import { FoldersView } from "./FoldersView";
+import { useGroupMenu } from "./GroupMenu";
 import type { RunChange } from "./GroupView";
 import { ImportDialog } from "./ImportDialog";
 import { LibraryAppBar } from "./LibraryAppBar";
@@ -67,12 +69,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     [books, sel.picked],
   );
   const selecting = chosen.length > 0;
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), 5000);
-    return () => clearTimeout(t);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
   const [detailsHash, setDetailsHash] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -147,6 +144,20 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       after?.();
     });
 
+  /** Opens one of your groups from the side menu or a group's menu. */
+  const openGroup = (path: string) => {
+    lv.openGroup(path);
+    setSearch("");
+    setDrawer(false);
+  };
+  const groupMenu = useGroupMenu({
+    tree: lv.tree,
+    viewing: lv.node?.path ?? null,
+    run,
+    onOpen: openGroup,
+    onGone: () => setView({ kind: "all" }),
+  });
+
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
 
@@ -193,6 +204,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         selected={sel.picked}
         onSelect={(b, range) => sel.select(b.hash, range)}
         run={run}
+        onGroupMenu={groupMenu.show}
       />
     );
   }
@@ -220,11 +232,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           setSearch("");
           setDrawer(false);
         }}
-        onOpenGroup={(path) => {
-          lv.openGroup(path);
-          setSearch("");
-          setDrawer(false);
-        }}
+        onOpenGroup={openGroup}
         onCreateGroup={(name) =>
           void attempt("CREATE_SHELF_FAILED", async () => {
             const group = await createShelf(name);
@@ -232,6 +240,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             lv.openGroup(group.name);
           })
         }
+        onGroupMenu={groupMenu.show}
         onBench={onBench}
       />
       <main className="lib-main">
@@ -289,6 +298,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           leaving={details.leaving}
         />
       )}
+      {groupMenu.sheets}
       {preview && (
         <ImportDialog
           preview={preview}
