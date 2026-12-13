@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.16 (2026-12-13)
+
 - All books opens on the book you read last: Recently read is the new default order (an order picked before resets once). The Continue reading row and menu item are gone; each cover still shows its progress.
 - The side menu is shorter: All books, Online library, your groups, then Needs a look, Folders and Settings. Series and Tags left the menu: the Group chip shows them.
 - Catalogs is now Online library, near the top of the side menu and in Add books ("Find books online").
