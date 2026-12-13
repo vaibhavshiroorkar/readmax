@@ -2,6 +2,7 @@
 //! library (folders, shelves, tags, settings). One connection, behind a Mutex.
 
 mod books;
+mod groups;
 mod library;
 
 pub use library::{FileState, ImportedMeta};
