@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.22 (2026-12-14)
+
 - Book details has a Delete book button. Deleting removes the book and its progress from Readmax. The files stay on your device. Open the file again to put it back in your library.
 - EPUBs show cover pages referenced by their guide, even if they also have a navigation document. Library thumbnails can now use covers linked from EPUB navigation. Rescan your folders to retry missing EPUB covers.
 
