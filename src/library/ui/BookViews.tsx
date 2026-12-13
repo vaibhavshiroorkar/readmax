@@ -9,15 +9,26 @@ export function BookViews({
   dir,
   onOpen,
   onDetails,
+  selected,
+  onSelect,
 }: {
   lv: LibraryView;
   dir: string;
   onOpen: (b: BookEntry) => void;
   onDetails: (b: BookEntry) => void;
+  selected: ReadonlySet<string>;
+  onSelect: (b: BookEntry, range: string[] | null) => void;
 }) {
   const { view, tiles, home, reading, shown, search, by } = lv;
   const grid = (books: BookEntry[]) => (
-    <BookGrid books={books} dir={dir} onOpen={onOpen} onDetails={onDetails} />
+    <BookGrid
+      books={books}
+      dir={dir}
+      onOpen={onOpen}
+      onDetails={onDetails}
+      selected={selected}
+      onSelect={onSelect}
+    />
   );
   const continueRow = home && reading.length > 0 && (
     <section className="shelf-section" aria-labelledby="continue-head">

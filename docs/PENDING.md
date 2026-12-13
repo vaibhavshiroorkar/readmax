@@ -73,7 +73,8 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - Checks: a Gutenberg book downloads and opens; a broken feed shows an error, not a blank page.
 4. **Library grouping, Readest style** (0.4.14 to 0.4.17). Requested 2026-12-13. Design: `docs/superpowers/specs/2026-12-13-library-grouping-design.md` (approved 2026-12-13). Groups are labels: a book can be in several (the user's choice).
    - Built: Group by switch and tiles (None, Groups, Series, Authors, Tags, Status, Folders), checked on the emulator except Groups and Tags (no shelves or tags there; covered by unit tests). Plan: `docs/superpowers/plans/2026-12-13-group-by.md`. Released in 0.4.14.
-   - [ ] Select several books; Add to group, Move to group, Remove from this group.
+   - Built: select several books (long-press on the phone; Ctrl or Shift-click on the PC) and Add to group, Move to group, Remove from this group. Checked on the emulator: long-press, tap to toggle, Select all, Add to a new group, Move to a new group (the emptied group falls back to the tiles), Remove, back ends selecting. Plan: `docs/superpowers/plans/2026-12-13-select-books.md`.
+   - [ ] Check on Windows by hand: Ctrl-click and Shift-click select, Escape ends selecting, right-click still opens details.
    - [ ] Nested groups by name path (`Fiction/Fantasy`); the tree in the side menu.
    - [ ] Drag a book onto a book or a group tile.
 5. **Share my library** (Windows), after catalogs and grouping. Requested 2026-12-12 in a side chat.

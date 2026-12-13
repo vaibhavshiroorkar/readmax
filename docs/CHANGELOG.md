@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Select several books and add them to a group, move them to another group, or take them out of this one. Long-press a book on the phone; Ctrl-click or Shift-click on the PC. A new group can be made from the picker.
+
 ## 0.4.14 (2026-12-13)
 
 - Group by, in the library: see your books as tiles by shelf, series, author, tag, reading status or folder. A book with two authors or tags shows under each. The choice is remembered.

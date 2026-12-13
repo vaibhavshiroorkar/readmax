@@ -1,6 +1,8 @@
 import type { BookEntry } from "../books";
 import type { BookGroup } from "../grouping";
 import { displayTitle } from "../query";
+import { Icon } from "../../ui/Icon";
+import { isAndroid } from "../../ui/platform";
 import { Cover } from "./Cover";
 
 function Progress({ value }: { value: number | null }) {
@@ -23,17 +25,26 @@ function subtitle(b: BookEntry): string | null {
   return b.author;
 }
 
+type Modifiers = { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean };
+
 export function BookGrid({
   books,
   dir,
   onOpen,
   onDetails,
+  selected,
+  onSelect,
   variant = "grid",
 }: {
   books: BookEntry[];
   dir: string;
   onOpen: (b: BookEntry) => void;
   onDetails: (b: BookEntry) => void;
+  /** Books picked for a group action. Any picked: a tap toggles a book. */
+  selected?: ReadonlySet<string>;
+  /** Starts or changes a selection. `range` is this grid's order, for a
+   *  Shift-click; null toggles one book. */
+  onSelect?: (b: BookEntry, range: string[] | null) => void;
   /** "row": cards with progress, for Continue reading. */
   variant?: "grid" | "row";
 }) {
@@ -47,26 +58,57 @@ export function BookGrid({
         onDetails={onDetails}
       />
     );
+  const selecting = (selected?.size ?? 0) > 0;
+  const order = () => books.map((x) => x.hash);
+  /** True when the click selected rather than opened. On the PC, Ctrl or
+   *  Shift starts selecting; once started, any tap toggles. */
+  const select = (b: BookEntry, e: Modifiers): boolean => {
+    if (!onSelect || !(selecting || e.ctrlKey || e.metaKey || e.shiftKey))
+      return false;
+    onSelect(b, e.shiftKey ? order() : null);
+    return true;
+  };
   return (
     <ul className="grid">
       {books.map((b) => (
         <li
           key={b.hash}
           className={b.copies === 0 ? "book book-missing" : "book"}
+          data-selected={selected?.has(b.hash) || undefined}
         >
           <button
             className="book-cover"
-            onClick={() => (b.copies === 0 ? onDetails(b) : onOpen(b))}
+            onClick={(e) => {
+              if (select(b, e)) return;
+              if (b.copies === 0) onDetails(b);
+              else onOpen(b);
+            }}
             onContextMenu={(e) => {
               e.preventDefault();
-              onDetails(b);
+              // A long-press on the phone selects; a right-click on the PC
+              // shows the details.
+              if (onSelect && isAndroid) onSelect(b, null);
+              else onDetails(b);
             }}
-            aria-label={`Open ${displayTitle(b)}`}
+            aria-label={
+              selecting
+                ? `Select ${displayTitle(b)}`
+                : `Open ${displayTitle(b)}`
+            }
+            aria-pressed={selecting ? selected?.has(b.hash) : undefined}
           >
             <Cover book={b} dir={dir} />
             <Progress value={b.progress} />
+            <span className="book-check" aria-hidden="true">
+              <Icon name="check" size={18} />
+            </span>
           </button>
-          <button className="book-text" onClick={() => onDetails(b)}>
+          <button
+            className="book-text"
+            onClick={(e) => {
+              if (!select(b, e)) onDetails(b);
+            }}
+          >
             <span className="book-title">{displayTitle(b)}</span>
             {subtitle(b) && <span className="book-sub">{subtitle(b)}</span>}
           </button>

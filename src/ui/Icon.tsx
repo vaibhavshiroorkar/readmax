@@ -27,6 +27,7 @@ const PATHS = {
   menu: "M4 7h16M4 12h16M4 17h16",
   back: "M15 5l-7 7 7 7",
   close: "M6 6l12 12M18 6 6 18",
+  check: "M5 12.5l4.5 4.5L19 7.5",
   toc: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
   text: "M4 19 9 5l5 14M6 14h6M15 19l3-8 3 8M16 17h4",
   theme:

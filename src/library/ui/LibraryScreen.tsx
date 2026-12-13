@@ -1,5 +1,5 @@
 // The start screen: the library, with folders, shelves, tags and series.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { pickBook, type BookEntry } from "../books";
 import {
   addPickedFolder,
@@ -16,22 +16,24 @@ import { useUpdate } from "../../update/useUpdate";
 import { logFailure } from "../../util/log";
 import { CatalogsView } from "../../catalog/CatalogsView";
 import { SettingsView } from "../../settings/SettingsView";
-import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
 import { useLook } from "../../ui/look";
 import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
 import { isAndroid } from "../../ui/platform";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
-import { PULL_TRIGGER } from "../../ui/pull";
 import { AddBooksSheet } from "./AddBooksSheet";
 import { BookDetails } from "./BookDetails";
 import { BookViews } from "./BookViews";
 import { FoldersView } from "./FoldersView";
 import { ImportDialog } from "./ImportDialog";
+import { LibraryAppBar } from "./LibraryAppBar";
 import { LibraryToolbar } from "./LibraryToolbar";
+import { PullIndicator } from "./PullIndicator";
+import { SelectionBar } from "./SelectionBar";
 import { Sidebar } from "./Sidebar";
 import { useLibraryView } from "./useLibraryView";
+import { useSelection } from "./useSelection";
 import { Welcome } from "./Welcome";
 import "./library.css";
 
@@ -55,8 +57,21 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     wasActive.current = active;
   }, [active, reload]);
   const update = useUpdate();
-  const lv = useLibraryView(lib);
+  const sel = useSelection();
+  const lv = useLibraryView(lib, sel.clear);
   const { view, viewState, setView, search, setSearch, books } = lv;
+  // Selected books still in the library: a rescan may have dropped some.
+  const chosen = useMemo(
+    () => books.filter((b) => sel.picked.has(b.hash)).map((b) => b.hash),
+    [books, sel.picked],
+  );
+  const selecting = chosen.length > 0;
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
   const [detailsHash, setDetailsHash] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +81,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     isAndroid &&
       active &&
       !drawer &&
+      !selecting &&
       detailsHash === null &&
       viewState.kind !== "settings" &&
       viewState.kind !== "folders" &&
@@ -102,6 +118,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
 
   async function attempt(tag: string, action: () => Promise<void>) {
     setError(null);
+    setNotice(null);
     try {
       await action();
     } catch (e) {
@@ -118,6 +135,15 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       const entry = await pickBook();
       if (entry) onOpen(entry);
     });
+
+  // The group on screen, when it is one of the user's: Move and Remove act on it.
+  const groupId =
+    view.kind === "shelf"
+      ? view.id
+      : view.kind === "group" && view.by === "groups"
+        ? Number(view.key.slice("shelf:".length))
+        : null;
+  const shelf = lib.shelves.find((s) => s.id === groupId) ?? null;
 
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
@@ -162,6 +188,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         dir={lib.coverDir}
         onOpen={onOpen}
         onDetails={(b) => setDetailsHash(b.hash)}
+        selected={sel.picked}
+        onSelect={(b, range) => sel.select(b.hash, range)}
       />
     );
   }
@@ -178,7 +206,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     view.kind !== "series";
 
   return (
-    <div className="lib">
+    <div className="lib" data-selecting={selecting || undefined}>
       <Sidebar
         books={books}
         shelves={lib.shelves}
@@ -203,69 +231,44 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         onBench={onBench}
       />
       <main className="lib-main">
-        {(pull.offset > 0 || pull.refreshing) && (
-          <div
-            className={pull.refreshing ? "pull refreshing" : "pull"}
-            style={{
-              translate: `-50% ${pull.offset}px`,
-              opacity: Math.min(1, pull.offset / PULL_TRIGGER),
-            }}
-            role="status"
-            aria-label={
-              pull.refreshing
-                ? "Checking your folders for new books"
-                : "Pull to check your folders"
+        <PullIndicator pull={pull} />
+        {selecting ? (
+          <SelectionBar
+            hashes={chosen}
+            visible={(lv.tiles ? lv.tiles.rest : lv.shown).map((b) => b.hash)}
+            shelf={shelf}
+            shelves={lib.shelves}
+            onSelectAll={() =>
+              sel.selectAll(
+                (lv.tiles ? lv.tiles.rest : lv.shown).map((b) => b.hash),
+              )
             }
-          >
-            <span style={{ rotate: `${pull.offset * 3}deg` }}>
-              <Icon name="refresh" size={22} />
-            </span>
-          </div>
+            onCancel={sel.clear}
+            run={(change, done) =>
+              void attempt("CHANGE_GROUPS_FAILED", async () => {
+                await change();
+                await lib.reload();
+                sel.clear();
+                setNotice(done);
+              })
+            }
+          />
+        ) : (
+          <LibraryAppBar
+            lv={lv}
+            noLibrary={noLibrary}
+            onMenu={() => setDrawer(true)}
+            onAdd={() => setAdding(true)}
+          />
         )}
-        <header className="appbar">
-          <button
-            className="icon-btn appbar-menu"
-            aria-label="Open the menu"
-            onClick={() => setDrawer(true)}
-          >
-            <Icon name="menu" size={24} />
-          </button>
-          {view.kind === "settings" && view.category && (
-            <button
-              className="icon-btn"
-              aria-label="Back to Settings"
-              onClick={() => setView({ kind: "settings" })}
-            >
-              <Icon name="back" size={24} />
-            </button>
-          )}
-          {view.kind === "group" && (
-            <button
-              className="icon-btn"
-              aria-label={view.from === "series" ? "Back to series" : "Back"}
-              onClick={() => setView({ kind: view.from })}
-            >
-              <Icon name="back" size={24} />
-            </button>
-          )}
-          <h1>
-            {noLibrary && view.kind !== "catalogs" ? "Readmax" : lv.title}
-          </h1>
-          {!noLibrary &&
-            view.kind !== "settings" &&
-            view.kind !== "catalogs" && (
-              <button
-                className="primary add-books"
-                onClick={() => setAdding(true)}
-              >
-                <Icon name="plus" size={22} />
-                Add books
-              </button>
-            )}
-        </header>
         <UpdateBanner state={update.state} onInstall={update.install} />
         {showFind && <LibraryToolbar lv={lv} showSort={showSort} />}
         {(error ?? lib.error) && <p className="error">{error ?? lib.error}</p>}
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
         {content()}
       </main>
       {addSheet.shown && (

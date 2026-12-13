@@ -53,8 +53,9 @@ const TITLES: Record<
   settings: "Settings",
 };
 
-export function useLibraryView(lib: LibraryState) {
-  const [viewState, setView] = useState<View>({ kind: "all" });
+/** `onLeave` runs before every change of view: a selection ends there. */
+export function useLibraryView(lib: LibraryState, onLeave: () => void) {
+  const [viewState, setViewState] = useState<View>({ kind: "all" });
   const [search, setSearch] = useState("");
   const [sort, setSortState] = useState<SortKey>(loadSort);
   const [groupBy, setGroupByState] = useState<GroupBy>(loadGroupBy);
@@ -112,6 +113,11 @@ export function useLibraryView(lib: LibraryState) {
           : view.kind === "settings" && view.category
             ? categoryLabel(view.category)
             : TITLES[view.kind];
+
+  function setView(v: View) {
+    onLeave();
+    setViewState(v);
+  }
 
   function setGroupBy(g: GroupBy) {
     localStorage.setItem(GROUP_KEY, g);

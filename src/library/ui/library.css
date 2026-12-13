@@ -1107,7 +1107,93 @@
   display: none;
 }
 
+/* Selecting several books. While selecting, every cover shows a ring that
+   fills when the book is picked; tiles and Continue reading rest, so a stray
+   tap cannot leave the view. */
+.lib .book-check {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  display: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  color: transparent;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+.lib[data-selecting] .book-check {
+  display: grid;
+}
+
+.lib .book[data-selected] .book-check {
+  display: grid;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.lib .book[data-selected] .cover {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lib[data-selecting] .continue-row,
+.lib[data-selecting] .book.series {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.lib .select-bar .chip {
+  border: 1px solid var(--line);
+}
+
+.lib .notice {
+  color: var(--ink-soft);
+}
+
+.select-actions {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: 1.1rem;
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
+  translate: -50% 0;
+}
+
+.lib .select-actions button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.8rem;
+  white-space: nowrap;
+}
+
+.sheet .group-filter {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
 @media (max-width: 760px) {
+  .select-actions {
+    right: 0.75rem;
+    left: 0.75rem;
+    flex-wrap: wrap;
+    translate: none;
+  }
+
+  .lib .select-actions button {
+    flex: 1 1 auto;
+  }
+
   .lib {
     grid-template-columns: 1fr;
   }
