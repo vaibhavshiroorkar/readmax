@@ -22,6 +22,7 @@ const PATHS = {
   file: "M6 3h8l4 4v14H6zM14 3v4h4",
   menu: "M4 7h16M4 12h16M4 17h16",
   back: "M15 5l-7 7 7 7",
+  up: "M12 19V5M5.5 11.5 12 5l6.5 6.5",
   close: "M6 6l12 12M18 6 6 18",
   check: "M5 12.5l4.5 4.5L19 7.5",
   toc: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",

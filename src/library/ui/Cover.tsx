@@ -5,7 +5,17 @@ import { coverTone, displayTitle } from "../query";
 /** The cached cover, or a typographic one in the book's own tone. */
 export function Cover({ book, dir }: { book: BookEntry; dir: string }) {
   const url = coverUrl(dir, book);
-  if (url) return <img className="cover" src={url} alt="" loading="lazy" />;
+  // No native image drag: it would take the pointer from useBookDrag.
+  if (url)
+    return (
+      <img
+        className="cover"
+        src={url}
+        alt=""
+        loading="lazy"
+        draggable={false}
+      />
+    );
   return (
     <div
       className="cover cover-made"

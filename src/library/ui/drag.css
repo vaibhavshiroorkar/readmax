@@ -1,0 +1,68 @@
+/* Dragging a book (useBookDrag): the lifted book, the copy under the
+   pointer, the ring on the drop target and the "Move up a level" bar. */
+
+.lib .book[data-book],
+.lib .book[data-group] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lib .book[data-lifted] .book-cover {
+  scale: 1.05;
+  transition: scale 0.12s ease-out;
+}
+
+.book-dragging .lib .book[data-lifted] {
+  opacity: 0.35;
+}
+
+.book-dragging,
+.book-dragging * {
+  cursor: grabbing !important;
+}
+
+.drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.3);
+  opacity: 0.92;
+  pointer-events: none;
+  rotate: -3deg;
+}
+
+.drag-ghost .cover {
+  width: 100%;
+}
+
+.lib .book[data-drop-over] .book-cover,
+.lib .book[data-drop-over] .series-stack {
+  border-radius: 10px;
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.lib .drop-up {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 4rem;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.lib .drop-up[data-drop-over] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}

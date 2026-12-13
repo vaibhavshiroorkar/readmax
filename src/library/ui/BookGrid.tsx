@@ -1,5 +1,5 @@
 import type { BookEntry } from "../books";
-import type { BookGroup } from "../grouping";
+import { keyPath, type BookGroup } from "../grouping";
 import { displayTitle } from "../query";
 import { Icon } from "../../ui/Icon";
 import { isAndroid } from "../../ui/platform";
@@ -34,11 +34,15 @@ export function BookGrid({
   onDetails,
   selected,
   onSelect,
+  longPressDrags = false,
 }: {
   books: BookEntry[];
   dir: string;
   onOpen: (b: BookEntry) => void;
   onDetails: (b: BookEntry) => void;
+  /** On the phone a long-press lifts the book to drag (useBookDrag), and
+   *  selects only if it does not move. */
+  longPressDrags?: boolean;
   /** Books picked for a group action. Any picked: a tap toggles a book. */
   selected?: ReadonlySet<string>;
   /** Starts or changes a selection. `range` is this grid's order, for a
@@ -62,6 +66,7 @@ export function BookGrid({
           key={b.hash}
           className={b.copies === 0 ? "book book-missing" : "book"}
           data-selected={selected?.has(b.hash) || undefined}
+          data-book={b.hash}
         >
           <button
             className="book-cover"
@@ -74,8 +79,8 @@ export function BookGrid({
               e.preventDefault();
               // A long-press on the phone selects; a right-click on the PC
               // shows the details.
-              if (onSelect && isAndroid) onSelect(b, null);
-              else onDetails(b);
+              if (!onSelect || !isAndroid) onDetails(b);
+              else if (!longPressDrags) onSelect(b, null);
             }}
             aria-label={
               selecting
@@ -117,7 +122,12 @@ export function GroupGrid({
   return (
     <ul className="grid">
       {groups.map((g) => (
-        <li key={g.key} className="book series">
+        <li
+          key={g.key}
+          className="book series"
+          // Your own groups take dropped books (useBookDrag).
+          data-group={g.key.startsWith("group:") ? keyPath(g.key) : undefined}
+        >
           <button className="book-cover series-stack" onClick={() => onPick(g)}>
             <Cover book={g.lead} dir={dir} />
           </button>

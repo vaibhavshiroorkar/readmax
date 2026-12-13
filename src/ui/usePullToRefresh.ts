@@ -44,6 +44,12 @@ export function usePullToRefresh(
     };
     const onMove = (e: TouchEvent) => {
       if (!start) return;
+      // Another gesture took the touch (a book lifted to drag): not a pull.
+      if (e.defaultPrevented) {
+        start = null;
+        if (offset) setPull({ offset: 0, refreshing: false });
+        return;
+      }
       const dx = e.touches[0].clientX - start.x;
       const dy = e.touches[0].clientY - start.y;
       // A sideways or upward start is a scroll, not a pull.
