@@ -4,6 +4,8 @@
 mod books;
 mod groups;
 mod library;
+#[cfg(desktop)]
+mod share;
 
 pub use library::{FileState, ImportedMeta};
 
