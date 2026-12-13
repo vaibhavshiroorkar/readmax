@@ -14,8 +14,6 @@ import { useRescanOnResume } from "../resumeRescan";
 import { UpdateBanner } from "../../update/UpdateBanner";
 import { useUpdate } from "../../update/useUpdate";
 import { logFailure } from "../../util/log";
-import { CatalogsView } from "../../catalog/CatalogsView";
-import { SettingsView } from "../../settings/SettingsView";
 import { usePresence } from "../../ui/presence";
 import { useLook } from "../../ui/look";
 import { useSystemBars } from "../../ui/systemBars";
@@ -25,19 +23,17 @@ import { isAndroid } from "../../ui/platform";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
 import { AddBooksSheet } from "./AddBooksSheet";
 import { BookDetails } from "./BookDetails";
-import { BookViews } from "./BookViews";
-import { FoldersView } from "./FoldersView";
 import { useGroupMenu } from "./GroupMenu";
 import type { RunChange } from "./GroupView";
 import { ImportDialog } from "./ImportDialog";
 import { LibraryAppBar } from "./LibraryAppBar";
+import { LibraryPage } from "./LibraryPage";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { PullIndicator } from "./PullIndicator";
 import { SelectionBar } from "./SelectionBar";
 import { Sidebar } from "./Sidebar";
 import { useLibraryView } from "./useLibraryView";
 import { useSelection } from "./useSelection";
-import { Welcome } from "./Welcome";
 import "./library.css";
 
 interface Props {
@@ -161,54 +157,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
 
-  function content() {
-    if (view.kind === "settings")
-      return (
-        <SettingsView
-          version={update.version}
-          category={view.category}
-          onCategory={(category) => setView({ kind: "settings", category })}
-          onFolders={() => setView({ kind: "folders" })}
-        />
-      );
-    if (view.kind === "folders")
-      return (
-        <FoldersView
-          folders={lib.folders}
-          lastReport={lib.lastReport}
-          onAdd={() => void addFolder()}
-          onChanged={lib.reload}
-        />
-      );
-    if (view.kind === "catalogs")
-      return (
-        <CatalogsView
-          folders={lib.folders}
-          onAddFolder={() => void addFolder()}
-        />
-      );
-    if (lib.books === null) return null;
-    if (noLibrary)
-      return (
-        <Welcome
-          onAddFolder={() => void addFolder()}
-          onOpenFile={() => void openFile()}
-        />
-      );
-    return (
-      <BookViews
-        lv={lv}
-        dir={lib.coverDir}
-        onOpen={onOpen}
-        onDetails={(b) => setDetailsHash(b.hash)}
-        selected={sel.picked}
-        onSelect={(b, range) => sel.select(b.hash, range)}
-        run={run}
-        onGroupMenu={groupMenu.show}
-      />
-    );
-  }
-
   const showFind =
     view.kind !== "folders" &&
     view.kind !== "settings" &&
@@ -275,7 +223,20 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             {notice}
           </p>
         )}
-        {content()}
+        <LibraryPage
+          lv={lv}
+          lib={lib}
+          version={update.version}
+          noLibrary={noLibrary}
+          selected={sel.picked}
+          onSelect={(b, range) => sel.select(b.hash, range)}
+          onOpen={onOpen}
+          onDetails={(b) => setDetailsHash(b.hash)}
+          onAddFolder={() => void addFolder()}
+          onOpenFile={() => void openFile()}
+          run={run}
+          onGroupMenu={groupMenu.show}
+        />
       </main>
       {addSheet.shown && (
         <AddBooksSheet

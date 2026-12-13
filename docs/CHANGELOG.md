@@ -8,6 +8,7 @@
 - Android: a library folder added before 0.4.13 could not take catalog downloads. The failed download now offers "Allow downloads", which opens the folder picker at that folder; choose it to allow writing, and the book saves. No need to remove and add the folder again.
 - Research: top 10 reader pains, a ReadEra deep-dive, metadata sources and a 10,000-book benchmark (COMPETITORS.md, DECISIONS.md).
 - Code: `CatalogsView` split into `SourceList`, `FeedView`, `DownloadButton` and `CatalogControls`. No change in behaviour.
+- Code: the library's page switch moved out of `LibraryScreen` into `LibraryPage`. No change in behaviour.
 
 ## 0.4.19 (2026-12-13)
 
