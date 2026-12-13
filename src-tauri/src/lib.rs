@@ -8,6 +8,8 @@ mod fonts;
 mod library;
 #[cfg(desktop)]
 mod net;
+#[cfg(desktop)]
+mod share;
 mod store;
 #[cfg(desktop)]
 mod tray;
