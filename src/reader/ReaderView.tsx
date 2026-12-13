@@ -7,6 +7,7 @@ import {
   type RelocateDetail,
   type RelocateReason,
 } from "./foliate";
+import { coverPage } from "./opening";
 import "./ReaderView.css";
 
 interface ReaderViewProps {
@@ -93,7 +94,13 @@ async function initAt(
   location: string | number | null | undefined,
 ): Promise<void> {
   if (location === undefined) return view.init({ showTextStart: false });
-  if (location === null) return view.init({ showTextStart: true });
+  if (location === null) {
+    // A new book: its cover page, else the start of its text.
+    const cover = coverPage(view.book);
+    return cover
+      ? view.init({ lastLocation: cover })
+      : view.init({ showTextStart: true });
+  }
   try {
     await view.init({ lastLocation: location });
   } catch (error) {

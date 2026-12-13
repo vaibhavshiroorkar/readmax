@@ -1,5 +1,6 @@
 // Typed surface over foliate-js's <foliate-view> element. Only what Readmax
 // uses is declared here; add members as features need them.
+import type { OpeningBook } from "./opening";
 import "foliate-js/view.js";
 
 export interface TocItem {
@@ -28,7 +29,7 @@ export interface RelocateDetail {
 export type RelocateReason =
   "page" | "scroll" | "snap" | "navigation" | "selection" | "anchor";
 
-export interface FoliateBook {
+export interface FoliateBook extends OpeningBook {
   metadata?: { title?: unknown; author?: unknown };
   toc?: TocItem[];
   dir?: string;
