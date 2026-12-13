@@ -35,7 +35,10 @@ export function Sheet({
   useBackLayer(!leaving, onClose);
   useEffect(() => {
     if (leaving) return;
-    panel.current?.focus();
+    // A field inside with autoFocus took the focus first (child effects run
+    // before this one); keep it there, so typing reaches the field.
+    if (!panel.current?.contains(document.activeElement))
+      panel.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
