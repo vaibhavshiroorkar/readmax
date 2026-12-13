@@ -34,7 +34,6 @@ export function BookGrid({
   onDetails,
   selected,
   onSelect,
-  variant = "grid",
 }: {
   books: BookEntry[];
   dir: string;
@@ -45,19 +44,7 @@ export function BookGrid({
   /** Starts or changes a selection. `range` is this grid's order, for a
    *  Shift-click; null toggles one book. */
   onSelect?: (b: BookEntry, range: string[] | null) => void;
-  /** "row": cards with progress, for Continue reading. */
-  variant?: "grid" | "row";
 }) {
-  const row = variant === "row";
-  if (row)
-    return (
-      <ContinueRow
-        books={books}
-        dir={dir}
-        onOpen={onOpen}
-        onDetails={onDetails}
-      />
-    );
   const selecting = (selected?.size ?? 0) > 0;
   const order = () => books.map((x) => x.hash);
   /** True when the click selected rather than opened. On the PC, Ctrl or
@@ -118,53 +105,6 @@ export function BookGrid({
   );
 }
 
-/** Books in progress: a card each, with how far you got. */
-function ContinueRow({
-  books,
-  dir,
-  onOpen,
-  onDetails,
-}: {
-  books: BookEntry[];
-  dir: string;
-  onOpen: (b: BookEntry) => void;
-  onDetails: (b: BookEntry) => void;
-}) {
-  return (
-    <ul className="continue-row">
-      {books.map((b) => {
-        const pct = Math.round((b.progress ?? 0) * 100);
-        return (
-          <li key={b.hash}>
-            <button
-              className="continue-card"
-              onClick={() => onOpen(b)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                onDetails(b);
-              }}
-              aria-label={`Continue ${displayTitle(b)}, ${pct}% read`}
-            >
-              <Cover book={b} dir={dir} />
-              <span className="continue-text">
-                <span className="book-title">{displayTitle(b)}</span>
-                {b.author && <span className="book-sub">{b.author}</span>}
-                <span className="continue-progress">
-                  <span className="continue-bar">
-                    <span style={{ width: `${pct}%` }} />
-                  </span>
-                  {pct}%
-                </span>
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** One tile per group: the lead book's cover on a stack, the name, counts. */
 export function GroupGrid({
   groups,
   dir,

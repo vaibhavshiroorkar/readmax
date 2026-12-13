@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- All books opens on the book you read last: Recently read is the new default order (an order picked before resets once). The Continue reading row and menu item are gone; each cover still shows its progress.
+- The side menu is shorter: All books, Online library, your groups, then Needs a look, Folders and Settings. Series and Tags left the menu: the Group chip shows them.
+- Catalogs is now Online library, near the top of the side menu and in Add books ("Find books online").
 - Groups inside groups: name a group `Fiction/Fantasy` and it sits inside `Fiction`. The side menu's Shelves section is now Groups, shown as a tree. Opening a group shows its subgroups as tiles, then its own books, with the path back above the title; Back steps up one level.
 - Rename and delete a group from its page. Renaming moves its subgroups with it, and changing the path moves the group (`Fiction/Fantasy` to `Fantasy`). Deleting asks whether to delete the subgroups too or move them up a level. Books stay in the library.
 - Add to group shows the tree, and New group accepts `/` to nest. A name that differs from another group's only in capital letters is refused.

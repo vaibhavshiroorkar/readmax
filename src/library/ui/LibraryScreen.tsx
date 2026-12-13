@@ -50,7 +50,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const { dark } = useLook();
   // The library page colors in library.css.
   useSystemBars(dark ? "#0f1012" : "#ffffff", !dark, active);
-  // Back from a book: its progress and "Continue reading" changed.
+  // Back from a book: its progress and its place in Recently read changed.
   const { reload } = lib;
   const wasActive = useRef(active);
   useEffect(() => {
@@ -202,11 +202,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     view.kind !== "settings" &&
     view.kind !== "catalogs" &&
     !noLibrary;
-  const showSort =
-    showFind &&
-    !(view.kind === "group" && view.by === "series") &&
-    view.kind !== "reading" &&
-    view.kind !== "series";
+  const showSort = showFind && !(view.kind === "group" && view.by === "series");
 
   return (
     <div className="lib" data-selecting={selecting || undefined}>
@@ -278,6 +274,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onClose={() => setAdding(false)}
           onAddFolder={() => void addFolder()}
           onOpenFile={() => void openFile()}
+          onOnline={() => setView({ kind: "catalogs" })}
         />
       )}
       {detailsBook && (

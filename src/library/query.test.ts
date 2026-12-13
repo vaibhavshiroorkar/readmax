@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  allTags,
   booksFor,
   coverTone,
   COVER_TONES,
+  DEFAULT_SORT,
   displayTitle,
   matches,
 } from "./query";
@@ -43,43 +43,28 @@ describe("library query", () => {
     expect(matches(b, "  ")).toBe(true);
   });
 
-  it("continue reading leaves out books whose file is missing", () => {
-    const here = book({ title: "Here", lastOpened: 5, progress: 0.3 });
-    const gone = book({
-      title: "Gone",
-      lastOpened: 9,
-      progress: 0.5,
-      copies: 0,
-    });
+  it("opens on the book read last, then the unopened ones by title", () => {
+    expect(DEFAULT_SORT).toBe("opened");
+    const old = book({ title: "Old", lastOpened: 5 });
+    const now = book({ title: "Now", lastOpened: 9 });
+    const b = book({ title: "B" });
+    const a = book({ title: "A" });
     expect(
-      titles(booksFor([here, gone], { kind: "reading" }, "", "title")),
-    ).toEqual(["Here"]);
+      titles(booksFor([b, old, a, now], { kind: "all" }, "", DEFAULT_SORT)),
+    ).toEqual(["Now", "Old", "A", "B"]);
   });
 
-  it("views: reading, missing, duplicates, tag", () => {
-    const reading = book({ title: "R", lastOpened: 5, progress: 0.4 });
+  it("views: missing, duplicates", () => {
     const done = book({ title: "D", lastOpened: 9, progress: 1 });
     const gone = book({ title: "G", copies: 0, shelves: [7] });
     const twice = book({ title: "T", copies: 2, tags: ["x"] });
-    const all = [reading, done, gone, twice];
-    expect(titles(booksFor(all, { kind: "reading" }, "", "title"))).toEqual([
-      "R",
-    ]);
+    const all = [done, gone, twice];
     expect(titles(booksFor(all, { kind: "missing" }, "", "title"))).toEqual([
       "G",
     ]);
     expect(titles(booksFor(all, { kind: "duplicates" }, "", "title"))).toEqual([
       "T",
     ]);
-    expect(
-      titles(booksFor(all, { kind: "tag", tag: "x" }, "", "title")),
-    ).toEqual(["T"]);
-  });
-
-  it("lists tags once, sorted", () => {
-    expect(
-      allTags([book({ tags: ["b", "a"] }), book({ tags: ["a"] })]),
-    ).toEqual(["a", "b"]);
   });
 
   it("gives each book a stable cover tone", () => {

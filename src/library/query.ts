@@ -6,18 +6,10 @@ import type { GroupBy } from "./grouping";
 
 export type View =
   | { kind: "all" }
-  | { kind: "reading" }
-  | { kind: "series" }
-  /** One tile of a grouping, opened; `from` is where Back returns. Your own
-   *  groups are keyed by path ("group:Fiction/Fantasy"), and Back steps up
-   *  one level before it returns to `from`. */
-  | {
-      kind: "group";
-      by: Exclude<GroupBy, "none">;
-      key: string;
-      from: "all" | "series";
-    }
-  | { kind: "tag"; tag: string }
+  /** One tile of a grouping, opened. Your own groups are keyed by path
+   *  ("group:Fiction/Fantasy"), and Back steps up one level before it
+   *  returns to All books. */
+  | { kind: "group"; by: Exclude<GroupBy, "none">; key: string }
   | { kind: "duplicates" }
   | { kind: "missing" }
   | { kind: "folders" }
@@ -25,6 +17,9 @@ export type View =
   | { kind: "settings"; category?: SettingsCategory };
 
 export type SortKey = "title" | "author" | "added" | "opened" | "progress";
+
+/** The book you are reading comes first (the user's choice, 2026-12-13). */
+export const DEFAULT_SORT: SortKey = "opened";
 
 export const SORT_LABELS: Record<SortKey, string> = {
   title: "Title",
@@ -39,26 +34,14 @@ export function displayTitle(b: BookEntry): string {
   return b.title ?? b.fileName.replace(/\.[^.]+$/, "");
 }
 
-/** Started, not finished, and still on disk. A book whose file is gone
- *  cannot be continued; it shows under "Missing files" instead. */
-function isReading(b: BookEntry): boolean {
-  return b.lastOpened > 0 && (b.progress ?? 0) < 0.99 && b.copies > 0;
-}
-
 export function inView(b: BookEntry, view: View): boolean {
   switch (view.kind) {
     case "all":
-    case "series":
+    case "group":
     case "folders":
     case "catalogs":
     case "settings":
       return true;
-    case "reading":
-      return isReading(b);
-    case "group":
-      return true;
-    case "tag":
-      return b.tags.includes(view.tag);
     case "duplicates":
       return b.copies > 1;
     case "missing":
@@ -117,13 +100,7 @@ export function booksFor(
   sort: SortKey,
 ): BookEntry[] {
   const shown = books.filter((b) => inView(b, view) && matches(b, search));
-  if (view.kind === "reading")
-    return shown.sort((a, b) => compareBooks(a, b, "opened"));
   return shown.sort((a, b) => compareBooks(a, b, sort));
-}
-
-export function allTags(books: BookEntry[]): string[] {
-  return [...new Set(books.flatMap((b) => b.tags))].sort(collator.compare);
 }
 
 /** Muted tones for generated covers, picked by hash so a book keeps its own. */

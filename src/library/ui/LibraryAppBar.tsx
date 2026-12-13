@@ -36,11 +36,7 @@ export function LibraryAppBar({
         </button>
       )}
       {view.kind === "group" && (
-        <button
-          className="icon-btn"
-          aria-label={view.from === "series" ? "Back to series" : "Back"}
-          onClick={lv.up}
-        >
+        <button className="icon-btn" aria-label="Back" onClick={lv.up}>
           <Icon name="back" size={24} />
         </button>
       )}

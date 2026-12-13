@@ -125,7 +125,7 @@ export function CatalogsView({
       <div className="catalog-bar">
         <button className="catalog-back" onClick={back}>
           <Icon name="back" />
-          {trail.length > 1 ? "Back" : "Catalogs"}
+          {trail.length > 1 ? "Back" : "Online library"}
         </button>
         {(source.search || root?.search) && (
           <SearchForm

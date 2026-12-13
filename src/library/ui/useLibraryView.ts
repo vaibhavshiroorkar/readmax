@@ -21,6 +21,7 @@ import {
 } from "../groupTree";
 import {
   booksFor,
+  DEFAULT_SORT,
   matches,
   SORT_LABELS,
   type SortKey,
@@ -29,12 +30,14 @@ import {
 import type { LibraryState } from "../useLibrary";
 import { categoryLabel } from "../../settings/categories";
 
-const SORT_KEY = "readmax.librarySort.v1";
+// v2: the default became Recently read (2026-12-13), and a saved v1 order
+// resets once so the user starts there.
+const SORT_KEY = "readmax.librarySort.v2";
 const GROUP_KEY = "readmax.groupBy";
 
 function loadSort(): SortKey {
   const s = localStorage.getItem(SORT_KEY);
-  return s && s in SORT_LABELS ? (s as SortKey) : "title";
+  return s && s in SORT_LABELS ? (s as SortKey) : DEFAULT_SORT;
 }
 
 function loadGroupBy(): GroupBy {
@@ -42,22 +45,19 @@ function loadGroupBy(): GroupBy {
   return g && g in GROUP_BY_LABELS ? (g as GroupBy) : "none";
 }
 
-/** The grouping a view shows: the Series view always groups by series, All
- *  books uses the saved choice, an opened group keeps its own. */
+/** The grouping a view shows: All books uses the saved choice, an opened
+ *  group keeps its own. */
 function groupingFor(view: View, saved: GroupBy): GroupBy {
-  if (view.kind === "series") return "series";
   if (view.kind === "group") return view.by;
   return view.kind === "all" ? saved : "none";
 }
 
-const TITLES: Record<Exclude<View["kind"], "group" | "tag">, string> = {
+const TITLES: Record<Exclude<View["kind"], "group">, string> = {
   all: "Library",
-  reading: "Continue reading",
-  series: "Series",
   duplicates: "Duplicates",
   missing: "Missing files",
   folders: "Folders and rules",
-  catalogs: "Catalogs",
+  catalogs: "Online library",
   settings: "Settings",
 };
 
@@ -101,7 +101,7 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
   const view = useMemo(
     (): View =>
       viewState.kind === "group" && !node && !opened
-        ? { kind: viewState.from }
+        ? { kind: "all" }
         : viewState,
     [viewState, node, opened],
   );
@@ -119,26 +119,14 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     [node, search, sorted],
   );
   // Tiles show unless a search is on; a search lists matching books.
-  const tiles =
-    grouping && !search && (view.kind === "all" || view.kind === "series")
-      ? grouping
-      : null;
-  // The home view opens with the books in progress, then everything.
-  const home = view.kind === "all" && !search;
-  const reading = useMemo(
-    () =>
-      home ? booksFor(books, { kind: "reading" }, "", sort).slice(0, 8) : [],
-    [home, books, sort],
-  );
+  const tiles = grouping && !search && view.kind === "all" ? grouping : null;
 
   const title =
     view.kind === "group"
       ? (node?.name ?? opened?.name ?? "")
-      : view.kind === "tag"
-        ? `Tagged ${view.tag}`
-        : view.kind === "settings" && view.category
-          ? categoryLabel(view.category)
-          : TITLES[view.kind];
+      : view.kind === "settings" && view.category
+        ? categoryLabel(view.category)
+        : TITLES[view.kind];
 
   function setView(v: View) {
     onLeave();
@@ -147,15 +135,15 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
 
   /** Opens one of your own groups by path. */
   function openGroup(path: string) {
-    setView({ kind: "group", by: "groups", key: groupKey(path), from: "all" });
+    setView({ kind: "group", by: "groups", key: groupKey(path) });
   }
 
-  /** Back: up one level of your groups, then where the group was opened. */
+  /** Back: up one level of your groups, then to All books. */
   function up() {
     if (view.kind !== "group") return;
     const parent = node ? parentPath(node.path) : null;
     if (parent !== null) openGroup(parent);
-    else setView({ kind: view.from });
+    else setView({ kind: "all" });
   }
 
   function setGroupBy(g: GroupBy) {
@@ -188,8 +176,6 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     openGroup,
     up,
     shown,
-    home,
-    reading,
     title,
   };
 }

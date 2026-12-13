@@ -1,5 +1,4 @@
-// The library's book pages: group tiles, an opened group, a grid, and
-// Continue reading on top.
+// The library's book pages: group tiles, an opened group, or a grid.
 import type { BookEntry } from "../books";
 import { GROUP_BY_LABELS, type GroupBy } from "../grouping";
 import { BookGrid, GroupGrid } from "./BookGrid";
@@ -23,7 +22,7 @@ export function BookViews({
   onSelect: (b: BookEntry, range: string[] | null) => void;
   run: RunChange;
 }) {
-  const { view, tiles, home, reading, shown, search, by } = lv;
+  const { tiles, shown, search, by } = lv;
   const grid = (books: BookEntry[]) => (
     <BookGrid
       books={books}
@@ -34,33 +33,13 @@ export function BookViews({
       onSelect={onSelect}
     />
   );
-  const continueRow = home && reading.length > 0 && (
-    <section className="shelf-section" aria-labelledby="continue-head">
-      <h2 id="continue-head">Continue reading</h2>
-      <BookGrid
-        books={reading}
-        dir={dir}
-        onOpen={onOpen}
-        onDetails={onDetails}
-        variant="row"
-      />
-    </section>
-  );
 
   // A search inside a group lists matching books, like any other search.
   if (lv.node && !search)
     return <GroupView lv={lv} node={lv.node} dir={dir} grid={grid} run={run} />;
-  if (tiles) {
-    if (view.kind === "series" && tiles.groups.length === 0)
-      return (
-        <p className="hint">
-          No series yet. Readmax finds them in book metadata and in numbered
-          file names.
-        </p>
-      );
+  if (tiles)
     return (
       <>
-        {continueRow}
         <section className="shelf-section" aria-labelledby="groups-head">
           <h2 id="groups-head">
             {GROUP_BY_LABELS[by]}{" "}
@@ -74,7 +53,6 @@ export function BookViews({
                 kind: "group",
                 by: by as Exclude<GroupBy, "none">,
                 key: g.key,
-                from: view.kind === "series" ? "series" : "all",
               })
             }
           />
@@ -90,23 +68,11 @@ export function BookViews({
         )}
       </>
     );
-  }
   if (shown.length === 0)
     return (
       <p className="hint">
         {search ? `Nothing matches "${search}".` : "Nothing here yet."}
       </p>
     );
-  if (!continueRow) return grid(shown);
-  return (
-    <>
-      {continueRow}
-      <section className="shelf-section" aria-labelledby="all-head">
-        <h2 id="all-head">
-          All books <span className="count">{shown.length}</span>
-        </h2>
-        {grid(shown)}
-      </section>
-    </>
-  );
+  return grid(shown);
 }

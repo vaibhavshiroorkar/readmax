@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { BookEntry } from "../books";
 import type { GroupNode } from "../groupTree";
 import type { ScanProgress } from "../library";
-import { allTags, inView, type View } from "../query";
+import { inView, type View } from "../query";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useSwipeClose } from "../../ui/useSwipeClose";
 import { GroupTree } from "./GroupTree";
@@ -43,9 +43,7 @@ function Item({
   onView: (v: View) => void;
 }) {
   const current =
-    same(view, to) ||
-    (to.kind === "series" && view.kind === "group" && view.from === "series") ||
-    (to.kind === "settings" && view.kind === "settings");
+    same(view, to) || (to.kind === "settings" && view.kind === "settings");
   return (
     <li>
       <button
@@ -66,7 +64,6 @@ export function Sidebar(props: SidebarProps) {
   const swipe = useSwipeClose(props.open, props.onClose);
   const count = (v: View) => books.filter((b) => inView(b, v)).length;
 
-  const tags = allTags(books);
   const duplicates = count({ kind: "duplicates" });
   const missing = count({ kind: "missing" });
 
@@ -106,17 +103,9 @@ export function Sidebar(props: SidebarProps) {
           <Item
             view={view}
             onView={onView}
-            to={{ kind: "reading" }}
-            label="Continue reading"
-            icon="reading"
-            n={count({ kind: "reading" })}
-          />
-          <Item
-            view={view}
-            onView={onView}
-            to={{ kind: "series" }}
-            label="Series"
-            icon="series"
+            to={{ kind: "catalogs" }}
+            label="Online library"
+            icon="globe"
           />
         </ul>
 
@@ -127,25 +116,6 @@ export function Sidebar(props: SidebarProps) {
           onOpen={props.onOpenGroup}
           onCreate={props.onCreateGroup}
         />
-
-        {tags.length > 0 && (
-          <>
-            <h2 className="side-head">Tags</h2>
-            <ul className="side-list">
-              {tags.map((t) => (
-                <Item
-                  view={view}
-                  onView={onView}
-                  key={t}
-                  to={{ kind: "tag", tag: t }}
-                  label={t}
-                  icon="tag"
-                  n={count({ kind: "tag", tag: t })}
-                />
-              ))}
-            </ul>
-          </>
-        )}
 
         {(duplicates > 0 || missing > 0) && (
           <>
@@ -177,13 +147,6 @@ export function Sidebar(props: SidebarProps) {
 
         <div className="side-foot">
           <ul className="side-list">
-            <Item
-              view={view}
-              onView={onView}
-              to={{ kind: "catalogs" }}
-              label="Catalogs"
-              icon="globe"
-            />
             <Item
               view={view}
               onView={onView}

@@ -473,7 +473,7 @@
   font-weight: 400;
 }
 
-/* Cover grid and the Continue reading row */
+/* Cover grid */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
@@ -616,88 +616,6 @@
 
 .book-missing .book-sub {
   color: var(--danger);
-}
-
-/* Continue reading: cards with how far you got */
-.continue-row {
-  display: flex;
-  gap: 0.75rem;
-  margin: 0 -2rem;
-  padding: 0 2rem 0.25rem;
-  overflow-x: auto;
-  list-style: none;
-  scrollbar-width: none;
-}
-
-.lib .continue-card {
-  display: flex;
-  gap: 0.85rem;
-  width: 17rem;
-  min-height: 0;
-  padding: 0.7rem;
-  border: 0;
-  border-radius: 1.2rem;
-  background: var(--fill);
-  text-align: left;
-  -webkit-touch-callout: none;
-  user-select: none;
-}
-
-@media (hover: hover) {
-  .lib .continue-card:hover {
-    background: color-mix(in srgb, var(--fill), var(--ink) 5%);
-  }
-}
-
-.continue-card .cover {
-  flex: none;
-  width: 4.25rem;
-  border-radius: 6px;
-}
-
-.continue-card .cover-made {
-  padding: 0.45rem;
-}
-
-.continue-card .cover-made-title {
-  font-size: 0.8rem;
-}
-
-.continue-card .cover-made-author {
-  display: none;
-}
-
-.continue-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.continue-progress {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-top: auto;
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.continue-bar {
-  flex: 1;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--line);
-}
-
-.continue-bar span {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--ink);
 }
 
 /* A series shows its first book with two spines behind it. */
@@ -1108,8 +1026,8 @@
 }
 
 /* Selecting several books. While selecting, every cover shows a ring that
-   fills when the book is picked; tiles and Continue reading rest, so a stray
-   tap cannot leave the view. */
+   fills when the book is picked; group tiles rest, so a stray tap cannot
+   leave the view. */
 .lib .book-check {
   position: absolute;
   top: 0.45rem;
@@ -1141,7 +1059,6 @@
   outline-offset: 2px;
 }
 
-.lib[data-selecting] .continue-row,
 .lib[data-selecting] .book.series {
   opacity: 0.45;
   pointer-events: none;
@@ -1268,16 +1185,11 @@
     box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
   }
 
-  .chips,
-  .continue-row {
+  .chips {
     margin-right: -1rem;
     margin-left: -1rem;
     padding-right: 1rem;
     padding-left: 1rem;
-  }
-
-  .continue-row .continue-card {
-    width: 15rem;
   }
 
   /* Three covers across a phone, not two. */
