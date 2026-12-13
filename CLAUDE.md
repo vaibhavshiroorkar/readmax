@@ -21,6 +21,10 @@
 - Iterate on layout and CSS in the browser first: `npm run dev`, with the
   window set to phone width. Build the APK once, at the end, to confirm on
   Android. A debug APK build takes minutes; a page reload takes a second.
+- Stop the dev server before `scripts/ci_local.sh`, by its node process
+  (`taskkill /PID <pid> /T /F`). Stopping the shell task that started it
+  leaves node running on Windows; it locks `node_modules` and `npm ci` fails
+  with EPERM.
 
 ## Process
 
