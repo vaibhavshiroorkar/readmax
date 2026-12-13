@@ -57,6 +57,12 @@
    file, stamps the changelog, commits and tags. It also refuses an empty
    Unreleased section.
 3. Push: `git push origin HEAD:main vX.Y.Z` (the pre-push hook runs the CI).
+   If main moves during that CI, GitHub rejects main but still takes the
+   tag, even with `--atomic` (seen three times on 0.4.20), and a Release
+   run starts from a commit that is not on main. Cancel that run, delete
+   the local tag, rebase, run `release:prepare` again, and push with
+   `+refs/tags/vX.Y.Z`. When other sessions are pushing, ask them to hold
+   main first.
 4. Watch the Release run by the FULL commit SHA:
    `gh run list --workflow release.yml --commit <full sha>`. A short SHA
    finds nothing.
