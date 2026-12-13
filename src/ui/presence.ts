@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { einkScreen } from "../reader/eink";
+import { einkScreen } from "../reader/engine/eink";
 
 /** What to render for a value that can close: while it leaves, the last open
  *  value stays on screen so its exit animation can play. */

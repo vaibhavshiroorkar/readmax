@@ -1,8 +1,8 @@
 // Opens the fixed benchmark EPUB, turns pages, reports timings.
 // Logs one BENCH_RESULT line with the full report.
 import { useEffect, useRef, useState } from "react";
-import type { FoliateView } from "../reader/foliate";
-import { ReaderView } from "../reader/ReaderView";
+import type { FoliateView } from "../reader/engine/foliate";
+import { ReaderView } from "../reader/ui/ReaderView";
 import benchEpubUrl from "./fixtures/bench.epub?url";
 import { logFailure, logResult } from "../util/log";
 import { measureFrameInterval, measurePageTurns, nextPaint } from "./pageTurns";

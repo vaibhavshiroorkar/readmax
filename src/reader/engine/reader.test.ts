@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
-import { cssFamily, faceName, type FontFile } from "./userFonts";
+import { cssFamily, faceName, type FontFile } from "../settings/userFonts";
 import { snippetOf, toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap, realTitle } from "./metadata";
 import {
@@ -8,10 +8,10 @@ import {
   loadSettings,
   parseSettings,
   RANGES,
-} from "./settings";
+} from "../settings/settings";
 import { jumpTo } from "./navigate";
 import { swipeTurned, tapZone } from "./taps";
-import { THEMES } from "./themes";
+import { THEMES } from "../settings/themes";
 
 describe("parseSettings", () => {
   it("returns defaults for garbage", () => {

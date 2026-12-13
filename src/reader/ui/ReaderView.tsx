@@ -6,8 +6,8 @@ import {
   type LoadEvent,
   type RelocateDetail,
   type RelocateReason,
-} from "./foliate";
-import { coverPage } from "./opening";
+} from "../engine/foliate";
+import { coverPage } from "../engine/opening";
 import "./ReaderView.css";
 
 interface ReaderViewProps {

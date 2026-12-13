@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { BENCH_AUTORUN } from "./bench/flags";
 import type { BookEntry } from "./library/books";
 import { LibraryScreen } from "./library/ui/LibraryScreen";
-import { ReaderScreen } from "./reader/ReaderScreen";
+import { ReaderScreen } from "./reader/ui/ReaderScreen";
 import { usePresence } from "./ui/presence";
 import "./App.css";
 

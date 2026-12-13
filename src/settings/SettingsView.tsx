@@ -7,8 +7,8 @@ import {
   loadSettings,
   saveSettings,
   type ReaderSettings,
-} from "../reader/settings";
-import { loadUserFonts, type FontFile } from "../reader/userFonts";
+} from "../reader/settings/settings";
+import { loadUserFonts, type FontFile } from "../reader/settings/userFonts";
 import { Icon, type IconName } from "../ui/Icon";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";

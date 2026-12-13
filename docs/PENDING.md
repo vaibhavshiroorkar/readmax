@@ -145,10 +145,9 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its own commit, with no behavior change; tests stay green.
 
-- [ ] Split `src/reader` (28 loose files, over the 20-file limit) into subfolders by purpose, for example `reader/ui/`, `reader/text/` (selection, definitions) and `reader/settings/`. Move with `git mv` and fix imports in the same commit.
 - [ ] Split `src/catalog/CatalogsView.tsx` (520 lines): `SourceList`, `FeedView` and the download button into their own files.
 - [ ] Split `src/library/ui/LibraryScreen.tsx` (318 lines on 2026-12-13): for example the page switch in `content()` into its own component.
-- [ ] Split `src/reader/ReaderScreen.tsx` (589 lines) and `src/reader/ReaderSheets.tsx` (506 lines) into smaller components.
+- [ ] Split `src/reader/ui/ReaderScreen.tsx` (589 lines) and `src/reader/ui/ReaderSheets.tsx` (506 lines) into smaller components.
 - [ ] Group by Folders decodes Android paths in TypeScript, as `logical()` does in Rust (`src-tauri/src/library/source.rs`): give both the same test cases.
 
 ## Release follow-ups (suggestions)

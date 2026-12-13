@@ -1,8 +1,8 @@
 // The options added with the Settings page's categories (0.4.11).
 import { describe, expect, it } from "vitest";
-import { bookCss, rendererAttributes } from "./layout";
+import { bookCss, rendererAttributes } from "../engine/layout";
 import { DEFAULT_SETTINGS, parseSettings } from "./settings";
-import { tapAction } from "./taps";
+import { tapAction } from "../engine/taps";
 
 const css = (patch: Partial<typeof DEFAULT_SETTINGS>) =>
   bookCss({ ...DEFAULT_SETTINGS, ...patch }, "http://app");

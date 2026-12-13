@@ -1,17 +1,17 @@
 // The reader's bottom sheets: contents, text, theme and layout.
 import { useEffect, useRef, useState } from "react";
-import { REFRESH_CHOICES } from "./eink";
-import { Sheet } from "../ui/Sheet";
-import { isAndroid } from "../ui/platform";
-import type { TocItem } from "./foliate";
+import { REFRESH_CHOICES } from "../engine/eink";
+import { Sheet } from "../../ui/Sheet";
+import { isAndroid } from "../../ui/platform";
+import type { TocItem } from "../engine/foliate";
 import {
   RANGES,
   userFamily,
   type BuiltInFont,
   type ReaderSettings,
   type ThemeName,
-} from "./settings";
-import { logFailure } from "../util/log";
+} from "../settings/settings";
+import { logFailure } from "../../util/log";
 import {
   addUserFont,
   cssFamily,
@@ -19,8 +19,8 @@ import {
   pickFont,
   removeUserFamily,
   type FontFile,
-} from "./userFonts";
-import { THEMES } from "./themes";
+} from "../settings/userFonts";
+import { THEMES } from "../settings/themes";
 
 type Change = (settings: ReaderSettings) => void;
 

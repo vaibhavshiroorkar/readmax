@@ -1,5 +1,5 @@
 // Settings Rust acts on (src-tauri/src/app_settings.rs). Reader settings
-// live in src/reader/settings.ts instead.
+// live in src/reader/settings/settings.ts instead.
 import { invoke } from "@tauri-apps/api/core";
 
 export interface AppSettings {

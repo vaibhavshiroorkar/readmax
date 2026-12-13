@@ -12,23 +12,35 @@ import {
   setBookMeta,
   toFile,
   type BookEntry,
-} from "../library/books";
-import { displayTitle } from "../library/query";
-import { logFailure } from "../util/log";
-import type { FoliateView, RelocateDetail, RelocateReason } from "./foliate";
-import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
-import { toInitTarget, toLocator } from "./locator";
-import { formatAuthors, fromLanguageMap, realTitle } from "./metadata";
-import { FLASH_MS, refreshDue, setEinkScreen } from "./eink";
-import { jumpTo } from "./navigate";
-import { openErrorText } from "./openError";
-import { formatTimeLeft } from "./timeLeft";
+} from "../../library/books";
+import { displayTitle } from "../../library/query";
+import { logFailure } from "../../util/log";
+import type {
+  FoliateView,
+  RelocateDetail,
+  RelocateReason,
+} from "../engine/foliate";
+import {
+  bookCss,
+  OPTIONAL_ATTRIBUTES,
+  rendererAttributes,
+} from "../engine/layout";
+import { toInitTarget, toLocator } from "../engine/locator";
+import { formatAuthors, fromLanguageMap, realTitle } from "../engine/metadata";
+import { FLASH_MS, refreshDue, setEinkScreen } from "../engine/eink";
+import { jumpTo } from "../engine/navigate";
+import { openErrorText } from "../engine/openError";
+import { formatTimeLeft } from "../engine/timeLeft";
 import { ReaderView } from "./ReaderView";
 import { DefinitionSheet } from "./DefinitionSheet";
 import { LayoutSheet, TextSheet, ThemeSheet, TocSheet } from "./ReaderSheets";
-import { wordToDefine } from "./selection";
-import { loadSettings, saveSettings, type ReaderSettings } from "./settings";
-import { loadUserFonts, type FontFile } from "./userFonts";
+import { wordToDefine } from "../text/selection";
+import {
+  loadSettings,
+  saveSettings,
+  type ReaderSettings,
+} from "../settings/settings";
+import { loadUserFonts, type FontFile } from "../settings/userFonts";
 import {
   clientXInWindow,
   isTapForReader,
@@ -36,13 +48,13 @@ import {
   swipeTurned,
   tapAction,
   tapZone,
-} from "./taps";
-import { THEMES } from "./themes";
-import { Icon, type IconName } from "../ui/Icon";
-import { reducedMotion, usePresence } from "../ui/presence";
-import { useReaderMode } from "../ui/readerMode";
-import { useSystemBars } from "../ui/systemBars";
-import { useBackLayer } from "../ui/useBackLayer";
+} from "../engine/taps";
+import { THEMES } from "../settings/themes";
+import { Icon, type IconName } from "../../ui/Icon";
+import { reducedMotion, usePresence } from "../../ui/presence";
+import { useReaderMode } from "../../ui/readerMode";
+import { useSystemBars } from "../../ui/systemBars";
+import { useBackLayer } from "../../ui/useBackLayer";
 import "./ReaderScreen.css";
 
 type Load =

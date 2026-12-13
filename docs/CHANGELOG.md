@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Code: `src/reader` split into `engine/`, `settings/`, `text/` and `ui/` folders. No change in behaviour.
+
 ## 0.4.19 (2026-12-13)
 
 - Hold a group in the side menu or on its tile (right-click on the PC) to open, rename or move, or delete it.

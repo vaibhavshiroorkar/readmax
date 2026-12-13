@@ -2,8 +2,8 @@
 // (Open English WordNet, embedded in the app: src-tauri/src/dictionary).
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import { Sheet } from "../ui/Sheet";
-import { logFailure } from "../util/log";
+import { Sheet } from "../../ui/Sheet";
+import { logFailure } from "../../util/log";
 import "./DefinitionSheet.css";
 
 interface Sense {

@@ -1,7 +1,7 @@
 // Reader settings. They are per device (a phone and a PC want different fonts and
 // margins), so they live in localStorage and are not synced.
 
-import { REFRESH_CHOICES, type RefreshEvery } from "./eink";
+import { REFRESH_CHOICES, type RefreshEvery } from "../engine/eink";
 
 export type Flow = "paginated" | "scrolled";
 export type ThemeName = "light" | "sepia" | "dark" | "black" | "contrast";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { refreshDue } from "./eink";
-import { DEFAULT_SETTINGS, parseSettings } from "./settings";
+import { DEFAULT_SETTINGS, parseSettings } from "../settings/settings";
 
 describe("refreshDue", () => {
   it("flashes on every Nth turn", () => {

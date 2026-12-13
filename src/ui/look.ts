@@ -1,5 +1,5 @@
 // The app's own look: light, dark, or the system's. Books have their own
-// themes (reader/themes.ts); this is the library, Settings and sheets. The
+// themes (reader/settings/themes.ts); this is the library, Settings and sheets. The
 // choice is per device, like the reader settings, so it lives in
 // localStorage. CSS reads `data-look` on <html>.
 import { useSyncExternalStore } from "react";

@@ -1,5 +1,5 @@
 import type { RelocateReason } from "./foliate";
-import type { TapZones } from "./settings";
+import type { TapZones } from "../settings/settings";
 export type TapZone = "left" | "middle" | "right";
 
 /** Share of the width taken by each side zone. The middle gets the rest. */

@@ -1,8 +1,12 @@
 // Turns reader settings into what foliate-js needs: renderer attributes and a
 // stylesheet injected into each book document.
-import { userFamily, type BuiltInFont, type ReaderSettings } from "./settings";
-import { THEMES } from "./themes";
-import { cssFamily, type FontFile } from "./userFonts";
+import {
+  userFamily,
+  type BuiltInFont,
+  type ReaderSettings,
+} from "../settings/settings";
+import { THEMES } from "../settings/themes";
+import { cssFamily, type FontFile } from "../settings/userFonts";
 
 const FONT_STACKS = {
   garamond: '"EB Garamond Variable", Garamond, Georgia, serif',

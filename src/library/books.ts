@@ -1,6 +1,6 @@
 // Typed calls into the Rust book commands (src-tauri/src/books/commands.rs).
 import { invoke } from "@tauri-apps/api/core";
-import type { Locator } from "../reader/locator";
+import type { Locator } from "../reader/engine/locator";
 
 export interface BookEntry {
   /** Partial MD5 of the content: the book's id. */

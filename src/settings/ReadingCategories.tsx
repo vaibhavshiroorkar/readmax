@@ -11,10 +11,14 @@ import {
   ThemeControls,
   VolumeKeyControls,
   type ControlProps,
-} from "../reader/ReaderSheets";
-import { RANGES, userFamily, type ReaderSettings } from "../reader/settings";
-import { THEMES } from "../reader/themes";
-import { cssFamily, type FontFile } from "../reader/userFonts";
+} from "../reader/ui/ReaderSheets";
+import {
+  RANGES,
+  userFamily,
+  type ReaderSettings,
+} from "../reader/settings/settings";
+import { THEMES } from "../reader/settings/themes";
+import { cssFamily, type FontFile } from "../reader/settings/userFonts";
 import { LOOKS, setLook, useLook, type Look } from "../ui/look";
 import { isAndroid } from "../ui/platform";
 

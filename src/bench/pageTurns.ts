@@ -1,4 +1,4 @@
-import { nextRelocate, type FoliateView } from "../reader/foliate";
+import { nextRelocate, type FoliateView } from "../reader/engine/foliate";
 import { summarize } from "./stats";
 
 export interface TurnSample {
