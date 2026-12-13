@@ -37,8 +37,8 @@
 
 `store/library.rs` is 443 lines before its tests, past the 400-line limit. Move `create_shelf`, `rename_shelf`, `delete_shelf`, `shelves`, `change_shelves`, `set_on_shelf` and their tests to `src-tauri/src/store/groups.rs`. No behavior change; `cargo test --locked` stays green. Own commit.
 
-- [ ] **Step 1:** Move the methods and tests; `cargo test --locked` passes.
-- [ ] **Step 2:** Commit.
+- [x] **Step 1:** Move the methods and tests; `cargo test --locked` passes.
+- [x] **Step 2:** Commit.
 
 ### Task 1: Name paths in the store (Rust)
 
@@ -58,10 +58,10 @@
   - Commands `rename_group(from, to)`, `delete_group(path, subgroups)` replace `rename_shelf` and `delete_shelf` (neither has a caller on the page).
   - `renameGroup(from, to)`, `deleteGroup(path, subgroups)` in `library.ts`.
 
-- [ ] **Step 1: Write the failing tests:** `group_path` cleans `" Fiction// Fantasy / "` to `Fiction/Fantasy` and refuses `" / "`; create refuses `fiction` beside `Fiction` and stores `fiction/Fantasy` as `Fiction/Fantasy`; rename `Fiction` to `Books/Fiction` renames `Fiction` and `Fiction/Fantasy` and leaves `Fictional` alone; rename `A` to `A/B` with `A/B` present; rename to a taken name is refused and changes nothing; case-only rename works; delete with subgroups removes the subtree and keeps the books; delete without moves `A/Fiction/Fantasy` to `A/Fantasy`; delete without, colliding, is refused.
-- [ ] **Step 2: Run them and see them fail:** `cargo test --locked groups` fails to compile.
-- [ ] **Step 3: Implement** the methods, the commands, the registration and the TS calls.
-- [ ] **Step 4: Run them and see them pass:** `cargo test --locked`.
+- [x] **Step 1: Write the failing tests:** `group_path` cleans `" Fiction// Fantasy / "` to `Fiction/Fantasy` and refuses `" / "`; create refuses `fiction` beside `Fiction` and stores `fiction/Fantasy` as `Fiction/Fantasy`; rename `Fiction` to `Books/Fiction` renames `Fiction` and `Fiction/Fantasy` and leaves `Fictional` alone; rename `A` to `A/B` with `A/B` present; rename to a taken name is refused and changes nothing; case-only rename works; delete with subgroups removes the subtree and keeps the books; delete without moves `A/Fiction/Fantasy` to `A/Fantasy`; delete without, colliding, is refused.
+- [x] **Step 2: Run them and see them fail:** `cargo test --locked groups` fails to compile.
+- [x] **Step 3: Implement** the methods, the commands, the registration and the TS calls.
+- [x] **Step 4: Run them and see them pass:** `cargo test --locked`.
 
 ### Task 2: The tree (TypeScript)
 

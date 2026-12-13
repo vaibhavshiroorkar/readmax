@@ -503,7 +503,7 @@ mod tests {
         assert_eq!(tags, ["classic", "sci-fi"]);
 
         s.set_on_shelf(shelf.id, "h", false).unwrap();
-        s.delete_shelf(shelf.id).unwrap();
+        s.delete_group("Favourites", true).unwrap();
         assert!(s.book("h").unwrap().unwrap().shelves.is_empty());
     }
 

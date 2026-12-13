@@ -125,10 +125,12 @@ export const setTags = (hash: string, tags: string[]): Promise<void> =>
 export const listShelves = (): Promise<Shelf[]> => invoke("list_shelves");
 export const createShelf = (name: string): Promise<Shelf> =>
   invoke("create_shelf", { name });
-export const renameShelf = (id: number, name: string): Promise<void> =>
-  invoke("rename_shelf", { id, name });
-export const deleteShelf = (id: number): Promise<void> =>
-  invoke("delete_shelf", { id });
+/** Renames a group and every group below it: "Fiction" to "Books/Fiction". */
+export const renameGroup = (from: string, to: string): Promise<void> =>
+  invoke("rename_group", { from, to });
+/** Deletes a group; `subgroups` false moves its subgroups up a level. */
+export const deleteGroup = (path: string, subgroups: boolean): Promise<void> =>
+  invoke("delete_group", { path, subgroups });
 /** Adds the books to `add`, takes them off `remove`, or both: a move. */
 export const changeShelves = (
   hashes: string[],

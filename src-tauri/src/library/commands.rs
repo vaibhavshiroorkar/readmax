@@ -310,27 +310,22 @@ pub fn list_shelves(store: State<'_, SharedStore>) -> Result<Vec<Shelf>> {
     Ok(lock(&store)?.shelves()?)
 }
 
-fn shelf_name(name: &str) -> Result<&str> {
-    let name = name.trim();
-    if name.is_empty() {
-        return Err(Error::Internal("a shelf needs a name".into()));
-    }
-    Ok(name)
-}
-
+/// Makes a group. `/` in the name nests it: `Fiction/Fantasy`.
 #[tauri::command]
 pub fn create_shelf(name: String, store: State<'_, SharedStore>) -> Result<Shelf> {
-    Ok(lock(&store)?.create_shelf(shelf_name(&name)?, now_ms())?)
+    lock(&store)?.create_shelf(&name, now_ms())
 }
 
+/// Renames a group and every group below it.
 #[tauri::command]
-pub fn rename_shelf(id: i64, name: String, store: State<'_, SharedStore>) -> Result<()> {
-    Ok(lock(&store)?.rename_shelf(id, shelf_name(&name)?)?)
+pub fn rename_group(from: String, to: String, store: State<'_, SharedStore>) -> Result<()> {
+    lock(&store)?.rename_group(&from, &to)
 }
 
+/// Deletes a group, with its subgroups or moving them up a level.
 #[tauri::command]
-pub fn delete_shelf(id: i64, store: State<'_, SharedStore>) -> Result<()> {
-    Ok(lock(&store)?.delete_shelf(id)?)
+pub fn delete_group(path: String, subgroups: bool, store: State<'_, SharedStore>) -> Result<()> {
+    lock(&store)?.delete_group(&path, subgroups)
 }
 
 #[tauri::command]
