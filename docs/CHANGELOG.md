@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Development: `npm run release:prepare -- X.Y.Z "title"` bumps every version file, stamps the changelog, commits and tags in one step. It refuses to run with uncommitted tracked changes or an empty Unreleased section.
+
 ## 0.4.16 (2026-12-13)
 
 - All books opens on the book you read last: Recently read is the new default order (an order picked before resets once). The Continue reading row and menu item are gone; each cover still shows its progress.
