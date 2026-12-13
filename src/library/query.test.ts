@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { BookEntry } from "./books";
 import {
   allTags,
   booksFor,
@@ -8,31 +7,7 @@ import {
   displayTitle,
   matches,
 } from "./query";
-
-function book(over: Partial<BookEntry>): BookEntry {
-  return {
-    hash: "0".repeat(32),
-    path: "C:/b/x.epub",
-    fileName: "x.epub",
-    title: null,
-    author: null,
-    format: "epub",
-    series: null,
-    seriesIndex: null,
-    seriesSource: null,
-    pageCount: null,
-    coverVersion: 0,
-    addedAt: 0,
-    lastOpened: 0,
-    copies: 1,
-    progress: null,
-    shelves: [],
-    tags: [],
-    ...over,
-  };
-}
-
-const titles = (bs: BookEntry[]) => bs.map(displayTitle);
+import { book, titles } from "./testing";
 
 describe("library query", () => {
   it("falls back to the file name for the title", () => {

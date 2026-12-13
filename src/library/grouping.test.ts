@@ -1,36 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { BookEntry } from "./books";
 import { authorNames, folderOf, groupBooks } from "./grouping";
-import type { Folder, Shelf } from "./library";
+import type { Folder } from "./library";
 import { displayTitle } from "./query";
+import { book, shelf, titles } from "./testing";
 
-let n = 0;
-function book(over: Partial<BookEntry>): BookEntry {
-  n += 1;
-  return {
-    hash: n.toString(16).padStart(32, "0"),
-    path: "C:/b/x.epub",
-    fileName: "x.epub",
-    title: null,
-    author: null,
-    format: "epub",
-    series: null,
-    seriesIndex: null,
-    seriesSource: null,
-    pageCount: null,
-    coverVersion: 0,
-    addedAt: 0,
-    lastOpened: 0,
-    copies: 1,
-    progress: null,
-    shelves: [],
-    tags: [],
-    ...over,
-  };
-}
-
-const titles = (bs: BookEntry[]) => bs.map(displayTitle);
-const shelf = (id: number, name: string): Shelf => ({ id, name, createdAt: 0 });
 const folder = (path: string): Folder => ({
   id: 1,
   path,

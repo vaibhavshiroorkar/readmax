@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Shelf } from "./library";
 import { pickGroup, selectRange, toggle } from "./selection";
+import { shelf } from "./testing";
 
-const shelf = (id: number, name: string): Shelf => ({ id, name, createdAt: 0 });
 const shelves = [shelf(1, "Fiction"), shelf(2, "Sci-fi"), shelf(3, "Poems")];
 const sorted = (s: Set<string>) => [...s].sort();
 
