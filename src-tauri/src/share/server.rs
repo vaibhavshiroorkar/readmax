@@ -48,7 +48,11 @@ impl Running {
     }
 
     pub fn code(&self) -> String {
-        self.pairing.lock().expect("pairing lock").code().to_string()
+        self.pairing
+            .lock()
+            .expect("pairing lock")
+            .code()
+            .to_string()
     }
 }
 
@@ -58,8 +62,14 @@ impl Drop for Running {
     }
 }
 
+/// ring, for the reason in net.rs (aws-lc-rs is hard to build here).
+#[allow(deprecated)]
+fn provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 fn tls(cert: &Cert) -> Result<TlsAcceptor, String> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(provider());
     let key = pki_types::PrivateKeyDer::Pkcs8(cert.key_der.clone().into());
     let config = rustls::ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -73,7 +83,9 @@ fn tls(cert: &Cert) -> Result<TlsAcceptor, String> {
 /// Listens on `addr` (port 0 picks a free one) until the result is dropped.
 pub async fn start(lib: Arc<dyn Library>, cert: &Cert, addr: &str) -> Result<Running, String> {
     let acceptor = tls(cert)?;
-    let listener = TcpListener::bind(addr).await.map_err(|e| format!("could not listen on {addr}: {e}"))?;
+    let listener = TcpListener::bind(addr)
+        .await
+        .map_err(|e| format!("could not listen on {addr}: {e}"))?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let pairing = Arc::new(Mutex::new(Pairing::new(pair::new_code(), Instant::now())));
     let (stop, mut stopped) = tokio::sync::watch::channel(false);
@@ -89,26 +101,41 @@ pub async fn start(lib: Arc<dyn Library>, cert: &Cert, addr: &str) -> Result<Run
             };
             let (acceptor, state) = (acceptor.clone(), state.clone());
             tokio::spawn(async move {
-                let Ok(stream) = acceptor.accept(tcp).await else { return };
+                let Ok(stream) = acceptor.accept(tcp).await else {
+                    return;
+                };
                 let service = hyper::service::service_fn(move |req| {
                     let state = state.clone();
-                    async move { Ok::<_, std::convert::Infallible>(handle(req, &state.0, &state.1).await) }
+                    async move {
+                        Ok::<_, std::convert::Infallible>(handle(req, &state.0, &state.1).await)
+                    }
                 });
                 let io = hyper_util::rt::TokioIo::new(stream);
-                if let Err(e) = hyper::server::conn::http1::Builder::new().serve_connection(io, service).await {
+                if let Err(e) = hyper::server::conn::http1::Builder::new()
+                    .serve_connection(io, service)
+                    .await
+                {
                     eprintln!("share: connection ended: {e}");
                 }
             });
         }
     });
-    Ok(Running { port, pairing, stop })
+    Ok(Running {
+        port,
+        pairing,
+        stop,
+    })
 }
 
 fn text(status: StatusCode, body: impl Into<Bytes>, kind: &str) -> Response<Body> {
     Response::builder()
         .status(status)
         .header("content-type", kind)
-        .body(Full::new(body.into()).map_err(|never| match never {}).boxed())
+        .body(
+            Full::new(body.into())
+                .map_err(|never| match never {})
+                .boxed(),
+        )
         .expect("static response parts are valid")
 }
 
@@ -117,17 +144,28 @@ fn status(s: StatusCode) -> Response<Body> {
 }
 
 fn bearer(req: &Request<Incoming>) -> Option<&str> {
-    req.headers().get("authorization")?.to_str().ok()?.strip_prefix("Bearer ")
+    req.headers()
+        .get("authorization")?
+        .to_str()
+        .ok()?
+        .strip_prefix("Bearer ")
 }
 
-async fn handle(req: Request<Incoming>, lib: &Arc<dyn Library>, pairing: &Mutex<Pairing>) -> Response<Body> {
+async fn handle(
+    req: Request<Incoming>,
+    lib: &Arc<dyn Library>,
+    pairing: &Mutex<Pairing>,
+) -> Response<Body> {
     let path = req.uri().path().to_string();
     if req.method() == Method::POST && path == "/pair" {
         let Ok(body) = Limited::new(req.into_body(), 64).collect().await else {
             return status(StatusCode::PAYLOAD_TOO_LARGE);
         };
         let guess = String::from_utf8_lossy(&body.to_bytes()).trim().to_string();
-        let checked = pairing.lock().expect("pairing lock").check(&guess, Instant::now());
+        let checked = pairing
+            .lock()
+            .expect("pairing lock")
+            .check(&guess, Instant::now());
         return match checked {
             Ok(()) => {
                 let token = pair::new_token();
@@ -156,7 +194,9 @@ async fn handle(req: Request<Incoming>, lib: &Arc<dyn Library>, pairing: &Mutex<
         };
     }
     if let Some(hash) = path.strip_prefix("/book/") {
-        let Some(file) = lib.file(hash) else { return status(StatusCode::NOT_FOUND) };
+        let Some(file) = lib.file(hash) else {
+            return status(StatusCode::NOT_FOUND);
+        };
         let opened = match tokio::fs::File::open(&file).await {
             Ok(f) => f,
             Err(e) => {
@@ -165,13 +205,18 @@ async fn handle(req: Request<Incoming>, lib: &Arc<dyn Library>, pairing: &Mutex<
             }
         };
         let len = opened.metadata().await.map(|m| m.len()).ok();
-        let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let name = file
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
         let stream = tokio_util::io::ReaderStream::new(opened).map_ok(Frame::data);
         let mut res = Response::builder().header("content-type", feed::mime(&name));
         if let Some(len) = len {
             res = res.header("content-length", len);
         }
-        return res.body(BodyExt::boxed(StreamBody::new(stream))).expect("valid headers");
+        return res
+            .body(BodyExt::boxed(StreamBody::new(stream)))
+            .expect("valid headers");
     }
     status(StatusCode::NOT_FOUND)
 }
@@ -188,7 +233,10 @@ mod tests {
 
     impl Library for Fake {
         fn folders(&self) -> Vec<feed::Folder> {
-            vec![feed::Folder { id: 1, name: "Shared".into() }]
+            vec![feed::Folder {
+                id: 1,
+                name: "Shared".into(),
+            }]
         }
         fn books(&self, folder: i64) -> Option<(String, Vec<feed::Book>)> {
             (folder == 1).then(|| ("Shared".into(), vec![]))
@@ -220,7 +268,9 @@ mod tests {
             if super::super::cert::fingerprint(end) == self.0 {
                 Ok(rustls::client::danger::ServerCertVerified::assertion())
             } else {
-                Err(rustls::Error::General("certificate does not match the pin".into()))
+                Err(rustls::Error::General(
+                    "certificate does not match the pin".into(),
+                ))
             }
         }
         fn verify_tls12_signature(
@@ -229,7 +279,7 @@ mod tests {
             c: &pki_types::CertificateDer<'_>,
             d: &rustls::DigitallySignedStruct,
         ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
-            let algs = rustls::crypto::ring::default_provider().signature_verification_algorithms;
+            let algs = provider().signature_verification_algorithms;
             rustls::crypto::verify_tls12_signature(m, c, d, &algs)
         }
         fn verify_tls13_signature(
@@ -238,31 +288,37 @@ mod tests {
             c: &pki_types::CertificateDer<'_>,
             d: &rustls::DigitallySignedStruct,
         ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
-            let algs = rustls::crypto::ring::default_provider().signature_verification_algorithms;
+            let algs = provider().signature_verification_algorithms;
             rustls::crypto::verify_tls13_signature(m, c, d, &algs)
         }
         fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
-            rustls::crypto::ring::default_provider()
+            provider()
                 .signature_verification_algorithms
                 .supported_schemes()
         }
     }
 
     fn client(pin: &str) -> reqwest::Client {
-        let tls = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        let tls = rustls::ClientConfig::builder_with_provider(Arc::new(provider()))
             .with_safe_default_protocol_versions()
             .unwrap()
             .dangerous()
             .with_custom_certificate_verifier(Arc::new(Pinned(pin.into())))
             .with_no_client_auth();
-        reqwest::Client::builder().tls_backend_preconfigured(tls).build().unwrap()
+        reqwest::Client::builder()
+            .tls_backend_preconfigured(tls)
+            .build()
+            .unwrap()
     }
 
     async fn serve() -> (Running, String, PathBuf) {
         let book = std::env::temp_dir().join(format!("readmax-share-{}.epub", std::process::id()));
         std::fs::write(&book, b"EPUB BYTES").unwrap();
         let cert = Cert::make().unwrap();
-        let lib = Arc::new(Fake { tokens: Mutex::new(HashSet::new()), book: book.clone() });
+        let lib = Arc::new(Fake {
+            tokens: Mutex::new(HashSet::new()),
+            book: book.clone(),
+        });
         let running = start(lib, &cert, "127.0.0.1:0").await.unwrap();
         (running, cert.fingerprint(), book)
     }
@@ -276,19 +332,55 @@ mod tests {
         let res = c.get(format!("{base}/opds")).send().await.unwrap();
         assert_eq!(res.status(), 401, "no token, no feed");
 
-        let res = c.post(format!("{base}/pair")).body("000000x").send().await.unwrap();
+        let res = c
+            .post(format!("{base}/pair"))
+            .body("000000x")
+            .send()
+            .await
+            .unwrap();
         assert_eq!(res.status(), 403);
-        let token = c.post(format!("{base}/pair")).body(s.code()).send().await.unwrap().text().await.unwrap();
+        let token = c
+            .post(format!("{base}/pair"))
+            .body(s.code())
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
         assert!(token.len() >= 43);
 
-        let feed = c.get(format!("{base}/opds")).bearer_auth(&token).send().await.unwrap().text().await.unwrap();
+        let feed = c
+            .get(format!("{base}/opds"))
+            .bearer_auth(&token)
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
         assert!(feed.contains("/opds/1"));
-        let res = c.get(format!("{base}/opds/2")).bearer_auth(&token).send().await.unwrap();
+        let res = c
+            .get(format!("{base}/opds/2"))
+            .bearer_auth(&token)
+            .send()
+            .await
+            .unwrap();
         assert_eq!(res.status(), 404);
-        let res = c.get(format!("{base}/book/h1")).bearer_auth(&token).send().await.unwrap();
+        let res = c
+            .get(format!("{base}/book/h1"))
+            .bearer_auth(&token)
+            .send()
+            .await
+            .unwrap();
         assert_eq!(res.headers()["content-type"], "application/epub+zip");
         assert_eq!(res.bytes().await.unwrap().as_ref(), b"EPUB BYTES");
-        let res = c.get(format!("{base}/book/..%2Fh1")).bearer_auth(&token).send().await.unwrap();
+        let res = c
+            .get(format!("{base}/book/..%2Fh1"))
+            .bearer_auth(&token)
+            .send()
+            .await
+            .unwrap();
         assert_eq!(res.status(), 404);
         std::fs::remove_file(book).unwrap();
     }
@@ -297,6 +389,12 @@ mod tests {
     async fn a_client_with_another_pin_cannot_connect() {
         let (s, _, _) = serve().await;
         let wrong = client(&"0".repeat(64));
-        assert!(wrong.get(format!("https://127.0.0.1:{}/opds", s.port)).send().await.is_err());
+        assert!(
+            wrong
+                .get(format!("https://127.0.0.1:{}/opds", s.port))
+                .send()
+                .await
+                .is_err()
+        );
     }
 }

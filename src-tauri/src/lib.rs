@@ -8,7 +8,6 @@ mod fonts;
 mod library;
 #[cfg(desktop)]
 mod net;
-#[cfg(desktop)]
 mod share;
 mod store;
 #[cfg(desktop)]
@@ -49,6 +48,7 @@ pub fn run() {
             tauri::Manager::manage(app, account::Account::new()?);
             #[cfg(desktop)]
             tauri::Manager::manage(app, catalog::Http::new()?);
+            tauri::Manager::manage(app, share::commands::ShareState::default());
             library::setup(app)
         })
         .invoke_handler(tauri::generate_handler![
@@ -56,6 +56,14 @@ pub fn run() {
             dictionary::commands::define_word,
             web_search::search_web,
             catalog::commands::catalog_fetch,
+            share::commands::share_status,
+            share::commands::share_pair,
+            #[cfg(desktop)]
+            share::commands::share_set,
+            #[cfg(desktop)]
+            share::commands::share_new_code,
+            #[cfg(desktop)]
+            share::commands::share_forget_devices,
             catalog::commands::catalog_download,
             catalog::commands::catalog_allow_writes,
             books::commands::debug_open_path,

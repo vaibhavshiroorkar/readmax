@@ -7,7 +7,8 @@ use tauri::{
 use crate::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry,
     GoogleToken, HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
-    TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved, UriArgs, WebArgs,
+    SharePairArgs, SharePaired, TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved, UriArgs,
+    WebArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -71,6 +72,11 @@ impl<R: Runtime> Library<R> {
 
     pub fn install_apk(&self, args: ApkArgs) -> Result<ApkInstall> {
         Ok(self.0.run_mobile_plugin("installApk", args)?)
+    }
+
+    /// Blocking: pairs with a PC sharing its library.
+    pub fn share_pair(&self, args: SharePairArgs) -> Result<SharePaired> {
+        Ok(self.0.run_mobile_plugin("sharePair", args)?)
     }
 
     /// Blocking: a catalog feed, through Android's own HTTP stack.

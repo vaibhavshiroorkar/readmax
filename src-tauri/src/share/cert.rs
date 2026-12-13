@@ -24,7 +24,10 @@ impl Cert {
         let (cert, key) = (dir.join("share-cert.der"), dir.join("share-key.der"));
         if cert.exists() && key.exists() {
             let read = |p: &Path| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()));
-            return Ok(Self { der: read(&cert)?, key_der: read(&key)? });
+            return Ok(Self {
+                der: read(&cert)?,
+                key_der: read(&key)?,
+            });
         }
         let made = Self::make()?;
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -40,7 +43,10 @@ impl Cert {
 
 /// Lowercase hex SHA-256 of a DER certificate.
 pub fn fingerprint(der: &[u8]) -> String {
-    Sha256::digest(der).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(der)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 #[cfg(test)]

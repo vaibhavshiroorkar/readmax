@@ -160,3 +160,17 @@ pub struct TreeListing {
     pub folders: u32,
     pub elapsed_ms: f64,
 }
+
+/// A PC sharing its library, and the 6-digit code it shows.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SharePairArgs {
+    pub address: String,
+    pub code: String,
+}
+
+/// The paired PC's feed URL and the certificate fingerprint now pinned.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SharePaired {
+    pub url: String,
+    pub fingerprint: String,
+}

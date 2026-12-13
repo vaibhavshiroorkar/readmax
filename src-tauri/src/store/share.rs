@@ -21,7 +21,11 @@ impl Store {
             let title: String = r.get(1)?;
             Ok(Book {
                 hash: r.get(0)?,
-                title: title.rsplit(['/', '\\']).next().unwrap_or(&title).to_string(),
+                title: title
+                    .rsplit(['/', '\\'])
+                    .next()
+                    .unwrap_or(&title)
+                    .to_string(),
                 author: r.get(2)?,
                 file_name,
             })
@@ -57,9 +61,11 @@ mod tests {
         let shared = s.add_folder("C:/Shared", 1).unwrap().id;
         let private = s.add_folder("C:/Private", 1).unwrap().id;
         s.ensure_book("h1", "epub", 1).unwrap();
-        s.upsert_file("C:/Shared/Dune.epub", "h1", Some(shared), 1, 1, 1).unwrap();
+        s.upsert_file("C:/Shared/Dune.epub", "h1", Some(shared), 1, 1, 1)
+            .unwrap();
         s.ensure_book("h2", "pdf", 1).unwrap();
-        s.upsert_file("C:/Private/Diary.pdf", "h2", Some(private), 1, 1, 1).unwrap();
+        s.upsert_file("C:/Private/Diary.pdf", "h2", Some(private), 1, 1, 1)
+            .unwrap();
         (s, shared, private)
     }
 
@@ -76,7 +82,10 @@ mod tests {
     #[test]
     fn serves_no_file_outside_the_shared_folders() {
         let (s, shared, _) = store();
-        assert_eq!(s.shared_file("h1", &[shared]).unwrap().as_deref(), Some("C:/Shared/Dune.epub"));
+        assert_eq!(
+            s.shared_file("h1", &[shared]).unwrap().as_deref(),
+            Some("C:/Shared/Dune.epub")
+        );
         assert_eq!(s.shared_file("h2", &[shared]).unwrap(), None);
         assert_eq!(s.shared_file("../h2", &[shared]).unwrap(), None);
     }

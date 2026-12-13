@@ -71,7 +71,11 @@ pub fn folder(name: &str, books: &[Book]) -> String {
 }
 
 pub fn mime(file_name: &str) -> &'static str {
-    let ext = file_name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    let ext = file_name
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
     match ext.as_str() {
         "epub" => "application/epub+zip",
         "pdf" => "application/pdf",
@@ -90,7 +94,10 @@ mod tests {
 
     #[test]
     fn root_links_each_folder() {
-        let xml = root(&[Folder { id: 3, name: "Fiction & co".into() }]);
+        let xml = root(&[Folder {
+            id: 3,
+            name: "Fiction & co".into(),
+        }]);
         assert!(xml.contains(r#"href="/opds/3""#));
         assert!(xml.contains("Fiction &amp; co"));
         assert!(xml.contains("kind=navigation"));

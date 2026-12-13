@@ -38,6 +38,7 @@ object CatalogHttp {
                 setRequestProperty("Accept", accept)
                 setRequestProperty("User-Agent", "Readmax")
             }
+            SharedHosts.prepare(conn)
             val code = conn.responseCode
             if (code in 300..399) {
                 val location = conn.getHeaderField("Location")

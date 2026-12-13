@@ -43,6 +43,12 @@ class WebArgs {
 }
 
 @InvokeArg
+class SharePairArgs {
+    lateinit var address: String
+    lateinit var code: String
+}
+
+@InvokeArg
 class HttpGetArgs {
     lateinit var url: String
 }
@@ -220,10 +226,28 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    /** Pairs with a PC sharing its library (see SharedHosts). */
+    @Command
+    fun sharePair(invoke: Invoke) {
+        val args = invoke.parseArgs(SharePairArgs::class.java)
+        worker.execute {
+            try {
+                val paired = SharedHosts.pair(activity, args.address, args.code)
+                invoke.resolve(JSObject().apply {
+                    put("url", paired.url)
+                    put("fingerprint", paired.fingerprint)
+                })
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: e.toString())
+            }
+        }
+    }
+
     /** A catalog feed as text (see CatalogHttp). */
     @Command
     fun httpGet(invoke: Invoke) {
         val args = invoke.parseArgs(HttpGetArgs::class.java)
+        SharedHosts.init(activity)
         worker.execute {
             try {
                 val text = CatalogHttp.getText(args.url)
@@ -242,6 +266,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun downloadToTree(invoke: Invoke) {
         val args = invoke.parseArgs(TreeDownloadArgs::class.java)
+        SharedHosts.init(activity)
         worker.execute {
             try {
                 val name = CatalogHttp.downloadToTree(activity, args.url, args.tree, args.name) { percent ->

@@ -21,7 +21,11 @@ pub enum Refused {
 
 impl Pairing {
     pub fn new(code: String, now: Instant) -> Self {
-        Self { code, made: now, tries: 0 }
+        Self {
+            code,
+            made: now,
+            tries: 0,
+        }
     }
 
     pub fn code(&self) -> &str {
@@ -78,7 +82,10 @@ mod tests {
     fn code_expires() {
         let t = Instant::now();
         let mut p = Pairing::new("123456".into(), t);
-        assert_eq!(p.check("123456", t + CODE_LIFE + Duration::from_secs(1)), Err(Refused::Expired));
+        assert_eq!(
+            p.check("123456", t + CODE_LIFE + Duration::from_secs(1)),
+            Err(Refused::Expired)
+        );
     }
 
     #[test]
