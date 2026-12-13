@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { authorNames, folderOf, groupBooks } from "./grouping";
+import { authorNames, folderOf, groupBooks, groupTiles } from "./grouping";
+import { findGroup, groupTree } from "./groupTree";
 import type { Folder } from "./library";
 import { displayTitle } from "./query";
 import { book, shelf, titles } from "./testing";
@@ -22,11 +23,34 @@ describe("grouping", () => {
       folders: [],
     });
     expect(g.groups.map((x) => [x.key, x.name, titles(x.books)])).toEqual([
-      ["shelf:1", "Fiction", ["Both"]],
-      ["shelf:2", "Loved", ["Both"]],
+      ["group:Fiction", "Fiction", ["Both"]],
+      ["group:Loved", "Loved", ["Both"]],
     ]);
     expect(titles(g.rest)).toEqual(["Loose"]);
     expect(g.restLabel).toBe("Not in a group");
+  });
+
+  it("shows top-level groups, counting the books below them", () => {
+    const shelves = [
+      shelf(1, "Fiction/Fantasy"),
+      shelf(2, "Fiction/Crime"),
+      shelf(3, "Empty"),
+    ];
+    const a = book({ title: "A", shelves: [1, 2] });
+    const b = book({ title: "B", shelves: [2] });
+    const g = groupBooks([a, b], "groups", { shelves, folders: [] });
+    // "Fiction" has no row of its own; "Empty" has no books, so no tile.
+    expect(g.groups.map((x) => [x.key, titles(x.books)])).toEqual([
+      ["group:Fiction", ["A", "B"]],
+    ]);
+    const fiction = findGroup(groupTree(shelves), "Fiction");
+    if (!fiction) throw new Error("no Fiction");
+    expect(
+      groupTiles([a, b], fiction.children).map((x) => [x.name, x.books.length]),
+    ).toEqual([
+      ["Crime", 2],
+      ["Fantasy", 1],
+    ]);
   });
 
   it("orders series books by number, unnumbered last", () => {

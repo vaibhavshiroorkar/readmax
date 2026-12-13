@@ -8,14 +8,15 @@ export type View =
   | { kind: "all" }
   | { kind: "reading" }
   | { kind: "series" }
-  /** One tile of a grouping, opened; `from` is where Back returns. */
+  /** One tile of a grouping, opened; `from` is where Back returns. Your own
+   *  groups are keyed by path ("group:Fiction/Fantasy"), and Back steps up
+   *  one level before it returns to `from`. */
   | {
       kind: "group";
       by: Exclude<GroupBy, "none">;
       key: string;
       from: "all" | "series";
     }
-  | { kind: "shelf"; id: number }
   | { kind: "tag"; tag: string }
   | { kind: "duplicates" }
   | { kind: "missing" }
@@ -56,8 +57,6 @@ export function inView(b: BookEntry, view: View): boolean {
       return isReading(b);
     case "group":
       return true;
-    case "shelf":
-      return b.shelves.includes(view.id);
     case "tag":
       return b.tags.includes(view.tag);
     case "duplicates":

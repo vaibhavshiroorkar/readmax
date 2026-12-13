@@ -56,7 +56,7 @@ describe("library query", () => {
     ).toEqual(["Here"]);
   });
 
-  it("views: reading, missing, duplicates, shelf, tag", () => {
+  it("views: reading, missing, duplicates, tag", () => {
     const reading = book({ title: "R", lastOpened: 5, progress: 0.4 });
     const done = book({ title: "D", lastOpened: 9, progress: 1 });
     const gone = book({ title: "G", copies: 0, shelves: [7] });
@@ -71,9 +71,6 @@ describe("library query", () => {
     expect(titles(booksFor(all, { kind: "duplicates" }, "", "title"))).toEqual([
       "T",
     ]);
-    expect(
-      titles(booksFor(all, { kind: "shelf", id: 7 }, "", "title")),
-    ).toEqual(["G"]);
     expect(
       titles(booksFor(all, { kind: "tag", tag: "x" }, "", "title")),
     ).toEqual(["T"]);

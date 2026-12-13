@@ -1,6 +1,7 @@
 // While books are selected: the count and Select all on top, the group
 // actions at the bottom, and the picker for the target group.
 import { useEffect, useState } from "react";
+import { flatten, type GroupNode } from "../groupTree";
 import { changeShelves, createShelf, type Shelf } from "../library";
 import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
@@ -15,7 +16,7 @@ export function SelectionBar({
   hashes,
   visible,
   shelf,
-  shelves,
+  tree,
   onSelectAll,
   onCancel,
   run,
@@ -24,9 +25,10 @@ export function SelectionBar({
   hashes: string[];
   /** The books on screen, for Select all. */
   visible: string[];
-  /** The group being shown, when it is one of the user's groups. */
+  /** The group being shown, when it is one of the user's groups with a row
+   *  of its own (an implied parent holds no books directly). */
   shelf: Shelf | null;
-  shelves: Shelf[];
+  tree: GroupNode[];
   onSelectAll: () => void;
   onCancel: () => void;
   /** Applies a change, reloads the library, ends selecting, says `done`. */
@@ -99,14 +101,15 @@ export function SelectionBar({
       {sheet.shown && (
         <GroupPicker
           title={sheet.shown === "move" ? "Move to group" : "Add to group"}
-          shelves={
-            sheet.shown === "move"
-              ? shelves.filter((s) => s.id !== shelf?.id)
-              : shelves
-          }
+          nodes={flatten(tree).filter(
+            (g) => sheet.shown !== "move" || g.shelf?.id !== shelf?.id,
+          )}
           leaving={sheet.leaving}
-          onPick={(s) =>
-            apply(sheet.shown ?? "add", s.name, () => Promise.resolve(s.id))
+          onPick={(g) =>
+            apply(sheet.shown ?? "add", g.path, async () =>
+              // A parent implied by its subgroups gets its own row now.
+              g.shelf ? g.shelf.id : (await createShelf(g.path)).id,
+            )
           }
           onCreate={(name) =>
             apply(

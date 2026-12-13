@@ -82,10 +82,10 @@
   - `groupBooks(..., "groups", ...)` returns the root tiles and the books in no group.
   - `pickGroup(nodes, typed)`: `matches` by path substring, `exact` by cleaned path ignoring case, `canCreate`; the typed name is cleaned with `groupPath`.
 
-- [ ] **Step 1: Write the failing tests** for each function above, including an implicit parent, merged case, distinct counts (a book in `Fiction` and `Fiction/Fantasy` counts once), and an empty group left out of the tiles.
-- [ ] **Step 2: Run them and see them fail:** `npx vitest run src/library`.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run them and see them pass.**
+- [x] **Step 1: Write the failing tests** for each function above, including an implicit parent, merged case, distinct counts (a book in `Fiction` and `Fiction/Fantasy` counts once), and an empty group left out of the tiles.
+- [x] **Step 2: Run them and see them fail:** `npx vitest run src/library`.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run them and see them pass.**
 
 ### Task 3: The pages
 
@@ -94,13 +94,18 @@
 - Create: `src/library/ui/GroupView.tsx` (opened group: breadcrumb, Rename and Delete, child tiles, direct books), `src/library/ui/GroupTree.tsx` (side menu tree), `src/library/ui/GroupSheets.tsx` (rename and delete sheets)
 - Modify: `Sidebar.tsx`, `GroupPicker.tsx`, `SelectionBar.tsx`, `BookViews.tsx`, `useLibraryView.ts`, `LibraryAppBar.tsx`, `LibraryScreen.tsx`, `library.css`
 
-- [ ] **Step 1:** `useLibraryView` keys opened groups by path, finds them in the tree, gives `subgroups`, and an `up()` that Back and the app bar share.
-- [ ] **Step 2:** The side menu tree, the picker tree, the group page with rename and delete.
-- [ ] **Step 3: Run all page checks:** `npm run -s typecheck; npx eslint .; npx prettier --check .; npx vitest run`.
-- [ ] **Step 4: Check at phone width** with `npm run dev` and a mocked library.
+- [x] **Step 1:** `useLibraryView` keys opened groups by path, finds them in the tree, gives `subgroups`, and an `up()` that Back and the app bar share.
+- [x] **Step 2:** The side menu tree, the picker tree, the group page with rename and delete.
+- [x] **Step 3: Run all page checks:** `npm run -s typecheck; npx eslint .; npx prettier --check .; npx vitest run`.
+- [x] **Step 4: Check at phone width** with `npm run dev` and a mocked library.
 - [ ] **Step 5: Check on the emulator:** make `Fiction/Fantasy` from the picker, see `Fiction` as a tile and in the side menu, open it, open `Fantasy`, Back twice, rename `Fiction`, delete with and without subgroups.
 - [ ] **Step 6: Commit** with CHANGELOG Unreleased and PENDING updated.
 
 ## Changes made while building
 
-(None yet.)
+- Task 0 grew a second cleanup: the three library test files each had their own `book()` factory, now one in `src/library/testing.ts`.
+- The side menu section is `GroupTree.tsx`; the breadcrumb (`GroupCrumbs`) sits in the app bar above the title, not below the sort chips, so the path reads next to the group's name.
+- `pickGroup` also gives the typed path the case of existing levels, so "New group" shows the name the store will save (`poems/New` shows as `Poems/New`).
+- An opened group that has a row but no books stays open (the empty-group hint, Rename, Delete). In 0.4.15 an emptied group fell back to the tiles.
+- The phone-width check used Playwright with an in-memory stand-in for the Tauri commands, injected as an init script (not in the repo).
+- Known gap: while searching inside a group, Move and Remove act on the opened group's own row, so a matching book that sits only in a subgroup is not moved out of it.

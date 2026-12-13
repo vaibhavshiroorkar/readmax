@@ -1,40 +1,43 @@
 // Picks the group selected books go to, or makes one from the typed name.
-import { useState } from "react";
-import type { Shelf } from "../library";
+// With no text it shows the whole tree; typing filters by path.
+import { useState, type CSSProperties } from "react";
+import type { GroupNode } from "../groupTree";
 import { pickGroup } from "../selection";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
+import "./groups.css";
 
 export function GroupPicker({
   title,
-  shelves,
+  nodes,
   leaving,
   onPick,
   onCreate,
   onClose,
 }: {
   title: string;
-  shelves: Shelf[];
+  /** The flattened tree. */
+  nodes: GroupNode[];
   leaving: boolean;
-  onPick: (shelf: Shelf) => void;
+  onPick: (node: GroupNode) => void;
   onCreate: (name: string) => void;
   onClose: () => void;
 }) {
   const [typed, setTyped] = useState("");
-  const { matches, exact, canCreate } = pickGroup(shelves, typed);
-  const name = typed.trim();
+  const { matches, exact, name, canCreate } = pickGroup(nodes, typed);
+  const filtering = typed.trim() !== "";
   return (
     // A short list fits a short sheet; a long one gets room to scroll.
     <Sheet
       title={title}
       onClose={onClose}
       leaving={leaving}
-      tall={shelves.length > 5}
+      tall={nodes.length > 5}
     >
       <input
         className="group-filter"
         value={typed}
-        placeholder="Find or name a group"
+        placeholder="Find or name a group, / to nest"
         aria-label="Find or name a group"
         enterKeyHint="done"
         onChange={(e) => setTyped(e.target.value)}
@@ -50,13 +53,18 @@ export function GroupPicker({
           <span>New group &quot;{name}&quot;</span>
         </button>
       )}
-      {matches.map((s) => (
-        <button key={s.id} className="sheet-option" onClick={() => onPick(s)}>
+      {matches.map((g) => (
+        <button
+          key={g.path}
+          className="sheet-option group-depth"
+          style={{ "--depth": filtering ? 0 : g.depth } as CSSProperties}
+          onClick={() => onPick(g)}
+        >
           <Icon name="shelf" size={24} />
-          <span>{s.name}</span>
+          <span>{filtering ? g.path : g.name}</span>
         </button>
       ))}
-      {shelves.length === 0 && !canCreate && (
+      {nodes.length === 0 && !canCreate && (
         <p className="hint">No groups yet. Type a name to make one.</p>
       )}
     </Sheet>

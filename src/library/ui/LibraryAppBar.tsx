@@ -1,6 +1,7 @@
 // The library's top bar: the menu button on the phone, Back where a page has
 // one, the title, and Add books.
 import { Icon } from "../../ui/Icon";
+import { GroupCrumbs } from "./GroupView";
 import type { LibraryView } from "./useLibraryView";
 
 export function LibraryAppBar({
@@ -38,12 +39,19 @@ export function LibraryAppBar({
         <button
           className="icon-btn"
           aria-label={view.from === "series" ? "Back to series" : "Back"}
-          onClick={() => setView({ kind: view.from })}
+          onClick={lv.up}
         >
           <Icon name="back" size={24} />
         </button>
       )}
-      <h1>{noLibrary && view.kind !== "catalogs" ? "Readmax" : lv.title}</h1>
+      {lv.node && lv.node.depth > 0 ? (
+        <div className="appbar-title">
+          <GroupCrumbs node={lv.node} onOpen={lv.openGroup} />
+          <h1>{lv.title}</h1>
+        </div>
+      ) : (
+        <h1>{noLibrary && view.kind !== "catalogs" ? "Readmax" : lv.title}</h1>
+      )}
       {!noLibrary && view.kind !== "settings" && view.kind !== "catalogs" && (
         <button className="primary add-books" onClick={onAdd}>
           <Icon name="plus" size={22} />

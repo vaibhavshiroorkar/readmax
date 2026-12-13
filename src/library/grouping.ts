@@ -1,6 +1,7 @@
 // "Group by" for the library: turns the book list into tiles. Pure, so the
 // screen only renders what these functions return.
 import type { BookEntry } from "./books";
+import { booksUnder, groupTree, type GroupNode } from "./groupTree";
 import type { Folder, Shelf } from "./library";
 import { collator, compareInSeries } from "./query";
 
@@ -18,7 +19,8 @@ export const GROUP_BY_LABELS: Record<GroupBy, string> = {
 };
 
 export interface BookGroup {
-  /** Stable within one grouping, like "shelf:3" or "author:Ursula Le Guin". */
+  /** Stable within one grouping, like "group:Fiction/Fantasy" or
+   *  "author:Ursula Le Guin". */
   key: string;
   name: string;
   books: BookEntry[];
@@ -65,6 +67,7 @@ export function groupBooks(
   by: Exclude<GroupBy, "none">,
   ctx: Context,
 ): Grouping {
+  if (by === "groups") return byGroups(books, ctx.shelves);
   const tilesOf = tileFinder(by, ctx);
   const found = new Map<string, { name: string; books: BookEntry[] }>();
   const rest: BookEntry[] = [];
@@ -79,13 +82,7 @@ export function groupBooks(
   }
   const groups = [...found].map(([key, g]): BookGroup => {
     if (by === "series") g.books.sort(compareInSeries);
-    return {
-      key,
-      name: g.name,
-      books: g.books,
-      lead: g.books[0],
-      read: g.books.filter(isRead).length,
-    };
+    return tile(key, g.name, g.books);
   });
   if (by === "status") {
     const order = STATUS.map(([key]) => key);
@@ -96,19 +93,46 @@ export function groupBooks(
   return { groups, rest, restLabel: REST_LABELS[by] };
 }
 
+function tile(key: string, name: string, books: BookEntry[]): BookGroup {
+  return {
+    key,
+    name,
+    books,
+    lead: books[0],
+    read: books.filter(isRead).length,
+  };
+}
+
+/** The key of a group's tile, and the path back from it. */
+export const groupKey = (path: string) => `group:${path}`;
+export const keyPath = (key: string) => key.slice("group:".length);
+
+/** One tile per group that has books in it or below it, in tree order. */
+export function groupTiles(
+  books: BookEntry[],
+  nodes: GroupNode[],
+): BookGroup[] {
+  return nodes.flatMap((n) => {
+    const under = booksUnder(books, n);
+    return under.length ? [tile(groupKey(n.path), n.name, under)] : [];
+  });
+}
+
+/** Your own groups: the top of the tree; nested groups open from there. */
+function byGroups(books: BookEntry[], shelves: Shelf[]): Grouping {
+  const known = new Set(shelves.map((s) => s.id));
+  return {
+    groups: groupTiles(books, groupTree(shelves)),
+    rest: books.filter((b) => !b.shelves.some((id) => known.has(id))),
+    restLabel: REST_LABELS.groups,
+  };
+}
+
 function tileFinder(
-  by: Exclude<GroupBy, "none">,
+  by: Exclude<GroupBy, "none" | "groups">,
   ctx: Context,
 ): (b: BookEntry) => Tile[] {
   switch (by) {
-    case "groups": {
-      const names = new Map(ctx.shelves.map((s) => [s.id, s.name]));
-      return (b) =>
-        b.shelves.flatMap((id): Tile[] => {
-          const name = names.get(id);
-          return name === undefined ? [] : [[`shelf:${id}`, name]];
-        });
-    }
     case "series":
       return (b) => (b.series ? [[`series:${b.series}`, b.series]] : []);
     case "authors":

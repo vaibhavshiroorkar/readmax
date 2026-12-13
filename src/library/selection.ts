@@ -1,6 +1,6 @@
 // Selecting several books in the library, and picking the group they go to.
 // Pure, so the screen keeps only the set of selected hashes.
-import type { Shelf } from "./library";
+import { groupPath, type GroupNode } from "./groupTree";
 
 export function toggle(sel: ReadonlySet<string>, hash: string): Set<string> {
   const next = new Set(sel);
@@ -29,16 +29,36 @@ export function selectRange(
 }
 
 export interface GroupChoice {
-  matches: Shelf[];
-  /** A group with the typed name, ignoring case: adding uses it. */
-  exact: Shelf | null;
-  /** True when the typed name is new, so "New group" can make it. */
+  /** Groups whose path holds the typed text; all of them for no text. */
+  matches: GroupNode[];
+  /** The group at the typed path, ignoring case: adding uses it (and makes
+   *  its row when it is only implied by its subgroups). */
+  exact: GroupNode | null;
+  /** The typed name cleaned into a path: " a // b " is "a/b". */
+  name: string;
+  /** True when the typed path is new, so "New group" can make it. */
   canCreate: boolean;
 }
 
-export function pickGroup(shelves: Shelf[], typed: string): GroupChoice {
+/** Gives each level the case an existing group spells it with, as the store
+ *  does (`adopt_case` in groups.rs): "fiction/New" becomes "Fiction/New". */
+function adoptCase(path: string, nodes: GroupNode[]): string {
+  if (!path) return path;
+  const known = new Map(nodes.map((g) => [g.path.toLowerCase(), g.path]));
+  let out = "";
+  for (const level of path.split("/")) {
+    const next = out ? `${out}/${level}` : level;
+    out = known.get(next.toLowerCase()) ?? next;
+  }
+  return out;
+}
+
+/** `nodes` is the flattened tree, in the order the picker lists it. */
+export function pickGroup(nodes: GroupNode[], typed: string): GroupChoice {
   const text = typed.trim().toLowerCase();
-  const matches = shelves.filter((s) => s.name.toLowerCase().includes(text));
-  const exact = shelves.find((s) => s.name.toLowerCase() === text) ?? null;
-  return { matches, exact, canCreate: text !== "" && exact === null };
+  const name = adoptCase(groupPath(typed), nodes);
+  const matches = nodes.filter((g) => g.path.toLowerCase().includes(text));
+  const exact =
+    nodes.find((g) => g.path.toLowerCase() === name.toLowerCase()) ?? null;
+  return { matches, exact, name, canCreate: name !== "" && exact === null };
 }

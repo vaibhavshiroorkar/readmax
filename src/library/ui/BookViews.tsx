@@ -1,7 +1,9 @@
-// The library's book pages: group tiles, a grid, and Continue reading on top.
+// The library's book pages: group tiles, an opened group, a grid, and
+// Continue reading on top.
 import type { BookEntry } from "../books";
 import { GROUP_BY_LABELS, type GroupBy } from "../grouping";
 import { BookGrid, GroupGrid } from "./BookGrid";
+import { GroupView, type RunChange } from "./GroupView";
 import type { LibraryView } from "./useLibraryView";
 
 export function BookViews({
@@ -11,6 +13,7 @@ export function BookViews({
   onDetails,
   selected,
   onSelect,
+  run,
 }: {
   lv: LibraryView;
   dir: string;
@@ -18,6 +21,7 @@ export function BookViews({
   onDetails: (b: BookEntry) => void;
   selected: ReadonlySet<string>;
   onSelect: (b: BookEntry, range: string[] | null) => void;
+  run: RunChange;
 }) {
   const { view, tiles, home, reading, shown, search, by } = lv;
   const grid = (books: BookEntry[]) => (
@@ -43,6 +47,9 @@ export function BookViews({
     </section>
   );
 
+  // A search inside a group lists matching books, like any other search.
+  if (lv.node && !search)
+    return <GroupView lv={lv} node={lv.node} dir={dir} grid={grid} run={run} />;
   if (tiles) {
     if (view.kind === "series" && tiles.groups.length === 0)
       return (

@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { flatten, groupTree } from "./groupTree";
 import { pickGroup, selectRange, toggle } from "./selection";
 import { shelf } from "./testing";
 
-const shelves = [shelf(1, "Fiction"), shelf(2, "Sci-fi"), shelf(3, "Poems")];
+const nodes = flatten(
+  groupTree([
+    shelf(1, "Fiction"),
+    shelf(2, "Sci-fi"),
+    shelf(3, "Poems"),
+    shelf(4, "Novels/Crime"),
+  ]),
+);
 const sorted = (s: Set<string>) => [...s].sort();
 
 describe("selection", () => {
@@ -34,16 +42,32 @@ describe("selection", () => {
   });
 
   it("filters groups and offers a new one only for a new name", () => {
-    const fic = pickGroup(shelves, "fi");
-    expect(fic.matches.map((s) => s.name)).toEqual(["Fiction", "Sci-fi"]);
+    const fic = pickGroup(nodes, "fi");
+    expect(fic.matches.map((g) => g.path)).toEqual(["Fiction", "Sci-fi"]);
     expect(fic.exact).toBeNull();
     expect(fic.canCreate).toBe(true);
 
-    const same = pickGroup(shelves, " fiction ");
-    expect(same.exact?.id).toBe(1);
+    const same = pickGroup(nodes, " fiction ");
+    expect(same.exact?.shelf?.id).toBe(1);
     expect(same.canCreate).toBe(false);
 
-    expect(pickGroup(shelves, "  ").canCreate).toBe(false);
-    expect(pickGroup(shelves, "  ").matches).toHaveLength(3);
+    expect(pickGroup(nodes, "  ").canCreate).toBe(false);
+    expect(pickGroup(nodes, "  ").matches).toHaveLength(5);
+  });
+
+  it("matches nested paths and names a new nested group", () => {
+    expect(pickGroup(nodes, "crime").matches.map((g) => g.path)).toEqual([
+      "Novels/Crime",
+    ]);
+    // An implied parent is an exact match: picking it makes its row.
+    const novels = pickGroup(nodes, "novels");
+    expect(novels.exact?.path).toBe("Novels");
+    expect(novels.exact?.shelf).toBeNull();
+
+    const typed = pickGroup(nodes, " Novels // Fantasy ");
+    expect(typed.name).toBe("Novels/Fantasy");
+    expect(typed.canCreate).toBe(true);
+    // Parent levels take their existing case, as the store will save them.
+    expect(pickGroup(nodes, "novels/crime/x").name).toBe("Novels/Crime/x");
   });
 });

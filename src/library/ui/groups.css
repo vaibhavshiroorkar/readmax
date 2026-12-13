@@ -1,0 +1,94 @@
+/* Nested groups: the tree in the side menu, the path above an opened
+   group's title, its Rename and Delete chips, and the group sheets. */
+
+.side-group {
+  position: relative;
+}
+
+/* Room on the right for the expand button, so counts line up. */
+.lib .side-group .side-item {
+  padding-right: 2.75rem;
+  padding-left: calc(0.9rem + var(--depth, 0) * 1.25rem);
+}
+
+.lib .side-twisty {
+  position: absolute;
+  top: 50%;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-soft);
+  translate: 0 -50%;
+}
+
+.side-twisty .icon {
+  transition: rotate 0.15s;
+}
+
+.side-twisty[aria-expanded="true"] .icon {
+  rotate: 90deg;
+}
+
+@media (hover: hover) {
+  .lib .side-twisty:hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+}
+
+.appbar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.appbar-title h1 {
+  display: block;
+}
+
+.group-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.lib .group-crumbs .link {
+  min-height: 0;
+  padding: 0.1rem 0.2rem;
+}
+
+.group-crumbs .link + .link::before {
+  margin-right: 0.4rem;
+  color: var(--ink-soft);
+  content: "/";
+}
+
+.lib .group-actions .chip {
+  border: 1px solid var(--line);
+}
+
+.sheet .group-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sheet .group-form .hint {
+  margin: 0;
+}
+
+.sheet .group-form .primary {
+  justify-self: end;
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+}
+
+.sheet .group-depth {
+  padding-left: calc(0.75rem + var(--depth, 0) * 1.25rem);
+}

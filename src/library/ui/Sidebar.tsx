@@ -1,13 +1,15 @@
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { BookEntry } from "../books";
-import type { ScanProgress, Shelf } from "../library";
+import type { GroupNode } from "../groupTree";
+import type { ScanProgress } from "../library";
 import { allTags, inView, type View } from "../query";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useSwipeClose } from "../../ui/useSwipeClose";
+import { GroupTree } from "./GroupTree";
 
 interface SidebarProps {
   books: BookEntry[];
-  shelves: Shelf[];
+  tree: GroupNode[];
   folderCount: number;
   view: View;
   progress: ScanProgress | null;
@@ -16,7 +18,8 @@ interface SidebarProps {
   open: boolean;
   onClose: () => void;
   onView: (v: View) => void;
-  onCreateShelf: (name: string) => void;
+  onOpenGroup: (path: string) => void;
+  onCreateGroup: (name: string) => void;
   onBench?: () => void;
 }
 
@@ -59,8 +62,7 @@ function Item({
 }
 
 export function Sidebar(props: SidebarProps) {
-  const { books, shelves, view, onView } = props;
-  const [newShelf, setNewShelf] = useState<string | null>(null);
+  const { books, view, onView } = props;
   const swipe = useSwipeClose(props.open, props.onClose);
   const count = (v: View) => books.filter((b) => inView(b, v)).length;
 
@@ -118,62 +120,13 @@ export function Sidebar(props: SidebarProps) {
           />
         </ul>
 
-        <div className="side-head-row">
-          <h2 className="side-head">Shelves</h2>
-          <button
-            className="side-plus"
-            aria-label="New shelf"
-            title="New shelf"
-            onClick={() => setNewShelf("")}
-          >
-            <Icon name="plus" />
-          </button>
-        </div>
-        <ul className="side-list">
-          {shelves.map((s) => (
-            <Item
-              view={view}
-              onView={onView}
-              key={s.id}
-              to={{ kind: "shelf", id: s.id }}
-              label={s.name}
-              icon="shelf"
-              n={count({ kind: "shelf", id: s.id })}
-            />
-          ))}
-          <li>
-            {newShelf === null ? (
-              shelves.length === 0 && (
-                <button
-                  className="side-item side-add"
-                  onClick={() => setNewShelf("")}
-                >
-                  <Icon name="plus" />
-                  <span className="side-label">New shelf</span>
-                </button>
-              )
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (newShelf.trim()) props.onCreateShelf(newShelf.trim());
-                  setNewShelf(null);
-                }}
-              >
-                <input
-                  className="side-input"
-                  autoFocus
-                  value={newShelf}
-                  placeholder="Shelf name"
-                  aria-label="New shelf name"
-                  onChange={(e) => setNewShelf(e.target.value)}
-                  onBlur={() => setNewShelf(null)}
-                  onKeyDown={(e) => e.key === "Escape" && setNewShelf(null)}
-                />
-              </form>
-            )}
-          </li>
-        </ul>
+        <GroupTree
+          tree={props.tree}
+          books={books}
+          view={view}
+          onOpen={props.onOpenGroup}
+          onCreate={props.onCreateGroup}
+        />
 
         {tags.length > 0 && (
           <>

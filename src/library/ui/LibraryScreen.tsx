@@ -26,6 +26,7 @@ import { AddBooksSheet } from "./AddBooksSheet";
 import { BookDetails } from "./BookDetails";
 import { BookViews } from "./BookViews";
 import { FoldersView } from "./FoldersView";
+import type { RunChange } from "./GroupView";
 import { ImportDialog } from "./ImportDialog";
 import { LibraryAppBar } from "./LibraryAppBar";
 import { LibraryToolbar } from "./LibraryToolbar";
@@ -100,7 +101,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   // Android back: closes what is open, then steps back to All books.
   useBackLayer(view.kind !== "all" || search !== "", () => {
     if (search) setSearch("");
-    else if (view.kind === "group") setView({ kind: view.from });
+    else if (view.kind === "group") lv.up();
     else if (view.kind === "settings" && view.category)
       setView({ kind: "settings" });
     else setView({ kind: "all" });
@@ -136,14 +137,15 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       if (entry) onOpen(entry);
     });
 
-  // The group on screen, when it is one of the user's: Move and Remove act on it.
-  const groupId =
-    view.kind === "shelf"
-      ? view.id
-      : view.kind === "group" && view.by === "groups"
-        ? Number(view.key.slice("shelf:".length))
-        : null;
-  const shelf = lib.shelves.find((s) => s.id === groupId) ?? null;
+  /** Applies a change to the groups, reloads, ends selecting, says `done`. */
+  const run: RunChange = (change, done, after) =>
+    void attempt("CHANGE_GROUPS_FAILED", async () => {
+      await change();
+      await lib.reload();
+      sel.clear();
+      setNotice(done);
+      after?.();
+    });
 
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
@@ -190,6 +192,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         onDetails={(b) => setDetailsHash(b.hash)}
         selected={sel.picked}
         onSelect={(b, range) => sel.select(b.hash, range)}
+        run={run}
       />
     );
   }
@@ -209,7 +212,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     <div className="lib" data-selecting={selecting || undefined}>
       <Sidebar
         books={books}
-        shelves={lib.shelves}
+        tree={lv.tree}
         folderCount={lib.folders.length}
         view={view}
         progress={lib.progress}
@@ -221,11 +224,16 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           setSearch("");
           setDrawer(false);
         }}
-        onCreateShelf={(name) =>
+        onOpenGroup={(path) => {
+          lv.openGroup(path);
+          setSearch("");
+          setDrawer(false);
+        }}
+        onCreateGroup={(name) =>
           void attempt("CREATE_SHELF_FAILED", async () => {
-            const shelf = await createShelf(name);
+            const group = await createShelf(name);
             await lib.reload();
-            setView({ kind: "shelf", id: shelf.id });
+            lv.openGroup(group.name);
           })
         }
         onBench={onBench}
@@ -236,22 +244,15 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           <SelectionBar
             hashes={chosen}
             visible={(lv.tiles ? lv.tiles.rest : lv.shown).map((b) => b.hash)}
-            shelf={shelf}
-            shelves={lib.shelves}
+            shelf={lv.node?.shelf ?? null}
+            tree={lv.tree}
             onSelectAll={() =>
               sel.selectAll(
                 (lv.tiles ? lv.tiles.rest : lv.shown).map((b) => b.hash),
               )
             }
             onCancel={sel.clear}
-            run={(change, done) =>
-              void attempt("CHANGE_GROUPS_FAILED", async () => {
-                await change();
-                await lib.reload();
-                sel.clear();
-                setNotice(done);
-              })
-            }
+            run={run}
           />
         ) : (
           <LibraryAppBar

@@ -75,7 +75,8 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - Built: Group by switch and tiles (None, Groups, Series, Authors, Tags, Status, Folders), checked on the emulator except Groups and Tags (no shelves or tags there; covered by unit tests). Plan: `docs/superpowers/plans/2026-12-13-group-by.md`. Released in 0.4.14.
    - Built: select several books (long-press on the phone; Ctrl or Shift-click on the PC) and Add to group, Move to group, Remove from this group. Checked on the emulator: long-press, tap to toggle, Select all, Add to a new group, Move to a new group (the emptied group falls back to the tiles), Remove, back ends selecting. Plan: `docs/superpowers/plans/2026-12-13-select-books.md`. Released in 0.4.15.
    - [ ] Check on Windows by hand: Ctrl-click and Shift-click select, Escape ends selecting, right-click still opens details.
-   - [ ] Nested groups by name path (`Fiction/Fantasy`); the tree in the side menu.
+   - Built: nested groups by name path (`Fiction/Fantasy`): the tree in the side menu and the picker, subgroup tiles in an opened group, rename and delete of a whole subtree. Checked in the browser at phone width with a mocked library: tiles, Back up the levels, the side menu tree, rename, delete keeping subgroups, a new nested group from the picker. Plan: `docs/superpowers/plans/2026-12-13-nested-groups.md`. To release as 0.4.16 at the user's word.
+   - [ ] Check on Windows by hand: the side menu tree, rename and delete.
    - [ ] Drag a book onto a book or a group tile.
 5. **Share my library** (Windows), after catalogs and grouping. Requested 2026-12-12 in a side chat.
    - [ ] Off by default. The phone pairs with a code or a QR code.
@@ -136,7 +137,6 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 - [ ] Split `src/reader` (28 loose files, over the 20-file limit) into subfolders by purpose, for example `reader/ui/`, `reader/text/` (selection, definitions) and `reader/settings/`. Move with `git mv` and fix imports in the same commit.
 - [ ] Split `src/catalog/CatalogsView.tsx` (520 lines): `SourceList`, `FeedView` and the download button into their own files.
 - [ ] Split `src/reader/ReaderScreen.tsx` (589 lines) and `src/reader/ReaderSheets.tsx` (506 lines) into smaller components.
-- [ ] Grouping work: put the group view in its own file instead of growing `src/library/ui/LibraryScreen.tsx` (449 lines).
 - [ ] Group by Folders decodes Android paths in TypeScript, as `logical()` does in Rust (`src-tauri/src/library/source.rs`): give both the same test cases.
 
 ## Release follow-ups (suggestions)
