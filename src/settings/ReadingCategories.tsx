@@ -4,14 +4,12 @@
 import {
   Choices,
   FlowControls,
-  FONTS,
   PageFitControls,
-  Slider,
-  TextControls,
   ThemeControls,
   VolumeKeyControls,
   type ControlProps,
 } from "../reader/ui/ReaderSheets";
+import { FONTS, Slider, TextControls } from "../reader/ui/TextControls";
 import {
   RANGES,
   userFamily,

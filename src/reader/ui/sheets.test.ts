@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearestSpacing } from "./ReaderSheets";
+import { nearestSpacing } from "./TextControls";
 
 describe("nearestSpacing", () => {
   it("marks the preset closest to a line height set in 0.4", () => {

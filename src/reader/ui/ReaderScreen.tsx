@@ -33,7 +33,9 @@ import { openErrorText } from "../engine/openError";
 import { formatTimeLeft } from "../engine/timeLeft";
 import { ReaderView } from "./ReaderView";
 import { DefinitionSheet } from "./DefinitionSheet";
-import { LayoutSheet, TextSheet, ThemeSheet, TocSheet } from "./ReaderSheets";
+import { LayoutSheet, ThemeSheet } from "./ReaderSheets";
+import { TextSheet } from "./TextControls";
+import { TocSheet } from "./TocSheet";
 import { wordToDefine } from "../text/selection";
 import {
   loadSettings,
