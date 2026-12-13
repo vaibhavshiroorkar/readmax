@@ -239,7 +239,13 @@ mod tests {
             }]
         }
         fn books(&self, folder: i64) -> Option<(String, Vec<feed::Book>)> {
-            (folder == 1).then(|| ("Shared".into(), vec![]))
+            let book = feed::Book {
+                hash: "h1".into(),
+                title: "Bench book".into(),
+                author: Some("Readmax".into()),
+                file_name: "bench.epub".into(),
+            };
+            (folder == 1).then(|| ("Shared".into(), vec![book]))
         }
         fn file(&self, hash: &str) -> Option<PathBuf> {
             (hash == "h1").then(|| self.book.clone())
@@ -396,5 +402,27 @@ mod tests {
                 .await
                 .is_err()
         );
+    }
+
+    /// Serves the bench EPUB on 0.0.0.0:41751 for ten minutes, for the
+    /// emulator check (it reaches this PC at 10.0.2.2). Run by hand:
+    /// `cargo test --lib serve_for_emulator -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore = "manual: serves for ten minutes"]
+    async fn serve_for_emulator() {
+        let book = std::fs::canonicalize("../src/bench/fixtures/bench.epub").unwrap();
+        let cert = Cert::make().unwrap();
+        let lib = Arc::new(Fake {
+            tokens: Mutex::new(HashSet::new()),
+            book,
+        });
+        let s = start(lib, &cert, "0.0.0.0:41751").await.unwrap();
+        println!(
+            "SERVING port {} code {} pin {}",
+            s.port,
+            s.code(),
+            cert.fingerprint()
+        );
+        tokio::time::sleep(std::time::Duration::from_secs(600)).await;
     }
 }

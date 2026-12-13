@@ -1,6 +1,6 @@
 # Share my library: design note
 
-Step 6 of "Requested 2026-12-12" in `docs/PENDING.md`. Status: draft, waiting for the user's approval.
+Step 6 of "Requested 2026-12-12" in `docs/PENDING.md`. Status: approved by the user 2026-12-14; built in 0.4.20 with the changes under "Built differently".
 
 ## Goal
 
@@ -22,6 +22,13 @@ The release APK sets `usesCleartextTraffic=false` (`src-tauri/gen/android/app/bu
 | D. Simplest: user-installed CA on the phone                                             | only with `user` trust anchors in config                                 | yes                                               | small for us, hard for the user                                 | teaches users to install CAs                         |
 
 **Pick: B.** It keeps release cleartext off and encrypts on cafe or shared-house Wi-Fi. Runner-up: A. What would change it: if Android's WebView-free Kotlin client cannot pin cleanly, fall back to A with the private-IP check.
+
+## Built differently
+
+- The QR code is not built yet. The app has no camera scanner or deep link, and the emulator cannot scan this PC's screen, so it could not be checked. Pairing is by address and code only; QR is the next PENDING item.
+- When the QR comes, it carries the 6-digit code and the full pin, not a token: both ways then go through `/pair`, so there is one flow to test.
+- Pairing trusts the first certificate it sees. To cover that, the PC and the phone both show the first 16 hex digits of the fingerprint to compare.
+- Tokens and shared folders live in the `settings` table as JSON (token SHA-256 hashes only), so the feature needs no schema migration.
 
 ## Pairing and finding the PC
 

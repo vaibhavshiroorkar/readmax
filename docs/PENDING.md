@@ -86,11 +86,14 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - Built: hold a group (or right-click on the PC), in the side menu or as a tile, for Open, Rename or move, and Delete. Checked in the browser and on the emulator. Released in 0.4.19.
    - [ ] Online library: keep OPDS catalogs, and add a browser for sites without OPDS ("like Anna's Archive, Z-Library"). Design note written: `docs/superpowers/specs/2026-12-13-website-sources-design.md` (recommends saved sites in your own browser plus "open with Readmax" and a Downloads scan). Waiting for the user: which meaning of "like Anna's Archive" they want, and approval.
    - [ ] Readmax on the web, "for easy accessibility". Design note written: `docs/superpowers/specs/2026-12-13-readmax-web-design.md` (recommends a reader-only web page first, growing into the full app). Waiting for the user's answers to its two questions.
-6. **Share my library** (Windows), after catalogs and grouping. Requested 2026-12-12 in a side chat.
-   - [ ] Off by default. The phone pairs with a code or a QR code.
-   - [ ] Serves only folders the user picks, over the home network, as an OPDS feed, so the phone reads it with the catalog code from step 3.
-   - [ ] A SECURITY.md entry before it ships: it is the first network service Readmax runs.
-   - Paused 2026-12-14 at the user's word, before the design note, for the 2026-12-14 list below.
+6. **Share my library** (Windows), after catalogs and grouping. Requested 2026-12-12 in a side chat. Design: `docs/superpowers/specs/2026-12-14-share-my-library-design.md`.
+   - [x] Off by default. The phone pairs with an address and a 6-digit code; HTTPS with the certificate pinned at pairing.
+   - [x] Serves only folders the user picks, over the home network, as an OPDS feed, read by the catalog code from step 3.
+   - [x] A SECURITY.md entry.
+   - [ ] Check on Windows by hand: Settings, Share my library, the firewall prompt, and a real phone on the same Wi-Fi. The emulator check used the real server code with a test library, not the app's settings screen.
+   - [ ] QR code pairing: the PC shows a QR with the address, code and full pin; the phone scans it (Play services code scanner, or a `readmax://` link). Closes the trust-on-first-use gap.
+   - Suggestion, not planned: find the PC by mDNS instead of typing its address.
+   - Paused 2026-12-14 before the design note; resumed the same day when the user approved the note in the Share my library session.
 
 ## Requested 2026-12-14 (proposed order, waiting for the user's OK)
 
