@@ -70,6 +70,18 @@ base64 = "0.23"
 getrandom = "0.4"
 keyring-core = "1.1"
 tauri-plugin-opener = "2"
+# Share my library: a TLS server on the home network. hyper, tokio-rustls
+# and the body helpers are already built for reqwest; rcgen is new and makes
+# the self-signed certificate the phone pins at pairing.
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring"] }
+tokio = { version = "1", features = ["net", "fs", "io-util", "rt", "macros", "sync"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = { version = "0.3", default-features = false }
+bytes = "1"
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-native-keyring-store = "1.1"
