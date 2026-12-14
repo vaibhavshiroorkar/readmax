@@ -2,7 +2,7 @@
 
 Milestones run in order. Each ends with a version tag. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 
-**Blocked: releases.** Since 2026-12-14 GitHub starts no Actions run (CI or Release): "recent account payments have failed or your spending limit needs to be increased". Waiting on you under GitHub Settings, Billing and plans. Free tiers only, so do not raise the spending limit for this. Unreleased on `main`: folder groups, the library speed fixes, Settings above Account. Release 0.4.25 once runs start again.
+**Blocked: releases.** Since 2026-12-14 GitHub starts no Actions run (CI or Release): "recent account payments have failed or your spending limit needs to be increased". Waiting on you under GitHub Settings, Billing and plans. Free tiers only, so do not raise the spending limit for this. Unreleased on `main`: folder groups, the library speed fixes, Settings above Account. Release 0.4.25 once runs start again (the user agreed, 2026-12-14). To check, `gh run rerun 49234030733` starts the CI job instead of refusing it.
 
 ## M4: Android (v0.5.0)
 
@@ -125,7 +125,7 @@ Later font work: bundle more open fonts (Bitter, Merriweather, Source Serif, Cha
 
 The user: "Move settings to above account. Move folder inside setting. Add sync for account."
 
-- [ ] **Settings above Account, Folders and rules inside Settings.** Built: Settings is its own drawer entry above Account; Folders and rules left the drawer and leads the Settings list; Account lost its "App settings" link. `Sidebar.test.tsx` checks the order (failed on the old sidebar). Checked in the browser at phone width with a mock backend, and on the emulator (debug APK, 2026-12-14): drawer order, the Settings list, Folders and rules with its + button, Back from it to Settings, Account with no back button. Next: release. GitHub Actions does not start runs until the billing problem is fixed (2026-12-14), so the Release build cannot run on GitHub.
+- [ ] **Settings above Account, Folders and rules inside Settings.** Built: Settings is its own drawer entry above Account; Folders and rules left the drawer and leads the Settings list; Account lost its "App settings" link. `Sidebar.test.tsx` checks the order (failed on the old sidebar). Checked in the browser at phone width with a mock backend, and on the emulator (debug APK, 2026-12-14): drawer order, the Settings list, Folders and rules with its + button, Back from it to Settings, Account with no back button. On `main` as of b42d4f2. Next: release, blocked (see the top). The user, 2026-12-14: release once billing is fixed.
 - [ ] **Sync for the account** (M5 below). Design note written: [the sync design](superpowers/specs/2026-12-14-sync-design.md). Waiting for the user's approval and three answers in it: is the Desktop client ID in the `agitated-allen-2d6585` worktree final, is the Cloud project published, and sync on by default after sign-in. Nothing is built before approval.
 
 ## M5: Sync (v0.6.0)
