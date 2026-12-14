@@ -6,8 +6,10 @@ mod groups;
 mod library;
 #[cfg(desktop)]
 mod share;
+mod sync;
 
 pub use library::{FileState, ImportedMeta};
+pub use sync::{OwnPosition, SyncedPosition};
 
 use rusqlite::Connection;
 use std::path::Path;
@@ -117,6 +119,9 @@ const MIGRATIONS: &[&str] = &[
     // 9: groups ordered by hand, among their siblings. NULL: never placed,
     // sorted by name after the placed ones.
     "ALTER TABLE shelves ADD COLUMN position INTEGER",
+    // 10: sync. The device a position came from: NULL for this device, else
+    // the id of the device whose page turn it was (src/store/sync.rs).
+    "ALTER TABLE positions ADD COLUMN device TEXT",
 ];
 
 pub struct Store {

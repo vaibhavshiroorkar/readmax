@@ -110,41 +110,45 @@ impl Store {
     }
 
     pub fn save_position(&self, hash: &str, locator: &Locator, now: i64) -> rusqlite::Result<()> {
-        let json = serde_json::to_string(locator)
-            .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+        let json = locator_to_json(locator)?;
         self.conn.execute(
-            "INSERT INTO positions (hash, locator, updated_at) VALUES (?1, ?2, ?3)
+            "INSERT INTO positions (hash, locator, updated_at, device) VALUES (?1, ?2, ?3, NULL)
              ON CONFLICT(hash) DO UPDATE SET
-                locator = excluded.locator, updated_at = excluded.updated_at",
+                locator = excluded.locator, updated_at = excluded.updated_at, device = NULL",
             params![hash, json, now],
         )?;
         Ok(())
     }
 
     pub fn position(&self, hash: &str) -> rusqlite::Result<Option<Position>> {
-        let row: Option<(String, i64)> = self
+        let row: Option<(String, i64, Option<String>)> = self
             .conn
             .query_row(
-                "SELECT locator, updated_at FROM positions WHERE hash = ?1",
+                "SELECT locator, updated_at, device FROM positions WHERE hash = ?1",
                 [hash],
-                |r| Ok((r.get(0)?, r.get(1)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
             )
             .optional()?;
-        row.map(|(json, updated_at)| {
-            let locator = serde_json::from_str(&json).map_err(|e| {
-                rusqlite::Error::FromSqlConversionFailure(
-                    0,
-                    rusqlite::types::Type::Text,
-                    Box::new(e),
-                )
-            })?;
+        row.map(|(json, updated_at, device)| {
             Ok(Position {
-                locator,
+                locator: locator_from_json(&json)?,
                 updated_at,
+                device,
             })
         })
         .transpose()
     }
+}
+
+/// A locator as the positions table stores it, in JSON.
+pub(super) fn locator_from_json(json: &str) -> rusqlite::Result<Locator> {
+    serde_json::from_str(json).map_err(|e| {
+        rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(e))
+    })
+}
+
+pub(super) fn locator_to_json(locator: &Locator) -> rusqlite::Result<String> {
+    serde_json::to_string(locator).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
 }
 
 /// Lower-case extension of a path, or "" when it has none.
@@ -267,7 +271,8 @@ mod tests {
             s.position("h").unwrap(),
             Some(Position {
                 locator: page,
-                updated_at: 10
+                updated_at: 10,
+                device: None,
             })
         );
         s.save_position("h", &cfi("x"), 11).unwrap();

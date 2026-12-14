@@ -58,4 +58,6 @@ pub struct Position {
     pub locator: Locator,
     /// Unix time in milliseconds.
     pub updated_at: i64,
+    /// The device whose page turn this was; None for this device.
+    pub device: Option<String>,
 }

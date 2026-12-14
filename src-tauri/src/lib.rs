@@ -10,6 +10,7 @@ mod library;
 mod net;
 mod share;
 mod store;
+mod sync;
 #[cfg(desktop)]
 mod tray;
 mod web_search;
@@ -84,6 +85,8 @@ pub fn run() {
             fonts::commands::read_font,
             fonts::commands::remove_font,
             books::commands::save_position,
+            sync::sync_own_positions,
+            sync::sync_apply_positions,
             library::commands::library_books,
             library::commands::library_files,
             library::commands::library_folders,
