@@ -31,6 +31,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # On the self-hosted runner ~/.cargo/bin is this PC's own folder:
+          # caching it makes the post step delete rustup.exe (0.4.26).
+          cache-bin: false
 
       - name: Check tag matches package version
         shell: bash
@@ -80,6 +83,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # On the self-hosted runner ~/.cargo/bin is this PC's own folder:
+          # caching it makes the post step delete rustup.exe (0.4.26).
+          cache-bin: false
 
       - name: Find the Android SDK and NDK
         run: |

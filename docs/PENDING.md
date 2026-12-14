@@ -4,6 +4,8 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 
 **GitHub CI is out of free minutes.** Since 2026-12-14 GitHub-hosted runs are refused (the private repo used up its monthly minutes). Releases build on this PC instead (self-hosted runner, see Releasing in `CLAUDE.md`). The CI workflow still runs on GitHub, so it fails until the minutes reset; the pre-push hook runs the same checks locally.
 
+- [ ] **Reinstall rustup on this PC.** The 0.4.26 release run deleted `~/.cargo/bin/rustup.exe`: `Swatinem/rust-cache` cleans `~/.cargo/bin` after a job, and on the self-hosted runner that is this PC's own folder (verified: the run log's "Cleaning cargo/bin" at 21:36 UTC matches the folder's change time; `cleanBin` in the action's source runs only with `cache-bin`). Fixed for later releases with `cache-bin: false`. Until rustup is reinstalled, `cargo` in a shell fails; the toolchain itself is intact in `~/.rustup/toolchains/stable-x86_64-pc-windows-msvc/bin`. You run the installer from rustup.rs, or `winget install Rustlang.Rustup`.
+
 ## M4: Android (v0.5.0)
 
 - [x] Redesign the library navigation, make manual ordering the default, and repair and customize book covers. Released in 0.4.24. See [the library design](superpowers/specs/2026-12-14-library-navigation-design.md).
