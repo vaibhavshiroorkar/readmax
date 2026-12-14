@@ -1,6 +1,6 @@
 # Sync for the account: design note
 
-M5 in `docs/PENDING.md`. Status: waiting for the user's approval. Builds on DECISIONS.md, "2026-12-10: Sync design" and "2026-12-12: sync research (M5)"; this note does not repeat their reasons.
+M5 in `docs/PENDING.md`. Status: approved 2026-12-15 (the user, relayed by the session that started this one: "Turn sync on in this version as well"). Built the same day, with the changes under "Built differently". Builds on DECISIONS.md, "2026-12-10: Sync design" and "2026-12-12: sync research (M5)"; this note does not repeat their reasons.
 
 ## Goal
 
@@ -83,8 +83,24 @@ Each ends with a test build and is checked on the emulator and Windows.
 - **S5 Large-jump prompt and CFI drift check.** The prompt in the reader; one book read on both devices to measure drift.
 - **S6 Release.** Update the privacy policy in readmax-releases (it says sync is not built yet), then release as 0.6.0.
 
-## Questions for the user
+## Answers (2026-12-15)
 
-1. Is the Desktop client ID in the `agitated-allen-2d6585` worktree the final one? If not, where are the final ID and secret?
-2. Is the Cloud project published (In production) yet?
-3. Sync on by default after sign-in: agreed?
+1. The Desktop client in the `agitated-allen-2d6585` worktree is used, but not committed: `build.rs` bakes it in at build time from `READMAX_GOOGLE_CLIENT_ID` and `READMAX_GOOGLE_CLIENT_SECRET`, or from `~/.readmax/google-client.env` (the user's choice). The release build fails without it.
+2. Google lets the maintainer's account sign in: the Android consent screen showed only "its own configuration data in your Google Drive" (verified on the emulator, 2026-12-15). Whether the project is In production or the account is a listed test user is unknown.
+3. Sync is on by default after sign-in.
+
+## Built differently
+
+- **One JSON file per device, rewritten whole** (`positions-<device>.json`), not an append-only `.jsonl` log. Only its owner writes it, so the one-writer rule holds, and it needs no compaction. It holds only this device's own page turns (`positions.device IS NULL`); places taken from other devices stay in their owners' files.
+- **No `seq` and no clock warning.** The newest `updatedAt` wins; a tie keeps the local place. The `Date` header is not readable from `fetch` across origins (assumed), so the clock check moved to PENDING as a suggestion.
+- **Opening a book does not ask.** It opens at the newest place and, for a jump of 2% or more, says "Opened where you are on your PC (64%)" with **Back to 12%**. While reading, a newer place from another device shows "You are at 79% on your PC" with **Go there**; closing that notice saves the current page as the newest, so the book stays here.
+- **Device names** are "your phone", "your PC", or "your other phone" when both are phones; no rename option.
+- **The page does the Drive calls** (`src/sync/`), as sign-in already planned. Rust only lists this device's positions and applies others' (`sync_own_positions`, `sync_apply_positions`, migration 10 adds `positions.device`).
+- **Pull** at launch, on return to the app (at most every 30 s), and before a book opens (3 s limit). **Push** 30 s after the last page turn, when the book closes, and when the app hides. Only changed files are downloaded (Drive's `modifiedTime`), and the device's own file is uploaded only when its content changed.
+
+## Checked (2026-12-15)
+
+- Unit tests: `src/sync/deviceFile.test.ts`, `src/sync/engine.test.ts` (fake Drive), `src-tauri/src/store/sync.rs`.
+- Browser at phone width with a mock Drive: startup sync, the Account page, the Drive-full error, Off.
+- Emulator, debug APK, the maintainer's Google account, real Drive: sign-in, the device file appears in the app-data folder; a second device simulated by uploading a `positions-fakepc.json` through WebView DevTools. Opening the book moved it to the PC's page with the notice; Back returned; a move while reading showed Go there after returning to the app; closing the notice kept the page. The test file was deleted afterwards.
+- Not checked: Windows sign-in and sync end to end (needs the user's browser for consent), and two real devices.

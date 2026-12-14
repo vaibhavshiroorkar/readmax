@@ -22,6 +22,23 @@
 - `cargo test --lib serve_for_emulator -- --ignored --nocapture` serves a
   test book for Share my library on port 41751 for ten minutes.
 
+- To run JavaScript in the app on the emulator (debug APK), forward the
+  WebView's DevTools socket and send `Runtime.evaluate` over its WebSocket:
+  `adb shell cat /proc/net/unix` names `webview_devtools_remote_<pid>`, then
+  `adb forward tcp:9333 localabstract:<that name>` and read
+  `http://127.0.0.1:9333/json`. `window.__TAURI_INTERNALS__.invoke` calls
+  app commands from there. This is how sync was tested with a fake second
+  device in Drive.
+
+## Rust and the Google client on this PC
+
+- If `cargo` fails with "No application is associated with the specified
+  file", `rustup.exe` is gone but the toolchain is intact: put
+  `~/.rustup/toolchains/stable-x86_64-pc-windows-msvc/bin` first on PATH.
+  `winget install Rustlang.Rustup` restores the shims.
+- Windows sign-in needs `~/.readmax/google-client.env` (README, "Google
+  sign-in setup"). It is outside git on purpose; never commit its values.
+
 ## Working on the page
 
 - Iterate on layout and CSS in the browser first: `npm run dev`, with the

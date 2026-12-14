@@ -507,3 +507,13 @@ With Section by on, group tiles used to sit in one row above all the sections, s
 - **Runner-up:** one tile per group, under its first book's section. Rejected: a group of mixed books would be missing from the other sections.
 - **Not done:** a group that belongs to one section only. Sections come from book metadata (folder, tags, series), not from the store, so that needs a new link between groups and sections.
 - **Would change it:** groups so large and mixed that one shows in most sections and crowds them.
+
+## 2026-12-15: reading positions sync, shipped in the 0.4 line
+
+The user asked for sync in the next version ("Turn sync on in this version as well"). It follows [the sync design](superpowers/specs/2026-12-14-sync-design.md); what changed while building is there under "Built differently".
+
+- **One whole file per device instead of an append-only log.** Each device rewrites `positions-<device>.json` with its own latest page turn per book. With one writer per file there is still no conflict in Drive, and a whole file needs no compaction. A few hundred books make a few tens of KB.
+- **The page talks to Drive, Rust keeps the positions.** Sign-in already handed the page an access token; Rust only lists this device's positions and applies newer ones, in one transaction, for books in this library (migration 10, `positions.device`).
+- **No prompt before opening.** The book opens at the newest place and offers the way back. A prompt would hold the book closed while the user decides, for what is almost always the place they want.
+- **The Google desktop client stays out of git.** Google treats its secret as public, but the user chose to keep it out: `build.rs` reads it from the environment or `~/.readmax/google-client.env`, and the release workflow fails without it. Runner-up: commit it, which Google's own docs allow.
+- **Would change it:** highlights and notes (M6) need a merge by ID, so they get their own file per device rather than growing this one.

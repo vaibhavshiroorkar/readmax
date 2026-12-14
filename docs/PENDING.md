@@ -129,28 +129,30 @@ Later font work: bundle more open fonts (Bitter, Merriweather, Source Serif, Cha
 The user: "Move settings to above account. Move folder inside setting. Add sync for account."
 
 - [x] **Settings above Account, Folders and rules inside Settings.** Built: Settings is its own drawer entry above Account; Folders and rules left the drawer and leads the Settings list; Account lost its "App settings" link. `Sidebar.test.tsx` checks the order (failed on the old sidebar). Checked in the browser at phone width with a mock backend, and on the emulator (debug APK, 2026-12-14): drawer order, the Settings list, Folders and rules with its + button, Back from it to Settings, Account with no back button. Released in 0.4.25.
-- [ ] **Sync for the account** (M5 below). Design note written: [the sync design](superpowers/specs/2026-12-14-sync-design.md). Waiting for the user's approval and three answers in it: is the Desktop client ID in the `agitated-allen-2d6585` worktree final, is the Cloud project published, and sync on by default after sign-in. Nothing is built before approval.
+- [ ] **Sync for the account** (M5 below). [The sync design](superpowers/specs/2026-12-14-sync-design.md), approved 2026-12-15 ("Turn sync on in this version as well"). Built 2026-12-15: reading positions sync through each device's file in the Drive app-data folder, on by default after sign-in; the Account page has On/Off, Last synced and Sync now; the reader says when another device moved the book. Checked: unit tests, the browser with a mock Drive, the emulator against real Drive with a simulated second device (the note's "Checked" section). Next: release. Not checked: Windows sign-in end to end.
 
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
 
-- [ ] You: create the Google Cloud project (README, "Google sign-in setup") and send the Desktop client ID and secret.
-- [ ] Sign-in: built early, see "Sign-in for sync" above. Check on the emulator that a second `authorize()` returns a token without a prompt.
+- [x] You: create the Google Cloud project and the Desktop client. The client lives outside git, in `~/.readmax/google-client.env` (build.rs).
+- [x] Sign-in: on the emulator, sign-in works with the maintainer's account, and later `authorize()` calls return a token with no prompt (sync ran on every return to the app, 2026-12-15).
+- [ ] Sign in on Windows and sync once, by hand: the consent page opens in your browser.
 - [ ] Research still open: CFI drift. Does a CFI saved on the phone land on the same paragraph on the PC? Test with one book on both before trusting the text-snippet fallback.
-- [ ] Google Drive app-data folder: list, read and write the change logs.
-- [ ] Per-device append-only change logs, merge on read.
-- [ ] Position sync: newest wins, prompt on a large jump.
+- [x] Google Drive app-data folder: list, read and write each device's file (`src/sync/drive.ts`).
+- [x] One file per device, merge on read (built as a whole-file snapshot, not an append-only log; see the design note, "Built differently").
+- [x] Position sync: newest wins; a notice with a way back or a way there on a jump of 2% or more.
+- [ ] Suggestion: warn when a device clock is far off. `fetch` cannot read Google's `Date` header across origins (assumed), so it needs another time source.
 
 Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-design.md) (waiting for approval). Each ends with a test build, checked on the emulator and Windows:
 
-- [ ] S0 Sign-in works: commit the Desktop client ID, the project is In production, sign in and out on both platforms.
-- [ ] S1 Drive files: list, read and write this device's `positions-<device>.jsonl` in the app-data folder, tested against a fake Drive API.
-- [ ] S2 Change log and merge: append, compact, newest `at` then `seq` wins; unit tests with two devices whose clocks differ.
-- [ ] S3 Sync engine: pull at start, on return and before a book opens; push after page turns settle, on close and on background; a `sync_state` table.
-- [ ] S4 Account page: sync on or off, Last synced, Sync now, error texts, device name.
-- [ ] S5 Large-jump prompt in the reader, and the CFI drift check with one book on both devices.
-- [ ] S6 Update the privacy policy in readmax-releases, then release 0.6.0.
+- [ ] S0 Sign-in works: Android verified on the emulator; Windows by hand (above). The client is baked in at build time, not committed.
+- [x] S1 Drive files: list, read and write this device's `positions-<device>.json`, tested against a fake Drive (`engine.test.ts`) and real Drive on the emulator.
+- [x] S2 Merge: newest `updatedAt` wins, a tie keeps the local place; unit tests in `deviceFile.test.ts` and `store/sync.rs`. No `seq`.
+- [x] S3 Sync engine (`src/sync/`): pull at launch, on return and before a book opens; push 30 s after page turns, on close and when the app hides. State in localStorage, not a `sync_state` table.
+- [x] S4 Account page: On/Off, Last synced, Sync now, error texts. No device name setting.
+- [x] S5 Reader notices instead of a prompt (design note). The CFI drift check with one EPUB on two real devices is still open (above).
+- [ ] S6 Privacy policy updated in a local clone of readmax-releases (sync described, the EPUB snippet named); push it with the release. Release in the 0.4 line (the user wants sync in the next version), not as 0.6.0.
 
 ## M6: Annotations (v0.7.0)
 
@@ -199,6 +201,7 @@ Findings: COMPETITORS.md ("Top 10 pains", "ReadEra deep-dive") and DECISIONS.md 
 Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its own commit, with no behavior change; tests stay green.
 
 - [ ] Split `src/library/ui` (28 loose files on 2026-12-14, over the 20-file limit) into subfolders by purpose.
+- [ ] Split `src/reader/ui/ReaderScreen.tsx` (335 lines on 2026-12-15, over the 300-line limit): move text selection (the selection bar, Define, the selection timer) into its own hook.
 - [ ] `displayPath` in `src/library/library.ts` decodes Android URIs with its own `decodeURIComponent`, which gives up on a malformed escape. Make it use `readable()` from `grouping.ts` and add it to `androidPaths.cases.json`.
 
 ## Release follow-ups (suggestions)
