@@ -498,3 +498,12 @@ Groups can be put in order by hand and nested by dragging their tiles (design: [
 - **Runner-up:** a list in `localStorage`, like the hand order of books. Keyed by path, it would break on every rename, and it would be a second store of group data that later sync could not see.
 - **Rename edits the name only.** Typing `/` in Rename used to move a group; the user asked for "Rename", not "Rename or move", and nesting is now a drag. The group picker in the selection bar still accepts `Fiction/Fantasy` for a new nested group.
 - **Would change it:** sync merging groups from two devices with different orders, which needs a rule for whose order wins.
+
+## 2026-12-15: a group tile shows in every section its books are in
+
+With Section by on, group tiles used to sit in one row above all the sections, so a group never showed under its own section (design: [2026-12-15-groups-in-sections-design.md](superpowers/specs/2026-12-15-groups-in-sections-design.md), the user's choice).
+
+- **Picked:** a tile goes in every section that holds one of its books (or its subgroups' books), the way a book with two tags shows under both. A group stays one group: sections are worked out from the books, so a tile in two sections opens the same group. An empty group has no section and shows above them.
+- **Runner-up:** one tile per group, under its first book's section. Rejected: a group of mixed books would be missing from the other sections.
+- **Not done:** a group that belongs to one section only. Sections come from book metadata (folder, tags, series), not from the store, so that needs a new link between groups and sections.
+- **Would change it:** groups so large and mixed that one shows in most sections and crowds them.

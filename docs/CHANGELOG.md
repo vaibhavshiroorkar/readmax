@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Groups work with sections. With Section by on (Folders, Tags, Series and so on), a group's tile shows inside each section that holds one of its books, so a "Re:Zero" group sits under "Light Novels". Drop a book on a book, drag tiles to order or nest them, and hold a tile to rename it, all inside a section. An empty group shows above the sections.
+
 ## 0.4.26 (2026-12-15)
 
 - Drag a group to put it in order: drop it on the left or right edge of another group. Drop it on the middle of a group to put it inside, or on the bar at the top to move it up a level. Groups keep their order in every sort.
