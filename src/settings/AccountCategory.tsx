@@ -1,4 +1,4 @@
-// Settings > Account: sign in with Google, the account sync will use.
+// Account: sign in with Google, and sync your place in each book.
 import { useEffect, useState } from "react";
 import {
   accessToken,
@@ -7,8 +7,10 @@ import {
   signOut,
   whoAmI,
 } from "../account/google";
+import { syncNow } from "../sync/sync";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
+import { SyncControls } from "./SyncControls";
 
 type State =
   | { kind: "checking" }
@@ -47,6 +49,7 @@ export function AccountCategory() {
     try {
       await signIn();
       setState(await current());
+      void syncNow();
     } catch (e) {
       setState({
         kind: "failed",
@@ -74,9 +77,12 @@ export function AccountCategory() {
 
   return (
     <>
-      <p className="settings-note">
-        Reading sync is planned for a future release.
-      </p>
+      {state.kind !== "signedIn" && (
+        <p className="settings-note">
+          Sign in to pick up on your phone where you stopped on your PC, and
+          back.
+        </p>
+      )}
       <div className="settings-account">{body()}</div>
     </>
   );
@@ -131,6 +137,7 @@ export function AccountCategory() {
                 ? `Signed in as ${state.name}`
                 : "Signed in to Google"}
             </p>
+            <SyncControls />
             <button
               className="settings-link"
               onClick={() => void startSignOut()}

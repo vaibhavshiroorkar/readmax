@@ -3,6 +3,7 @@ import { BENCH_AUTORUN } from "./bench/flags";
 import type { BookEntry } from "./library/books";
 import { LibraryScreen } from "./library/ui/LibraryScreen";
 import { ReaderScreen } from "./reader/ui/ReaderScreen";
+import { useSyncTriggers } from "./sync/useSync";
 import { usePresence } from "./ui/presence";
 import "./App.css";
 
@@ -16,6 +17,7 @@ export default function App() {
   const [bench, setBench] = useState(!!BenchScreen && BENCH_AUTORUN);
   const [reading, setReading] = useState<BookEntry | null>(null);
   const reader = usePresence(reading);
+  useSyncTriggers();
 
   // The library stays mounted under the reader, so closing a book lands
   // where you were. Its page must not scroll behind the book meanwhile.

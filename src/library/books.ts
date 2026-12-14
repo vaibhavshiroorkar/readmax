@@ -35,6 +35,8 @@ export interface BookEntry {
 export interface Position {
   locator: Locator;
   updatedAt: number;
+  /** The device whose page turn this was (sync); null for this device. */
+  device: string | null;
 }
 
 /** Adds a book from the system file dialog. Null when the user cancels. */

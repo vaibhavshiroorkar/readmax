@@ -1,0 +1,168 @@
+// Sync for the whole app: when it runs, whether it is on, and what the
+// Account page shows. One sync at a time; a request during a sync runs one
+// more right after it, so a page turn made meanwhile is not left behind.
+import { invoke } from "@tauri-apps/api/core";
+import { accessToken } from "../account/google";
+import { isAndroid } from "../ui/platform";
+import { logFailure } from "../util/log";
+import type { DeviceKind, OwnPosition, SyncedPosition } from "./deviceFile";
+import * as drive from "./drive";
+import { DriveError } from "./drive";
+import { deviceKinds, syncOnce } from "./engine";
+
+const DEVICE_KEY = "readmax.sync.device";
+const OFF_KEY = "readmax.sync.off";
+const LAST_KEY = "readmax.sync.lastSynced";
+/** After a page turn, wait for the reader to settle before pushing. */
+const PUSH_DELAY_MS = 30_000;
+
+export const SELF_KIND: DeviceKind = isAndroid ? "android" : "windows";
+
+export interface SyncStatus {
+  on: boolean;
+  running: boolean;
+  /** Unix ms of the last sync that finished, or null. */
+  lastSynced: number | null;
+  error: string | null;
+}
+
+function deviceId(): string {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+
+let status: SyncStatus = {
+  on: localStorage.getItem(OFF_KEY) !== "1",
+  running: false,
+  lastSynced: Number(localStorage.getItem(LAST_KEY)) || null,
+  error: null,
+};
+const statusListeners = new Set<(s: SyncStatus) => void>();
+const movedListeners = new Set<(hashes: string[]) => void>();
+
+function setStatus(patch: Partial<SyncStatus>) {
+  status = { ...status, ...patch };
+  statusListeners.forEach((l) => l(status));
+}
+
+export function syncStatus(): SyncStatus {
+  return status;
+}
+
+export function onSyncStatus(listener: (s: SyncStatus) => void): () => void {
+  statusListeners.add(listener);
+  return () => {
+    statusListeners.delete(listener);
+  };
+}
+
+/** Books whose place another device moved, as each sync finds them. */
+export function onPlacesMoved(
+  listener: (hashes: string[]) => void,
+): () => void {
+  movedListeners.add(listener);
+  return () => {
+    movedListeners.delete(listener);
+  };
+}
+
+/** The kind of a device seen in Drive, for notices; null if never seen. */
+export function kindOf(device: string): DeviceKind | null {
+  return deviceKinds(localStorage)[device] ?? null;
+}
+
+export function setSyncOn(on: boolean) {
+  if (on) localStorage.removeItem(OFF_KEY);
+  else localStorage.setItem(OFF_KEY, "1");
+  setStatus({ on, error: null });
+  if (on) void syncNow();
+}
+
+/** What the Account page says when a sync fails. */
+export function errorText(e: unknown): string {
+  if (e instanceof DriveError) {
+    if (e.status === 401)
+      return "Sign in again: Google ended Readmax's access.";
+    if (e.reason === "storageQuotaExceeded")
+      return "Your Google Drive is full, so your place cannot be saved there.";
+  }
+  // fetch rejects with a TypeError when there is no connection.
+  if (e instanceof TypeError)
+    return "Offline. Readmax syncs when it is connected again.";
+  return logFailure("SYNC failed", e);
+}
+
+const deps = {
+  token: accessToken,
+  drive,
+  ownPositions: () => invoke<OwnPosition[]>("sync_own_positions"),
+  apply: (positions: SyncedPosition[]) =>
+    invoke<string[]>("sync_apply_positions", { positions }),
+  kind: SELF_KIND,
+  storage: localStorage,
+};
+
+let running: Promise<void> | null = null;
+let again = false;
+
+async function runOnce() {
+  setStatus({ running: true });
+  try {
+    const result = await syncOnce({ ...deps, device: deviceId() });
+    if (result.kind === "signedOut") return setStatus({ error: null });
+    const now = Date.now();
+    localStorage.setItem(LAST_KEY, String(now));
+    setStatus({ lastSynced: now, error: null });
+    if (result.moved.length) movedListeners.forEach((l) => l(result.moved));
+  } catch (e) {
+    setStatus({ error: errorText(e) });
+  } finally {
+    setStatus({ running: false });
+  }
+}
+
+/** Pulls and pushes now. Resolves when done; never rejects. */
+export function syncNow(): Promise<void> {
+  if (!status.on) return Promise.resolve();
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    do {
+      again = false;
+      await runOnce();
+    } while (again);
+    running = null;
+  })();
+  return running;
+}
+
+/** Before a book opens: sync, but wait at most `ms` so a slow network
+ *  never holds the book back. */
+export function syncBeforeOpen(ms = 3000): Promise<void> {
+  return Promise.race([
+    syncNow(),
+    new Promise<void>((done) => window.setTimeout(done, ms)),
+  ]);
+}
+
+let pushTimer: number | undefined;
+
+/** After a page turn: push once the reader has settled. */
+export function syncSoon(delay = PUSH_DELAY_MS) {
+  window.clearTimeout(pushTimer);
+  pushTimer = window.setTimeout(() => void syncNow(), delay);
+}
+
+/** Pending page turns go out now, as the book closes or the app hides. */
+export function flushSync() {
+  if (pushTimer === undefined) return;
+  window.clearTimeout(pushTimer);
+  pushTimer = undefined;
+  void syncNow();
+}

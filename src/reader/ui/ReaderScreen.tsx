@@ -1,7 +1,7 @@
 // The reading screen: the book, its bars and sheets, taps, keys and the
 // saved place.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { savePosition, setBookMeta, type BookEntry } from "../../library/books";
+import { setBookMeta, type BookEntry } from "../../library/books";
 import { displayTitle } from "../../library/query";
 import { logFailure } from "../../util/log";
 import type {
@@ -9,7 +9,6 @@ import type {
   RelocateDetail,
   RelocateReason,
 } from "../engine/foliate";
-import { toLocator } from "../engine/locator";
 import { formatAuthors, fromLanguageMap, realTitle } from "../engine/metadata";
 import { FLASH_MS, refreshDue, setEinkScreen } from "../engine/eink";
 import { openErrorText } from "../engine/openError";
@@ -35,6 +34,8 @@ import { ProgressText } from "./ReaderStatus";
 import { ReaderView } from "./ReaderView";
 import { applySettings, themeStyle } from "./readerStyle";
 import { useBookFile, useUserFonts } from "./useBookFile";
+import { useSyncNotice } from "./SyncNotice";
+import { useSavedPlace } from "./useSavedPlace";
 import "./ReaderScreen.css";
 
 /** Relocations the reader did not cause: re-layout and text selection. */
@@ -66,7 +67,6 @@ export function ReaderScreen({
   const selectionDoc = useRef<Document | null>(null);
   const selectTimer = useRef<number | undefined>(undefined);
   const [title, setTitle] = useState(displayTitle(entry));
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [navError, setNavError] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [flash, setFlash] = useState(false);
@@ -75,6 +75,15 @@ export function ReaderScreen({
   // Positions are saved only after the book has opened at its start point.
   const ready = useRef(false);
   useBackLayer(!leaving, onExit);
+  const { saveError, savePlace } = useSavedPlace(entry.hash, view);
+  const syncNotice = useSyncNotice(
+    entry.hash,
+    load,
+    view,
+    location?.fraction ?? null,
+    jump,
+    stay,
+  );
 
   useEffect(() => {
     saveSettings(settings);
@@ -116,11 +125,13 @@ export function ReaderScreen({
         window.setTimeout(() => setFlash(false), FLASH_MS);
       }
     }
-    const locator = toLocator(detail, view.isFixedLayout);
-    if (!locator) return;
-    savePosition(entry.hash, locator)
-      .then(() => setSaveError(null))
-      .catch((e: unknown) => setSaveError(logFailure("SAVE_FAILED", e)));
+    syncNotice.dismiss();
+    savePlace(detail);
+  }
+
+  /** Staying put after another device moved: this page is the newest. */
+  function stay() {
+    if (lastPlace.current) savePlace(lastPlace.current);
   }
 
   function handleTap(clientX: number) {
@@ -281,6 +292,7 @@ export function ReaderScreen({
           settings={settings}
         />
       </div>
+      {syncNotice.element}
       {error && (
         <p className="reader-toast" role="alert">
           {error}

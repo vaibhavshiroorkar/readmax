@@ -5,27 +5,64 @@ import {
   readBook,
   toFile,
   type BookEntry,
+  type Position,
 } from "../../library/books";
+import { isLargeJump } from "../../sync/deviceFile";
+import { syncBeforeOpen } from "../../sync/sync";
 import { logFailure } from "../../util/log";
-import { toInitTarget } from "../engine/locator";
+import { toInitTarget, type Locator } from "../engine/locator";
 import { loadUserFonts, type FontFile } from "../settings/userFonts";
+
+/** Another device moved this book a long way since this one last read it. */
+export interface SyncedJump {
+  device: string;
+  /** Where this device was, to offer a way back. */
+  from: Locator;
+  to: Locator;
+}
 
 export type Load =
   | { kind: "loading" }
-  | { kind: "ready"; file: File; start: string | number | null }
+  | {
+      kind: "ready";
+      file: File;
+      start: string | number | null;
+      jump: SyncedJump | null;
+    }
   | { kind: "failed"; message: string };
+
+/** The saved place after a quick sync, and the jump sync made, if large. */
+async function syncedPosition(
+  hash: string,
+): Promise<[Position | null, SyncedJump | null]> {
+  const before = await getPosition(hash);
+  await syncBeforeOpen();
+  const after = await getPosition(hash);
+  const jumped =
+    before &&
+    after?.device &&
+    after.updatedAt !== before.updatedAt &&
+    isLargeJump(before.locator.fraction, after.locator.fraction);
+  return [
+    after,
+    jumped
+      ? { device: after.device!, from: before.locator, to: after.locator }
+      : null,
+  ];
+}
 
 export function useBookFile(entry: BookEntry) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   useEffect(() => {
     let cancelled = false;
-    Promise.all([readBook(entry.hash), getPosition(entry.hash)])
-      .then(([bytes, position]) => {
+    Promise.all([readBook(entry.hash), syncedPosition(entry.hash)])
+      .then(([bytes, [position, jump]]) => {
         if (cancelled) return;
         setLoad({
           kind: "ready",
           file: toFile(entry, bytes),
           start: position ? toInitTarget(position.locator) : null,
+          jump,
         });
       })
       .catch((error: unknown) => {

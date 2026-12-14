@@ -395,3 +395,48 @@
   background: #000;
   pointer-events: none;
 }
+
+/* Sync: another device moved this book's place. */
+.reader-sync {
+  position: absolute;
+  left: 50%;
+  bottom: 9.5rem;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: min(32rem, 92%);
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  translate: -50% 0;
+  border: 1px solid var(--reader-border);
+  border-radius: 0.9rem;
+  background: var(--reader-panel);
+  color: var(--reader-fg);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+}
+
+.reader-sync p {
+  margin: 0;
+}
+
+.reader-sync button {
+  flex: none;
+  padding: 0.45rem 0.9rem;
+  border: 0;
+  border-radius: 1.2rem;
+  background: var(--reader-fg);
+  color: var(--reader-bg);
+  font: inherit;
+  font-weight: 600;
+}
+
+.reader-sync .reader-sync-close {
+  display: grid;
+  place-items: center;
+  padding: 0.35rem;
+  background: none;
+  color: inherit;
+}

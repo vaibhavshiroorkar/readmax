@@ -207,3 +207,11 @@
   margin: 0;
   font-weight: 600;
 }
+
+/* Account: sync, below the signed-in name. */
+.settings-sync {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  margin-top: 1.75rem;
+}
