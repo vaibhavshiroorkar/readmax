@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { BookEntry } from "../books";
 import type { CoverDirs } from "../library";
 import { displayTitle } from "../query";
@@ -36,8 +37,11 @@ export function BookGrid({
   order,
   onSelect,
   longPressDrags = false,
+  lead,
 }: {
   books: BookEntry[];
+  /** Items before the books: the group tiles. */
+  lead?: ReactNode;
   dir: CoverDirs;
   onOpen: (b: BookEntry) => void;
   onDetails: (b: BookEntry) => void;
@@ -62,6 +66,7 @@ export function BookGrid({
   };
   return (
     <ul className="grid">
+      {lead}
       {books.map((b) => (
         <li
           key={b.hash}

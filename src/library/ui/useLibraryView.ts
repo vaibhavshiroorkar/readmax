@@ -4,8 +4,10 @@ import {
   booksIn,
   booksUnder,
   findGroup,
+  groupTiles,
   groupTree,
   parentPath,
+  ungrouped,
 } from "../groupTree";
 import {
   booksFor,
@@ -88,13 +90,21 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
       : `group-path:${node.path.toLowerCase()}`;
   const manualOrder = orders[scope];
   const shown = useMemo(() => {
+    // Grouped books live in their groups' tiles, not at the top level.
     const members = !node
-      ? books
+      ? search || view.kind !== "all"
+        ? books
+        : ungrouped(books)
       : search
         ? booksUnder(books, node)
         : booksIn(books, node);
     return booksFor(members, view, search, sort, manualOrder);
   }, [node, books, view, search, sort, manualOrder]);
+  const tiles = useMemo(() => {
+    if (search || (view.kind !== "all" && !node)) return [];
+    const sorted = booksFor(books, { kind: "all" }, "", sort);
+    return groupTiles(node ? node.children : tree, sorted);
+  }, [search, view.kind, node, books, tree, sort]);
   const sections = useMemo(
     () =>
       sectionBy === "none" ? null : bookSections(shown, sectionBy, lib.folders),
@@ -168,6 +178,7 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     openGroup,
     up,
     shown,
+    tiles,
     visible,
     title,
     reorder,

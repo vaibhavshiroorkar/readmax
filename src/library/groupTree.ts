@@ -90,3 +90,33 @@ export function booksUnder(books: BookEntry[], node: GroupNode): BookEntry[] {
 export function booksIn(books: BookEntry[], node: GroupNode): BookEntry[] {
   return books.filter((b) => b.shelves.some((id) => node.ids.includes(id)));
 }
+
+/** Books in no group. The top level of the library shows only these; the
+ *  rest sit inside their groups' tiles. */
+export function ungrouped(books: BookEntry[]): BookEntry[] {
+  return books.filter((b) => b.shelves.length === 0);
+}
+
+export interface GroupTile {
+  node: GroupNode;
+  /** Up to four books for the cover mosaic. */
+  books: BookEntry[];
+  /** Books in the group and its subgroups. */
+  count: number;
+}
+
+/** A tile per group in `nodes`. `sorted` is every book in display order; a
+ *  tile previews the group's own books first, then its subgroups'. */
+export function groupTiles(
+  nodes: GroupNode[],
+  sorted: BookEntry[],
+  size = 4,
+): GroupTile[] {
+  return nodes.map((node) => {
+    const own = booksIn(sorted, node);
+    const seen = new Set(own.map((b) => b.hash));
+    const under = booksUnder(sorted, node);
+    const books = [...own, ...under.filter((b) => !seen.has(b.hash))];
+    return { node, books: books.slice(0, size), count: under.length };
+  });
+}

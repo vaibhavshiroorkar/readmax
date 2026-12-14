@@ -84,6 +84,20 @@ export function inMiddle(
   );
 }
 
+/** What a drop at (x, y) on a book's cover does: the middle makes a group
+ *  with that book. With manual order the rest of the cover moves the book
+ *  before or after it, by the nearer half; otherwise it drops nothing. */
+export function bookDrop(
+  r: { left: number; top: number; width: number; height: number },
+  x: number,
+  y: number,
+  manual: boolean,
+): "group" | "before" | "after" | null {
+  if (inMiddle(r, x, y)) return "group";
+  if (!manual) return null;
+  return x >= r.left + r.width / 2 ? "after" : "before";
+}
+
 const UNTITLED = "Untitled group";
 
 /** "Untitled group", then "Untitled group 2" and on, at the level under

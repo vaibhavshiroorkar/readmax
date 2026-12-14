@@ -4,10 +4,10 @@
 // move does not render the grid again.
 import { useEffect, useRef, useState } from "react";
 import {
+  bookDrop,
   dropMessage,
   dropPlan,
   HOLD_MS,
-  inMiddle,
   press,
   SELECT_MS,
   step,
@@ -83,21 +83,17 @@ export function useBookDrag(options: Options): BookDrag {
       const cover = el.querySelector(".book-cover");
       const other = el.dataset.book;
       if (!cover || !other || other === hash()) return null;
-      const box = cover.getBoundingClientRect();
-      if (latest.current.reorder) {
-        if (
-          source?.closest("[data-book-section]") !==
-          el.closest("[data-book-section]")
-        )
-          return null;
-        return {
-          el,
-          target: { kind: "book", hash: other },
-          after: x >= box.left + box.width / 2,
-        };
-      }
-      if (!inMiddle(box, x, y)) return null;
-      return { el, target: { kind: "book", hash: other } };
+      // Manual order moves a book only within its own section.
+      const manual =
+        latest.current.reorder !== undefined &&
+        source?.closest("[data-book-section]") ===
+          el.closest("[data-book-section]");
+      const zone = bookDrop(cover.getBoundingClientRect(), x, y, manual);
+      if (!zone) return null;
+      const target = { kind: "book", hash: other } as const;
+      return zone === "group"
+        ? { el, target }
+        : { el, target, after: zone === "after" };
     }
 
     function aim() {

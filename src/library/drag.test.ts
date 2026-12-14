@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dropMessage,
+  bookDrop,
   dropPlan,
   HOLD_MS,
   inMiddle,
@@ -130,6 +131,25 @@ describe("the drop area of a book", () => {
     expect(inMiddle(rect, 181, 275)).toBe(false);
     expect(inMiddle(rect, 150, 229)).toBe(false);
     expect(inMiddle(rect, 150, 321)).toBe(false);
+  });
+});
+
+describe("where on a book a drop lands", () => {
+  const rect = { left: 100, top: 200, width: 100, height: 150 };
+
+  it("groups on the middle when the order is not manual", () => {
+    expect(bookDrop(rect, 150, 275, false)).toBe("group");
+    expect(bookDrop(rect, 105, 275, false)).toBeNull();
+  });
+
+  // 0.4.24 made Manual the default order and every drop on a book a move,
+  // so a book dropped on a book no longer made a group.
+  it("groups on the middle and moves on the edges with manual order", () => {
+    expect(bookDrop(rect, 150, 275, true)).toBe("group");
+    expect(bookDrop(rect, 105, 275, true)).toBe("before");
+    expect(bookDrop(rect, 195, 275, true)).toBe("after");
+    expect(bookDrop(rect, 140, 205, true)).toBe("before");
+    expect(bookDrop(rect, 160, 345, true)).toBe("after");
   });
 });
 

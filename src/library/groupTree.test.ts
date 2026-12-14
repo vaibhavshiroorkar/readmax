@@ -7,7 +7,9 @@ import {
   groupPath,
   groupTree,
   parentPath,
+  groupTiles,
   type GroupNode,
+  ungrouped,
 } from "./groupTree";
 import { book, shelf, titles } from "./testing";
 
@@ -84,5 +86,47 @@ describe("group tree", () => {
     const fiction = tree[0];
     expect(titles(booksUnder(books, fiction))).toEqual(["Both", "Deep", "Top"]);
     expect(titles(booksIn(books, fiction))).toEqual(["Both", "Top"]);
+  });
+});
+
+describe("group tiles", () => {
+  const tree = groupTree([
+    shelf(1, "Fiction"),
+    shelf(2, "Fiction/Fantasy"),
+    shelf(3, "Poems"),
+  ]);
+  const loose = book({ title: "Loose" });
+  const dune = book({ title: "Dune", shelves: [1] });
+  const hobbit = book({ title: "Hobbit", shelves: [2] });
+  const odes = book({ title: "Odes", shelves: [3] });
+  const both = book({ title: "Both", shelves: [1, 3] });
+  const all = [loose, dune, hobbit, odes, both];
+
+  it("keeps only books in no group at the top level", () => {
+    expect(titles(ungrouped(all))).toEqual(["Loose"]);
+  });
+
+  it("previews a group's own books first, then its subgroups'", () => {
+    const [fiction, poems] = groupTiles(tree, all);
+    expect(fiction.node.path).toBe("Fiction");
+    expect(titles(fiction.books)).toEqual(["Dune", "Both", "Hobbit"]);
+    expect(fiction.count).toBe(3);
+    // A book in two groups shows in both.
+    expect(titles(poems.books)).toEqual(["Odes", "Both"]);
+  });
+
+  it("previews at most four books, in the order given", () => {
+    const many = Array.from({ length: 6 }, (_, i) =>
+      book({ title: `V${i + 1}`, shelves: [3] }),
+    );
+    const [, poems] = groupTiles(tree, [...many].reverse());
+    expect(titles(poems.books)).toEqual(["V6", "V5", "V4", "V3"]);
+    expect(poems.count).toBe(6);
+  });
+
+  it("shows an empty group as a tile with no books", () => {
+    const [tile] = groupTiles(groupTree([shelf(9, "Empty")]), all);
+    expect(tile.books).toEqual([]);
+    expect(tile.count).toBe(0);
   });
 });

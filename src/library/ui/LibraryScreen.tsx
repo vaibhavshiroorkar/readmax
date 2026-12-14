@@ -26,7 +26,7 @@ import { usePullToRefresh } from "../../ui/usePullToRefresh";
 import { AddBooksSheet } from "./AddBooksSheet";
 import { BookDetails } from "./BookDetails";
 import { useGroupMenu, type RunChange } from "./GroupMenu";
-import { GroupTabs } from "./GroupTabs";
+import { GroupPath } from "./GroupPath";
 import { ImportDialog } from "./ImportDialog";
 import { LibraryAppBar } from "./LibraryAppBar";
 import { LibraryPage } from "./LibraryPage";
@@ -171,7 +171,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
 
   const showFind =
     view.kind !== "settings" && view.kind !== "catalogs" && !noLibrary;
-  const showTabs = view.kind === "all" || view.kind === "group";
+  const showPath = view.kind === "all" || view.kind === "group";
   // Folders and rules says "Use + to add a folder", so + stays on that page.
   const inFolders = view.kind === "settings" && view.category === "folders";
   const showAdd =
@@ -211,9 +211,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           <LibraryAppBar lv={lv} onMenu={() => setDrawer(true)} />
         )}
         <UpdateBanner state={update.state} onInstall={update.install} />
-        {showTabs && (
-          <GroupTabs
-            tree={lv.tree}
+        {showPath && (
+          <GroupPath
             current={lv.node}
             onAll={() => setView({ kind: "all" })}
             onOpen={lv.openGroup}
@@ -243,6 +242,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onSelect={(b, range) => sel.select(b.hash, range)}
           onOpen={onOpen}
           onDetails={(b) => setRequestedDetails({ hash: b.hash })}
+          onGroupMenu={groupMenu.show}
           run={run}
         />
       </main>

@@ -3,9 +3,9 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HOLD_MS } from "../drag";
-import { groupTree } from "../groupTree";
-import { shelf } from "../testing";
-import { GroupTabs } from "./GroupTabs";
+import { groupTiles, groupTree } from "../groupTree";
+import { book, shelf } from "../testing";
+import { GroupTiles } from "./GroupTile";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -19,21 +19,24 @@ afterEach(() => {
 });
 
 function show(onMenu: (path: string) => void, onOpen = vi.fn()) {
-  const host = document.createElement("div");
+  const host = document.createElement("ul");
   document.body.append(host);
+  const tiles = groupTiles(groupTree([shelf(1, "Fiction")]), [
+    book({ title: "Dune", shelves: [1] }),
+  ]);
   act(() => {
     createRoot(host).render(
-      <GroupTabs
-        tree={groupTree([shelf(1, "Fiction")])}
-        current={null}
-        onAll={() => undefined}
+      <GroupTiles
+        tiles={tiles}
+        dir={{ cached: "", custom: "" }}
         onOpen={onOpen}
-        onCreate={() => undefined}
         onMenu={onMenu}
       />,
     );
   });
-  return host.querySelector<HTMLButtonElement>('[data-group="Fiction"]')!;
+  return host.querySelector<HTMLButtonElement>(
+    '[data-group="Fiction"] .book-cover',
+  )!;
 }
 
 /** jsdom has no PointerEvent; React reads only the type and these fields. */
@@ -45,7 +48,7 @@ function pointer(el: Element, type: string, pointerType = "touch") {
   });
 }
 
-describe("holding a group tab", () => {
+describe("holding a group tile", () => {
   // Found on the emulator (0.4.19 work): Android fires no contextmenu on a
   // long-press over plain text, so the menu never opened there.
   it("opens its menu after a still touch", () => {
@@ -81,5 +84,13 @@ describe("holding a group tab", () => {
       item.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
     });
     expect(onMenu).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a group tile", () => {
+  it("names the group and counts its books", () => {
+    const item = show(vi.fn());
+    expect(item.getAttribute("aria-label")).toBe("Open group Fiction, 1 book");
+    expect(item.querySelectorAll(".group-mosaic .cover")).toHaveLength(1);
   });
 });

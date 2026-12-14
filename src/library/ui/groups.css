@@ -1,54 +1,56 @@
-/* Tabs keep the selected group visible while its book list scrolls. */
-.group-tabs {
+/* The path to the opened group stays visible while its grid scrolls. */
+.group-path {
   position: sticky;
   top: 0;
   z-index: 4;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
   margin-bottom: 0.85rem;
-  padding-top: 0.25rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--line);
   background: var(--page);
 }
 
-.group-tab-row {
-  display: flex;
-  gap: 0.25rem;
-  align-items: flex-end;
-  border-bottom: 1px solid var(--line);
-}
-
-.group-tab-strip {
+.group-crumbs {
   display: flex;
   flex: 1 1 auto;
-  gap: 0.25rem;
+  align-items: center;
   min-width: 0;
-  padding: 0.15rem 0.15rem 0;
   overflow-x: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
-.lib .group-tab {
+.group-crumb-step {
+  display: flex;
+  flex: none;
+  align-items: center;
+  color: var(--ink-soft);
+}
+
+.lib .group-crumb {
   flex: none;
   max-width: 11rem;
   min-height: 2.75rem;
-  padding: 0 0.8rem;
+  padding: 0 0.55rem;
   overflow: hidden;
-  border-radius: 0.7rem 0.7rem 0 0;
-  background: var(--fill);
+  border: 0;
+  border-radius: 0.55rem;
+  background: none;
   color: var(--ink-soft);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.lib .group-tab[aria-current="page"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--page);
+.lib .group-crumb[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 650;
 }
 
-.lib .group-tab-action {
+.lib .group-path-action {
   flex: none;
   min-height: 2.75rem;
-  margin-bottom: 0.1rem;
   padding: 0 0.55rem;
   border: 0;
   border-radius: 0.55rem;
@@ -56,15 +58,37 @@
   font-size: 0.85rem;
 }
 
-.lib .group-tab-options {
+.lib .group-path-options {
   display: grid;
   place-items: center;
   width: 2.75rem;
 }
 
-.group-tab-children {
-  padding-top: 0.25rem;
-  border-bottom: 1px solid var(--line);
+/* A group tile: up to four covers in a 2 by 2 mosaic, in a cover-sized box. */
+.group-mosaic {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 4%;
+  aspect-ratio: 2 / 3;
+  padding: 7%;
+  border-radius: 10px;
+  background: var(--fill);
+}
+
+.group-mosaic .cover {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.group-mosaic .cover-made-title,
+.group-mosaic .cover-made-author {
+  display: none;
 }
 
 .sheet .group-form {
