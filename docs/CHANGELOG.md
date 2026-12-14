@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.24 (2026-12-14)
+
 - Library groups have browser-style tabs. Sort and Section by have separate choices, and Manual is the default. Drag a book to save its position in the current list.
 - Tap the bottom-right + to add a book or folder. Adding a book keeps the library open. Hold a book to manage its groups or remove it, and tap its cover to read. Book details keeps metadata and file locations.
 - The sidebar has My files, Folders and rules, and Account at the bottom. App settings opens from Account and shows the version at the bottom.

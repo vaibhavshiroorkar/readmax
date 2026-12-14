@@ -3429,7 +3429,7 @@ dependencies = [
 
 [[package]]
 name = "readmax"
-version = "0.4.23"
+version = "0.4.24"
 dependencies = [
  "base64 0.23.1",
  "bytes",
