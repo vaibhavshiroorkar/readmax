@@ -438,7 +438,8 @@
 }
 
 /* Sections on the home view */
-.shelf-section + .shelf-section {
+.shelf-section + .shelf-section,
+.grid + .shelf-section {
   margin-top: 2.5rem;
 }
 

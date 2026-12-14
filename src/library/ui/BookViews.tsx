@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { BookEntry } from "../books";
+import type { GroupTile } from "../groupTree";
 import type { CoverDirs } from "../library";
 import { displayTitle } from "../query";
 import { BookGrid } from "./BookGrid";
@@ -28,7 +29,7 @@ export function BookViews({
   onGroupMenu: (path: string) => void;
   run: RunChange;
 }) {
-  const { sections, shown, tiles, search, visible } = lv;
+  const { sections, shown, tiles, looseTiles, search, visible } = lv;
   const draggable =
     !search &&
     selected.size === 0 &&
@@ -50,15 +51,16 @@ export function BookViews({
     onTileMenu: onGroupMenu,
     run,
   });
-  const tileItems = tiles.length > 0 && (
-    <GroupTiles
-      tiles={tiles}
-      dir={dir}
-      onOpen={lv.openGroup}
-      onMenu={onGroupMenu}
-      longPressDrags={draggable}
-    />
-  );
+  const tileItems = (list: GroupTile[]) =>
+    list.length > 0 && (
+      <GroupTiles
+        tiles={list}
+        dir={dir}
+        onOpen={lv.openGroup}
+        onMenu={onGroupMenu}
+        longPressDrags={draggable}
+      />
+    );
   const grid = (books: BookEntry[], lead?: ReactNode) => (
     <BookGrid
       lead={lead}
@@ -72,7 +74,7 @@ export function BookViews({
       longPressDrags={draggable}
     />
   );
-  if (shown.length === 0 && !tileItems)
+  if (shown.length === 0 && tiles.length === 0)
     return (
       <p className="hint">
         {search
@@ -86,7 +88,9 @@ export function BookViews({
   return (
     <>
       <DragLayer drag={drag} from={lv.node} />
-      {sections && tileItems && <ul className="grid">{tileItems}</ul>}
+      {sections && looseTiles.length > 0 && (
+        <ul className="grid">{tileItems(looseTiles)}</ul>
+      )}
       {sections
         ? sections.map((section) => (
             <section
@@ -96,10 +100,10 @@ export function BookViews({
               data-book-section=""
             >
               <h2>{section.name}</h2>
-              {grid(section.books)}
+              {grid(section.books, tileItems(section.tiles))}
             </section>
           ))
-        : grid(shown, tileItems)}
+        : grid(shown, tileItems(tiles))}
     </>
   );
 }

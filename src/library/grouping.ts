@@ -1,5 +1,6 @@
-// Sections within a book list. Group tabs use the user's group tree.
+// Sections within a book list, with the group tiles of the same level.
 import type { BookEntry } from "./books";
+import type { GroupTile } from "./groupTree";
 import type { Folder } from "./library";
 import { collator } from "./query";
 
@@ -18,6 +19,8 @@ export const SECTION_LABELS: Record<SectionBy, string> = {
 export interface BookSection {
   key: string;
   name: string;
+  /** Group tiles holding a book of this section, before its books. */
+  tiles: GroupTile[];
   books: BookEntry[];
 }
 
@@ -39,33 +42,44 @@ const STATUS: Section[] = [
 
 const isRead = (b: BookEntry) => (b.progress ?? 0) >= 0.99;
 
-/** Books keep the order of the current list within each section. */
+/** Books keep the order of the current list within each section, and tiles
+ *  the order of `tiles`. A tile goes in every section one of its books is
+ *  in, as a book with two tags shows under both; a group with no books is
+ *  in none (the page shows it above the sections). */
 export function bookSections(
   books: BookEntry[],
   by: Exclude<SectionBy, "none">,
   folders: Folder[],
+  tiles: GroupTile[] = [],
 ): BookSection[] {
   const sectionsOf = sectionFinder(by, folders);
-  const found = new Map<string, { name: string; books: BookEntry[] }>();
-  const rest: BookEntry[] = [];
-  for (const b of books) {
-    const sections = sectionsOf(b);
-    if (sections.length === 0) rest.push(b);
-    for (const [key, name] of sections) {
-      const g = found.get(key) ?? { name, books: [] };
-      g.books.push(b);
-      found.set(key, g);
-    }
+  const found = new Map<string, BookSection>();
+  const section = ([key, name]: Section) => {
+    const s = found.get(key) ?? { key, name, tiles: [], books: [] };
+    found.set(key, s);
+    return s;
+  };
+  const rest: Section = ["rest", REST_LABELS[by]];
+  const keysOf = (b: BookEntry) => {
+    const s = sectionsOf(b);
+    return s.length === 0 ? [rest] : s;
+  };
+  for (const tile of tiles) {
+    const keys = new Map(tile.members.flatMap(keysOf));
+    for (const key of keys) section(key).tiles.push(tile);
   }
-  const sections = [...found].map(([key, section]) => ({ key, ...section }));
+  for (const b of books)
+    for (const key of keysOf(b)) section(key).books.push(b);
+  const last = found.get("rest");
+  found.delete("rest");
+  const sections = [...found.values()];
   if (by === "status") {
     const order = STATUS.map(([key]) => key);
     sections.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
   } else {
     sections.sort((a, b) => collator.compare(a.name, b.name));
   }
-  if (rest.length > 0)
-    sections.push({ key: "rest", name: REST_LABELS[by], books: rest });
+  if (last) sections.push(last);
   return sections;
 }
 

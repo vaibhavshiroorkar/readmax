@@ -106,7 +106,10 @@ export interface GroupTile {
   node: GroupNode;
   /** Up to four books for the cover mosaic. */
   books: BookEntry[];
-  /** Books in the group and its subgroups. */
+  /** Books in the group and its subgroups, each once, in display order:
+   *  with Section by on, the tile shows in every section these are in. */
+  members: BookEntry[];
+  /** `members.length`. */
   count: number;
 }
 
@@ -122,6 +125,11 @@ export function groupTiles(
     const seen = new Set(own.map((b) => b.hash));
     const under = booksUnder(sorted, node);
     const books = [...own, ...under.filter((b) => !seen.has(b.hash))];
-    return { node, books: books.slice(0, size), count: under.length };
+    return {
+      node,
+      books: books.slice(0, size),
+      members: under,
+      count: under.length,
+    };
   });
 }

@@ -83,7 +83,8 @@ export function useBookDrag(options: Options): BookDrag {
           return { el, target };
         // A tile on a tile: the middle nests it, the edges order it.
         const cover = el.querySelector(".book-cover");
-        if (el === source || !cover) return null;
+        // With sections, the same group can have a tile in each of them.
+        if (el.dataset.tile === tile() || !cover) return null;
         const zone = bookDrop(cover.getBoundingClientRect(), x, y, true);
         return zone === "group"
           ? { el, target }

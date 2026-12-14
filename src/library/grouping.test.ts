@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import androidPaths from "./androidPaths.cases.json";
 import { authorNames, bookSections, folderOf, readable } from "./grouping";
+import { groupTiles, groupTree, type GroupTile } from "./groupTree";
 import type { Folder } from "./library";
-import { book, titles } from "./testing";
+import { book, shelf, titles } from "./testing";
 
 const folder = (path: string): Folder => ({
   id: 1,
@@ -114,6 +115,47 @@ describe("grouping", () => {
     expect(g.map((x) => [x.key, x.name, titles(x.books)])).toEqual([
       ["folder:Books", "Books", ["R"]],
       ["folder:Books/Comics", "Books/Comics", ["C"]],
+    ]);
+  });
+});
+
+describe("group tiles in sections", () => {
+  const names = (tiles: GroupTile[]) => tiles.map((t) => t.node.name);
+  const novel = book({ title: "Loose", tags: ["Light Novels"] });
+  const series = [
+    book({ title: "Vol 1", tags: ["Light Novels"], shelves: [1] }),
+    book({ title: "Vol 2", tags: ["Light Novels", "Fav"], shelves: [1] }),
+  ];
+  const plain = book({ title: "Plain", shelves: [2] });
+  const tiles = groupTiles(
+    groupTree([shelf(1, "Re:Zero"), shelf(2, "Misc"), shelf(3, "Empty")]),
+    [novel, ...series, plain],
+  );
+
+  it("puts a tile in every section its books are in", () => {
+    const g = bookSections([novel], "tags", noFolders, tiles);
+    expect(g.map((x) => [x.name, names(x.tiles), titles(x.books)])).toEqual([
+      ["Fav", ["Re:Zero"], []],
+      ["Light Novels", ["Re:Zero"], ["Loose"]],
+      ["No tags", ["Misc"], []],
+    ]);
+  });
+
+  it("leaves a group with no books out of every section", () => {
+    const g = bookSections([], "tags", noFolders, tiles);
+    expect(g.flatMap((x) => names(x.tiles))).not.toContain("Empty");
+  });
+
+  it("keeps status order for a section holding only tiles", () => {
+    const g = bookSections(
+      [book({ title: "Done", lastOpened: 5, progress: 1 })],
+      "status",
+      noFolders,
+      tiles,
+    );
+    expect(g.map((x) => [x.name, names(x.tiles)])).toEqual([
+      ["Not started", ["Misc", "Re:Zero"]],
+      ["Finished", []],
     ]);
   });
 });

@@ -137,6 +137,11 @@ describe("group tiles", () => {
     expect(poems.count).toBe(6);
   });
 
+  it("lists every book under a tile, for placing it in sections", () => {
+    const [fiction] = groupTiles(tree, all);
+    expect(titles(fiction.members)).toEqual(["Dune", "Hobbit", "Both"]);
+  });
+
   it("shows an empty group as a tile with no books", () => {
     const [tile] = groupTiles(groupTree([shelf(9, "Empty")]), all);
     expect(tile.books).toEqual([]);

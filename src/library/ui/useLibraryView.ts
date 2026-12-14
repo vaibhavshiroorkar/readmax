@@ -107,8 +107,16 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
   }, [search, view.kind, node, books, tree, sort]);
   const sections = useMemo(
     () =>
-      sectionBy === "none" ? null : bookSections(shown, sectionBy, lib.folders),
-    [sectionBy, shown, lib.folders],
+      sectionBy === "none"
+        ? null
+        : bookSections(shown, sectionBy, lib.folders, tiles),
+    [sectionBy, shown, lib.folders, tiles],
+  );
+  // With sections, a tile sits in its books' sections; an empty group has
+  // none, so it shows above them.
+  const looseTiles = useMemo(
+    () => (sections ? tiles.filter((t) => t.count === 0) : []),
+    [sections, tiles],
   );
   const visible = useMemo(
     () => [
@@ -179,6 +187,7 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     up,
     shown,
     tiles,
+    looseTiles,
     visible,
     title,
     reorder,
