@@ -18,9 +18,15 @@ pub struct Client {
     pub secret: &'static str,
 }
 
-/// None until the maintainer creates the client (README, "Google sign-in
-/// setup"). Sign-in then says so instead of failing at Google.
-pub const DESKTOP_CLIENT: Option<Client> = None;
+/// Baked in at build time from outside git (build.rs). None in a build
+/// without it: sign-in then says so instead of failing at Google.
+pub const DESKTOP_CLIENT: Option<Client> = match (
+    option_env!("READMAX_GOOGLE_CLIENT_ID"),
+    option_env!("READMAX_GOOGLE_CLIENT_SECRET"),
+) {
+    (Some(id), Some(secret)) => Some(Client { id, secret }),
+    _ => None,
+};
 
 pub fn auth_url(client_id: &str, redirect_uri: &str, challenge: &str, state: &str) -> String {
     let mut url = tauri::Url::parse(AUTH_URL).expect("AUTH_URL is a valid URL");

@@ -83,7 +83,7 @@ In [console.cloud.google.com](https://console.cloud.google.com):
    - **Desktop app**, named `Readmax Windows`. Copy its client ID and client secret. For desktop apps Google treats the secret as public; it ships in the app.
    - **Android**, named `Readmax Android`: package `com.readmax.app`, SHA-1 `12:41:54:2D:FF:14:E7:5A:58:A0:82:D7:AB:1D:05:08:9F:5F:48:E1` (the release key, from the signed 0.4.11 APK).
    - **Android**, named `Readmax Android debug`: same package, SHA-1 `E3:A5:B7:F3:77:7D:3E:78:A8:81:9E:DB:E5:B4:0A:14:C5:FF:D9:B8` (the debug key, for emulator tests).
-7. Send the maintainer's session the Desktop client ID and secret. The Android clients need nothing copied: Google matches them by package and SHA-1.
+7. Put the Desktop client ID and secret in `~/.readmax/google-client.env`, outside git, as two lines: `READMAX_GOOGLE_CLIENT_ID=...` and `READMAX_GOOGLE_CLIENT_SECRET=...`. `src-tauri/build.rs` bakes them into Windows builds; the same two environment variables override the file. A build without them still runs, but Windows sign-in says it is not set up; the release workflow refuses to build without them. The Android clients need nothing copied: Google matches them by package and SHA-1.
 
 ## Docs
 
