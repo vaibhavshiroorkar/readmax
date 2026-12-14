@@ -64,16 +64,24 @@
   width: 2.75rem;
 }
 
-/* A group tile: up to four covers in a 2 by 2 mosaic, in a cover-sized box. */
+/* A group tile: up to four covers in a 2 by 2 mosaic, in a box the size of
+   a book cover. The outer box keeps the shape; the covers sit inside it. */
 .group-mosaic {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  background: var(--fill);
+}
+
+.group-mosaic-grid {
+  position: absolute;
+  inset: 7%;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
-  gap: 4%;
-  aspect-ratio: 2 / 3;
-  padding: 7%;
-  border-radius: 10px;
-  background: var(--fill);
+  gap: 6%;
 }
 
 .group-mosaic .cover {

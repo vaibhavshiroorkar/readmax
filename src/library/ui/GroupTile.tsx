@@ -27,10 +27,12 @@ export function GroupTiles({
         onClick={() => onOpen(node.path)}
         {...hold(() => onMenu(node.path))}
       >
-        <div className="group-mosaic" data-count={books.length}>
-          {books.map((b) => (
-            <Cover key={b.hash} book={b} dir={dir} />
-          ))}
+        <div className="group-mosaic">
+          <div className="group-mosaic-grid">
+            {books.map((b) => (
+              <Cover key={b.hash} book={b} dir={dir} />
+            ))}
+          </div>
         </div>
       </button>
       <button
