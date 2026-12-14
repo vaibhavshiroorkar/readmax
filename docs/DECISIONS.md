@@ -480,3 +480,12 @@ The user reported the app had become "really slow", downloads included, and aske
 - Groups stay labels: a book in two groups shows in both tiles.
 - Runner-up: keep the tabs and add tiles. Rejected by the user: two ways to reach the same group.
 - Would change it: a user with hundreds of groups, where a tile per group crowds the top level more than the tabs did.
+
+## 2026-12-14: releases build on a self-hosted runner on the owner's PC
+
+The private repo used up its free GitHub Actions minutes, so GitHub refused every run (verified: three CI attempts on 2026-12-14). Windows minutes count at a higher rate, so each release used a large share.
+
+- **Picked:** a self-hosted runner on the owner's Windows PC (`~/actions-runner-readmax`, label `readmax`). GitHub bills no minutes for self-hosted runners (GitHub docs, "GitHub Actions billing"). The signing keys stay in GitHub secrets. The Android job now runs under Git Bash with the local SDK.
+- **Runner-up:** make the repo public, which gets unlimited standard minutes. Rejected for now: it publishes the source and its history.
+- **Not possible:** a fully local release. The Windows updater signing key is only in GitHub secrets.
+- **Would change it:** the PC being unavailable at release time, or the repo going public.

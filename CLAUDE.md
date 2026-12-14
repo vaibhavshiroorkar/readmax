@@ -56,15 +56,20 @@
 2. `npm run release:prepare -- X.Y.Z "short title"` bumps every version
    file, stamps the changelog, commits and tags. It also refuses an empty
    Unreleased section.
-3. Push: `git push origin HEAD:main vX.Y.Z` (the pre-push hook runs the CI).
+3. Start the release runner on this PC first, from Git Bash so that
+   `bash` in the workflow means Git Bash, not WSL:
+   `cd ~/actions-runner-readmax && ./run.cmd` (in the background). The
+   Release run waits in the queue until it is online. Stop it by its
+   process tree when the run ends.
+4. Push: `git push origin HEAD:main vX.Y.Z` (the pre-push hook runs the CI).
    If main moves during that CI, GitHub rejects main but still takes the
    tag, even with `--atomic` (seen three times on 0.4.20), and a Release
    run starts from a commit that is not on main. Cancel that run, delete
    the local tag, rebase, run `release:prepare` again, and push with
    `+refs/tags/vX.Y.Z`. When other sessions are pushing, ask them to hold
    main first.
-4. Watch the Release run by the FULL commit SHA:
+5. Watch the Release run by the FULL commit SHA:
    `gh run list --workflow release.yml --commit <full sha>`. A short SHA
    finds nothing.
-5. `npm run release:publish -- vX.Y.Z`, then check `latest.json` and
+6. `npm run release:publish -- vX.Y.Z`, then check `latest.json` and
    `android.json` under the readmax-releases latest download.

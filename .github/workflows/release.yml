@@ -4,13 +4,18 @@ name: Release
 # them as workflow artifacts for 3 days. `npm run release:publish -- vX.Y.Z`
 # then uploads them to the public readmax-releases repo with the local gh login,
 # so CI holds no token that can write to a public repo.
+#
+# Both jobs run on the owner's Windows PC as a self-hosted runner (label
+# readmax): the private repo's free Actions minutes ran out on 2026-12-14, and
+# GitHub does not bill minutes on your own machine. Start the runner with
+# run.cmd from Git Bash, so that bash means Git Bash and not WSL.
 on:
   push:
     tags: ["v*"]
 
 jobs:
   windows:
-    runs-on: windows-latest
+    runs-on: [self-hosted, readmax]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -49,7 +54,10 @@ jobs:
             src-tauri/target/release/bundle/nsis/*-setup.exe.sig
 
   android:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, readmax]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
         with:
@@ -73,6 +81,12 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - name: Find the Android SDK and NDK
+        run: |
+          sdk="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$sdk/ndk/$(ls "$sdk/ndk" | sort -V | tail -1)" >> "$GITHUB_ENV"
+
       - name: Write signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -88,15 +102,13 @@ jobs:
       # arm64 only: every phone, tablet and Boox device of the last years. One
       # ABI keeps the APK small.
       - name: Build signed APK
-        run: |
-          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          npx tauri android build --apk --target aarch64
+        run: npx tauri android build --apk --target aarch64
 
       - name: Check signature and rename
         run: |
           apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify "$apk"
-          mkdir out
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner.bat" verify "$apk"
+          rm -rf out && mkdir out
           cp "$apk" "out/Readmax_${GITHUB_REF_NAME#v}_arm64.apk"
 
       - uses: actions/upload-artifact@v6
@@ -105,3 +117,9 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           path: out/*.apk
+
+      # The runner is a personal PC: do not leave the keystore password in the
+      # work folder after the job.
+      - name: Remove signing key
+        if: always()
+        run: rm -f src-tauri/gen/android/keystore.properties
