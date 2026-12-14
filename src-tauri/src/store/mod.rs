@@ -111,6 +111,9 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE books ADD COLUMN custom_cover_version INTEGER;
      UPDATE books SET cover_version = 0 WHERE format = 'pdf' AND cover_version < 0;
      UPDATE books SET cover_version = -2 WHERE format IN ('epub', 'cbz') AND cover_version = -1",
+    // 8: loading the library looks up each book's groups by hash; the key
+    // starts with shelf_id, so that lookup scanned the table once per book.
+    "CREATE INDEX shelf_books_by_hash ON shelf_books(hash)",
 ];
 
 pub struct Store {
@@ -204,6 +207,27 @@ mod tests {
         assert!(!done("e"));
         assert!(done("c"));
         assert!(done("p"));
+    }
+
+    /// The library loads every book with its groups. Without an index on
+    /// `shelf_books(hash)` that lookup scanned the whole table once per book:
+    /// 4.3 s with 5,000 grouped books (DECISIONS.md, "10,000 books").
+    #[test]
+    fn group_lookup_by_book_uses_an_index() {
+        let store = Store::in_memory().unwrap();
+        let plan: Vec<String> = store
+            .conn
+            .prepare("EXPLAIN QUERY PLAN SELECT group_concat(shelf_id) FROM shelf_books WHERE hash = 'h'")
+            .unwrap()
+            .query_map([], |r| r.get::<_, String>(3))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let plan = plan.join(" | ");
+        assert!(
+            plan.contains("USING") && !plan.starts_with("SCAN"),
+            "{plan}"
+        );
     }
 
     #[test]

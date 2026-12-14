@@ -79,6 +79,8 @@ def main() -> None:
             db.execute("PRAGMA journal_mode=WAL")
             for script in rust_strings(mod):
                 db.executescript(script)
+            # Migration 8 adds the index; time the schema without it first.
+            db.execute("DROP INDEX IF EXISTS shelf_books_by_hash")
             generate(db, shelved)
             before = timed(db, select)
             db.execute("CREATE INDEX shelf_books_by_hash ON shelf_books(hash)")

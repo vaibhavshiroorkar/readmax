@@ -44,10 +44,30 @@ const replies: Record<string, () => unknown> = {
   list_fonts: () => [],
 };
 
+// Event callbacks by id, and the id listening to each event, so rescan()
+// can fire "library:scanned" as a finished folder scan would.
+const callbacks = new Map<number, (e: unknown) => void>();
+const listeners = new Map<string, number[]>();
+let nextId = 1;
+
 Object.assign(window, {
   __TAURI_INTERNALS__: {
-    invoke: async (command: string) => replies[command]?.() ?? null,
-    transformCallback: () => 0,
+    invoke: async (command: string, args?: Record<string, unknown>) => {
+      if (command === "plugin:event|listen") {
+        const event = String(args?.event);
+        listeners.set(event, [
+          ...(listeners.get(event) ?? []),
+          Number(args?.handler),
+        ]);
+        return Number(args?.handler);
+      }
+      return replies[command]?.() ?? null;
+    },
+    transformCallback: (cb: (e: unknown) => void) => {
+      const id = nextId++;
+      callbacks.set(id, cb);
+      return id;
+    },
     // A unique URL per book, so each cover is its own image to the browser.
     convertFileSrc: (path: string) => {
       const n = parseInt(path.slice(-36, -4), 16);
@@ -147,4 +167,24 @@ async function bench() {
       .filter((e) => e.name.includes("bench-covers")).length,
   };
 }
-Object.assign(window, { bench });
+/** One library reload, as after a scan or (before 0.4.25) after every drawn
+ *  cover: from the event to the next painted frame. Median of `runs`. */
+async function reload(runs = 7) {
+  const times: number[] = [];
+  for (let i = 0; i < runs; i++) {
+    await painted();
+    const start = performance.now();
+    for (const id of listeners.get("library:scanned") ?? [])
+      callbacks.get(id)?.({
+        event: "library:scanned",
+        id,
+        payload: { folderId: 1, report: null },
+      });
+    await new Promise((r) => setTimeout(r, 0));
+    await painted();
+    await painted();
+    times.push(performance.now() - start);
+  }
+  return { books: count, reloadMs: Math.round(median(times)) };
+}
+Object.assign(window, { bench, reload });
