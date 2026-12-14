@@ -56,11 +56,17 @@
 2. `npm run release:prepare -- X.Y.Z "short title"` bumps every version
    file, stamps the changelog, commits and tags. It also refuses an empty
    Unreleased section.
-3. Start the release runner on this PC first, from Git Bash so that
-   `bash` in the workflow means Git Bash, not WSL:
-   `cd ~/actions-runner-readmax && ./run.cmd` (in the background). The
-   Release run waits in the queue until it is online. Stop it by its
-   process tree when the run ends.
+3. Start the release runner on this PC, detached so that a session
+   restart does not kill it mid-job (that happened on 0.4.25), and with
+   Git first on PATH so that `bash` in the workflow means Git Bash, not
+   WSL. In PowerShell:
+   ```powershell
+   $env:Path = "C:\Program Files\Git\usr\bin;C:\Program Files\Git\bin;" + $env:Path
+   Start-Process "$env:USERPROFILE\actions-runner-readmax\run.cmd" -WorkingDirectory "$env:USERPROFILE\actions-runner-readmax" -WindowStyle Hidden -PassThru
+   ```
+   The Release run waits in the queue until the runner is online. Both
+   jobs take about 40 minutes. When the run ends, stop the runner with
+   `taskkill /PID <pid> /T /F`.
 4. Push: `git push origin HEAD:main vX.Y.Z` (the pre-push hook runs the CI).
    If main moves during that CI, GitHub rejects main but still takes the
    tag, even with `--atomic` (seen three times on 0.4.20), and a Release
