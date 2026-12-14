@@ -16,6 +16,8 @@ export interface Shelf {
   id: number;
   name: string;
   createdAt: number;
+  /** The place among its siblings, set by hand; null when never placed. */
+  position: number | null;
 }
 
 export interface FileEntry {
@@ -134,6 +136,9 @@ export const createShelf = (name: string): Promise<Shelf> =>
 /** Renames a group and every group below it: "Fiction" to "Books/Fiction". */
 export const renameGroup = (from: string, to: string): Promise<void> =>
   invoke("rename_group", { from, to });
+/** Places one level's groups in the order given, first to last. */
+export const orderGroups = (ids: number[]): Promise<void> =>
+  invoke("order_groups", { ids });
 /** Deletes a group; `subgroups` false moves its subgroups up a level. */
 export const deleteGroup = (path: string, subgroups: boolean): Promise<void> =>
   invoke("delete_group", { path, subgroups });

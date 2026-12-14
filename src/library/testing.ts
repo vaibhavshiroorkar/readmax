@@ -31,10 +31,15 @@ export function book(over: Partial<BookEntry>): BookEntry {
   };
 }
 
-export const shelf = (id: number, name: string): Shelf => ({
+export const shelf = (
+  id: number,
+  name: string,
+  position: number | null = null,
+): Shelf => ({
   id,
   name,
   createdAt: 0,
+  position,
 });
 
 export const titles = (bs: BookEntry[]) => bs.map(displayTitle);

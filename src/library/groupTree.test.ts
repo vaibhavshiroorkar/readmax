@@ -51,6 +51,19 @@ describe("group tree", () => {
     expect(flatten(tree).map((g) => g.depth)).toEqual([0, 1, 1, 2, 0]);
   });
 
+  it("orders siblings by hand, then the never placed ones by name", () => {
+    const tree = groupTree([
+      shelf(1, "Poems", 1),
+      shelf(2, "Crime"),
+      shelf(3, "Fiction", 0),
+      shelf(4, "Art"),
+      shelf(5, "Fiction/B", 0),
+      shelf(6, "Fiction/A"),
+    ]);
+    expect(paths(tree)).toEqual(["Fiction", "Poems", "Art", "Crime"]);
+    expect(paths(tree[0].children)).toEqual(["Fiction/B", "Fiction/A"]);
+  });
+
   it("merges levels that differ only in case", () => {
     // Possible in a database from before 0.4.16, or from sync.
     const tree = groupTree([

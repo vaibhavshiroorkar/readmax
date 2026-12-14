@@ -1,12 +1,57 @@
-// Renaming and deleting one of your groups. Both act on the whole subtree:
-// the store does it in one transaction (store/groups.rs).
+// Naming, renaming and deleting one of your groups. Rename and delete act on
+// the whole subtree: the store does it in one transaction (store/groups.rs).
 import { useState } from "react";
-import { groupPath, type GroupNode } from "../groupTree";
+import { parentPath, type GroupNode } from "../groupTree";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 
-/** The full path is editable, so moving a group is a rename:
- *  "Fiction/Fantasy" to "Fantasy" moves it to the top. */
+/** A name for one level. "/" would nest the group, so it is dropped as it is
+ *  typed: moving a group is a drag (useBookDrag). The text starts selected,
+ *  so typing replaces it. */
+function GroupNameForm({
+  initial,
+  action,
+  onName,
+  keepInitial = false,
+}: {
+  initial: string;
+  action: string;
+  /** Called with the trimmed name, when it is not empty. */
+  onName: (name: string) => void;
+  /** Accept the initial name unchanged: a suggestion, not the old name. */
+  keepInitial?: boolean;
+}) {
+  const [typed, setTyped] = useState(initial);
+  const name = typed.trim();
+  const ready = name !== "" && (keepInitial || name !== initial);
+  return (
+    <form
+      className="group-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready) onName(name);
+      }}
+    >
+      <input
+        className="group-filter"
+        value={typed}
+        autoFocus
+        onFocus={(e) => e.target.select()}
+        aria-label="Group name"
+        enterKeyHint="done"
+        onChange={(e) => setTyped(e.target.value.replace(/\//g, ""))}
+      />
+      <button className="primary" type="submit" disabled={!ready}>
+        {action}
+      </button>
+    </form>
+  );
+}
+
+const under = (parent: string | null, name: string) =>
+  parent === null ? name : `${parent}/${name}`;
+
+/** Renames the group where it is: `onRename` gets the full new path. */
 export function RenameGroupSheet({
   node,
   leaving,
@@ -18,34 +63,44 @@ export function RenameGroupSheet({
   onRename: (to: string) => void;
   onClose: () => void;
 }) {
-  const [typed, setTyped] = useState(node.path);
-  const to = groupPath(typed);
-  const changed = to !== "" && to !== node.path;
   return (
     <Sheet title="Rename group" onClose={onClose} leaving={leaving}>
-      <form
-        className="group-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (changed) onRename(to);
-        }}
-      >
-        <input
-          className="group-filter"
-          value={typed}
-          autoFocus
-          aria-label="Group name"
-          enterKeyHint="done"
-          onChange={(e) => setTyped(e.target.value)}
-        />
-        <p className="hint">
-          Use / to nest: Books/Fiction puts it inside Books.
-          {node.children.length > 0 && " Its subgroups move with it."}
-        </p>
-        <button className="primary" type="submit" disabled={!changed}>
-          Rename
-        </button>
-      </form>
+      <GroupNameForm
+        initial={node.name}
+        action="Rename"
+        onName={(name) => onRename(under(parentPath(node.path), name))}
+      />
+    </Sheet>
+  );
+}
+
+/** A new group under `parent`, named `suggested` (one level) unless
+ *  changed. */
+export function NewGroupSheet({
+  parent,
+  suggested,
+  leaving,
+  onCreate,
+  onClose,
+}: {
+  parent: GroupNode | null;
+  suggested: string;
+  leaving: boolean;
+  onCreate: (path: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet
+      title={parent ? `New group in ${parent.name}` : "New group"}
+      onClose={onClose}
+      leaving={leaving}
+    >
+      <GroupNameForm
+        initial={suggested}
+        keepInitial
+        action="Create group"
+        onName={(name) => onCreate(under(parent?.path ?? null, name))}
+      />
     </Sheet>
   );
 }

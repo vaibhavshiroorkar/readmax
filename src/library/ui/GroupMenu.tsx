@@ -1,4 +1,4 @@
-// Options for a group tab.
+// Options for a group: holding its tile, or right-clicking it.
 import { useState, type ReactNode } from "react";
 import { findGroup, type GroupNode } from "../groupTree";
 import { deleteGroup, renameGroup } from "../library";
@@ -51,7 +51,7 @@ export function useGroupMenu(o: Options): GroupMenu {
     close();
     o.run(
       () => renameGroup(from.path, to),
-      `Renamed to ${to}.`,
+      `Renamed to ${to.slice(to.lastIndexOf("/") + 1)}.`,
       () => {
         // The group on screen, or one inside it, has a new path.
         if (o.viewing && within(o.viewing, from.path))
@@ -74,10 +74,10 @@ export function useGroupMenu(o: Options): GroupMenu {
   const sheets = node && sheet.shown && (
     <>
       {sheet.shown.step === "menu" && (
-        <Sheet title={node.path} onClose={close} leaving={sheet.leaving}>
+        <Sheet title={node.name} onClose={close} leaving={sheet.leaving}>
           <button className="sheet-option" onClick={() => step("rename")}>
             <Icon name="text" size={24} />
-            <span>Rename or move</span>
+            <span>Rename</span>
           </button>
           <button className="sheet-option" onClick={() => step("delete")}>
             <Icon name="close" size={24} />

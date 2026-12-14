@@ -48,22 +48,6 @@
   font-weight: 650;
 }
 
-.lib .group-path-action {
-  flex: none;
-  min-height: 2.75rem;
-  padding: 0 0.55rem;
-  border: 0;
-  border-radius: 0.55rem;
-  background: none;
-  font-size: 0.85rem;
-}
-
-.lib .group-path-options {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-}
-
 /* A group tile: up to four covers in a 2 by 2 mosaic, in a box the size of
    a book cover. The outer box keeps the shape; the covers sit inside it. */
 .group-mosaic {

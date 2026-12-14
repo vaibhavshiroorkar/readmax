@@ -98,20 +98,17 @@ export function bookDrop(
   return x >= r.left + r.width / 2 ? "after" : "before";
 }
 
-const UNTITLED = "Untitled group";
+const DEFAULT_NAME = "Group";
 
-/** "Untitled group", then "Untitled group 2" and on, at the level under
- *  `parent`, by full path. Names are compared ignoring case, as the store
- *  does. */
-export function untitledGroup(
-  tree: GroupNode[],
-  parent: string | null,
-): string {
+/** "Group", then "Group 2" and on, at the level under `parent`, by full
+ *  path. Names are compared ignoring case, as the store does. */
+export function newGroupName(tree: GroupNode[], parent: string | null): string {
   const siblings =
     parent === null ? tree : (findGroup(tree, parent)?.children ?? []);
   const taken = new Set(siblings.map((g) => g.name.toLowerCase()));
-  let name = UNTITLED;
-  for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${UNTITLED} ${i}`;
+  let name = DEFAULT_NAME;
+  for (let i = 2; taken.has(name.toLowerCase()); i++)
+    name = `${DEFAULT_NAME} ${i}`;
   return parent === null ? name : `${parent}/${name}`;
 }
 
@@ -124,7 +121,7 @@ export interface DropPlan {
   hashes: string[];
   /** The group to put the books in, by path; null only takes them out. */
   to: string | null;
-  /** True when `to` is a new group, which opens to be renamed. */
+  /** True when `to` is a new group, made with a default name. */
   fresh: boolean;
   /** The opened group they leave, or null to keep every group they are in.
    *  Inside a group a drop moves, so the book does not stay in its list. */
@@ -149,7 +146,7 @@ export function dropPlan(
       if (target.hash === hash) return null;
       return plan(
         [hash, target.hash],
-        untitledGroup(tree, from?.path ?? null),
+        newGroupName(tree, from?.path ?? null),
         true,
       );
     case "group":
@@ -166,7 +163,49 @@ export function dropMessage(
   title: (hash: string) => string,
 ): string {
   const [a, b] = p.hashes.map(title);
-  if (p.fresh && p.to) return `Made ${last(p.to)} with ${a} and ${b}.`;
+  if (p.fresh && p.to)
+    return `Made ${last(p.to)} with ${a} and ${b}. Hold it to rename.`;
   if (p.to) return `${p.from ? "Moved" : "Added"} ${a} to ${last(p.to)}.`;
   return `Took ${a} out of ${p.from?.name ?? ""}.`;
+}
+
+/** A group tile dropped somewhere: the group renamed from `path` to `to`,
+ *  which moves it with its subgroups and books. */
+export interface TilePlan {
+  path: string;
+  to: string;
+}
+
+/** `from` is the opened group the tile is dragged in, or null at the top.
+ *  A tile goes into another tile or a parent level in the path row, or up a
+ *  level from the bar. A drop on a book does nothing. */
+export function tileDrop(
+  path: string,
+  from: GroupNode | null,
+  target: Target,
+): TilePlan | null {
+  const name = last(path);
+  const into = (parent: string | null) => ({
+    path,
+    to: parent === null ? name : `${parent}/${name}`,
+  });
+  switch (target.kind) {
+    case "book":
+      return null;
+    case "group": {
+      const t = target.path.toLowerCase();
+      const p = path.toLowerCase();
+      if (t === p || t.startsWith(`${p}/`)) return null;
+      return into(target.path);
+    }
+    case "up":
+      return from ? into(parentPath(from.path)) : null;
+  }
+}
+
+export function tileMessage(p: TilePlan): string {
+  const parent = parentPath(p.to);
+  return parent === null
+    ? `Moved ${last(p.to)} to the top level.`
+    : `Moved ${last(p.to)} into ${last(parent)}.`;
 }

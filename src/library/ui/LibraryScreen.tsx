@@ -6,7 +6,6 @@ import { Icon } from "../../ui/Icon";
 import {
   addPickedFolder,
   cancelPickedFolder,
-  createShelf,
   pickLibraryFolder,
   rescanAll,
   type Preview,
@@ -31,6 +30,7 @@ import { ImportDialog } from "./ImportDialog";
 import { LibraryAppBar } from "./LibraryAppBar";
 import { LibraryPage } from "./LibraryPage";
 import { LibraryToolbar } from "./LibraryToolbar";
+import { useNewGroup } from "./NewGroup";
 import { PullIndicator } from "./PullIndicator";
 import { SelectionBar } from "./SelectionBar";
 import { Sidebar } from "./Sidebar";
@@ -141,13 +141,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       setNotice(`Added ${displayTitle(entry)}.`);
     });
 
-  const addGroup = (name: string) =>
-    attempt("CREATE_SHELF_FAILED", async () => {
-      const group = await createShelf(name);
-      await lib.reload();
-      lv.openGroup(group.name);
-    });
-
   /** Applies a change to the groups, reloads, ends selecting, says `done`. */
   const run: RunChange = (change, done, after) =>
     void attempt("CHANGE_GROUPS_FAILED", async () => {
@@ -165,6 +158,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     onOpen: lv.openGroup,
     onGone: () => setView({ kind: "all" }),
   });
+  const newGroup = useNewGroup({ tree: lv.tree, parent: lv.node, run });
 
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
@@ -216,8 +210,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             current={lv.node}
             onAll={() => setView({ kind: "all" })}
             onOpen={lv.openGroup}
-            onCreate={(name) => void addGroup(name)}
-            onMenu={groupMenu.show}
           />
         )}
         {showFind && (
@@ -262,6 +254,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onClose={() => setAdding(false)}
           onAddFolder={() => void addFolder()}
           onAddFile={() => void addFile()}
+          onNewGroup={showPath ? newGroup.show : undefined}
           onOnline={
             view.kind === "catalogs"
               ? undefined
@@ -281,6 +274,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         />
       )}
       {groupMenu.sheets}
+      {newGroup.sheet}
       {preview && (
         <ImportDialog
           preview={preview}

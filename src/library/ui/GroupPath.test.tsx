@@ -26,13 +26,11 @@ function show(path: string | null) {
         current={path ? findGroup(tree, path) : null}
         onAll={calls.all}
         onOpen={calls.open}
-        onCreate={() => undefined}
-        onMenu={() => undefined}
       />,
     );
   });
   const crumbs = [...host.querySelectorAll<HTMLButtonElement>(".group-crumb")];
-  return { crumbs, calls };
+  return { host, crumbs, calls };
 }
 
 describe("the group path", () => {
@@ -60,7 +58,16 @@ describe("the group path", () => {
 });
 
 describe("the group path at the top level", () => {
-  it("shows no levels, since the title already says Library", () => {
-    expect(show(null).crumbs).toEqual([]);
+  it("shows nothing, since the title already says Library", () => {
+    expect(show(null).host.innerHTML).toBe("");
+  });
+});
+
+describe("the group path actions", () => {
+  // The user asked (2026-12-14) for New group in the + menu and no options
+  // button; group actions are on holding a tile.
+  it("has no buttons besides the levels", () => {
+    const { host, crumbs } = show("Fiction/Fantasy");
+    expect(host.querySelectorAll("button")).toHaveLength(crumbs.length);
   });
 });

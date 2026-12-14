@@ -1,4 +1,4 @@
-/* Dragging a book (useBookDrag): the lifted book, the copy under the
+/* Dragging a book or a group tile (useBookDrag): the lifted book, the copy under the
    pointer, the ring on the drop target and the "Move up a level" bar. */
 
 .lib .book[data-book],
@@ -39,7 +39,7 @@
 }
 
 .lib .book[data-drop-over=""] .book-cover,
-.lib .group-tile[data-drop-over] .book-cover,
+.lib .group-tile[data-drop-over=""] .book-cover,
 .lib .group-crumb[data-drop-over] {
   border-radius: 10px;
   outline: 3px solid var(--accent);

@@ -18,7 +18,11 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function show(onMenu: (path: string) => void, onOpen = vi.fn()) {
+function show(
+  onMenu: (path: string) => void,
+  onOpen = vi.fn(),
+  longPressDrags = false,
+) {
   const host = document.createElement("ul");
   document.body.append(host);
   const tiles = groupTiles(groupTree([shelf(1, "Fiction")]), [
@@ -31,6 +35,7 @@ function show(onMenu: (path: string) => void, onOpen = vi.fn()) {
         dir={{ cached: "", custom: "" }}
         onOpen={onOpen}
         onMenu={onMenu}
+        longPressDrags={longPressDrags}
       />,
     );
   });
@@ -75,6 +80,20 @@ describe("holding a group tile", () => {
     });
     expect(onMenu).not.toHaveBeenCalled();
     expect(onOpen).toHaveBeenCalledWith("Fiction");
+  });
+
+  // While tiles can be dragged, a still touch lifts the tile first; the
+  // drag hook opens the menu if it does not move (useBookDrag "select").
+  it("leaves a touch to the drag while tiles can be dragged", () => {
+    vi.useFakeTimers();
+    const onMenu = vi.fn();
+    const item = show(onMenu, vi.fn(), true);
+    pointer(item, "pointerdown");
+    act(() => {
+      vi.advanceTimersByTime(HOLD_MS * 3);
+    });
+    expect(onMenu).not.toHaveBeenCalled();
+    expect(item.closest("li")?.dataset.tile).toBe("Fiction");
   });
 
   it("opens it on a right-click", () => {

@@ -9,7 +9,9 @@ import {
   SELECT_MS,
   SLOP_PX,
   step,
-  untitledGroup,
+  newGroupName,
+  tileDrop,
+  tileMessage,
   type Gesture,
   type GestureEvent,
 } from "./drag";
@@ -18,9 +20,9 @@ import { shelf } from "./testing";
 
 const tree = groupTree([
   shelf(1, "Fiction"),
-  shelf(2, "Fiction/Untitled group"),
-  shelf(3, "untitled GROUP"),
-  shelf(4, "Untitled group 2"),
+  shelf(2, "Fiction/Group"),
+  shelf(3, "GROUP"),
+  shelf(4, "Group 2"),
   shelf(5, "Poems/Epic"),
 ]);
 const fiction = findGroup(tree, "Fiction");
@@ -39,12 +41,12 @@ function run(touch: boolean, events: GestureEvent[]) {
 
 const far = SLOP_PX + 1;
 
-describe("untitled group names", () => {
+describe("default group names", () => {
   it("numbers past names taken at the same level, ignoring case", () => {
-    expect(untitledGroup(tree, null)).toBe("Untitled group 3");
-    expect(untitledGroup(tree, "Fiction")).toBe("Fiction/Untitled group 2");
-    expect(untitledGroup(tree, "Poems/Epic")).toBe("Poems/Epic/Untitled group");
-    expect(untitledGroup([], null)).toBe("Untitled group");
+    expect(newGroupName(tree, null)).toBe("Group 3");
+    expect(newGroupName(tree, "Fiction")).toBe("Fiction/Group 2");
+    expect(newGroupName(tree, "Poems/Epic")).toBe("Poems/Epic/Group");
+    expect(newGroupName([], null)).toBe("Group");
   });
 });
 
@@ -157,7 +159,7 @@ describe("what a drop does", () => {
   it("makes a new group of two books at the top level", () => {
     expect(dropPlan("a", null, { kind: "book", hash: "b" }, tree)).toEqual({
       hashes: ["a", "b"],
-      to: "Untitled group 3",
+      to: "Group 3",
       fresh: true,
       from: null,
     });
@@ -166,7 +168,7 @@ describe("what a drop does", () => {
   it("makes the new group inside the opened group, and moves both", () => {
     expect(dropPlan("a", fiction, { kind: "book", hash: "b" }, tree)).toEqual({
       hashes: ["a", "b"],
-      to: "Fiction/Untitled group 2",
+      to: "Fiction/Group 2",
       fresh: true,
       from: fiction,
     });
@@ -206,12 +208,61 @@ describe("what a drop does", () => {
     const say = (from: typeof fiction, t: Parameters<typeof dropPlan>[2]) =>
       dropMessage(dropPlan("a", from, t, tree)!, title);
     expect(say(null, { kind: "book", hash: "b" })).toBe(
-      "Made Untitled group 3 with A and B.",
+      "Made Group 3 with A and B. Hold it to rename.",
     );
     expect(say(null, { kind: "group", path: "Poems/Epic" })).toBe(
       "Added A to Epic.",
     );
     expect(say(epic, { kind: "up" })).toBe("Moved A to Poems.");
     expect(say(fiction, { kind: "up" })).toBe("Took A out of Fiction.");
+  });
+});
+
+describe("dragging a group tile", () => {
+  const poems = findGroup(tree, "Poems");
+
+  it("nests it in the tile it is dropped on", () => {
+    expect(
+      tileDrop("Group 2", null, { kind: "group", path: "Fiction" }),
+    ).toEqual({ path: "Group 2", to: "Fiction/Group 2" });
+  });
+
+  it("moves it up a level, or to the top", () => {
+    expect(tileDrop("Poems/Epic", poems, { kind: "up" })).toEqual({
+      path: "Poems/Epic",
+      to: "Epic",
+    });
+    expect(tileDrop("Fiction/Group", fiction, { kind: "up" })).toEqual({
+      path: "Fiction/Group",
+      to: "Group",
+    });
+  });
+
+  it("moves it to a parent level dropped on in the path row", () => {
+    const deep = findGroup(groupTree([shelf(1, "A/B/C")]), "A/B");
+    expect(tileDrop("A/B/C", deep, { kind: "group", path: "A" })).toEqual({
+      path: "A/B/C",
+      to: "A/C",
+    });
+  });
+
+  it("does nothing on itself, on a book, up from the top or into itself", () => {
+    expect(
+      tileDrop("Poems", null, { kind: "group", path: "poems" }),
+    ).toBeNull();
+    expect(tileDrop("Poems", null, { kind: "book", hash: "b" })).toBeNull();
+    expect(tileDrop("Poems", null, { kind: "up" })).toBeNull();
+    expect(
+      tileDrop("Poems", null, { kind: "group", path: "Poems/Epic" }),
+    ).toBeNull();
+  });
+
+  it("says where it went", () => {
+    expect(tileMessage({ path: "Group 2", to: "Fiction/Group 2" })).toBe(
+      "Moved Group 2 into Fiction.",
+    );
+    expect(tileMessage({ path: "Poems/Epic", to: "Epic" })).toBe(
+      "Moved Epic to the top level.",
+    );
   });
 });

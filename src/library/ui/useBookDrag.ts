@@ -1,24 +1,24 @@
-// Dragging a book onto a book, a group tile or the "Move up a level" bar.
-// The rules live in ../drag.ts; this wires them to pointer events. The
-// cover copy and the target ring are set on the DOM directly, so a pointer
-// move does not render the grid again.
+// Dragging a book onto a book, a group tile or the "Move up a level" bar,
+// and a group tile onto a tile, a parent level or that bar. The rules live
+// in ../drag.ts; this wires them to pointer events. The cover copy and the
+// target ring are set on the DOM directly, so a pointer move does not
+// render the grid again.
 import { useEffect, useRef, useState } from "react";
 import {
   bookDrop,
-  dropMessage,
   dropPlan,
   HOLD_MS,
   press,
   SELECT_MS,
   step,
-  type DropPlan,
+  tileDrop,
   type Gesture,
   type GestureEvent,
   type Target,
 } from "../drag";
-import { findGroup, type GroupNode } from "../groupTree";
-import { changeShelves, createShelf } from "../library";
+import type { GroupNode } from "../groupTree";
 import { swallowNextClick } from "../../ui/swallowClick";
+import { dropBooks, dropTile, orderTile } from "./dropActions";
 import type { RunChange } from "./GroupMenu";
 
 interface Options {
@@ -30,15 +30,14 @@ interface Options {
   reorder?: (hash: string, target: string, after: boolean) => void;
   title: (hash: string) => string;
   onSelect: (hash: string) => void;
+  /** A tile held still on the phone: its options. */
+  onTileMenu: (path: string) => void;
   run: RunChange;
 }
 
 export interface BookDrag {
-  /** True while a book is being dragged: the up bar shows. */
-  dragging: boolean;
-  /** The path of a group a drop just made, to be renamed. */
-  renaming: string | null;
-  stopRenaming: () => void;
+  /** What is being dragged, if anything: the up bar shows. */
+  dragging: "book" | "tile" | null;
 }
 
 /** Near the top or bottom edge, in px, the page scrolls while dragging. */
@@ -46,10 +45,10 @@ const EDGE = 64;
 const MAX_SCROLL = 14;
 
 const DROP_TARGETS = "[data-book], [data-group], [data-drop-up]";
+const SOURCES = ".lib-main [data-book], .lib-main [data-tile]";
 
 export function useBookDrag(options: Options): BookDrag {
-  const [dragging, setDragging] = useState(false);
-  const [renaming, setRenaming] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<BookDrag["dragging"]>(null);
   const latest = useRef(options);
   useEffect(() => {
     latest.current = options;
@@ -67,6 +66,8 @@ export function useBookDrag(options: Options): BookDrag {
     let at = { x: 0, y: 0 };
 
     const hash = () => source?.dataset.book ?? "";
+    /** The group being dragged, when the source is a tile. */
+    const tile = () => source?.dataset.tile;
 
     function hit(x: number, y: number): typeof over {
       const el = document
@@ -75,11 +76,21 @@ export function useBookDrag(options: Options): BookDrag {
       if (!el) return null;
       if (el.dataset.dropUp !== undefined)
         return { el, target: { kind: "up" } as const };
-      if (el.dataset.group)
-        return {
-          el,
-          target: { kind: "group", path: el.dataset.group } as const,
-        };
+      if (el.dataset.group) {
+        const target = { kind: "group", path: el.dataset.group } as const;
+        // A book goes into the whole tile, and anything into a path level.
+        if (tile() === undefined || el.dataset.tile === undefined)
+          return { el, target };
+        // A tile on a tile: the middle nests it, the edges order it.
+        const cover = el.querySelector(".book-cover");
+        if (el === source || !cover) return null;
+        const zone = bookDrop(cover.getBoundingClientRect(), x, y, true);
+        return zone === "group"
+          ? { el, target }
+          : { el, target, after: zone === "after" };
+      }
+      // A group dropped on a book does nothing.
+      if (tile() !== undefined) return null;
       const cover = el.querySelector(".book-cover");
       const other = el.dataset.book;
       if (!cover || !other || other === hash()) return null;
@@ -107,7 +118,8 @@ export function useBookDrag(options: Options): BookDrag {
     }
 
     function showGhost() {
-      const cover = source?.querySelector(".cover");
+      // A tile's whole mosaic; it comes before the covers inside it.
+      const cover = source?.querySelector(".group-mosaic, .cover");
       if (!cover) return;
       const r = cover.getBoundingClientRect();
       ghost = document.createElement("div");
@@ -154,7 +166,7 @@ export function useBookDrag(options: Options): BookDrag {
       source = null;
       g = null;
       document.documentElement.classList.remove("book-dragging");
-      setDragging(false);
+      setDragging(null);
     }
 
     function feed(e: GestureEvent) {
@@ -170,27 +182,43 @@ export function useBookDrag(options: Options): BookDrag {
         case "drag":
           clearTimeout(timer);
           document.documentElement.classList.add("book-dragging");
-          setDragging(true);
+          setDragging(tile() === undefined ? "book" : "tile");
           showGhost();
           aim();
           frame = requestAnimationFrame(scrollEdges);
           break;
-        case "select":
+        case "select": {
           swallowNextClick();
-          o.onSelect(hash());
-          break;
-        case "drop": {
-          swallowNextClick();
-          if (over?.target.kind === "book" && over.after !== undefined)
-            o.reorder?.(hash(), over.target.hash, over.after);
-          else {
-            const plan = over && dropPlan(hash(), o.from, over.target, o.tree);
-            if (plan) apply(plan, o, setRenaming);
-          }
+          const path = tile();
+          if (path === undefined) o.onSelect(hash());
+          else o.onTileMenu(path);
           break;
         }
+        case "drop":
+          swallowNextClick();
+          if (over) drop(over, o);
+          break;
       }
       if (g.phase === "done") finish();
+    }
+
+    function drop(spot: NonNullable<typeof over>, o: Options) {
+      const { target, after } = spot;
+      const path = tile();
+      if (path === undefined) {
+        if (target.kind === "book" && after !== undefined)
+          o.reorder?.(hash(), target.hash, after);
+        else {
+          const plan = dropPlan(hash(), o.from, target, o.tree);
+          if (plan) dropBooks(plan, o.tree, o.run, o.title);
+        }
+      } else if (target.kind === "group" && after !== undefined) {
+        const siblings = o.from ? o.from.children : o.tree;
+        orderTile(siblings, o.tree, path, target.path, after, o.run);
+      } else {
+        const plan = tileDrop(path, o.from, target);
+        if (plan) dropTile(plan, o.run);
+      }
     }
 
     const tick = () => feed({ type: "tick", t: performance.now() });
@@ -198,9 +226,7 @@ export function useBookDrag(options: Options): BookDrag {
     const onDown = (e: PointerEvent) => {
       if (g || !e.isPrimary || e.button !== 0) return;
       if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-      const li = (e.target as Element | null)?.closest<HTMLElement>(
-        ".lib-main [data-book]",
-      );
+      const li = (e.target as Element | null)?.closest<HTMLElement>(SOURCES);
       if (!li) return;
       source = li;
       at = { x: e.clientX, y: e.clientY };
@@ -245,27 +271,5 @@ export function useBookDrag(options: Options): BookDrag {
     };
   }, [options.enabled]);
 
-  return { dragging, renaming, stopRenaming: () => setRenaming(null) };
-}
-
-function apply(plan: DropPlan, o: Options, onFresh: (path: string) => void) {
-  let made: string | null = null;
-  /** A group implied by its subgroups gets its own row, as in the picker. */
-  const idOf = async (path: string) => {
-    const known = plan.fresh ? null : findGroup(o.tree, path)?.shelf;
-    if (known) return known.id;
-    const shelf = await createShelf(path);
-    made = shelf.name;
-    return shelf.id;
-  };
-  o.run(
-    async () => {
-      const to = plan.to === null ? null : await idOf(plan.to);
-      await changeShelves(plan.hashes, to, plan.from?.shelf?.id ?? null);
-    },
-    dropMessage(plan, o.title),
-    () => {
-      if (plan.fresh && made) onFresh(made);
-    },
-  );
+  return { dragging };
 }

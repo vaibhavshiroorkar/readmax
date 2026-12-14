@@ -61,8 +61,13 @@ export function groupTree(shelves: Shelf[]): GroupNode[] {
   return roots;
 }
 
+/** Groups placed by hand first, in their order; the rest by name. An
+ *  implied parent (no row) has no place until it is dragged. */
 function sortTree(nodes: GroupNode[]) {
-  nodes.sort((a, b) => collator.compare(a.name, b.name));
+  const place = (n: GroupNode) => n.shelf?.position ?? Infinity;
+  nodes.sort(
+    (a, b) => place(a) - place(b) || collator.compare(a.name, b.name) || 0,
+  );
   for (const n of nodes) sortTree(n.children);
 }
 

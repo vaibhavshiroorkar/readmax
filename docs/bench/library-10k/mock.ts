@@ -30,6 +30,7 @@ const shelves = Array.from({ length: 40 }, (_, i) => ({
   id: i + 1,
   name: `Group ${i + 1}`,
   createdAt: 0,
+  position: null,
 }));
 
 const replies: Record<string, () => unknown> = {

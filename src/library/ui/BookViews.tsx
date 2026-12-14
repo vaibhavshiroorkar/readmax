@@ -47,6 +47,7 @@ export function BookViews({
       const book = bookOf(hash);
       if (book) onSelect(book, null);
     },
+    onTileMenu: onGroupMenu,
     run,
   });
   const tileItems = tiles.length > 0 && (
@@ -55,6 +56,7 @@ export function BookViews({
       dir={dir}
       onOpen={lv.openGroup}
       onMenu={onGroupMenu}
+      longPressDrags={draggable}
     />
   );
   const grid = (books: BookEntry[], lead?: ReactNode) => (
@@ -83,7 +85,7 @@ export function BookViews({
 
   return (
     <>
-      <DragLayer drag={drag} from={lv.node} tree={lv.tree} run={run} />
+      <DragLayer drag={drag} from={lv.node} />
       {sections && tileItems && <ul className="grid">{tileItems}</ul>}
       {sections
         ? sections.map((section) => (
