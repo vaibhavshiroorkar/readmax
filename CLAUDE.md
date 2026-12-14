@@ -32,6 +32,11 @@
   leaves node running on Windows; it locks `node_modules` and `npm ci` fails
   with EPERM.
 
+- A file written with Python's `Path.write_text` gets CRLF line ends on
+  Windows. Git still stores LF, but Prettier's check in the pre-push hook
+  reads the working copy and fails. Write `path.write_bytes(s.encode())`, or
+  run `npx prettier --write` on the file afterwards.
+
 ## Working in a worktree
 
 - A fresh worktree needs `git submodule update --init`, `npm ci` and
