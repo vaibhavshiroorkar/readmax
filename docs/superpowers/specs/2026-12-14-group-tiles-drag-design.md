@@ -1,6 +1,6 @@
 # Group tiles: order, nest, default names
 
-Waiting for the user's approval.
+Approved by the user 2026-12-15, as written.
 
 The user asked (2026-12-14): "Ability to reorder groups and grouping groups and put the add group in the + instead of top right and remove 3 dots. also make it so it gives a default name when you group, you can rename by holding, dont say rename and move".
 

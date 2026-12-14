@@ -489,3 +489,12 @@ The private repo used up its free GitHub Actions minutes, so GitHub refused ever
 - **Runner-up:** make the repo public, which gets unlimited standard minutes. Rejected for now: it publishes the source and its history.
 - **Not possible:** a fully local release. The Windows updater signing key is only in GitHub secrets.
 - **Would change it:** the PC being unavailable at release time, or the repo going public.
+
+## 2026-12-15: group order lives in the database; moving a group is a drag
+
+Groups can be put in order by hand and nested by dragging their tiles (design: [2026-12-14-group-tiles-drag-design.md](superpowers/specs/2026-12-14-group-tiles-drag-design.md)).
+
+- **Picked:** a `position` column on the groups table (migration 9). NULL means never placed: those sort by name after the placed ones, so a new group lands at the end. A rename keeps the row, so the order survives it; a group moved to another level loses its place there.
+- **Runner-up:** a list in `localStorage`, like the hand order of books. Keyed by path, it would break on every rename, and it would be a second store of group data that later sync could not see.
+- **Rename edits the name only.** Typing `/` in Rename used to move a group; the user asked for "Rename", not "Rename or move", and nesting is now a drag. The group picker in the selection bar still accepts `Fiction/Fantasy` for a new nested group.
+- **Would change it:** sync merging groups from two devices with different orders, which needs a rule for whose order wins.
