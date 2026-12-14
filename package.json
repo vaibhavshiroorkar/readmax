@@ -1,7 +1,7 @@
 {
   "name": "readmax",
   "private": true,
-  "version": "0.4.25",
+  "version": "0.4.26",
   "type": "module",
   "scripts": {
     "bench:fixture": "node scripts/bench/make-bench-epub.ts",

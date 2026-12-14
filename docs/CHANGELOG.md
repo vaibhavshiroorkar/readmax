@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.26 (2026-12-15)
+
 - Drag a group to put it in order: drop it on the left or right edge of another group. Drop it on the middle of a group to put it inside, or on the bar at the top to move it up a level. Groups keep their order in every sort.
 - Dropping a book on a book makes a group named Group (then Group 2, and so on) at once. Hold a group to rename it.
 - New group is in the + menu, beside Add a book and Add a folder. The row at the top shows only the path, without New group or the three dots.
