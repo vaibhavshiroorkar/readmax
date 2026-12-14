@@ -91,10 +91,13 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        # A properties file reads a backslash as an escape, so the Windows
+        # path goes in with forward slashes (cygpath -m).
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          jks="$(cygpath -m "$RUNNER_TEMP")/release.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$jks"
           printf 'storeFile=%s\nkeyAlias=readmax\npassword=%s\n' \
-            "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" \
+            "$jks" "$KEYSTORE_PASSWORD" \
             > src-tauri/gen/android/keystore.properties
 
       - run: npm ci
