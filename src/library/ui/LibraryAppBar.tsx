@@ -9,8 +9,12 @@ export function LibraryAppBar({
   onMenu: () => void;
 }) {
   const { view, setView } = lv;
-  const inPreferences = view.kind === "settings" && view.category !== "account";
-  const backToAccount = view.kind === "settings" && view.category === undefined;
+  // A settings category steps back to the list. Account is a drawer entry of
+  // its own, so it has no back button.
+  const inCategory =
+    view.kind === "settings" &&
+    view.category !== undefined &&
+    view.category !== "account";
   return (
     <header className="appbar">
       <button
@@ -20,16 +24,11 @@ export function LibraryAppBar({
       >
         <Icon name="menu" size={24} />
       </button>
-      {inPreferences && (
+      {inCategory && (
         <button
           className="icon-btn"
-          aria-label={backToAccount ? "Back to Account" : "Back to Settings"}
-          onClick={() =>
-            setView({
-              kind: "settings",
-              category: backToAccount ? "account" : undefined,
-            })
-          }
+          aria-label="Back to Settings"
+          onClick={() => setView({ kind: "settings" })}
         >
           <Icon name="back" size={24} />
         </button>

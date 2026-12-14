@@ -3,6 +3,7 @@ import type { IconName } from "../ui/Icon";
 
 export type SettingsCategory =
   | "account"
+  | "folders"
   | "text"
   | "colours"
   | "pages"
@@ -26,6 +27,12 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     label: "Account",
     hint: "Sign in with Google for sync",
     icon: "person",
+  },
+  {
+    id: "folders",
+    label: "Folders and rules",
+    hint: "Watched folders, what to leave out",
+    icon: "folder",
   },
   {
     id: "text",

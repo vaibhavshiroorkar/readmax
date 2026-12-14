@@ -116,6 +116,13 @@ The user asked for these on 2026-12-14 and for advice on what else to put first.
 
 Later font work: bundle more open fonts (Bitter, Merriweather, Source Serif, Charis SIL, Atkinson Hyperlegible; check each licence first).
 
+## Requested 2026-12-14: Settings, folders and sync
+
+The user: "Move settings to above account. Move folder inside setting. Add sync for account."
+
+- [ ] **Settings above Account, Folders and rules inside Settings.** Built: Settings is its own drawer entry above Account; Folders and rules left the drawer and leads the Settings list; Account lost its "App settings" link. `Sidebar.test.tsx` checks the order (failed on the old sidebar). Checked in the browser at phone width with a mock backend, and on the emulator (debug APK, 2026-12-14): drawer order, the Settings list, Folders and rules with its + button, Back from it to Settings, Account with no back button. Next: release. GitHub Actions does not start runs until the billing problem is fixed (2026-12-14), so the Release build cannot run on GitHub.
+- [ ] **Sync for the account** (M5 below). Design note written: [the sync design](superpowers/specs/2026-12-14-sync-design.md). Waiting for the user's approval and three answers in it: is the Desktop client ID in the `agitated-allen-2d6585` worktree final, is the Cloud project published, and sync on by default after sign-in. Nothing is built before approval.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
@@ -126,6 +133,16 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 - [ ] Google Drive app-data folder: list, read and write the change logs.
 - [ ] Per-device append-only change logs, merge on read.
 - [ ] Position sync: newest wins, prompt on a large jump.
+
+Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-design.md) (waiting for approval). Each ends with a test build, checked on the emulator and Windows:
+
+- [ ] S0 Sign-in works: commit the Desktop client ID, the project is In production, sign in and out on both platforms.
+- [ ] S1 Drive files: list, read and write this device's `positions-<device>.jsonl` in the app-data folder, tested against a fake Drive API.
+- [ ] S2 Change log and merge: append, compact, newest `at` then `seq` wins; unit tests with two devices whose clocks differ.
+- [ ] S3 Sync engine: pull at start, on return and before a book opens; push after page turns settle, on close and on background; a `sync_state` table.
+- [ ] S4 Account page: sync on or off, Last synced, Sync now, error texts, device name.
+- [ ] S5 Large-jump prompt in the reader, and the CFI drift check with one book on both devices.
+- [ ] S6 Update the privacy policy in readmax-releases, then release 0.6.0.
 
 ## M6: Annotations (v0.7.0)
 

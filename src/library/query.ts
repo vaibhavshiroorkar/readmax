@@ -9,7 +9,6 @@ export type View =
   | { kind: "files" }
   | { kind: "duplicates" }
   | { kind: "missing" }
-  | { kind: "folders" }
   | { kind: "catalogs" }
   | { kind: "settings"; category?: SettingsCategory };
 
@@ -37,7 +36,6 @@ export function inView(b: BookEntry, view: View): boolean {
     case "all":
     case "group":
     case "files":
-    case "folders":
     case "catalogs":
     case "settings":
       return true;

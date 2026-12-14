@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings has its own entry in the menu, above Account. Folders and rules moved out of the menu and into Settings.
 - Website: a homepage and a privacy policy at vaibhavshiroorkar.github.io/readmax-releases, which Google needs before sign-in can leave Testing.
 
 ## 0.4.24 (2026-12-14)

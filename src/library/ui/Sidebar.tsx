@@ -54,7 +54,6 @@ export function Sidebar({
     { to: { kind: "all" }, label: "All books", icon: "books" },
     { to: { kind: "files" }, label: "My files", icon: "file" },
     { to: { kind: "catalogs" }, label: "Online library", icon: "globe" },
-    { to: { kind: "folders" }, label: "Folders and rules", icon: "folder" },
   ];
   if (books.some((book) => inView(book, { kind: "missing" })))
     items.push({
@@ -116,9 +115,15 @@ export function Sidebar({
           )}
           <ul className="side-list">
             <Item
+              label="Settings"
+              icon="settings"
+              active={view.kind === "settings" && view.category !== "account"}
+              onClick={() => onView({ kind: "settings" })}
+            />
+            <Item
               label="Account"
               icon="person"
-              active={view.kind === "settings"}
+              active={view.kind === "settings" && view.category === "account"}
               onClick={() => onView({ kind: "settings", category: "account" })}
             />
           </ul>

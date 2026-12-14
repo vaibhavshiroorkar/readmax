@@ -453,3 +453,11 @@ Google's Audience page refused **Publish app** until Branding had a homepage URL
 - **Contact:** GitHub issues on readmax-releases, not a personal email, so no address is published.
 - **Keep it true:** any new network connection or data store changes the policy in the same commit.
 - **Would change it:** a custom domain, or the web reader needing its own site.
+
+## 2026-12-14: Settings and Account are separate drawer entries
+
+The user asked to move Settings above Account and to put Folders and rules inside Settings.
+
+- **Drawer foot:** Settings, then Account. In 0.4.24 Settings opened only from a link on the Account page, which hid it.
+- **Folders and rules is a Settings category, first in the list.** It is still a library page, so the + button stays on it (its text says "Use + to add a folder") and the library's button styles apply inside `.folders` even under `.settings` (`library.css`).
+- **Account has no back button.** It is a top-level page now; Back on Android returns to All books.

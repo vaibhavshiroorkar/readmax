@@ -83,7 +83,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       !selecting &&
       requestedDetails === null &&
       view.kind !== "settings" &&
-      view.kind !== "folders" &&
       view.kind !== "catalogs",
     () =>
       rescanAll(lib.folders.map((f) => f.id))
@@ -100,11 +99,12 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   useBackLayer(view.kind !== "all" || search !== "", () => {
     if (search) setSearch("");
     else if (view.kind === "group") lv.up();
-    else if (view.kind === "settings" && view.category !== "account")
-      setView({
-        kind: "settings",
-        category: view.category ? undefined : "account",
-      });
+    else if (
+      view.kind === "settings" &&
+      view.category !== undefined &&
+      view.category !== "account"
+    )
+      setView({ kind: "settings" });
     else setView({ kind: "all" });
   });
   useBackLayer(drawer, () => setDrawer(false));
@@ -170,12 +170,12 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
 
   const showFind =
-    view.kind !== "folders" &&
-    view.kind !== "settings" &&
-    view.kind !== "catalogs" &&
-    !noLibrary;
+    view.kind !== "settings" && view.kind !== "catalogs" && !noLibrary;
   const showTabs = view.kind === "all" || view.kind === "group";
-  const showAdd = view.kind !== "settings" && !selecting && !drawer;
+  // Folders and rules says "Use + to add a folder", so + stays on that page.
+  const inFolders = view.kind === "settings" && view.category === "folders";
+  const showAdd =
+    (view.kind !== "settings" || inFolders) && !selecting && !drawer;
 
   return (
     <div className="lib" data-selecting={selecting || undefined}>
@@ -291,7 +291,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
               await addPickedFolder();
               await lib.reload();
               if (
-                view.kind !== "folders" &&
+                !inFolders &&
                 view.kind !== "files" &&
                 view.kind !== "catalogs"
               )

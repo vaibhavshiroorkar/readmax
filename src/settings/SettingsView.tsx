@@ -1,7 +1,8 @@
 // The Settings page, from the menu drawer: a list of categories, each
-// opening its own page. Reading settings are the ones the reader's sheets
+// opening its own page. Account has its own drawer entry, so the list
+// leaves it out. Reading settings are the ones the reader's sheets
 // change too; they apply to the next book opened on this device.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -32,12 +33,13 @@ export function SettingsView({
   version,
   category,
   onCategory,
-  onPreferences,
+  foldersPage,
 }: {
   version: string | null;
   category: SettingsCategory | undefined;
   onCategory: (category: SettingsCategory) => void;
-  onPreferences: () => void;
+  /** Folders and rules needs the library's state, which the caller holds. */
+  foldersPage: ReactNode;
 }) {
   const [reader, setReader] = useState<ReaderSettings>(() => loadSettings());
   const [userFonts, setUserFonts] = useState<readonly FontFile[]>([]);
@@ -73,14 +75,9 @@ export function SettingsView({
   function page() {
     switch (category) {
       case "account":
-        return (
-          <>
-            <AccountCategory />
-            <button className="settings-link" onClick={onPreferences}>
-              App settings
-            </button>
-          </>
-        );
+        return <AccountCategory />;
+      case "folders":
+        return foldersPage;
       case "text":
         return (
           <TextCategory

@@ -29,15 +29,13 @@ export function LibraryPage({
           version={version}
           category={view.category}
           onCategory={(category) => setView({ kind: "settings", category })}
-          onPreferences={() => setView({ kind: "settings" })}
-        />
-      );
-    case "folders":
-      return (
-        <FoldersView
-          folders={lib.folders}
-          lastReport={lib.lastReport}
-          onChanged={lib.reload}
+          foldersPage={
+            <FoldersView
+              folders={lib.folders}
+              lastReport={lib.lastReport}
+              onChanged={lib.reload}
+            />
+          }
         />
       );
     case "catalogs":
