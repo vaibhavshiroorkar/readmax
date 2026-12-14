@@ -334,10 +334,10 @@ fn save_meta(
         }
         Some(Err(e)) => {
             problems.push(format!("{label}: bad cover: {e}"));
-            s.set_cover_version(hash, -1)?;
+            s.set_cover_version(hash, -2)?;
         }
-        // PDF covers come from the page; other formats without one stay 0.
-        None if format != "pdf" => s.set_cover_version(hash, -1)?,
+        // PDF covers always come from the WebView. Other files get a fallback.
+        None if format != "pdf" => s.set_cover_version(hash, -2)?,
         None => {}
     }
     Ok(())
@@ -368,8 +368,7 @@ fn fill_meta(
     )
 }
 
-/// Adds a book opened on its own, outside any folder, with its metadata and
-/// cover. Opening it again reads nothing twice.
+/// Adds a picked file with its metadata and cover, without recording a read.
 pub fn import_single(
     store: &Mutex<Store>,
     covers_dir: &Path,
@@ -510,10 +509,9 @@ mod tests {
         );
         let pdf = books.iter().find(|b| b.format == "pdf").unwrap();
         assert_eq!(pdf.page_count, Some(40));
-        assert_eq!(
-            store.lock().unwrap().pdfs_without_cover().unwrap(),
-            std::slice::from_ref(&pdf.hash)
-        );
+        let pending = store.lock().unwrap().covers_to_render().unwrap();
+        assert!(pending.contains(&pdf.hash));
+        assert_eq!(pending.len(), 2);
 
         let again = import(&store, &folder, &Rules::default(), &covers, 20, |_, _| {}).unwrap();
         assert_eq!(

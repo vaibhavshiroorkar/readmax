@@ -10,19 +10,20 @@ import {
   onScanned,
   onScanProgress,
   scanError,
+  type CoverDirs,
   type Folder,
   type ImportReport,
   type ScanProgress,
   type Shelf,
 } from "./library";
-import { renderPdfCovers } from "./pdfCovers";
+import { renderCovers } from "./renderCovers";
 import { logFailure } from "../util/log";
 
 export interface LibraryState {
   books: BookEntry[] | null;
   shelves: Shelf[];
   folders: Folder[];
-  coverDir: string;
+  coverDir: CoverDirs;
   /** The folder being scanned right now, if any. */
   progress: ScanProgress | null;
   /** The last finished scan, with what it found. */
@@ -39,12 +40,17 @@ export function useLibrary(): LibraryState {
   const [books, setBooks] = useState<BookEntry[] | null>(null);
   const [shelves, setShelves] = useState<Shelf[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
-  const [coverDir, setCoverDir] = useState("");
+  const [coverDir, setCoverDir] = useState<CoverDirs>({
+    cached: "",
+    custom: "",
+  });
   const [progress, setProgress] = useState<ScanProgress | null>(null);
   const [lastReport, setLastReport] = useState<ImportReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scanFailure, setScanFailure] = useState<string | null>(null);
   const latest = useRef<BookEntry[]>([]);
+  const coverPassRunning = useRef(false);
+  const coverPassRequested = useRef(false);
 
   // Loading returns data; applying it sets state. Kept apart so the effect
   // below only sets state from promise callbacks.
@@ -63,31 +69,46 @@ export function useLibrary(): LibraryState {
     [apply, fail],
   );
 
-  const coversPass = useCallback(() => {
-    const byHash = new Map(latest.current.map((b) => [b.hash, b]));
-    renderPdfCovers(byHash, () => void reload()).catch((e: unknown) =>
-      logFailure("PDF_COVERS_FAILED", e),
-    );
-  }, [reload]);
+  useEffect(() => {
+    if (!books) return;
+    coverPassRequested.current = true;
+    if (coverPassRunning.current) return;
+    coverPassRunning.current = true;
+    void (async () => {
+      try {
+        while (coverPassRequested.current) {
+          coverPassRequested.current = false;
+          const byHash = new Map(
+            latest.current.map((book) => [book.hash, book]),
+          );
+          await renderCovers(byHash, () => void reload());
+        }
+      } catch (error) {
+        logFailure("COVERS_FAILED", error);
+      } finally {
+        coverPassRunning.current = false;
+      }
+    })();
+  }, [books, reload]);
 
   useEffect(() => {
     coversDir()
       .then(setCoverDir)
       .catch((e: unknown) => setError(logFailure("COVERS_DIR_FAILED", e)));
-    load().then(apply).then(coversPass).catch(fail);
+    void reload();
     const unlisten = [
       onScanProgress(setProgress),
       onScanned((r) => {
         setProgress(null);
         setScanFailure(scanError(r));
         if (r.report) setLastReport(r.report);
-        void reload().then(coversPass);
+        void reload();
       }),
     ];
     return () => {
       for (const u of unlisten) void u.then((f) => f());
     };
-  }, [apply, fail, reload, coversPass]);
+  }, [reload]);
 
   return {
     books,

@@ -20,6 +20,26 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     replacement:
       "const pdfjsPath = path => new URL(`pdfjs/${path}`, document.baseURI).toString()",
   },
+  // Thumbnail the first PDF page at cover size even when the page is huge.
+  {
+    file: "pdf.js",
+    original:
+      "const viewport = page.getViewport({ scale: 1 })\n    if (getImageBlob) {",
+    replacement:
+      "const natural = page.getViewport({ scale: 1 })\n    const viewport = getImageBlob ? page.getViewport({ scale: Math.min(1, 360 / natural.width, 1080 / natural.height) }) : natural\n    if (getImageBlob) {",
+  },
+  {
+    file: "pdf.js",
+    original: "        isEvalSupported: false,",
+    replacement: "        isEvalSupported: false,\n        useWasm: false,",
+  },
+  // Match the archive scanner: ignore auxiliary files and accept upper-case extensions.
+  {
+    file: "comic-book.js",
+    original: ".filter(name => exts.some(ext => name.endsWith(ext)))",
+    replacement:
+      ".filter(name => !name.startsWith('__MACOSX/') && !name.split('/').pop().startsWith('.') && exts.some(ext => name.toLowerCase().endsWith(ext)))",
+  },
   // The WebView rounds scrollLeft to device pixels, so a page offset such as
   // 386.75 reads back as 386.667 and never equals the target. The snap that
   // follows every touch then animated "back" to the page it was on, and after
@@ -38,7 +58,7 @@ export function patchFoliate(id: string, code: string): string | null {
     path.endsWith(`vendor/foliate-js/${p.file}`),
   );
   if (patches.length === 0) return null;
-  let out = code;
+  let out = code.replaceAll("\r\n", "\n");
   for (const p of patches) {
     if (!out.includes(p.original))
       throw new Error(

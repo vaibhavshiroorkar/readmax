@@ -107,6 +107,10 @@ const MIGRATIONS: &[&str] = &[
     // 6: keep deleted books out of scans and retry missing EPUB art.
     "CREATE TABLE deleted_books (hash TEXT PRIMARY KEY);
      UPDATE books SET meta_done = 0 WHERE format = 'epub' AND cover_version = -1",
+    // 7: a custom cover survives cache eviction. Retry previously failed art.
+    "ALTER TABLE books ADD COLUMN custom_cover_version INTEGER;
+     UPDATE books SET cover_version = 0 WHERE format = 'pdf' AND cover_version < 0;
+     UPDATE books SET cover_version = -2 WHERE format IN ('epub', 'cbz') AND cover_version = -1",
 ];
 
 pub struct Store {

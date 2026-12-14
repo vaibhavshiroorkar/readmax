@@ -14,7 +14,7 @@ interface ReaderViewProps {
   book: Blob;
   /**
    * Where to start: a CFI or section index, null for the start of the text, or
-   * undefined for the very first page (the benchmark uses this).
+   * undefined for the first page (the benchmark uses this).
    */
   initialLocation?: string | number | null;
   /** After the book is parsed and before the first page shows. */
@@ -97,12 +97,16 @@ async function initAt(
   if (location === null) {
     // A new book: its cover page, else the start of its text.
     const cover = coverPage(view.book);
-    return cover
-      ? view.init({ lastLocation: cover })
-      : view.init({ showTextStart: true });
+    if (cover) return view.init({ lastLocation: cover });
+    if (view.isFixedLayout) {
+      await view.goTo(0);
+      return;
+    }
+    return view.init({ showTextStart: true });
   }
   try {
-    await view.init({ lastLocation: location });
+    if (typeof location === "number") await view.goTo(location);
+    else await view.init({ lastLocation: location });
   } catch (error) {
     void warn(
       `Saved position ${String(location)} did not resolve, opening at the start: ${String(error)}`,

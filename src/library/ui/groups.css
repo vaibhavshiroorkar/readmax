@@ -1,77 +1,70 @@
-/* Nested groups: the tree in the side menu, the path above an opened
-   group's title, its Rename and Delete chips, and the group sheets. */
-
-.side-group {
-  position: relative;
+/* Tabs keep the selected group visible while its book list scrolls. */
+.group-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  margin-bottom: 0.85rem;
+  padding-top: 0.25rem;
+  background: var(--page);
 }
 
-/* Room on the right for the expand button, so counts line up. */
-.lib .side-group .side-item {
-  padding-right: 2.75rem;
-  padding-left: calc(0.9rem + var(--depth, 0) * 1.25rem);
-}
-
-.lib .side-twisty {
-  position: absolute;
-  top: 50%;
-  right: 0.3rem;
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--ink-soft);
-  translate: 0 -50%;
-}
-
-.side-twisty .icon {
-  transition: rotate 0.15s;
-}
-
-.side-twisty[aria-expanded="true"] .icon {
-  rotate: 90deg;
-}
-
-@media (hover: hover) {
-  .lib .side-twisty:hover {
-    background: var(--hover);
-    color: var(--ink);
-  }
-}
-
-.appbar-title {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.appbar-title h1 {
-  display: block;
-}
-
-.group-crumbs {
+.group-tab-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-left: 0.25rem;
+  gap: 0.25rem;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+}
+
+.group-tab-strip {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.15rem 0.15rem 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.lib .group-tab {
+  flex: none;
+  max-width: 11rem;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  overflow: hidden;
+  border-radius: 0.7rem 0.7rem 0 0;
+  background: var(--fill);
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib .group-tab[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page);
+}
+
+.lib .group-tab-action {
+  flex: none;
+  min-height: 2.75rem;
+  margin-bottom: 0.1rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: none;
   font-size: 0.85rem;
 }
 
-.lib .group-crumbs .link {
-  min-height: 0;
-  padding: 0.1rem 0.2rem;
+.lib .group-tab-options {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
 }
 
-.group-crumbs .link + .link::before {
-  margin-right: 0.4rem;
-  color: var(--ink-soft);
-  content: "/";
-}
-
-.lib .group-actions .chip {
-  border: 1px solid var(--line);
+.group-tab-children {
+  padding-top: 0.25rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .sheet .group-form {

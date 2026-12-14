@@ -74,14 +74,8 @@ export function AccountCategory() {
 
   return (
     <>
-      <p className="settings-intro">
-        Sign in with Google to keep your place in step between your phone and
-        your PC. Readmax keeps its data in a hidden folder in your own Google
-        Drive. It cannot see or change your other files.
-      </p>
       <p className="settings-note">
-        Sync itself arrives in a later version. Signing in now is enough: it
-        will start on its own.
+        Reading sync is planned for a future release.
       </p>
       <div className="settings-account">{body()}</div>
     </>

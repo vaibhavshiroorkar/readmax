@@ -1,22 +1,16 @@
-// The library's top bar: the menu button on the phone, Back where a page has
-// one, the title, and Add books.
 import { Icon } from "../../ui/Icon";
-import { GroupCrumbs } from "./GroupView";
 import type { LibraryView } from "./useLibraryView";
 
 export function LibraryAppBar({
   lv,
-  noLibrary,
   onMenu,
-  onAdd,
 }: {
   lv: LibraryView;
-  /** No folders and no books yet: the Welcome page shows. */
-  noLibrary: boolean;
   onMenu: () => void;
-  onAdd: () => void;
 }) {
   const { view, setView } = lv;
+  const inPreferences = view.kind === "settings" && view.category !== "account";
+  const backToAccount = view.kind === "settings" && view.category === undefined;
   return (
     <header className="appbar">
       <button
@@ -26,34 +20,21 @@ export function LibraryAppBar({
       >
         <Icon name="menu" size={24} />
       </button>
-      {view.kind === "settings" && view.category && (
+      {inPreferences && (
         <button
           className="icon-btn"
-          aria-label="Back to Settings"
-          onClick={() => setView({ kind: "settings" })}
+          aria-label={backToAccount ? "Back to Account" : "Back to Settings"}
+          onClick={() =>
+            setView({
+              kind: "settings",
+              category: backToAccount ? "account" : undefined,
+            })
+          }
         >
           <Icon name="back" size={24} />
         </button>
       )}
-      {view.kind === "group" && (
-        <button className="icon-btn" aria-label="Back" onClick={lv.up}>
-          <Icon name="back" size={24} />
-        </button>
-      )}
-      {lv.node && lv.node.depth > 0 ? (
-        <div className="appbar-title">
-          <GroupCrumbs node={lv.node} onOpen={lv.openGroup} />
-          <h1>{lv.title}</h1>
-        </div>
-      ) : (
-        <h1>{noLibrary && view.kind !== "catalogs" ? "Readmax" : lv.title}</h1>
-      )}
-      {!noLibrary && view.kind !== "settings" && view.kind !== "catalogs" && (
-        <button className="primary add-books" onClick={onAdd}>
-          <Icon name="plus" size={22} />
-          Add books
-        </button>
-      )}
+      <h1>{lv.title}</h1>
     </header>
   );
 }

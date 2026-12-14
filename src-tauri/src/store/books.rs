@@ -14,11 +14,12 @@ const BOOK_SELECT: &str = "
         json_extract(p.locator, '$.fraction'),
         (SELECT group_concat(shelf_id) FROM shelf_books WHERE hash = b.hash),
         (SELECT group_concat(tag, char(31)) FROM book_tags WHERE hash = b.hash),
-        (SELECT name FROM files WHERE hash = b.hash ORDER BY missing, seen_at DESC LIMIT 1)
+        (SELECT name FROM files WHERE hash = b.hash ORDER BY missing, seen_at DESC LIMIT 1),
+        b.custom_cover_version
     FROM books b LEFT JOIN positions p ON p.hash = b.hash";
 
 impl Store {
-    /// Records a file the user opened from the file dialog. A book seen before
+    /// Records a file the user picked to add. A book seen before
     /// at another path (moved or renamed) keeps its id, title and position.
     pub fn upsert_book(
         &self,
@@ -31,7 +32,6 @@ impl Store {
     ) -> rusqlite::Result<BookEntry> {
         self.ensure_book(hash, format, now)?;
         self.upsert_file(path, hash, None, size, mtime, now)?;
-        self.touch_book(hash, now)?;
         self.book(hash)?.ok_or(rusqlite::Error::QueryReturnedNoRows)
     }
 
@@ -174,6 +174,7 @@ fn row_to_book(row: &Row) -> rusqlite::Result<BookEntry> {
         series_source: row.get(7)?,
         page_count: row.get(8)?,
         cover_version: row.get(9)?,
+        custom_cover_version: row.get(17)?,
         added_at: row.get(10)?,
         last_opened: row.get(11)?,
         copies: row.get(12)?,
@@ -204,6 +205,7 @@ mod tests {
         let s = Store::in_memory().unwrap();
         s.upsert_book("h1", "C:/a/book.epub", "epub", 10, 1, 1)
             .unwrap();
+        s.touch_book("h1", 2).unwrap();
         s.set_book_meta("h1", Some("Title"), Some("Author"))
             .unwrap();
         s.save_position("h1", &cfi("epubcfi(/6/4)"), 2).unwrap();
@@ -214,6 +216,7 @@ mod tests {
         assert_eq!(moved.file_name, "renamed.epub");
         assert_eq!(moved.title.as_deref(), Some("Title"));
         assert_eq!(moved.progress, Some(0.25));
+        assert_eq!(moved.last_opened, 2);
         assert_eq!(
             s.position("h1").unwrap().unwrap().locator,
             cfi("epubcfi(/6/4)")
@@ -277,7 +280,11 @@ mod tests {
         s.upsert_book("old", "p1.epub", "epub", 1, 1, 1).unwrap();
         s.upsert_book("new", "p2.epub", "epub", 1, 1, 5).unwrap();
         s.upsert_book("mid", "p3.epub", "epub", 1, 1, 3).unwrap();
-        s.ensure_book("unread", "epub", 9).unwrap();
+        s.upsert_book("unread", "p4.epub", "epub", 1, 1, 9).unwrap();
+        assert!(s.recent_books(10).unwrap().is_empty());
+        s.touch_book("old", 1).unwrap();
+        s.touch_book("new", 5).unwrap();
+        s.touch_book("mid", 3).unwrap();
         let order: Vec<_> = s
             .recent_books(10)
             .unwrap()

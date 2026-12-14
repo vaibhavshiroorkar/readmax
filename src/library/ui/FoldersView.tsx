@@ -20,12 +20,10 @@ function when(ms: number | null): string {
 export function FoldersView({
   folders,
   lastReport,
-  onAdd,
   onChanged,
 }: {
   folders: Folder[];
   lastReport: ImportReport | null;
-  onAdd: () => void;
   onChanged: () => Promise<void>;
 }) {
   const [rules, setDraft] = useState<Rules | null>(null);
@@ -57,16 +55,10 @@ export function FoldersView({
   return (
     <div className="folders">
       <section>
-        <div className="folders-head">
-          <h2>Folders</h2>
-          <button className="primary" onClick={onAdd}>
-            Add a folder
-          </button>
-        </div>
-        <p className="folders-note">
-          Readmax reads only these folders. It looks for new books when it
-          starts, when you rescan, and on Windows as soon as files change.
-        </p>
+        <h2>Watched folders</h2>
+        {folders.length === 0 && (
+          <p className="folders-note">Use + to add a folder.</p>
+        )}
         {error && <p className="error">{error}</p>}
         <ul className="folders-list">
           {folders.map((f) => (

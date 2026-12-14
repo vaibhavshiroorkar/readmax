@@ -220,43 +220,6 @@
   font-weight: 700;
 }
 
-.side-head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 1.1rem 0.2rem 0.2rem 0.6rem;
-}
-
-.side-head {
-  margin: 1.1rem 0.6rem 0.2rem;
-  color: var(--ink-soft);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.side-head-row .side-head {
-  margin: 0;
-}
-
-.lib .side-plus {
-  display: grid;
-  place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--ink-soft);
-}
-
-@media (hover: hover) {
-  .lib .side-plus:hover {
-    background: var(--hover);
-    color: var(--ink);
-  }
-}
-
 .side-list {
   margin: 0;
   padding: 0;
@@ -307,29 +270,12 @@
   color: var(--ink);
 }
 
-.side-count {
-  color: var(--ink-soft);
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.lib .side-add,
-.lib .side-dev {
-  color: var(--ink-soft);
-}
-
-.lib .side-input {
-  box-sizing: border-box;
-  width: 100%;
-}
-
 .side-foot {
   margin-top: auto;
   padding-top: 1rem;
 }
 
-.side-status,
-.side-version {
+.side-status {
   margin: 0.5rem 0.6rem 0;
   color: var(--ink-soft);
   font-size: 0.8rem;
@@ -338,7 +284,7 @@
 /* Main */
 .lib-main {
   min-width: 0;
-  padding: 0.75rem 2rem 3rem;
+  padding: 0.75rem 2rem 6.5rem;
 }
 
 .appbar {
@@ -366,12 +312,86 @@
 }
 
 .lib .add-books {
-  display: inline-flex;
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  min-height: 3.5rem;
+  padding: 0;
+  border-radius: 1.15rem;
+  box-shadow: var(--shadow-raised);
+}
+
+.library-tools {
+  display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 3rem;
-  padding: 0 1.25rem 0 1rem;
-  border-radius: 1.1rem;
+  max-width: 37rem;
+  margin-bottom: 1rem;
+}
+
+.library-tools .search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.lib .view-options {
+  flex: none;
+  border: 1px solid var(--line);
+}
+
+.view-option-fields {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.view-option-fields label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.view-option-fields select {
+  min-width: min(10rem, 50%);
+}
+
+.file-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.lib .file-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.65rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: none;
+  text-align: start;
+}
+
+.file-label {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.file-label small {
+  color: var(--ink-soft);
 }
 
 .lib .search-field {
@@ -405,15 +425,6 @@
   outline: 2px solid var(--ink);
 }
 
-.chips {
-  display: flex;
-  gap: 0.5rem;
-  margin: 0 -2rem 1.5rem;
-  padding: 0 2rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
 .lib .chip {
   flex: none;
   min-height: 2.25rem;
@@ -422,36 +433,6 @@
   background: none;
   font-size: 0.85rem;
   font-weight: 500;
-}
-
-.lib .chip[aria-pressed="true"],
-.lib .group-chip[data-on] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--page);
-}
-
-/* "Group: Series": a label chip holding a bare select. Two classes beat the
-   library's own select style. */
-.lib .group-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  border: 1px solid var(--line);
-}
-
-.lib .group-chip select {
-  min-height: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-.lib .group-chip option {
-  background: var(--raised);
-  color: var(--ink);
 }
 
 /* Sections on the home view */
@@ -463,14 +444,6 @@
   margin: 0 0 0.85rem;
   font-size: 1.05rem;
   font-weight: 600;
-}
-
-.shelf-section .count {
-  margin-left: 0.35rem;
-  color: var(--ink-soft);
-  font-family: var(--sans);
-  font-size: 0.9rem;
-  font-weight: 400;
 }
 
 /* Cover grid */
@@ -642,80 +615,6 @@
   color: var(--danger);
 }
 
-/* A series shows its first book with two spines behind it. */
-.series-stack {
-  box-shadow:
-    4px -4px 0 -1px var(--side),
-    4px -4px 0 0 var(--line),
-    8px -8px 0 -1px var(--side),
-    8px -8px 0 0 var(--line);
-}
-
-/* First run */
-.welcome {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 30rem;
-  margin: 8vh auto 0;
-  text-align: center;
-}
-
-.welcome-fan {
-  position: relative;
-  width: 11rem;
-  height: 9.5rem;
-  margin-bottom: 2rem;
-}
-
-.welcome-cover {
-  position: absolute;
-  bottom: 0;
-  left: calc(50% - 2.9rem);
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  box-sizing: border-box;
-  width: 5.8rem;
-  height: 8.6rem;
-  padding: 1rem 0.7rem;
-  border-radius: 3px;
-  box-shadow: var(--shadow-cover);
-  transform-origin: 50% 110%;
-}
-
-.welcome-line {
-  height: 0.45rem;
-  border-radius: 2px;
-  background: rgb(242 239 232 / 0.75);
-}
-
-.welcome-line.short {
-  width: 60%;
-  background: rgb(242 239 232 / 0.4);
-}
-
-.welcome h1 {
-  margin: 0 0 0.6rem;
-  font-size: 1.7rem;
-  font-weight: 600;
-}
-
-.welcome p {
-  margin: 0 0 1.6rem;
-  color: var(--ink-soft);
-  line-height: 1.55;
-}
-
-.lib .welcome-add {
-  padding: 0.6rem 1.4rem;
-  font-size: 1rem;
-}
-
-.welcome .link {
-  margin-top: 0.8rem;
-}
-
 /* Update offer */
 .update-banner {
   display: flex;
@@ -856,13 +755,6 @@
   flex: 0 0 4rem;
 }
 
-.details-check {
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.2rem 0;
-  accent-color: var(--accent);
-}
-
 .details-files {
   margin: 0;
   padding: 0;
@@ -959,12 +851,6 @@
   font-weight: 600;
 }
 
-.folders-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .folders-note {
   color: var(--ink-soft);
   line-height: 1.5;
@@ -1055,43 +941,9 @@
   display: none;
 }
 
-/* Selecting several books. While selecting, every cover shows a ring that
-   fills when the book is picked; group tiles rest, so a stray tap cannot
-   leave the view. */
-.lib .book-check {
-  position: absolute;
-  top: 0.45rem;
-  right: 0.45rem;
-  display: none;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 0.35);
-  color: transparent;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
-}
-
-.lib[data-selecting] .book-check {
-  display: grid;
-}
-
-.lib .book[data-selected] .book-check {
-  display: grid;
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
 .lib .book[data-selected] .cover {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
-}
-
-.lib[data-selecting] .book.series {
-  opacity: 0.45;
-  pointer-events: none;
 }
 
 .lib .select-bar .chip {
@@ -1203,23 +1055,6 @@
 
   .lib .appbar-menu {
     display: grid;
-  }
-
-  .lib .add-books {
-    position: fixed;
-    right: 1rem;
-    bottom: 1.5rem;
-    z-index: 5;
-    min-height: 3.5rem;
-    border-radius: 1.1rem;
-    box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
-  }
-
-  .chips {
-    margin-right: -1rem;
-    margin-left: -1rem;
-    padding-right: 1rem;
-    padding-left: 1rem;
   }
 
   /* Three covers across a phone, not two. */

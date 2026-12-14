@@ -1,86 +1,82 @@
 import type { CSSProperties } from "react";
 import type { BookEntry } from "../books";
-import type { GroupNode } from "../groupTree";
 import type { ScanProgress } from "../library";
 import { inView, type View } from "../query";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useSwipeClose } from "../../ui/useSwipeClose";
-import { GroupTree } from "./GroupTree";
 
 interface SidebarProps {
   books: BookEntry[];
-  tree: GroupNode[];
-  folderCount: number;
   view: View;
   progress: ScanProgress | null;
-  version: string | null;
-  /** Narrow screens: the sidebar is a drawer, shown while open. */
   open: boolean;
   onClose: () => void;
-  onView: (v: View) => void;
-  onOpenGroup: (path: string) => void;
-  onCreateGroup: (name: string) => void;
-  onGroupMenu: (path: string) => void;
+  onView: (view: View) => void;
   onBench?: () => void;
 }
 
-function same(a: View, b: View): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
 function Item({
-  to,
   label,
   icon,
-  n,
-  view,
-  onView,
+  active,
+  onClick,
 }: {
-  to: View;
   label: string;
   icon: IconName;
-  n?: number;
-  view: View;
-  onView: (v: View) => void;
+  active: boolean;
+  onClick: () => void;
 }) {
-  const current =
-    same(view, to) || (to.kind === "settings" && view.kind === "settings");
   return (
     <li>
       <button
         className="side-item"
-        aria-current={current ? "page" : undefined}
-        onClick={() => onView(to)}
+        aria-current={active ? "page" : undefined}
+        onClick={onClick}
       >
         <Icon name={icon} />
         <span className="side-label">{label}</span>
-        {n !== undefined && n > 0 && <span className="side-count">{n}</span>}
       </button>
     </li>
   );
 }
 
-export function Sidebar(props: SidebarProps) {
-  const { books, view, onView } = props;
-  const swipe = useSwipeClose(props.open, props.onClose);
-  const count = (v: View) => books.filter((b) => inView(b, v)).length;
-
-  const duplicates = count({ kind: "duplicates" });
-  const missing = count({ kind: "missing" });
+export function Sidebar({
+  books,
+  view,
+  progress,
+  open,
+  onClose,
+  onView,
+  onBench,
+}: SidebarProps) {
+  const swipe = useSwipeClose(open, onClose);
+  const items: { to: View; label: string; icon: IconName }[] = [
+    { to: { kind: "all" }, label: "All books", icon: "books" },
+    { to: { kind: "files" }, label: "My files", icon: "file" },
+    { to: { kind: "catalogs" }, label: "Online library", icon: "globe" },
+    { to: { kind: "folders" }, label: "Folders and rules", icon: "folder" },
+  ];
+  if (books.some((book) => inView(book, { kind: "missing" })))
+    items.push({
+      to: { kind: "missing" },
+      label: "Missing files",
+      icon: "missing",
+    });
+  if (books.some((book) => inView(book, { kind: "duplicates" })))
+    items.push({
+      to: { kind: "duplicates" },
+      label: "Duplicates",
+      icon: "duplicates",
+    });
 
   return (
     <>
-      {/* Always mounted, so it fades out as well as in. */}
       <div
-        className={props.open ? "side-scrim open" : "side-scrim"}
-        onClick={props.onClose}
+        className={open ? "side-scrim open" : "side-scrim"}
+        onClick={onClose}
       />
       <nav
-        className={[
-          "side",
-          props.open && "open",
-          swipe.offset > 0 && "dragging",
-        ]
+        className={["side", open && "open", swipe.offset > 0 && "dragging"]
           .filter(Boolean)
           .join(" ")}
         style={
@@ -93,92 +89,39 @@ export function Sidebar(props: SidebarProps) {
       >
         <p className="side-brand">Readmax</p>
         <ul className="side-list">
-          <Item
-            view={view}
-            onView={onView}
-            to={{ kind: "all" }}
-            label="All books"
-            icon="books"
-            n={books.length}
-          />
-          <Item
-            view={view}
-            onView={onView}
-            to={{ kind: "catalogs" }}
-            label="Online library"
-            icon="globe"
-          />
+          {items.map(({ to, label, icon }) => (
+            <Item
+              key={to.kind}
+              label={label}
+              icon={icon}
+              active={
+                view.kind === to.kind ||
+                (view.kind === "group" && to.kind === "all")
+              }
+              onClick={() => onView(to)}
+            />
+          ))}
         </ul>
-
-        <GroupTree
-          tree={props.tree}
-          books={books}
-          view={view}
-          onOpen={props.onOpenGroup}
-          onCreate={props.onCreateGroup}
-          onMenu={props.onGroupMenu}
-        />
-
-        {(duplicates > 0 || missing > 0) && (
-          <>
-            <h2 className="side-head">Needs a look</h2>
-            <ul className="side-list">
-              {missing > 0 && (
-                <Item
-                  view={view}
-                  onView={onView}
-                  to={{ kind: "missing" }}
-                  label="Missing files"
-                  icon="missing"
-                  n={missing}
-                />
-              )}
-              {duplicates > 0 && (
-                <Item
-                  view={view}
-                  onView={onView}
-                  to={{ kind: "duplicates" }}
-                  label="Duplicates"
-                  icon="duplicates"
-                  n={duplicates}
-                />
-              )}
-            </ul>
-          </>
-        )}
-
         <div className="side-foot">
-          <ul className="side-list">
-            <Item
-              view={view}
-              onView={onView}
-              to={{ kind: "folders" }}
-              label="Folders and rules"
-              icon="folder"
-              n={props.folderCount}
-            />
-            <Item
-              view={view}
-              onView={onView}
-              to={{ kind: "settings" }}
-              label="Settings"
-              icon="settings"
-            />
-          </ul>
-          {props.progress && (
+          {progress && (
             <p className="side-status" role="status">
-              Scanning: {props.progress.done} of {props.progress.total}
+              Scanning: {progress.done} of {progress.total}
             </p>
           )}
-          {props.onBench && (
-            <button className="side-item side-dev" onClick={props.onBench}>
+          {onBench && (
+            <button className="side-item side-dev" onClick={onBench}>
               <Icon name="gauge" />
               <span className="side-label">Benchmarks (dev)</span>
             </button>
           )}
-          {props.version && (
-            <p className="side-version">Version {props.version}</p>
-          )}
+          <ul className="side-list">
+            <Item
+              label="Account"
+              icon="person"
+              active={view.kind === "settings"}
+              onClick={() => onView({ kind: "settings", category: "account" })}
+            />
+          </ul>
         </div>
       </nav>
     </>

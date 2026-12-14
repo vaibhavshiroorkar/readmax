@@ -2,7 +2,7 @@
    pointer, the ring on the drop target and the "Move up a level" bar. */
 
 .lib .book[data-book],
-.lib .book[data-group] {
+.lib .group-tab {
   -webkit-user-select: none;
   user-select: none;
 }
@@ -37,11 +37,32 @@
   width: 100%;
 }
 
-.lib .book[data-drop-over] .book-cover,
-.lib .book[data-drop-over] .series-stack {
+.lib .book[data-drop-over=""] .book-cover,
+.lib .group-tab[data-drop-over] {
   border-radius: 10px;
   outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+
+.lib .book[data-drop-over="before"]::before,
+.lib .book[data-drop-over="after"]::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+  content: "";
+  pointer-events: none;
+}
+
+.lib .book[data-drop-over="before"]::before {
+  left: -0.35rem;
+}
+
+.lib .book[data-drop-over="after"]::after {
+  right: -0.35rem;
 }
 
 .lib .drop-up {

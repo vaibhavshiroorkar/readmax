@@ -19,7 +19,7 @@ import {
 import { findGroup, type GroupNode } from "../groupTree";
 import { changeShelves, createShelf } from "../library";
 import { swallowNextClick } from "../../ui/swallowClick";
-import type { RunChange } from "./GroupView";
+import type { RunChange } from "./GroupMenu";
 
 interface Options {
   /** False while searching or selecting, and in groupings from metadata. */
@@ -27,6 +27,7 @@ interface Options {
   /** The opened group, or null at the top level. */
   from: GroupNode | null;
   tree: GroupNode[];
+  reorder?: (hash: string, target: string, after: boolean) => void;
   title: (hash: string) => string;
   onSelect: (hash: string) => void;
   run: RunChange;
@@ -61,12 +62,13 @@ export function useBookDrag(options: Options): BookDrag {
     let timer = 0;
     let frame = 0;
     let ghost: HTMLElement | null = null;
-    let over: { el: HTMLElement; target: Target } | null = null;
+    let over: { el: HTMLElement; target: Target; after?: boolean } | null =
+      null;
     let at = { x: 0, y: 0 };
 
     const hash = () => source?.dataset.book ?? "";
 
-    function hit(x: number, y: number) {
+    function hit(x: number, y: number): typeof over {
       const el = document
         .elementFromPoint(x, y)
         ?.closest<HTMLElement>(DROP_TARGETS);
@@ -81,16 +83,31 @@ export function useBookDrag(options: Options): BookDrag {
       const cover = el.querySelector(".book-cover");
       const other = el.dataset.book;
       if (!cover || !other || other === hash()) return null;
-      if (!inMiddle(cover.getBoundingClientRect(), x, y)) return null;
-      return { el, target: { kind: "book", hash: other } as const };
+      const box = cover.getBoundingClientRect();
+      if (latest.current.reorder) {
+        if (
+          source?.closest("[data-book-section]") !==
+          el.closest("[data-book-section]")
+        )
+          return null;
+        return {
+          el,
+          target: { kind: "book", hash: other },
+          after: x >= box.left + box.width / 2,
+        };
+      }
+      if (!inMiddle(box, x, y)) return null;
+      return { el, target: { kind: "book", hash: other } };
     }
 
     function aim() {
       const next = hit(at.x, at.y);
-      if (next?.el === over?.el) return;
+      if (next?.el === over?.el && next?.after === over?.after) return;
       if (over) delete over.el.dataset.dropOver;
       over = next;
-      if (over) over.el.dataset.dropOver = "";
+      if (over)
+        over.el.dataset.dropOver =
+          over.after === undefined ? "" : over.after ? "after" : "before";
     }
 
     function showGhost() {
@@ -168,8 +185,12 @@ export function useBookDrag(options: Options): BookDrag {
           break;
         case "drop": {
           swallowNextClick();
-          const plan = over && dropPlan(hash(), o.from, over.target, o.tree);
-          if (plan) apply(plan, o, setRenaming);
+          if (over?.target.kind === "book" && over.after !== undefined)
+            o.reorder?.(hash(), over.target.hash, over.after);
+          else {
+            const plan = over && dropPlan(hash(), o.from, over.target, o.tree);
+            if (plan) apply(plan, o, setRenaming);
+          }
           break;
         }
       }

@@ -1,5 +1,4 @@
-// What a group offers when held (or right-clicked) in the side menu or as a
-// tile, and from the chips on its own page: open, rename, delete.
+// Options for a group tab.
 import { useState, type ReactNode } from "react";
 import { findGroup, type GroupNode } from "../groupTree";
 import { deleteGroup, renameGroup } from "../library";
@@ -7,9 +6,13 @@ import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
 import { Sheet } from "../../ui/Sheet";
 import { DeleteGroupSheet, RenameGroupSheet } from "./GroupSheets";
-import type { RunChange } from "./GroupView";
+export type RunChange = (
+  change: () => Promise<void>,
+  done: string,
+  after?: () => void,
+) => void;
 
-export type GroupStep = "menu" | "rename" | "delete";
+type GroupStep = "menu" | "rename" | "delete";
 
 interface Options {
   tree: GroupNode[];
@@ -22,7 +25,7 @@ interface Options {
 }
 
 export interface GroupMenu {
-  show: (path: string, step?: GroupStep) => void;
+  show: (path: string) => void;
   sheets: ReactNode;
 }
 
@@ -72,16 +75,6 @@ export function useGroupMenu(o: Options): GroupMenu {
     <>
       {sheet.shown.step === "menu" && (
         <Sheet title={node.path} onClose={close} leaving={sheet.leaving}>
-          <button
-            className="sheet-option"
-            onClick={() => {
-              close();
-              o.onOpen(node.path);
-            }}
-          >
-            <Icon name="shelf" size={24} />
-            <span>Open</span>
-          </button>
           <button className="sheet-option" onClick={() => step("rename")}>
             <Icon name="text" size={24} />
             <span>Rename or move</span>
@@ -112,7 +105,7 @@ export function useGroupMenu(o: Options): GroupMenu {
   );
 
   return {
-    show: (path, s = "menu") => setOpen({ path, step: s }),
+    show: (path) => setOpen({ path, step: "menu" }),
     sheets,
   };
 }

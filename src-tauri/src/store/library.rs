@@ -2,7 +2,7 @@
 //! settings. Groups live in `groups.rs`.
 
 use super::Store;
-use crate::library::models::{FileEntry, Folder};
+use crate::library::models::{FileEntry, Folder, LibraryFile};
 use rusqlite::{OptionalExtension, params};
 use std::collections::HashMap;
 
@@ -130,12 +130,17 @@ impl Store {
             "SELECT path, folder_id, missing, name FROM files WHERE hash = ?1
              ORDER BY missing, path",
         )?;
-        stmt.query_map([hash], |r| {
-            Ok(FileEntry {
-                path: r.get(0)?,
-                folder_id: r.get(1)?,
-                missing: r.get(2)?,
-                name: r.get(3)?,
+        stmt.query_map([hash], file_entry)?.collect()
+    }
+
+    pub fn library_files(&self) -> rusqlite::Result<Vec<LibraryFile>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT path, folder_id, missing, name, hash FROM files ORDER BY missing, path",
+        )?;
+        stmt.query_map([], |r| {
+            Ok(LibraryFile {
+                file: file_entry(r)?,
+                hash: r.get(4)?,
             })
         })?
         .collect()
@@ -252,13 +257,40 @@ impl Store {
         Ok(())
     }
 
-    /// PDF books with a present file and no cover yet: the page renders these.
-    pub fn pdfs_without_cover(&self) -> rusqlite::Result<Vec<String>> {
+    /// Files that need WebView rendering after native cover extraction.
+    pub fn covers_to_render(&self) -> rusqlite::Result<Vec<String>> {
         let mut stmt = self.conn.prepare(
-            "SELECT hash FROM books WHERE format = 'pdf' AND cover_version = 0
+            "SELECT hash FROM books WHERE custom_cover_version IS NULL
+             AND (cover_version = -2 OR (format = 'pdf' AND cover_version = 0))
              AND EXISTS (SELECT 1 FROM files WHERE files.hash = books.hash AND missing = 0)",
         )?;
         stmt.query_map([], |r| r.get(0))?.collect()
+    }
+
+    pub fn cached_covers(&self) -> rusqlite::Result<Vec<(String, i64)>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT hash, cover_version FROM books WHERE cover_version > 0")?;
+        stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect()
+    }
+
+    pub fn reset_cached_cover(&self, hash: &str, version: i64) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE books SET cover_version = 0,
+                meta_done = CASE WHEN format = 'pdf' THEN meta_done ELSE 0 END
+             WHERE hash = ?1 AND cover_version = ?2",
+            params![hash, version],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_custom_cover(&self, hash: &str, version: Option<i64>) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE books SET custom_cover_version = ?2 WHERE hash = ?1",
+            params![hash, version],
+        )?;
+        Ok(())
     }
 
     /// The user's own series. None clears it and stops future guesses.
@@ -276,11 +308,19 @@ impl Store {
         Ok(())
     }
 
-    /// version > 0: a cover is cached. -1: none could be made, do not retry.
+    /// Positive versions are cached art. -2 needs WebView rendering. -1 means it failed.
     pub fn set_cover_version(&self, hash: &str, version: i64) -> rusqlite::Result<()> {
         self.conn.execute(
             "UPDATE books SET cover_version = ?2 WHERE hash = ?1",
             params![hash, version],
+        )?;
+        Ok(())
+    }
+
+    pub fn mark_cover_failed(&self, hash: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE books SET cover_version = -1 WHERE hash = ?1 AND cover_version IN (-2, 0)",
+            [hash],
         )?;
         Ok(())
     }
@@ -292,7 +332,8 @@ impl Store {
                 NOT EXISTS (SELECT 1 FROM files WHERE files.hash = books.hash)
                 AND NOT EXISTS (SELECT 1 FROM positions WHERE positions.hash = books.hash)
                 AND NOT EXISTS (SELECT 1 FROM shelf_books WHERE shelf_books.hash = books.hash)
-                AND NOT EXISTS (SELECT 1 FROM book_tags WHERE book_tags.hash = books.hash)",
+                AND NOT EXISTS (SELECT 1 FROM book_tags WHERE book_tags.hash = books.hash)
+                AND custom_cover_version IS NULL",
             [],
         )
     }
@@ -368,6 +409,15 @@ fn row_to_folder(r: &rusqlite::Row) -> rusqlite::Result<Folder> {
     })
 }
 
+fn file_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<FileEntry> {
+    Ok(FileEntry {
+        path: row.get(0)?,
+        folder_id: row.get(1)?,
+        missing: row.get(2)?,
+        name: row.get(3)?,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -394,6 +444,20 @@ mod tests {
         assert_eq!(books[0].copies, 2);
         assert_eq!(s.files_of("h").unwrap().len(), 2);
         assert_eq!(s.folders().unwrap()[0].books, 1);
+        s.upsert_book("loose", "C:/Downloads/Book.epub", "epub", 100, 5, 2)
+            .unwrap();
+        let files = s.library_files().unwrap();
+        assert_eq!(files.len(), 3);
+        assert_eq!(files.iter().filter(|copy| copy.hash == "h").count(), 2);
+        assert_eq!(
+            files
+                .iter()
+                .find(|copy| copy.hash == "loose")
+                .unwrap()
+                .file
+                .folder_id,
+            None
+        );
     }
 
     #[test]
@@ -407,6 +471,22 @@ mod tests {
         // A present copy elsewhere wins the path.
         import(&s, f, "C:/Books/y.epub", "h");
         assert_eq!(s.book("h").unwrap().unwrap().path, "C:/Books/y.epub");
+    }
+
+    #[test]
+    fn custom_cover_survives_rescans_and_keeps_an_orphaned_book() {
+        let (s, folder) = store_with_folder();
+        import(&s, folder, "C:/Books/x.epub", "h");
+        s.set_custom_cover("h", Some(10)).unwrap();
+        s.set_cover_version("h", 20).unwrap();
+        s.mark_cover_failed("h").unwrap();
+        let book = s.book("h").unwrap().unwrap();
+        assert_eq!(book.custom_cover_version, Some(10));
+        assert_eq!(book.cover_version, 20);
+        s.remove_folder(folder).unwrap();
+        assert!(s.book("h").unwrap().is_some());
+        s.set_custom_cover("h", None).unwrap();
+        assert_eq!(s.book("h").unwrap().unwrap().custom_cover_version, None);
     }
 
     #[test]

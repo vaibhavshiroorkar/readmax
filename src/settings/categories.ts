@@ -9,7 +9,6 @@ export type SettingsCategory =
   | "screen"
   | "window"
   | "share"
-  | "library"
   | "about";
 
 export interface CategoryInfo {
@@ -65,12 +64,6 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     hint: "Read your PC's books on your phone",
     icon: "globe",
     desktopOnly: true,
-  },
-  {
-    id: "library",
-    label: "Library",
-    hint: "Folders, rescans, files to skip",
-    icon: "folder",
   },
   { id: "about", label: "About", hint: "Version and licences", icon: "info" },
 ];

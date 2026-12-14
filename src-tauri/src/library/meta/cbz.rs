@@ -16,7 +16,12 @@ pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
         .iter()
         .find(|n| n.eq_ignore_ascii_case("ComicInfo.xml"))
     {
-        Some(name) => parse_comic_info(&zipfile::read_text(&mut zip, name)?)?,
+        Some(name) => zipfile::read_text(&mut zip, name)
+            .and_then(|text| parse_comic_info(&text))
+            .unwrap_or_else(|error| {
+                log::warn!("Unreadable ComicInfo.xml: {error}");
+                BookMeta::default()
+            }),
         None => BookMeta::default(),
     };
 

@@ -27,13 +27,7 @@ type Page =
 
 const FOLDER_KEY = "readmax.catalogs.folder";
 
-export function CatalogsView({
-  folders,
-  onAddFolder,
-}: {
-  folders: Folder[];
-  onAddFolder: () => void;
-}) {
+export function CatalogsView({ folders }: { folders: Folder[] }) {
   const [sources, setSources] = useState(() => loadSources());
   const [source, setSource] = useState<Source | null>(null);
   /** Feed URLs from the catalog's start page to the one shown. */
@@ -170,7 +164,6 @@ export function CatalogsView({
           setFolderId(id);
           localStorage.setItem(FOLDER_KEY, String(id));
         }}
-        onAddFolder={onAddFolder}
       />
 
       {page.kind === "loading" && (

@@ -1,28 +1,16 @@
-// What the library shows: the view, the search, the sort and the grouping,
-// and the books that follow from them.
 import { useMemo, useState } from "react";
-import {
-  groupBooks,
-  groupKey,
-  GROUP_BY_LABELS,
-  groupTiles,
-  keyPath,
-  type BookGroup,
-  type GroupBy,
-  type Grouping,
-} from "../grouping";
+import { bookSections, SECTION_LABELS, type SectionBy } from "../grouping";
 import {
   booksIn,
   booksUnder,
   findGroup,
   groupTree,
   parentPath,
-  type GroupNode,
 } from "../groupTree";
 import {
   booksFor,
   DEFAULT_SORT,
-  matches,
+  placeBook,
   SORT_LABELS,
   type SortKey,
   type View,
@@ -30,30 +18,48 @@ import {
 import type { LibraryState } from "../useLibrary";
 import { categoryLabel } from "../../settings/categories";
 
-// v2: the default became Recently read (2026-12-13), and a saved v1 order
-// resets once so the user starts there.
 const SORT_KEY = "readmax.librarySort.v2";
-const GROUP_KEY = "readmax.groupBy";
+const SECTION_KEY = "readmax.sectionBy";
+const LEGACY_GROUP_KEY = "readmax.groupBy";
+const ORDER_KEY = "readmax.libraryOrder";
 
 function loadSort(): SortKey {
-  const s = localStorage.getItem(SORT_KEY);
-  return s && s in SORT_LABELS ? (s as SortKey) : DEFAULT_SORT;
+  const saved = localStorage.getItem(SORT_KEY);
+  return saved && Object.prototype.hasOwnProperty.call(SORT_LABELS, saved)
+    ? (saved as SortKey)
+    : DEFAULT_SORT;
 }
 
-function loadGroupBy(): GroupBy {
-  const g = localStorage.getItem(GROUP_KEY);
-  return g && g in GROUP_BY_LABELS ? (g as GroupBy) : "none";
+function loadSection(): SectionBy {
+  const saved =
+    localStorage.getItem(SECTION_KEY) ?? localStorage.getItem(LEGACY_GROUP_KEY);
+  // User group choices now live in tabs. Metadata choices work as sections.
+  return saved && Object.prototype.hasOwnProperty.call(SECTION_LABELS, saved)
+    ? (saved as SectionBy)
+    : "none";
 }
 
-/** The grouping a view shows: All books uses the saved choice, an opened
- *  group keeps its own. */
-function groupingFor(view: View, saved: GroupBy): GroupBy {
-  if (view.kind === "group") return view.by;
-  return view.kind === "all" ? saved : "none";
+function loadOrder(): Record<string, string[]> {
+  try {
+    const orders: unknown = JSON.parse(localStorage.getItem(ORDER_KEY) ?? "{}");
+    if (!orders || typeof orders !== "object" || Array.isArray(orders))
+      return {};
+    return Object.fromEntries(
+      Object.entries(orders).filter(
+        ([, order]) =>
+          Array.isArray(order) &&
+          order.every((hash) => typeof hash === "string"),
+      ),
+    );
+  } catch {
+    return {};
+  }
 }
 
-const TITLES: Record<Exclude<View["kind"], "group">, string> = {
+const TITLES: Record<View["kind"], string> = {
   all: "Library",
+  group: "Library",
+  files: "My files",
   duplicates: "Duplicates",
   missing: "Missing files",
   folders: "Folders and rules",
@@ -61,122 +67,111 @@ const TITLES: Record<Exclude<View["kind"], "group">, string> = {
   settings: "Settings",
 };
 
-/** `onLeave` runs before every change of view: a selection ends there. */
 export function useLibraryView(lib: LibraryState, onLeave: () => void) {
   const [viewState, setViewState] = useState<View>({ kind: "all" });
   const [search, setSearch] = useState("");
   const [sort, setSortState] = useState<SortKey>(loadSort);
-  const [groupBy, setGroupByState] = useState<GroupBy>(loadGroupBy);
+  const [sectionBy, setSectionState] = useState<SectionBy>(loadSection);
+  const [orders, setOrders] = useState(loadOrder);
 
   const books = useMemo(() => lib.books ?? [], [lib.books]);
-  // Groups take the chosen sort; series sort themselves by number.
-  const sorted = useMemo(
-    () => booksFor(books, { kind: "all" }, "", sort),
-    [books, sort],
-  );
   const tree = useMemo(() => groupTree(lib.shelves), [lib.shelves]);
-  const by = groupingFor(viewState, groupBy);
-  const grouping = useMemo(
-    (): Grouping | null =>
-      by === "none"
-        ? null
-        : groupBooks(sorted, by, {
-            shelves: lib.shelves,
-            folders: lib.folders,
-          }),
-    [sorted, by, lib.shelves, lib.folders],
+  const node =
+    viewState.kind === "group" ? findGroup(tree, viewState.path) : null;
+  const view = useMemo<View>(
+    () => (viewState.kind === "group" && !node ? { kind: "all" } : viewState),
+    [node, viewState],
   );
-  // One of your own groups, opened: found in the tree, so an empty group
-  // (made in the side menu, or emptied by a move) still opens.
-  const node: GroupNode | null =
-    viewState.kind === "group" && viewState.by === "groups"
-      ? findGroup(tree, keyPath(viewState.key))
-      : null;
-  // Any other tile, opened. One that no longer exists (a rescan changed the
-  // metadata) shows the tiles it came from, instead of an empty page.
-  const opened: BookGroup | null =
-    viewState.kind === "group" && viewState.by !== "groups"
-      ? (grouping?.groups.find((g) => g.key === viewState.key) ?? null)
-      : null;
-  const view = useMemo(
-    (): View =>
-      viewState.kind === "group" && !node && !opened
-        ? { kind: "all" }
-        : viewState,
-    [viewState, node, opened],
-  );
+  const scope = !node
+    ? view.kind
+    : node.shelf
+      ? `group-id:${node.shelf.id}`
+      : `group-path:${node.path.toLowerCase()}`;
+  const manualOrder = orders[scope];
   const shown = useMemo(() => {
-    // A group lists its own books; a search covers its subgroups too.
-    if (node)
-      return search
-        ? booksUnder(sorted, node).filter((b) => matches(b, search))
-        : booksIn(sorted, node);
-    if (opened) return opened.books.filter((b) => matches(b, search));
-    return booksFor(books, view, search, sort);
-  }, [node, opened, sorted, books, view, search, sort]);
-  const subgroups = useMemo(
-    () => (node && !search ? groupTiles(sorted, node.children) : []),
-    [node, search, sorted],
+    const members = !node
+      ? books
+      : search
+        ? booksUnder(books, node)
+        : booksIn(books, node);
+    return booksFor(members, view, search, sort, manualOrder);
+  }, [node, books, view, search, sort, manualOrder]);
+  const sections = useMemo(
+    () =>
+      sectionBy === "none" ? null : bookSections(shown, sectionBy, lib.folders),
+    [sectionBy, shown, lib.folders],
   );
-  // Tiles show unless a search is on; a search lists matching books.
-  const tiles = grouping && !search && view.kind === "all" ? grouping : null;
-
+  const visible = useMemo(
+    () => [
+      ...new Set(
+        (sections?.flatMap((section) => section.books) ?? shown).map(
+          (book) => book.hash,
+        ),
+      ),
+    ],
+    [sections, shown],
+  );
   const title =
-    view.kind === "group"
-      ? (node?.name ?? opened?.name ?? "")
-      : view.kind === "settings" && view.category
-        ? categoryLabel(view.category)
-        : TITLES[view.kind];
+    view.kind === "settings" && view.category
+      ? categoryLabel(view.category)
+      : TITLES[view.kind];
 
-  function setView(v: View) {
+  function setView(next: View) {
     onLeave();
-    setViewState(v);
+    setSearch("");
+    setViewState(next);
   }
 
-  /** Opens one of your own groups by path. */
   function openGroup(path: string) {
-    setView({ kind: "group", by: "groups", key: groupKey(path) });
+    setView({ kind: "group", path });
   }
 
-  /** Back: up one level of your groups, then to All books. */
   function up() {
     if (view.kind !== "group") return;
-    const parent = node ? parentPath(node.path) : null;
-    if (parent !== null) openGroup(parent);
+    const parent = parentPath(view.path);
+    if (parent) openGroup(parent);
     else setView({ kind: "all" });
   }
 
-  function setGroupBy(g: GroupBy) {
-    localStorage.setItem(GROUP_KEY, g);
-    setGroupByState(g);
+  function setSectionBy(next: SectionBy) {
+    localStorage.setItem(SECTION_KEY, next);
+    setSectionState(next);
   }
 
-  function setSort(s: SortKey) {
-    localStorage.setItem(SORT_KEY, s);
-    setSortState(s);
+  function setSort(next: SortKey) {
+    localStorage.setItem(SORT_KEY, next);
+    setSortState(next);
+  }
+
+  function reorder(hash: string, target: string, after: boolean) {
+    if (sort !== "manual" || search) return;
+    const order = shown.map((book) => book.hash);
+    const next = placeBook(order, hash, target, after);
+    if (next === order) return;
+    const updated = { ...orders, [scope]: next };
+    localStorage.setItem(ORDER_KEY, JSON.stringify(updated));
+    setOrders(updated);
   }
 
   return {
     books,
-    /** The view as asked for: an opened group even after it is gone. */
-    viewState,
     view,
     setView,
     search,
     setSearch,
     sort,
     setSort,
-    groupBy,
-    setGroupBy,
-    by,
-    tiles,
+    sectionBy,
+    setSectionBy,
+    sections,
     tree,
     node,
-    subgroups,
     openGroup,
     up,
     shown,
+    visible,
     title,
+    reorder,
   };
 }
 

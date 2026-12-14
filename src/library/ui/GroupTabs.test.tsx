@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { HOLD_MS } from "../drag";
 import { groupTree } from "../groupTree";
 import { shelf } from "../testing";
-import { GroupTree } from "./GroupTree";
+import { GroupTabs } from "./GroupTabs";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -23,17 +23,17 @@ function show(onMenu: (path: string) => void, onOpen = vi.fn()) {
   document.body.append(host);
   act(() => {
     createRoot(host).render(
-      <GroupTree
+      <GroupTabs
         tree={groupTree([shelf(1, "Fiction")])}
-        books={[]}
-        view={{ kind: "all" }}
+        current={null}
+        onAll={() => undefined}
         onOpen={onOpen}
         onCreate={() => undefined}
         onMenu={onMenu}
       />,
     );
   });
-  return host.querySelector<HTMLButtonElement>(".side-item")!;
+  return host.querySelector<HTMLButtonElement>('[data-group="Fiction"]')!;
 }
 
 /** jsdom has no PointerEvent; React reads only the type and these fields. */
@@ -45,7 +45,7 @@ function pointer(el: Element, type: string, pointerType = "touch") {
   });
 }
 
-describe("holding a group in the side menu", () => {
+describe("holding a group tab", () => {
   // Found on the emulator (0.4.19 work): Android fires no contextmenu on a
   // long-press over plain text, so the menu never opened there.
   it("opens its menu after a still touch", () => {

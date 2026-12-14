@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BookEntry } from "../books";
 import {
   bookFiles,
   deleteBook,
   displayPath,
-  setOnShelf,
+  resetCustomCover,
+  saveCover,
   setSeries,
   setTags,
+  type CoverDirs,
   type FileEntry,
-  type Shelf,
 } from "../library";
 import { displayTitle } from "../query";
 import { logFailure } from "../../util/log";
@@ -16,20 +17,9 @@ import { Cover } from "./Cover";
 import { Sheet } from "../../ui/Sheet";
 import { useNarrow } from "../../ui/useNarrow";
 
-const SOURCES: Record<string, string> = {
-  epub3: "from the book",
-  calibre: "from Calibre's tags in the book",
-  comicinfo: "from ComicInfo.xml",
-  filename: "guessed from file names",
-  folder: "guessed from the folder name",
-  user: "set by you",
-};
-
 interface Props {
   book: BookEntry;
-  shelves: Shelf[];
-  dir: string;
-  onOpen: (b: BookEntry) => void;
+  dir: CoverDirs;
   onClose: () => void;
   onChanged: () => Promise<void>;
   confirmRemoval?: boolean;
@@ -39,9 +29,7 @@ interface Props {
 
 export function BookDetails({
   book,
-  shelves,
   dir,
-  onOpen,
   onClose,
   onChanged,
   confirmRemoval = false,
@@ -55,6 +43,8 @@ export function BookDetails({
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(confirmRemoval);
   const [deleting, setDeleting] = useState(false);
+  const [changingCover, setChangingCover] = useState(false);
+  const coverPicker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     bookFiles(book.hash)
@@ -87,6 +77,15 @@ export function BookDetails({
       onClose();
     });
     setDeleting(false);
+  }
+
+  async function changeCover(file: File | null) {
+    setChangingCover(true);
+    await run("CUSTOM_COVER_FAILED", async () => {
+      if (file) await saveCover(book.hash, file, true);
+      else await resetCustomCover(book.hash);
+    });
+    setChangingCover(false);
   }
 
   const n = Number.parseFloat(index);
@@ -136,12 +135,36 @@ export function BookDetails({
         </div>
       ) : (
         <div className="details-actions">
-          {book.copies > 0 && (
-            <button className="primary" onClick={() => onOpen(book)}>
-              {book.lastOpened > 0 ? "Continue reading" : "Start reading"}
+          <input
+            ref={coverPicker}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            hidden
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void changeCover(file);
+            }}
+          />
+          <button
+            onClick={() => coverPicker.current?.click()}
+            disabled={changingCover}
+          >
+            {changingCover ? "Saving cover..." : "Change cover"}
+          </button>
+          {book.customCoverVersion !== null && (
+            <button
+              onClick={() => void changeCover(null)}
+              disabled={changingCover}
+            >
+              Reset cover
             </button>
           )}
-          <button className="danger" onClick={() => setConfirmDelete(true)}>
+          <button
+            className="danger"
+            onClick={() => setConfirmDelete(true)}
+            disabled={changingCover}
+          >
             Remove from library
           </button>
         </div>
@@ -183,32 +206,6 @@ export function BookDetails({
           />
           {seriesChanged && <button type="submit">Save</button>}
         </form>
-        {book.seriesSource && (
-          <p className="details-note">
-            {SOURCES[book.seriesSource] ?? book.seriesSource}
-          </p>
-        )}
-      </section>
-
-      <section className="details-section">
-        <h3>Shelves</h3>
-        {shelves.length === 0 && (
-          <p className="details-note">Make a shelf in the sidebar first.</p>
-        )}
-        {shelves.map((s) => (
-          <label key={s.id} className="details-check">
-            <input
-              type="checkbox"
-              checked={book.shelves.includes(s.id)}
-              onChange={(e) =>
-                void run("SET_SHELF_FAILED", () =>
-                  setOnShelf(s.id, book.hash, e.target.checked),
-                )
-              }
-            />
-            {s.name}
-          </label>
-        ))}
       </section>
 
       <section className="details-section">
@@ -221,7 +218,7 @@ export function BookDetails({
         >
           <input
             value={tags}
-            placeholder="Comma separated, like: sci-fi, to read"
+            placeholder="Separate tags with commas"
             aria-label="Tags"
             onChange={(e) => setTagText(e.target.value)}
           />

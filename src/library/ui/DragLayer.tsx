@@ -5,7 +5,7 @@ import { renameGroup } from "../library";
 import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
 import { RenameGroupSheet } from "./GroupSheets";
-import type { RunChange } from "./GroupView";
+import type { RunChange } from "./GroupMenu";
 import type { BookDrag } from "./useBookDrag";
 import "./drag.css";
 

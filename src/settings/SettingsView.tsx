@@ -32,12 +32,12 @@ export function SettingsView({
   version,
   category,
   onCategory,
-  onFolders,
+  onPreferences,
 }: {
   version: string | null;
   category: SettingsCategory | undefined;
   onCategory: (category: SettingsCategory) => void;
-  onFolders: () => void;
+  onPreferences: () => void;
 }) {
   const [reader, setReader] = useState<ReaderSettings>(() => loadSettings());
   const [userFonts, setUserFonts] = useState<readonly FontFile[]>([]);
@@ -73,7 +73,14 @@ export function SettingsView({
   function page() {
     switch (category) {
       case "account":
-        return <AccountCategory />;
+        return (
+          <>
+            <AccountCategory />
+            <button className="settings-link" onClick={onPreferences}>
+              App settings
+            </button>
+          </>
+        );
       case "text":
         return (
           <TextCategory
@@ -94,13 +101,10 @@ export function SettingsView({
         return <ShareCategory />;
       case "about":
         return <About version={version} />;
-      case "library":
-        return null; // Opens Folders and rules instead.
       case undefined:
         return (
           <CategoryList
             onCategory={onCategory}
-            onFolders={onFolders}
             onReset={() => changeReader(DEFAULT_SETTINGS)}
           />
         );
@@ -115,22 +119,25 @@ export function SettingsView({
         </p>
       )}
       <div className="settings-page">{page()}</div>
+      {category === undefined && version && (
+        <p className="settings-note settings-version">Version {version}</p>
+      )}
     </div>
   );
 }
 
 function CategoryList({
   onCategory,
-  onFolders,
   onReset,
 }: {
   onCategory: (category: SettingsCategory) => void;
-  onFolders: () => void;
   onReset: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [reset, setReset] = useState(false);
-  const shown = CATEGORIES.filter((c) => !(c.desktopOnly && isAndroid));
+  const shown = CATEGORIES.filter(
+    (c) => c.id !== "account" && !(c.desktopOnly && isAndroid),
+  );
   return (
     <>
       <p className="settings-note settings-intro">
@@ -144,10 +151,7 @@ function CategoryList({
             icon={c.icon}
             label={c.label}
             hint={c.hint}
-            // Library's settings already have a page: Folders and rules.
-            onClick={() =>
-              c.id === "library" ? onFolders() : onCategory(c.id)
-            }
+            onClick={() => onCategory(c.id)}
           />
         ))}
       </nav>

@@ -20,6 +20,7 @@ export function book(over: Partial<BookEntry>): BookEntry {
     seriesSource: null,
     pageCount: null,
     coverVersion: 0,
+    customCoverVersion: null,
     addedAt: 0,
     lastOpened: 0,
     copies: 1,

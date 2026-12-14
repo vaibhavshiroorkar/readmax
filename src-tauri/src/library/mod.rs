@@ -24,6 +24,7 @@ use worker::{Job, Worker};
 pub struct LibraryState {
     pub worker: Worker,
     pub covers_dir: PathBuf,
+    pub custom_covers_dir: PathBuf,
     /// The folder the user picked and is previewing, until they confirm.
     pub picked: Mutex<Option<String>>,
     #[cfg(desktop)]
@@ -45,11 +46,14 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "android")]
     source::install(Box::new(android_files::AndroidFiles(app.handle().clone())));
     let covers_dir = app.path().app_cache_dir()?.join("covers");
+    let custom_covers_dir = app.path().app_data_dir()?.join("custom-covers");
     std::fs::create_dir_all(&covers_dir)?;
+    std::fs::create_dir_all(&custom_covers_dir)?;
     let worker = Worker::start(app.handle().clone(), covers_dir.clone());
     let state = LibraryState {
         worker: worker.clone(),
         covers_dir,
+        custom_covers_dir,
         picked: Mutex::new(None),
         #[cfg(desktop)]
         watcher: watch::Watcher::new(),

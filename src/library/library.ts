@@ -26,6 +26,10 @@ export interface FileEntry {
   name: string | null;
 }
 
+export interface LibraryFile extends FileEntry {
+  hash: string;
+}
+
 export interface Rules {
   /** Gitignore-style lines applied to every folder. */
   exclude: string[];
@@ -80,6 +84,8 @@ export interface ScanResult {
 }
 
 export const libraryBooks = (): Promise<BookEntry[]> => invoke("library_books");
+export const libraryFiles = (): Promise<LibraryFile[]> =>
+  invoke("library_files");
 export const libraryFolders = (): Promise<Folder[]> =>
   invoke("library_folders");
 /** Shows the folder dialog and previews the import. Null when cancelled. */
@@ -137,18 +143,30 @@ export const changeShelves = (
   add: number | null,
   remove: number | null,
 ): Promise<void> => invoke("change_shelves", { hashes, add, remove });
-export const setOnShelf = (
-  shelfId: number,
+export interface CoverDirs {
+  cached: string;
+  custom: string;
+}
+
+export const coversDir = (): Promise<CoverDirs> => invoke("covers_dir");
+export const coversToRender = (): Promise<string[]> =>
+  invoke("covers_to_render");
+export const MAX_COVER_BYTES = 20 * 1024 * 1024;
+
+export async function saveCover(
   hash: string,
-  on: boolean,
-): Promise<void> => invoke("set_on_shelf", { shelfId, hash, on });
-export const coversDir = (): Promise<string> => invoke("covers_dir");
-export const pdfsWithoutCover = (): Promise<string[]> =>
-  invoke("pdfs_without_cover");
-export const saveCover = async (hash: string, image: Blob): Promise<number> =>
-  invoke("save_cover", new Uint8Array(await image.arrayBuffer()), {
-    headers: { hash },
+  image: Blob,
+  custom = false,
+): Promise<number> {
+  if (image.size > MAX_COVER_BYTES)
+    throw new Error("Cover image must be 20 MB or smaller.");
+  return invoke("save_cover", new Uint8Array(await image.arrayBuffer()), {
+    headers: custom ? { hash, "cover-kind": "custom" } : { hash },
   });
+}
+
+export const resetCustomCover = (hash: string): Promise<void> =>
+  invoke("reset_custom_cover", { hash });
 export const markNoCover = (hash: string): Promise<void> =>
   invoke("mark_no_cover", { hash });
 
@@ -191,11 +209,14 @@ export async function rescanAll(folderIds: readonly number[]): Promise<void> {
   }
 }
 
-/** URL of a cached cover, or null when the book has none. */
-export function coverUrl(dir: string, book: BookEntry): string | null {
-  if (book.coverVersion <= 0 || !dir) return null;
+export function coverUrl(
+  dir: string,
+  key: string,
+  version: number | null,
+): string | null {
+  if (version === null || version <= 0 || !dir) return null;
   const sep = dir.includes("\\") ? "\\" : "/";
-  return `${convertFileSrc(`${dir}${sep}${book.hash}.jpg`)}?v=${book.coverVersion}`;
+  return `${convertFileSrc(`${dir}${sep}${key}.jpg`)}?v=${version}`;
 }
 
 /** Android document ids look like "primary:Books/Dune.epub" (internal

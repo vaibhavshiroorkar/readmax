@@ -4,6 +4,8 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 
 ## M4: Android (v0.5.0)
 
+- [x] Redesign the library navigation, make manual ordering the default, and repair and customize book covers. Released in 0.4.24. See [the library design](superpowers/specs/2026-12-14-library-navigation-design.md).
+
 - [x] Delete books from Book details and fix missing EPUB cover pages and thumbnails. Released in 0.4.22.
 - [x] Show Remove from library in Book details and in the toolbar when one book is selected. Released in 0.4.23.
 

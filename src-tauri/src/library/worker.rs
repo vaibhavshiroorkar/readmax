@@ -71,6 +71,9 @@ pub fn load_rules(store: &crate::store::Store) -> Result<Rules> {
 }
 
 fn run(app: AppHandle, covers_dir: PathBuf, rx: Receiver<Job>) {
+    if let Err(error) = check_cover_cache(&app, &covers_dir) {
+        log::warn!("Could not check the cover cache: {error}");
+    }
     while let Ok(first) = rx.recv() {
         // Merge everything queued meanwhile into one set of folders.
         let mut jobs = vec![first];
@@ -104,6 +107,18 @@ fn run(app: AppHandle, covers_dir: PathBuf, rx: Receiver<Job>) {
             );
         }
     }
+}
+
+/// Android and Windows can clear app caches between launches.
+fn check_cover_cache(app: &AppHandle, dir: &std::path::Path) -> Result<()> {
+    let store = app.state::<SharedStore>();
+    let cached = crate::books::commands::lock(&store)?.cached_covers()?;
+    for (hash, version) in cached {
+        if !super::covers::path(dir, &hash).is_file() {
+            crate::books::commands::lock(&store)?.reset_cached_cover(&hash, version)?;
+        }
+    }
+    Ok(())
 }
 
 /// Books opened on their own get no folder scan, so their metadata and

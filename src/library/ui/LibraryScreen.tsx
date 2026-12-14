@@ -1,6 +1,8 @@
 // The start screen: the library, with folders, shelves, tags and series.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pickBook, type BookEntry } from "../books";
+import { displayTitle } from "../query";
+import { Icon } from "../../ui/Icon";
 import {
   addPickedFolder,
   cancelPickedFolder,
@@ -23,8 +25,8 @@ import { isAndroid } from "../../ui/platform";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
 import { AddBooksSheet } from "./AddBooksSheet";
 import { BookDetails } from "./BookDetails";
-import { useGroupMenu } from "./GroupMenu";
-import type { RunChange } from "./GroupView";
+import { useGroupMenu, type RunChange } from "./GroupMenu";
+import { GroupTabs } from "./GroupTabs";
 import { ImportDialog } from "./ImportDialog";
 import { LibraryAppBar } from "./LibraryAppBar";
 import { LibraryPage } from "./LibraryPage";
@@ -58,7 +60,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const update = useUpdate();
   const sel = useSelection();
   const lv = useLibraryView(lib, sel.clear);
-  const { view, viewState, setView, search, setSearch, books } = lv;
+  const { view, setView, search, setSearch, books } = lv;
   // Selected books still in the library: a rescan may have dropped some.
   const chosen = useMemo(
     () => books.filter((b) => sel.picked.has(b.hash)).map((b) => b.hash),
@@ -80,9 +82,9 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       !drawer &&
       !selecting &&
       requestedDetails === null &&
-      viewState.kind !== "settings" &&
-      viewState.kind !== "folders" &&
-      viewState.kind !== "catalogs",
+      view.kind !== "settings" &&
+      view.kind !== "folders" &&
+      view.kind !== "catalogs",
     () =>
       rescanAll(lib.folders.map((f) => f.id))
         .then(lib.reload)
@@ -98,8 +100,11 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   useBackLayer(view.kind !== "all" || search !== "", () => {
     if (search) setSearch("");
     else if (view.kind === "group") lv.up();
-    else if (view.kind === "settings" && view.category)
-      setView({ kind: "settings" });
+    else if (view.kind === "settings" && view.category !== "account")
+      setView({
+        kind: "settings",
+        category: view.category ? undefined : "account",
+      });
     else setView({ kind: "all" });
   });
   useBackLayer(drawer, () => setDrawer(false));
@@ -127,10 +132,20 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     attempt("PICK_FOLDER_FAILED", async () =>
       setPreview(await pickLibraryFolder()),
     );
-  const openFile = () =>
+  const addFile = () =>
     attempt("PICK_FAILED", async () => {
       const entry = await pickBook();
-      if (entry) onOpen(entry);
+      if (!entry) return;
+      await lib.reload();
+      setView({ kind: view.kind === "files" ? "files" : "all" });
+      setNotice(`Added ${displayTitle(entry)}.`);
+    });
+
+  const addGroup = (name: string) =>
+    attempt("CREATE_SHELF_FAILED", async () => {
+      const group = await createShelf(name);
+      await lib.reload();
+      lv.openGroup(group.name);
     });
 
   /** Applies a change to the groups, reloads, ends selecting, says `done`. */
@@ -143,17 +158,11 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       after?.();
     });
 
-  /** Opens one of your groups from the side menu or a group's menu. */
-  const openGroup = (path: string) => {
-    lv.openGroup(path);
-    setSearch("");
-    setDrawer(false);
-  };
   const groupMenu = useGroupMenu({
     tree: lv.tree,
     viewing: lv.node?.path ?? null,
     run,
-    onOpen: openGroup,
+    onOpen: lv.openGroup,
     onGone: () => setView({ kind: "all" }),
   });
 
@@ -165,33 +174,21 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     view.kind !== "settings" &&
     view.kind !== "catalogs" &&
     !noLibrary;
-  const showSort = showFind && !(view.kind === "group" && view.by === "series");
+  const showTabs = view.kind === "all" || view.kind === "group";
+  const showAdd = view.kind !== "settings" && !selecting && !drawer;
 
   return (
     <div className="lib" data-selecting={selecting || undefined}>
       <Sidebar
         books={books}
-        tree={lv.tree}
-        folderCount={lib.folders.length}
         view={view}
         progress={lib.progress}
-        version={update.version}
         open={drawer}
         onClose={() => setDrawer(false)}
         onView={(v) => {
           setView(v);
-          setSearch("");
           setDrawer(false);
         }}
-        onOpenGroup={openGroup}
-        onCreateGroup={(name) =>
-          void attempt("CREATE_SHELF_FAILED", async () => {
-            const group = await createShelf(name);
-            await lib.reload();
-            lv.openGroup(group.name);
-          })
-        }
-        onGroupMenu={groupMenu.show}
         onBench={onBench}
       />
       <main className="lib-main">
@@ -199,14 +196,10 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         {selecting ? (
           <SelectionBar
             hashes={chosen}
-            visible={(lv.tiles ? lv.tiles.rest : lv.shown).map((b) => b.hash)}
+            visible={lv.visible}
             shelf={lv.node?.shelf ?? null}
             tree={lv.tree}
-            onSelectAll={() =>
-              sel.selectAll(
-                (lv.tiles ? lv.tiles.rest : lv.shown).map((b) => b.hash),
-              )
-            }
+            onSelectAll={() => sel.selectAll(lv.visible)}
             onCancel={sel.clear}
             onRemoveBook={(hash) => {
               sel.clear();
@@ -215,15 +208,26 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             run={run}
           />
         ) : (
-          <LibraryAppBar
-            lv={lv}
-            noLibrary={noLibrary}
-            onMenu={() => setDrawer(true)}
-            onAdd={() => setAdding(true)}
-          />
+          <LibraryAppBar lv={lv} onMenu={() => setDrawer(true)} />
         )}
         <UpdateBanner state={update.state} onInstall={update.install} />
-        {showFind && <LibraryToolbar lv={lv} showSort={showSort} />}
+        {showTabs && (
+          <GroupTabs
+            tree={lv.tree}
+            current={lv.node}
+            onAll={() => setView({ kind: "all" })}
+            onOpen={lv.openGroup}
+            onCreate={(name) => void addGroup(name)}
+            onMenu={groupMenu.show}
+          />
+        )}
+        {showFind && (
+          <LibraryToolbar
+            key={view.kind}
+            lv={lv}
+            showOptions={view.kind !== "files"}
+          />
+        )}
         {(error ?? lib.error) && <p className="error">{error ?? lib.error}</p>}
         {notice && (
           <p className="notice" role="status">
@@ -239,28 +243,37 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onSelect={(b, range) => sel.select(b.hash, range)}
           onOpen={onOpen}
           onDetails={(b) => setRequestedDetails({ hash: b.hash })}
-          onAddFolder={() => void addFolder()}
-          onOpenFile={() => void openFile()}
           run={run}
-          onGroupMenu={groupMenu.show}
         />
       </main>
+      {showAdd && (
+        <button
+          className="primary add-books"
+          aria-label="Add books"
+          title="Add books"
+          onClick={() => setAdding(true)}
+        >
+          <Icon name="plus" size={26} />
+        </button>
+      )}
       {addSheet.shown && (
         <AddBooksSheet
           leaving={addSheet.leaving}
           onClose={() => setAdding(false)}
           onAddFolder={() => void addFolder()}
-          onOpenFile={() => void openFile()}
-          onOnline={() => setView({ kind: "catalogs" })}
+          onAddFile={() => void addFile()}
+          onOnline={
+            view.kind === "catalogs"
+              ? undefined
+              : () => setView({ kind: "catalogs" })
+          }
         />
       )}
       {detailsBook && (
         <BookDetails
           key={detailsBook.hash}
           book={detailsBook}
-          shelves={lib.shelves}
           dir={lib.coverDir}
-          onOpen={onOpen}
           onClose={() => setRequestedDetails(null)}
           onChanged={lib.reload}
           confirmRemoval={details.shown?.confirmRemoval}
@@ -277,7 +290,12 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
               setPreview(null);
               await addPickedFolder();
               await lib.reload();
-              setView({ kind: "all" });
+              if (
+                view.kind !== "folders" &&
+                view.kind !== "files" &&
+                view.kind !== "catalogs"
+              )
+                setView({ kind: "all" });
             })
           }
         />

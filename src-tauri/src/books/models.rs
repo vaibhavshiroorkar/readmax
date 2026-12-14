@@ -20,6 +20,7 @@ pub struct BookEntry {
     pub page_count: Option<i64>,
     /// 0 when there is no cached cover; otherwise changes when the cover does.
     pub cover_version: i64,
+    pub custom_cover_version: Option<i64>,
     /// Unix time in milliseconds.
     pub added_at: i64,
     /// Unix time in milliseconds; 0 means never opened.

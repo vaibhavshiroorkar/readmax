@@ -17,6 +17,7 @@ const books = Array.from({ length: count }, (_, i) => ({
   seriesSource: null,
   pageCount: null,
   coverVersion: 1,
+  customCoverVersion: null,
   addedAt: i,
   lastOpened: i % 10 ? 0 : i,
   copies: 1,
@@ -37,8 +38,10 @@ const replies: Record<string, () => unknown> = {
   library_folders: () => [
     { id: 1, path: "D:/Books", addedAt: 0, lastScanAt: 0, books: count },
   ],
-  covers_dir: () => "covers",
-  pdfs_without_cover: () => [],
+  covers_dir: () => ({ cached: "covers", custom: "" }),
+  covers_to_render: () => [],
+  "plugin:app|version": () => "0.0.0",
+  list_fonts: () => [],
 };
 
 Object.assign(window, {

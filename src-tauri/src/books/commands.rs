@@ -70,8 +70,8 @@ pub(crate) fn file_info(path: &Path) -> Result<FileInfo> {
     })
 }
 
-/// Hashes a file opened on its own and adds it with its metadata and cover.
-async fn open_single(app: AppHandle, path: String) -> Result<BookEntry> {
+/// Adds a picked file with its metadata and cover.
+async fn add_single(app: AppHandle, path: String) -> Result<BookEntry> {
     blocking(move || {
         let hash = partial_md5(Path::new(&path))?;
         let covers = app.state::<LibraryState>().covers_dir.clone();
@@ -92,7 +92,7 @@ pub async fn pick_book(app: AppHandle) -> Result<Option<BookEntry>> {
     let Some(path) = pick_book_path(app.clone()).await? else {
         return Ok(None);
     };
-    open_single(app, path).await.map(Some)
+    add_single(app, path).await.map(Some)
 }
 
 #[cfg(desktop)]
@@ -137,7 +137,7 @@ pub async fn debug_open_path(path: String, app: AppHandle) -> Result<BookEntry> 
             "debug_open_path is disabled in release builds".into(),
         ));
     }
-    open_single(app, path).await
+    add_single(app, path).await
 }
 
 #[tauri::command]
@@ -149,7 +149,11 @@ pub fn recent_books(limit: u32, store: State<'_, SharedStore>) -> Result<Vec<Boo
 /// matches. A copy that is gone is flagged missing; one whose content changed
 /// is skipped (the next scan files it under its new hash).
 #[tauri::command]
-pub async fn read_book(hash: String, store: State<'_, SharedStore>) -> Result<Response> {
+pub async fn read_book(
+    hash: String,
+    record_open: Option<bool>,
+    store: State<'_, SharedStore>,
+) -> Result<Response> {
     let paths = {
         let s = lock(&store)?;
         if s.book(&hash)?.is_none() {
@@ -193,7 +197,9 @@ pub async fn read_book(hash: String, store: State<'_, SharedStore>) -> Result<Re
     let Some(bytes) = bytes else {
         return Err(Error::Missing(gone.join(", ")));
     };
-    s.touch_book(&hash, now_ms())?;
+    if record_open.unwrap_or(true) {
+        s.touch_book(&hash, now_ms())?;
+    }
     Ok(Response::new(bytes))
 }
 

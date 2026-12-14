@@ -37,18 +37,15 @@ export function SaveTarget({
   folders,
   target,
   onPick,
-  onAddFolder,
 }: {
   folders: Folder[];
   target: Folder | null;
   onPick: (id: number) => void;
-  onAddFolder: () => void;
 }) {
   if (!target)
     return (
       <div className="catalog-note">
-        <p>Add a library folder first: downloaded books are saved there.</p>
-        <button onClick={onAddFolder}>Add folder</button>
+        <p>Use + to add a folder before downloading.</p>
       </div>
     );
   if (folders.length === 1)

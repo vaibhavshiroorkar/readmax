@@ -30,3 +30,11 @@ pub struct FileEntry {
     /// The provider's name, when the path holds none (see `set_file_name`).
     pub name: Option<String>,
 }
+
+/// One library copy, linked to its book by content hash.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct LibraryFile {
+    pub hash: String,
+    #[serde(flatten)]
+    pub file: FileEntry,
+}

@@ -1,5 +1,5 @@
-//! Cover thumbnails, cached on disk as `<cache>/covers/<hash>.jpg`. The page
-//! loads them through the asset protocol, whose scope is that folder only.
+//! JPEG thumbnails for generated and custom covers. Tauri exposes only the
+//! generated cover cache and the custom cover folder to the page.
 
 use image::{ImageReader, Limits, codecs::jpeg::JpegEncoder};
 use std::io::Cursor;

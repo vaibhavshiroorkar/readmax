@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Library groups have browser-style tabs. Sort and Section by have separate choices, and Manual is the default. Drag a book to save its position in the current list.
+- Tap the bottom-right + to add a book or folder. Adding a book keeps the library open. Hold a book to manage its groups or remove it, and tap its cover to read. Book details keeps metadata and file locations.
+- The sidebar has My files, Folders and rules, and Account at the bottom. App settings opens from Account and shows the version at the bottom.
+- Fixed first-page and thumbnail handling for PDFs and comics. Readmax retries missing cover art for PDF, EPUB, and CBZ and rebuilds cleared thumbnails. Choose an image in Book details to set a custom cover, or reset it to the book's own cover.
+
 ## 0.4.23 (2026-12-14)
 
 - Each library card has a Book details button. With one book selected, the toolbar offers Remove from library. Both paths ask before removing the book and its reading progress. The original files stay on your device.

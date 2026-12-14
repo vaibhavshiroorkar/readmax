@@ -2,26 +2,24 @@
 // Pure functions over the full book list, which the page holds in memory.
 import type { SettingsCategory } from "../settings/categories";
 import type { BookEntry } from "./books";
-import type { GroupBy } from "./grouping";
 
 export type View =
   | { kind: "all" }
-  /** One tile of a grouping, opened. Your own groups are keyed by path
-   *  ("group:Fiction/Fantasy"), and Back steps up one level before it
-   *  returns to All books. */
-  | { kind: "group"; by: Exclude<GroupBy, "none">; key: string }
+  | { kind: "group"; path: string }
+  | { kind: "files" }
   | { kind: "duplicates" }
   | { kind: "missing" }
   | { kind: "folders" }
   | { kind: "catalogs" }
   | { kind: "settings"; category?: SettingsCategory };
 
-export type SortKey = "title" | "author" | "added" | "opened" | "progress";
+export type SortKey =
+  "manual" | "title" | "author" | "added" | "opened" | "progress";
 
-/** The book you are reading comes first (the user's choice, 2026-12-13). */
-export const DEFAULT_SORT: SortKey = "opened";
+export const DEFAULT_SORT: SortKey = "manual";
 
 export const SORT_LABELS: Record<SortKey, string> = {
+  manual: "Manual",
   title: "Title",
   author: "Author",
   added: "Recently added",
@@ -38,6 +36,7 @@ export function inView(b: BookEntry, view: View): boolean {
   switch (view.kind) {
     case "all":
     case "group":
+    case "files":
     case "folders":
     case "catalogs":
     case "settings":
@@ -77,6 +76,7 @@ export function compareBooks(a: BookEntry, b: BookEntry, key: SortKey): number {
       return byTitle;
     case "author":
       return collator.compare(a.author ?? "~", b.author ?? "~") || byTitle;
+    case "manual":
     case "added":
       return b.addedAt - a.addedAt || byTitle;
     case "opened":
@@ -86,21 +86,39 @@ export function compareBooks(a: BookEntry, b: BookEntry, key: SortKey): number {
   }
 }
 
-/** Books in a series: by number, then title for unnumbered ones. */
-export function compareInSeries(a: BookEntry, b: BookEntry): number {
-  const ia = a.seriesIndex ?? Number.POSITIVE_INFINITY;
-  const ib = b.seriesIndex ?? Number.POSITIVE_INFINITY;
-  return ia - ib || collator.compare(titleKey(a), titleKey(b));
-}
-
 export function booksFor(
   books: BookEntry[],
   view: View,
   search: string,
   sort: SortKey,
+  manualOrder: string[] = [],
 ): BookEntry[] {
   const shown = books.filter((b) => inView(b, view) && matches(b, search));
-  return shown.sort((a, b) => compareBooks(a, b, sort));
+  if (sort !== "manual" || manualOrder.length === 0)
+    return shown.sort((a, b) => compareBooks(a, b, sort));
+  const rank = new Map(manualOrder.map((hash, index) => [hash, index]));
+  return shown.sort(
+    (a, b) =>
+      (rank.get(a.hash) ?? rank.size) - (rank.get(b.hash) ?? rank.size) ||
+      compareBooks(a, b, sort),
+  );
+}
+
+export function placeBook(
+  order: string[],
+  hash: string,
+  target: string,
+  after: boolean,
+): string[] {
+  const from = order.indexOf(hash);
+  if (from === -1 || hash === target) return order;
+  const next = order.filter((id) => id !== hash);
+  const at = next.indexOf(target);
+  if (at === -1) return order;
+  const to = at + Number(after);
+  if (to === from) return order;
+  next.splice(to, 0, hash);
+  return next;
 }
 
 /** Muted tones for generated covers, picked by hash so a book keeps its own. */

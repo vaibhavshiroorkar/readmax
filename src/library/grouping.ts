@@ -1,16 +1,13 @@
-// "Group by" for the library: turns the book list into tiles. Pure, so the
-// screen only renders what these functions return.
+// Sections within a book list. Group tabs use the user's group tree.
 import type { BookEntry } from "./books";
-import { booksUnder, groupTree, type GroupNode } from "./groupTree";
-import type { Folder, Shelf } from "./library";
-import { collator, compareInSeries } from "./query";
+import type { Folder } from "./library";
+import { collator } from "./query";
 
-export type GroupBy =
-  "none" | "groups" | "series" | "authors" | "tags" | "status" | "folders";
+export type SectionBy =
+  "none" | "series" | "authors" | "tags" | "status" | "folders";
 
-export const GROUP_BY_LABELS: Record<GroupBy, string> = {
+export const SECTION_LABELS: Record<SectionBy, string> = {
   none: "None",
-  groups: "Groups",
   series: "Series",
   authors: "Authors",
   tags: "Tags",
@@ -18,34 +15,15 @@ export const GROUP_BY_LABELS: Record<GroupBy, string> = {
   folders: "Folders",
 };
 
-export interface BookGroup {
-  /** Stable within one grouping, like "group:Fiction/Fantasy" or
-   *  "author:Ursula Le Guin". */
+export interface BookSection {
   key: string;
   name: string;
   books: BookEntry[];
-  /** The book whose cover stands for the group. */
-  lead: BookEntry;
-  /** Books at 99% or more. */
-  read: number;
 }
 
-export interface Grouping {
-  groups: BookGroup[];
-  /** Books with no value for the grouping, shown after the tiles. */
-  rest: BookEntry[];
-  restLabel: string;
-}
+type Section = [key: string, name: string];
 
-interface Context {
-  shelves: Shelf[];
-  folders: Folder[];
-}
-
-type Tile = [key: string, name: string];
-
-const REST_LABELS: Record<Exclude<GroupBy, "none">, string> = {
-  groups: "Not in a group",
+const REST_LABELS: Record<Exclude<SectionBy, "none">, string> = {
   series: "Not in a series",
   authors: "No author",
   tags: "No tags",
@@ -53,7 +31,7 @@ const REST_LABELS: Record<Exclude<GroupBy, "none">, string> = {
   folders: "Not in a library folder",
 };
 
-const STATUS: Tile[] = [
+const STATUS: Section[] = [
   ["status:notStarted", "Not started"],
   ["status:reading", "Reading"],
   ["status:finished", "Finished"],
@@ -61,77 +39,40 @@ const STATUS: Tile[] = [
 
 const isRead = (b: BookEntry) => (b.progress ?? 0) >= 0.99;
 
-/** Books keep the order they come in, except within a series. */
-export function groupBooks(
+/** Books keep the order of the current list within each section. */
+export function bookSections(
   books: BookEntry[],
-  by: Exclude<GroupBy, "none">,
-  ctx: Context,
-): Grouping {
-  if (by === "groups") return byGroups(books, ctx.shelves);
-  const tilesOf = tileFinder(by, ctx);
+  by: Exclude<SectionBy, "none">,
+  folders: Folder[],
+): BookSection[] {
+  const sectionsOf = sectionFinder(by, folders);
   const found = new Map<string, { name: string; books: BookEntry[] }>();
   const rest: BookEntry[] = [];
   for (const b of books) {
-    const tiles = tilesOf(b);
-    if (tiles.length === 0) rest.push(b);
-    for (const [key, name] of tiles) {
+    const sections = sectionsOf(b);
+    if (sections.length === 0) rest.push(b);
+    for (const [key, name] of sections) {
       const g = found.get(key) ?? { name, books: [] };
       g.books.push(b);
       found.set(key, g);
     }
   }
-  const groups = [...found].map(([key, g]): BookGroup => {
-    if (by === "series") g.books.sort(compareInSeries);
-    return tile(key, g.name, g.books);
-  });
+  const sections = [...found].map(([key, section]) => ({ key, ...section }));
   if (by === "status") {
     const order = STATUS.map(([key]) => key);
-    groups.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+    sections.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
   } else {
-    groups.sort((a, b) => collator.compare(a.name, b.name));
+    sections.sort((a, b) => collator.compare(a.name, b.name));
   }
-  return { groups, rest, restLabel: REST_LABELS[by] };
+  if (rest.length > 0)
+    sections.push({ key: "rest", name: REST_LABELS[by], books: rest });
+  return sections;
 }
 
-function tile(key: string, name: string, books: BookEntry[]): BookGroup {
-  return {
-    key,
-    name,
-    books,
-    lead: books[0],
-    read: books.filter(isRead).length,
-  };
-}
-
-/** The key of a group's tile, and the path back from it. */
-export const groupKey = (path: string) => `group:${path}`;
-export const keyPath = (key: string) => key.slice("group:".length);
-
-/** One tile per group that has books in it or below it, in tree order. */
-export function groupTiles(
-  books: BookEntry[],
-  nodes: GroupNode[],
-): BookGroup[] {
-  return nodes.flatMap((n) => {
-    const under = booksUnder(books, n);
-    return under.length ? [tile(groupKey(n.path), n.name, under)] : [];
-  });
-}
-
-/** Your own groups: the top of the tree; nested groups open from there. */
-function byGroups(books: BookEntry[], shelves: Shelf[]): Grouping {
-  const known = new Set(shelves.map((s) => s.id));
-  return {
-    groups: groupTiles(books, groupTree(shelves)),
-    rest: books.filter((b) => !b.shelves.some((id) => known.has(id))),
-    restLabel: REST_LABELS.groups,
-  };
-}
-
-function tileFinder(
-  by: Exclude<GroupBy, "none" | "groups">,
-  ctx: Context,
-): (b: BookEntry) => Tile[] {
+function sectionFinder(
+  by: Exclude<SectionBy, "none">,
+  folders: Folder[],
+): (b: BookEntry) => Section[] {
   switch (by) {
     case "series":
       return (b) => (b.series ? [[`series:${b.series}`, b.series]] : []);
@@ -143,7 +84,7 @@ function tileFinder(
       return (b) => [STATUS[b.lastOpened === 0 ? 0 : isRead(b) ? 2 : 1]];
     case "folders":
       return (b) => {
-        const f = folderOf(b.path, ctx.folders);
+        const f = folderOf(b.path, folders);
         return f === null ? [] : [[`folder:${f}`, f]];
       };
   }

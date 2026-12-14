@@ -6,6 +6,7 @@ import {
   DEFAULT_SORT,
   displayTitle,
   matches,
+  placeBook,
 } from "./query";
 import { book, titles } from "./testing";
 
@@ -43,15 +44,38 @@ describe("library query", () => {
     expect(matches(b, "  ")).toBe(true);
   });
 
-  it("opens on the book read last, then the unopened ones by title", () => {
-    expect(DEFAULT_SORT).toBe("opened");
+  it("puts recently read books first when that sort is selected", () => {
     const old = book({ title: "Old", lastOpened: 5 });
     const now = book({ title: "Now", lastOpened: 9 });
     const b = book({ title: "B" });
     const a = book({ title: "A" });
     expect(
-      titles(booksFor([b, old, a, now], { kind: "all" }, "", DEFAULT_SORT)),
+      titles(booksFor([b, old, a, now], { kind: "all" }, "", "opened")),
     ).toEqual(["Now", "Old", "A", "B"]);
+  });
+
+  it("defaults to manual order and keeps the dragged order when another book is added", () => {
+    expect(DEFAULT_SORT).toBe("manual");
+    const a = book({ title: "A", addedAt: 3 });
+    const b = book({ title: "B", addedAt: 2 });
+    const c = book({ title: "C", addedAt: 1 });
+    const next = book({ title: "New", addedAt: 4 });
+    const order = [a.hash, b.hash, c.hash];
+    expect(placeBook(order, a.hash, c.hash, true)).toEqual([
+      b.hash,
+      c.hash,
+      a.hash,
+    ]);
+    const moved = placeBook(order, c.hash, a.hash, false);
+    expect(
+      titles(
+        booksFor([next, a, b, c], { kind: "all" }, "", DEFAULT_SORT, moved),
+      ),
+    ).toEqual(["C", "A", "B", "New"]);
+    expect(
+      titles(booksFor([a, b, c], { kind: "all" }, "", "title", moved)),
+    ).toEqual(["A", "B", "C"]);
+    expect(placeBook(order, b.hash, a.hash, true)).toBe(order);
   });
 
   it("views: missing, duplicates", () => {

@@ -19,6 +19,7 @@ export interface BookEntry {
   pageCount: number | null;
   /** 0: no cover cached yet, -1: none can be made, else a version stamp. */
   coverVersion: number;
+  customCoverVersion: number | null;
   /** Unix time in milliseconds. */
   addedAt: number;
   /** Unix time in milliseconds; 0 means never opened. */
@@ -36,7 +37,7 @@ export interface Position {
   updatedAt: number;
 }
 
-/** Shows the system file dialog. Null when the user cancels. */
+/** Adds a book from the system file dialog. Null when the user cancels. */
 export function pickBook(): Promise<BookEntry | null> {
   return invoke("pick_book");
 }
@@ -46,8 +47,11 @@ export function recentBooks(limit = 20): Promise<BookEntry[]> {
 }
 
 /** The file's bytes. Fails if the file is gone or changed since it was opened. */
-export function readBook(hash: string): Promise<ArrayBuffer> {
-  return invoke("read_book", { hash });
+export function readBook(
+  hash: string,
+  recordOpen = true,
+): Promise<ArrayBuffer> {
+  return invoke("read_book", { hash, recordOpen });
 }
 
 export function setBookMeta(

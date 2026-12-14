@@ -85,6 +85,7 @@ pub fn run() {
             fonts::commands::remove_font,
             books::commands::save_position,
             library::commands::library_books,
+            library::commands::library_files,
             library::commands::library_folders,
             library::commands::pick_library_folder,
             library::commands::add_picked_folder,
@@ -107,8 +108,9 @@ pub fn run() {
             library::commands::set_on_shelf,
             library::commands::change_shelves,
             library::commands::covers_dir,
-            library::commands::pdfs_without_cover,
+            library::commands::covers_to_render,
             library::commands::save_cover,
+            library::commands::reset_custom_cover,
             library::commands::mark_no_cover,
         ])
         .run(tauri::generate_context!())

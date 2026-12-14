@@ -1,10 +1,9 @@
 import type { BookEntry } from "../books";
-import { keyPath, type BookGroup } from "../grouping";
+import type { CoverDirs } from "../library";
 import { displayTitle } from "../query";
 import { Icon } from "../../ui/Icon";
 import { isAndroid } from "../../ui/platform";
 import { Cover } from "./Cover";
-import { useHold } from "./useHold";
 
 function Progress({ value }: { value: number | null }) {
   if (value === null || value <= 0) return null;
@@ -34,30 +33,31 @@ export function BookGrid({
   onOpen,
   onDetails,
   selected,
+  order,
   onSelect,
   longPressDrags = false,
 }: {
   books: BookEntry[];
-  dir: string;
+  dir: CoverDirs;
   onOpen: (b: BookEntry) => void;
   onDetails: (b: BookEntry) => void;
   /** On the phone a long-press lifts the book to drag (useBookDrag), and
    *  selects only if it does not move. */
   longPressDrags?: boolean;
   /** Books picked for a group action. Any picked: a tap toggles a book. */
-  selected?: ReadonlySet<string>;
+  selected: ReadonlySet<string>;
+  order: string[];
   /** Starts or changes a selection. `range` is this grid's order, for a
    *  Shift-click; null toggles one book. */
   onSelect?: (b: BookEntry, range: string[] | null) => void;
 }) {
-  const selecting = (selected?.size ?? 0) > 0;
-  const order = () => books.map((x) => x.hash);
+  const selecting = selected.size > 0;
   /** True when the click selected rather than opened. On the PC, Ctrl or
    *  Shift starts selecting; once started, any tap toggles. */
   const select = (b: BookEntry, e: Modifiers): boolean => {
     if (!onSelect || !(selecting || e.ctrlKey || e.metaKey || e.shiftKey))
       return false;
-    onSelect(b, e.shiftKey ? order() : null);
+    onSelect(b, e.shiftKey ? order : null);
     return true;
   };
   return (
@@ -92,9 +92,6 @@ export function BookGrid({
           >
             <Cover book={b} dir={dir} />
             <Progress value={b.progress} />
-            <span className="book-check" aria-hidden="true">
-              <Icon name="check" size={18} />
-            </span>
           </button>
           {!selecting && (
             <button
@@ -115,49 +112,6 @@ export function BookGrid({
           >
             <span className="book-title">{displayTitle(b)}</span>
             {subtitle(b) && <span className="book-sub">{subtitle(b)}</span>}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function GroupGrid({
-  groups,
-  dir,
-  onPick,
-  onMenu,
-}: {
-  groups: BookGroup[];
-  dir: string;
-  onPick: (group: BookGroup) => void;
-  /** Long-press or right-click: the group's options (your own groups). */
-  onMenu?: (group: BookGroup) => void;
-}) {
-  const hold = useHold();
-  const menu = (g: BookGroup) => (onMenu ? hold(() => onMenu(g)) : {});
-  return (
-    <ul className="grid">
-      {groups.map((g) => (
-        <li
-          key={g.key}
-          className="book series"
-          // Your own groups take dropped books (useBookDrag).
-          data-group={g.key.startsWith("group:") ? keyPath(g.key) : undefined}
-        >
-          <button
-            className="book-cover series-stack"
-            onClick={() => onPick(g)}
-            {...menu(g)}
-          >
-            <Cover book={g.lead} dir={dir} />
-          </button>
-          <button className="book-text" onClick={() => onPick(g)} {...menu(g)}>
-            <span className="book-title">{g.name}</span>
-            <span className="book-sub">
-              {g.books.length} {g.books.length === 1 ? "book" : "books"}
-              {g.read > 0 && `, ${g.read} read`}
-            </span>
           </button>
         </li>
       ))}
