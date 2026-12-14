@@ -18,6 +18,8 @@ pub struct Shelf {
     pub id: i64,
     pub name: String,
     pub created_at: i64,
+    /// The place among its siblings, set by hand; None when never placed.
+    pub position: Option<i64>,
 }
 
 /// One place a book's file lives.

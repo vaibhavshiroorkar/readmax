@@ -104,6 +104,7 @@ pub fn run() {
             library::commands::list_shelves,
             library::commands::create_shelf,
             library::commands::rename_group,
+            library::commands::order_groups,
             library::commands::delete_group,
             library::commands::set_on_shelf,
             library::commands::change_shelves,

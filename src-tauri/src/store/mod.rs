@@ -114,6 +114,9 @@ const MIGRATIONS: &[&str] = &[
     // 8: loading the library looks up each book's groups by hash; the key
     // starts with shelf_id, so that lookup scanned the table once per book.
     "CREATE INDEX shelf_books_by_hash ON shelf_books(hash)",
+    // 9: groups ordered by hand, among their siblings. NULL: never placed,
+    // sorted by name after the placed ones.
+    "ALTER TABLE shelves ADD COLUMN position INTEGER",
 ];
 
 pub struct Store {

@@ -20,6 +20,12 @@ fn levels(path: &str) -> Vec<&str> {
     path.split('/').collect()
 }
 
+/// Everything before the last level: "" at the top.
+fn parent(path: &str) -> String {
+    path.rsplit_once('/')
+        .map_or(String::new(), |(p, _)| p.to_owned())
+}
+
 fn same(a: &str, b: &str) -> bool {
     a.to_lowercase() == b.to_lowercase()
 }
@@ -83,11 +89,14 @@ impl Store {
             id: self.conn.last_insert_rowid(),
             name,
             created_at: now,
+            position: None,
         })
     }
 
     /// Renames `from` and every group below it in one transaction. Moving a
-    /// group is a rename: `Fiction/Fantasy` to `Fantasy`.
+    /// group is a rename: `Fiction/Fantasy` to `Fantasy`. A group that moves
+    /// to another level loses its place there; the groups below it keep
+    /// theirs, since their siblings move with them.
     pub fn rename_group(&mut self, from: &str, to: &str) -> Result<()> {
         let (from, to) = (clean(from)?, clean(to)?);
         let (tree, others) = self.split_at(&from)?;
@@ -102,7 +111,29 @@ impl Store {
             })
             .collect();
         check_free(&renames, &others)?;
-        self.rewrite(&renames, &[])
+        self.rewrite(&renames, &[])?;
+        if !same(&parent(&from), &parent(&to)) {
+            let roots = tree.iter().filter(|g| levels(&g.name).len() == depth);
+            for g in roots {
+                self.conn
+                    .execute("UPDATE shelves SET position = NULL WHERE id = ?1", [g.id])?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Places the groups in the order given, first to last. One level's
+    /// siblings at a time; ids not in the store are skipped.
+    pub fn order_groups(&mut self, ids: &[i64]) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        for (place, id) in ids.iter().enumerate() {
+            tx.execute(
+                "UPDATE shelves SET position = ?2 WHERE id = ?1",
+                params![id, place as i64],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
     }
 
     /// Deletes `path` and, with `subgroups`, every group below it. Without,
@@ -169,14 +200,15 @@ impl Store {
     }
 
     pub fn shelves(&self) -> rusqlite::Result<Vec<Shelf>> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT id, name, created_at FROM shelves ORDER BY name COLLATE NOCASE")?;
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, created_at, position FROM shelves ORDER BY name COLLATE NOCASE",
+        )?;
         stmt.query_map([], |r| {
             Ok(Shelf {
                 id: r.get(0)?,
                 name: r.get(1)?,
                 created_at: r.get(2)?,
+                position: r.get(3)?,
             })
         })?
         .collect()
@@ -398,6 +430,52 @@ mod tests {
         make(&s, &["B/Crime"]);
         s.delete_group("B", false).unwrap();
         assert_eq!(names(&s), ["A/Fantasy", "A/Fantasy/Epic", "Crime"]);
+    }
+
+    fn position(s: &Store, name: &str) -> Option<i64> {
+        s.shelves()
+            .unwrap()
+            .into_iter()
+            .find(|g| g.name == name)
+            .unwrap()
+            .position
+    }
+
+    #[test]
+    fn ordering_groups_saves_each_place() {
+        let mut s = store_with_books(&[]);
+        make(&s, &["A", "B", "C"]);
+        assert_eq!(position(&s, "A"), None);
+        let id = |s: &Store, n: &str| {
+            s.shelves()
+                .unwrap()
+                .into_iter()
+                .find(|g| g.name == n)
+                .unwrap()
+                .id
+        };
+        let order = [id(&s, "C"), id(&s, "A"), id(&s, "B")];
+        s.order_groups(&order).unwrap();
+        assert_eq!(position(&s, "C"), Some(0));
+        assert_eq!(position(&s, "A"), Some(1));
+        assert_eq!(position(&s, "B"), Some(2));
+    }
+
+    #[test]
+    fn a_rename_keeps_the_place_and_a_move_drops_it() {
+        let mut s = store_with_books(&[]);
+        make(&s, &["A", "B", "B/Inner"]);
+        let ids: Vec<i64> = s.shelves().unwrap().iter().map(|g| g.id).collect();
+        s.order_groups(&ids).unwrap();
+        s.rename_group("A", "Alpha").unwrap();
+        assert_eq!(position(&s, "Alpha"), Some(0));
+        // Nested into B: its old place means nothing at the new level.
+        s.rename_group("Alpha", "B/Alpha").unwrap();
+        assert_eq!(position(&s, "B/Alpha"), None);
+        // A group below the one that moved keeps its place among its siblings.
+        s.rename_group("B", "C/B").unwrap();
+        assert_eq!(position(&s, "C/B"), None);
+        assert_eq!(position(&s, "C/B/Inner"), Some(2));
     }
 
     #[test]

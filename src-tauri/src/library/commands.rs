@@ -334,6 +334,12 @@ pub fn rename_group(from: String, to: String, store: State<'_, SharedStore>) -> 
     lock(&store)?.rename_group(&from, &to)
 }
 
+/// Places one level's groups in the order given.
+#[tauri::command]
+pub fn order_groups(ids: Vec<i64>, store: State<'_, SharedStore>) -> Result<()> {
+    lock(&store)?.order_groups(&ids)
+}
+
 /// Deletes a group, with its subgroups or moving them up a level.
 #[tauri::command]
 pub fn delete_group(path: String, subgroups: bool, store: State<'_, SharedStore>) -> Result<()> {
