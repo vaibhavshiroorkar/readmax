@@ -84,6 +84,8 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
    - Built: drag a book onto a book (new group), onto a group tile, or onto the bar at the top of a group; on the phone a still long-press selects. Checked in the browser at phone width and on the emulator. Plan: `docs/superpowers/plans/2026-12-13-drag-books.md`. Released in 0.4.17.
    - [ ] Check dragging with a real finger on your phone (the emulator's injected touches have no jitter), and with a mouse on Windows.
    - Built: simpler library sections (design `docs/superpowers/specs/2026-12-13-library-sections-design.md`): Recently read first, no Continue reading, a shorter side menu, Online library. Checked at phone width with the mocked library and on the emulator (the order, the side menu). Released in 0.4.16.
+   - [ ] **Folder groups** (requested 2026-12-14: "drop a book on top of another book and it shows that 4 books preview and can hold books, it should work inside it as well"). Design: `docs/superpowers/specs/2026-12-14-folder-groups-design.md` (approved 2026-12-14). Built on branch `claude/folder-groups`: group tiles with a 2 by 2 cover mosaic at every level, grouped books leave the top level, a path row replaces the tabs, a drop on the middle of a book makes a group again with Manual order (0.4.24 had turned every drop on a book into a move). Checked: unit tests, and in the browser at phone width with the benchmark library (tiles, opening a group, the path row, drop zones on a book and on a tile). Next: check on the emulator, then release.
+   - Not built, from the same design: dragging a tile into another tile, and ordering tiles by hand.
 5. **Requested 2026-12-13 (after 0.4.18)**, in the user's words where it matters:
    - [ ] The search box in Online library is cut off. Not reproduced: it shows whole on the emulator at font size 1.0 and 1.3, and in the browser from 360 to 411 px wide. 0.4.19 puts the back arrow and the search box on one row, which gives the box more room. Asked the user for a screenshot.
    - Built: a first pass at redundant text. The Online library back button was a second "Online library" under the title (now an arrow); the Online library intro and the empty group hint are shorter. Released in 0.4.19.
@@ -180,8 +182,7 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 
 Findings: COMPETITORS.md ("Top 10 pains", "ReadEra deep-dive") and DECISIONS.md (2026-12-14).
 
-- [ ] **Bug: the library takes seconds to load when many books are in groups** (4.3 s with 5,000, measured). Add an index on `shelf_books(hash)` in a new migration, with a test on the query plan.
-- [ ] Virtualize the library grid. At 10,000 books a search keystroke takes 0.5 s on the PC and 2.6 s at a quarter of its speed.
+- [ ] Virtualize the library grid. At 10,000 books a search keystroke takes 0.5 s on the PC and 2.6 s at a quarter of its speed. Folder groups (above) shrink the top-level grid, but a group or a search can still hold thousands.
 - [ ] Delete a book's cached cover when the book is pruned.
 - [ ] Before asking ReadEra users to switch: backup and restore of library data in one file (suggestion).
 - [ ] Open MOBI, AZW3 and FB2 (also under Reader follow-ups; ReadEra users expect them).

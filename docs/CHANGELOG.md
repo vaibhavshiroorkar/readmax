@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Settings has its own entry in the menu, above Account. Folders and rules moved out of the menu and into Settings.
+- Groups are folders in your library. Drop a book on the middle of another book to make a group of the two, and drop more books on its tile. A tile shows the first four covers in it, and groups work inside groups too. Books in a group no longer crowd the main library; search still finds them. A path at the top (Library > Fiction > Fantasy) takes you back up.
+- Faster: drawing missing covers no longer reloads the whole library after every single cover, and the library loads up to 50 times faster when many books are in groups.
 - Website: a homepage and a privacy policy at vaibhavshiroorkar.github.io/readmax-releases, which Google needs before sign-in can leave Testing.
 
 ## 0.4.24 (2026-12-14)

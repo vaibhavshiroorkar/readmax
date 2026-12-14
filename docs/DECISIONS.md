@@ -461,3 +461,22 @@ The user asked to move Settings above Account and to put Folders and rules insid
 - **Drawer foot:** Settings, then Account. In 0.4.24 Settings opened only from a link on the Account page, which hid it.
 - **Folders and rules is a Settings category, first in the list.** It is still a library page, so the + button stays on it (its text says "Use + to add a folder") and the library's button styles apply inside `.folders` even under `.settings` (`library.css`).
 - **Account has no back button.** It is a top-level page now; Back on Android returns to All books.
+
+## 2026-12-14: folder groups and a faster library
+
+The user reported the app had become "really slow", downloads included, and asked for groups made by dropping a book on a book, with a four-cover preview, working inside groups too.
+
+**Speed.** Read from the code and measured (verified unless marked):
+
+- Since 0.4.24 the page draws covers the native side cannot, and reloaded the whole library after each one (`renderCovers.ts`). A reload reads every book under the store lock, so opening a book or saving a download waited behind it. A test showed 5 reloads for 5 covers; it now reloads at most every 2 s and once at the end.
+- One library read with the 0.4.24 schema and 10,000 books took 546 ms with 1,000 books in groups and 5,047 ms with all of them (`sqlite_bench.py`, median of 7, this PC). Migration 8 adds an index on `shelf_books(hash)`: 82 ms and 91 ms. A Rust test checks the query plan.
+- Redrawing the grid on a reload: 16 ms at 1,000 books and 48 ms at 3,000 on this PC (the benchmark's new `reload()`). After the change, no task over 50 ms at 3,000 books; an exact time could not be taken because the browser pane was not on screen. A phone is slower (assumed, 4 to 10 times).
+- The downloads themselves were not slow: both stream in 64 KiB chunks and report whole percents (read the code). They waited on the library, as above (assumed from the lock; not timed on a phone).
+- Not done: grid virtualization stays in PENDING.md.
+
+**Groups** (design: `docs/superpowers/specs/2026-12-14-folder-groups-design.md`). The user picked both recommendations: grouped books leave the top level, and tiles replace the 0.4.24 tabs.
+
+- Why the drop broke: 0.4.24 made Manual the default order, and with Manual order a drop on a book only moved it. Now the middle fifth-inset of a cover makes a group and the rest moves the book by the nearer half (`bookDrop` in `drag.ts`).
+- Groups stay labels: a book in two groups shows in both tiles.
+- Runner-up: keep the tabs and add tiles. Rejected by the user: two ways to reach the same group.
+- Would change it: a user with hundreds of groups, where a tile per group crowds the top level more than the tabs did.
