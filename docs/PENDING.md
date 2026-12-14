@@ -43,7 +43,7 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
        - [ ] Where the user sees a blank tile for that book: asked 2026-12-13 (Windows or the phone, and how the book was added). Not reproduced yet.
        - Built 2026-12-13: a new book opens on its cover page when it has one (the user's choice), not at the start of its text four pages later. Released in 0.4.18.
      - [ ] Updates inside the app for the APK: built (android.json per release, download, Android's installer). 0.4.11 is the first release with android.json. Left: check the update from 0.4.11 to the next release on your phone. Builds from before 0.4.11 cannot update themselves.
-     - [ ] Sign-in for sync, like Readest: Settings > Account, "Sign in with Google". M5's sign-in, moved earlier (the user, 2026-12-12). Built: the Windows flow (browser, PKCE, Credential Manager), the Android flow (AuthorizationClient), the Account page. Left: your Cloud project (README, "Google sign-in setup"); then the Desktop client ID and secret go into `src-tauri/src/account/google.rs`, and sign-in is checked on Windows and the emulator.
+     - [ ] Sign-in for sync, like Readest: Settings > Account, "Sign in with Google". M5's sign-in, moved earlier (the user, 2026-12-12). Built: the Windows flow (browser, PKCE, Credential Manager), the Android flow (AuthorizationClient), the Account page. Left: your Cloud project (README, "Google sign-in setup"). 2026-12-14: you saw "Readmax has not completed the Google verification process" because the project is still in Testing. Publish app needs a homepage and a privacy policy URL; both are now live, so fill them in on Branding (README step 3) and publish; then the Desktop client ID and secret go into `src-tauri/src/account/google.rs`, and sign-in is checked on Windows and the emulator.
 2. **Word meaning on long press** (0.4.12)
    - Hands-on finding (2026-12-12): Moon+, ReadEra and Lithium only hand the word to another app or a web search, which leaves the book. Readest shows a definition in a sheet over the page (Wiktionary, online), with a word list.
    - Sources (researched 2026-12-12):
@@ -184,7 +184,7 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 - Research: distribution (Play Store requirements, F-Droid rules, Microsoft Store against the NSIS installer, code-signing options such as Azure Trusted Signing or SignPath for open source).
 - Research: the app licence (GPL, MPL, MIT or source-available) and what each means for forks and a paid store version. Feeds "Choose the app's own license" below.
 - Research: pricing (one-time, pay what you want, donations, a Pro unlock) against Moon+ Pro, ReadEra Premium and Readest, and store fees.
-- Research: privacy paperwork for a free app whose data stays in the user's own Drive (GDPR, Play data safety form, privacy policy).
+- Research: privacy paperwork for a free app whose data stays in the user's own Drive (GDPR, Play data safety form). The privacy policy itself is live (DECISIONS.md, 2026-12-14, "homepage and privacy policy on GitHub Pages"); update it when sync ships, and whenever Readmax starts talking to a new service.
 - Research: launch. How Readest and KOReader grew, and what 30-second demo convinces people.
 - Watch Readest every month (roadmap, releases, open issues) for anything that changes Readmax's edge.
 

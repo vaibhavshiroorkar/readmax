@@ -67,13 +67,16 @@ For the folder-scan test, `bash scripts/bench/push-scan-folder.sh` puts a 500-fi
 
 ## Google sign-in setup (once, free)
 
-Sync keeps a hidden folder in each reader's own Google Drive. Readmax needs one Google Cloud project for that, owned by the maintainer. It asks only for `drive.appdata`, a non-sensitive scope, so Google's app review is not needed (see DECISIONS.md, "sync research (M5)").
+Sync keeps a hidden folder in each reader's own Google Drive. Readmax needs one Google Cloud project for that, owned by the maintainer. It asks only for `drive.appdata`, a non-sensitive scope, so Google's app review is not needed (see DECISIONS.md, "sync research (M5)"). Publishing still needs a homepage and a privacy policy URL: both are on GitHub Pages in the readmax-releases repo, folder `docs/`.
 
 In [console.cloud.google.com](https://console.cloud.google.com):
 
 1. Create a project named `Readmax`.
 2. APIs and services, Library: enable **Google Drive API**.
-3. Google Auth Platform, Branding: app name `Readmax`, your support email, your developer contact email.
+3. Google Auth Platform, Branding: app name `Readmax`, your support email, your developer contact email, no logo (a logo makes Google require verification).
+   - Application home page: `https://vaibhavshiroorkar.github.io/readmax-releases/`
+   - Application privacy policy link: `https://vaibhavshiroorkar.github.io/readmax-releases/privacy.html`
+   - Authorised domains: `vaibhavshiroorkar.github.io`
 4. Audience: user type **External**, then **Publish app** so the status reads **In production**. In "Testing", sign-ins expire after 7 days and only listed test users can sign in.
 5. Data Access, Add or remove scopes: add `https://www.googleapis.com/auth/drive.appdata` and nothing else.
 6. Clients, Create client, three times:

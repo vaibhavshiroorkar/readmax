@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Website: a homepage and a privacy policy at vaibhavshiroorkar.github.io/readmax-releases, which Google needs before sign-in can leave Testing.
+
 ## 0.4.24 (2026-12-14)
 
 - Library groups have browser-style tabs. Sort and Section by have separate choices, and Manual is the default. Drag a book to save its position in the current list.

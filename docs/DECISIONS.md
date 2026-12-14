@@ -442,3 +442,14 @@ The grid draws every book. `loading="lazy"` works (119 covers requested of 10,00
 3. Delete a book's cover when the book is pruned. Leave the cache size uncapped.
 
 Not measured: a real phone, the Android WebView, folder scan time at 10,000 files, memory on a phone.
+
+## 2026-12-14: homepage and privacy policy on GitHub Pages
+
+Google's Audience page refused **Publish app** until Branding had a homepage URL and a privacy policy URL (verified: its message on the user's console, 2026-12-14). "sync research (M5)" was right that a non-sensitive scope needs no app review, but it missed this requirement.
+
+- **Where:** GitHub Pages on the public readmax-releases repo, from its `docs/` folder: `https://vaibhavshiroorkar.github.io/readmax-releases/` and `.../privacy.html`. Free, and the repo already hosts the downloads. The source repo is private, so it cannot serve Pages on the free plan (assumed from GitHub's plan limits; not tried).
+- **Runner-up:** a new `vaibhavshiroorkar.github.io` repo. It gives a shorter address and room for the planned web reader, at the cost of one more repo.
+- **What the policy says:** written from the code on 2026-12-14 (verified by search): no analytics or tracking; the library stays on the device; sign-in asks only for `drive.appdata`; outside connections are the GitHub update check, the catalogs the user browses, and Google search for selected text. It says sync is not built yet.
+- **Contact:** GitHub issues on readmax-releases, not a personal email, so no address is published.
+- **Keep it true:** any new network connection or data store changes the policy in the same commit.
+- **Would change it:** a custom domain, or the web reader needing its own site.
