@@ -32,10 +32,6 @@
 
 ## Rust and the Google client on this PC
 
-- If `cargo` fails with "No application is associated with the specified
-  file", `rustup.exe` is gone but the toolchain is intact: put
-  `~/.rustup/toolchains/stable-x86_64-pc-windows-msvc/bin` first on PATH.
-  `winget install Rustlang.Rustup` restores the shims.
 - Windows sign-in needs `~/.readmax/google-client.env` (README, "Google
   sign-in setup"). It is outside git on purpose; never commit its values.
 
@@ -81,6 +77,10 @@
   saves a full Rust build, but the Android build then skips writing
   `TauriActivity.kt` into this worktree's `gen/android/.../generated/`.
   Copy that file from the main checkout before `tauri android build`.
+- Share that target folder only while no other session builds in it. Two
+  builds at once replace each other's files, and a doctest then fails on a
+  missing file (seen 2026-12-16). With several sessions running, give the
+  worktree its own target folder: one full build, about 10 minutes.
 
 ## Process
 
