@@ -3,6 +3,7 @@
 //! from remote origins (verified in the 2026-12-14 spike), and this module
 //! only moves its book downloads into the library folder.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -57,15 +58,38 @@ impl DownloadNote {
     }
 }
 
-/// The library folder this session's downloads go to.
+/// The library folder this session's downloads go to, and the links Readmax
+/// refused: WebView2 reports a cancelled download as a failed one.
 #[derive(Default)]
 pub struct Internet {
     folder: Mutex<Option<(i64, PathBuf)>>,
+    refused: Mutex<HashSet<String>>,
 }
 
 impl Internet {
     fn folder(&self) -> Option<(i64, PathBuf)> {
         self.folder.lock().ok().and_then(|f| f.clone())
+    }
+
+    fn refuse(&self, url: &str) {
+        if let Ok(mut refused) = self.refused.lock() {
+            refused.insert(url.to_string());
+        }
+    }
+
+    /// What to tell the page when a download ends; nothing for one Readmax
+    /// refused, which already said why.
+    fn finished_note(&self, url: &str, path: Option<&Path>, success: bool) -> Option<DownloadNote> {
+        let was_refused = self.refused.lock().is_ok_and(|mut r| r.remove(url));
+        if was_refused && !success {
+            return None;
+        }
+        let name = path.map(file_name).unwrap_or_default();
+        Some(if success {
+            DownloadNote::saved(name)
+        } else {
+            DownloadNote::failed(name)
+        })
     }
 }
 
@@ -174,6 +198,7 @@ fn on_download<R: Runtime>(app: &AppHandle<R>, event: DownloadEvent<'_>) -> bool
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default();
                 log::info!("INTERNET refused {suggested} from {url}");
+                app.state::<Internet>().refuse(url.as_str());
                 tell(app, "internet-download", DownloadNote::refused(suggested));
                 return false;
             };
@@ -187,19 +212,21 @@ fn on_download<R: Runtime>(app: &AppHandle<R>, event: DownloadEvent<'_>) -> bool
             true
         }
         DownloadEvent::Finished { url, path, success } => {
-            let name = path.as_deref().map(file_name).unwrap_or_default();
+            let internet = app.state::<Internet>();
+            let Some(note) = internet.finished_note(url.as_str(), path.as_deref(), success) else {
+                return true;
+            };
             if success {
-                log::info!("INTERNET saved {name} from {url}");
+                log::info!("INTERNET saved {} from {url}", note.name);
                 if let Some((id, _)) = folder
                     && let Err(e) = app.state::<LibraryState>().worker.queue(Job::Folder(id))
                 {
                     log::warn!("INTERNET rescan after download: {e}");
                 }
-                tell(app, "internet-download", DownloadNote::saved(name));
             } else {
                 log::warn!("INTERNET download failed: {url}");
-                tell(app, "internet-download", DownloadNote::failed(name));
             }
+            tell(app, "internet-download", note);
             true
         }
         _ => true,
@@ -283,6 +310,31 @@ mod tests {
             target(dir.path(), suggested, url),
             Some(dir.path().join("pg11 (2).epub"))
         );
+    }
+
+    #[test]
+    fn a_refused_download_ends_without_a_second_note() {
+        let internet = Internet::default();
+        let url = "https://x/pg11-h.zip";
+        internet.refuse(url);
+        assert!(internet.finished_note(url, None, false).is_none());
+        // Only once: a later failure of the same link is a real one.
+        assert_eq!(
+            internet.finished_note(url, None, false).map(|n| n.state),
+            Some("failed")
+        );
+    }
+
+    #[test]
+    fn a_finished_download_says_saved_or_failed() {
+        let internet = Internet::default();
+        let path = Path::new(r"C:\lib\pg11.epub");
+        let saved = internet
+            .finished_note("https://x/a", Some(path), true)
+            .unwrap();
+        assert_eq!((saved.state, saved.name.as_str()), ("saved", "pg11.epub"));
+        let failed = internet.finished_note("https://x/b", None, false).unwrap();
+        assert_eq!(failed.state, "failed");
     }
 
     #[test]
