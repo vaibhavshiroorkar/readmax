@@ -70,18 +70,23 @@ export function SiteBrowser({
   useEffect(() => {
     const el = hole.current;
     if (!el) return;
+    // The resize watcher fires at once; until the web view exists there is
+    // nothing to place.
+    let ready = false;
     const start =
       loaded === site.id
         ? showSite(true).then(() => placeSite(boundsOf(el)))
         : openSite(site.url, folder.current, boundsOf(el)).then(() => {
             loaded = site.id;
           });
-    start.catch(fail("INTERNET open"));
+    start.then(() => {
+      ready = true;
+    }, fail("INTERNET open"));
     let frame = 0;
     const place = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        placeSite(boundsOf(el)).catch(fail("INTERNET place"));
+        if (ready) placeSite(boundsOf(el)).catch(fail("INTERNET place"));
       });
     };
     const watch = new ResizeObserver(place);
