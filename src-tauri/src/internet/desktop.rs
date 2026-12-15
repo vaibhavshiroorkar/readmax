@@ -247,6 +247,17 @@ pub fn reload<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
     existing(app)?.reload().map_err(|e| failed("reload", e))
 }
 
+pub fn in_browser<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
+    let url = existing(app)?
+        .url()
+        .map_err(|e| failed("site address", e))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(Error::Internal(format!("not a web page: {url}")));
+    }
+    tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
+        .map_err(|e| failed("could not open the browser", e))
+}
+
 pub fn close<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
     match webview(app) {
         Some(view) => view.close().map_err(|e| failed("close site", e)),

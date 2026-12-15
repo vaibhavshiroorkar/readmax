@@ -114,6 +114,12 @@ impl<R: Runtime> Library<R> {
         Ok(self.0.run_mobile_plugin("siteReload", ())?)
     }
 
+    /// The site's current page in a Chrome tab, for sites that fail in
+    /// the WebView.
+    pub fn site_in_browser(&self) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("siteInBrowser", ())?)
+    }
+
     pub fn close_site(&self) -> Result<()> {
         Ok(self.0.run_mobile_plugin("closeSite", ())?)
     }

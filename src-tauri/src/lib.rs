@@ -77,6 +77,7 @@ pub fn run() {
             internet::commands::internet_back,
             internet::commands::internet_reload,
             internet::commands::internet_close,
+            internet::commands::internet_in_browser,
             #[cfg(mobile)]
             internet::commands::internet_download,
             books::commands::debug_open_path,

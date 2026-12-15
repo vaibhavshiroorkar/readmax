@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.webkit.CookieManager
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -24,9 +25,13 @@ object CatalogHttp {
 
     class Text(val url: String, val contentType: String, val body: String)
 
+    /** A download the Internet tab's WebView started: it goes out with the
+     *  site's cookies and the WebView's user agent, as the browser would. */
+    class Site(val userAgent: String?)
+
     /** HttpURLConnection never follows a redirect between http and https,
      *  and catalog hosts use them, so redirects are followed here. */
-    private fun open(url: String, accept: String): HttpURLConnection {
+    private fun open(url: String, accept: String, site: Site? = null): HttpURLConnection {
         var current = URL(url)
         for (hop in 0..MAX_REDIRECTS) {
             if (current.protocol != "http" && current.protocol != "https")
@@ -36,7 +41,10 @@ object CatalogHttp {
                 readTimeout = READ_TIMEOUT_MS
                 instanceFollowRedirects = false
                 setRequestProperty("Accept", accept)
-                setRequestProperty("User-Agent", "Readmax")
+                setRequestProperty("User-Agent", site?.userAgent ?: "Readmax")
+                if (site != null)
+                    CookieManager.getInstance().getCookie(current.toString())
+                        ?.let { setRequestProperty("Cookie", it) }
             }
             SharedHosts.prepare(conn)
             val code = conn.responseCode
@@ -85,13 +93,20 @@ object CatalogHttp {
      * folder, so a failed download never leaves half a book in the library.
      * Returns the file's name there: the folder may add " (1)" to a taken one.
      */
-    fun downloadToTree(context: Context, url: String, tree: String, name: String, onPercent: (Int) -> Unit): String {
+    fun downloadToTree(
+        context: Context,
+        url: String,
+        tree: String,
+        name: String,
+        site: Site?,
+        onPercent: (Int) -> Unit,
+    ): String {
         val treeUri = Uri.parse(tree)
         if (!mayWrite(context, treeUri)) throw IllegalStateException(NO_WRITE)
         val dir = File(context.cacheDir, "catalog").apply { mkdirs() }
         val temp = File.createTempFile("book", ".part", dir)
         try {
-            val conn = open(url, "*/*")
+            val conn = open(url, "*/*", site)
             try {
                 val total = conn.contentLengthLong
                 var done = 0L

@@ -52,6 +52,14 @@ pub async fn internet_close(app: AppHandle) -> Result<()> {
     platform::close(&app).await
 }
 
+/// Opens the site's current page in the user's own browser, for a site
+/// that does not work inside Readmax. The address comes from the web view,
+/// not the page.
+#[tauri::command]
+pub async fn internet_in_browser(app: AppHandle) -> Result<()> {
+    platform::in_browser(&app).await
+}
+
 /// Android: saves a download the site's WebView started into a library
 /// folder, under a name this code picks, with the site's cookies. Then
 /// rescans the folder so the book shows up.
@@ -135,6 +143,10 @@ mod platform {
     pub async fn close(app: &AppHandle) -> Result<()> {
         desktop::close(app)
     }
+
+    pub async fn in_browser(app: &AppHandle) -> Result<()> {
+        desktop::in_browser(app)
+    }
 }
 
 #[cfg(mobile)]
@@ -203,5 +215,9 @@ mod platform {
 
     pub async fn close(app: &AppHandle) -> Result<()> {
         call(app, "close site", |a| a.library().close_site()).await
+    }
+
+    pub async fn in_browser(app: &AppHandle) -> Result<()> {
+        call(app, "open in browser", |a| a.library().site_in_browser()).await
     }
 }

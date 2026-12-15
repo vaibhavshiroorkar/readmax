@@ -58,6 +58,30 @@ class TreeDownloadArgs {
     lateinit var url: String
     lateinit var tree: String
     lateinit var name: String
+    /** Send the Internet tab's cookies for the link (see SiteView). */
+    var cookies: Boolean = false
+    var userAgent: String? = null
+}
+
+@InvokeArg
+class SiteBoundsArgs {
+    var x: Double = 0.0
+    var y: Double = 0.0
+    var width: Double = 0.0
+    var height: Double = 0.0
+
+    fun toBounds() = SiteView.Bounds(x, y, width, height)
+}
+
+@InvokeArg
+class SiteArgs {
+    lateinit var url: String
+    lateinit var bounds: SiteBoundsArgs
+}
+
+@InvokeArg
+class SiteVisibleArgs {
+    var visible: Boolean = true
 }
 
 @InvokeArg
@@ -269,7 +293,8 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         SharedHosts.init(activity)
         worker.execute {
             try {
-                val name = CatalogHttp.downloadToTree(activity, args.url, args.tree, args.name) { percent ->
+                val site = if (args.cookies) CatalogHttp.Site(args.userAgent) else null
+                val name = CatalogHttp.downloadToTree(activity, args.url, args.tree, args.name, site) { percent ->
                     trigger("downloadProgress", JSObject().apply {
                         put("url", args.url)
                         put("percent", percent)
@@ -280,6 +305,80 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
                 invoke.reject(e.message ?: e.toString())
             }
         }
+    }
+
+    /** The Internet tab's events: the page shows the address and title,
+     *  and saves downloads through Rust (internet_download). */
+    private val siteEvents = object : SiteView.Events {
+        override fun page(url: String?, title: String?) {
+            trigger("sitePage", JSObject().apply {
+                if (url != null) put("url", url)
+                if (title != null) put("title", title)
+            })
+        }
+
+        override fun download(url: String, userAgent: String, disposition: String?, mime: String?) {
+            trigger("siteDownload", JSObject().apply {
+                put("url", url)
+                put("userAgent", userAgent)
+                if (disposition != null) put("disposition", disposition)
+                if (mime != null) put("mime", mime)
+            })
+        }
+    }
+
+    /** Runs `action` on the UI thread, where every WebView call belongs. */
+    private fun onUi(invoke: Invoke, action: () -> JSObject?) {
+        activity.runOnUiThread {
+            try {
+                val answer = action()
+                if (answer == null) invoke.resolve() else invoke.resolve(answer)
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: e.toString())
+            }
+        }
+    }
+
+    @Command
+    fun openSite(invoke: Invoke) {
+        val args = invoke.parseArgs(SiteArgs::class.java)
+        onUi(invoke) { SiteView.open(activity, args.url, args.bounds.toBounds(), siteEvents); null }
+    }
+
+    @Command
+    fun siteBounds(invoke: Invoke) {
+        val args = invoke.parseArgs(SiteBoundsArgs::class.java)
+        onUi(invoke) { SiteView.place(activity, args.toBounds()); null }
+    }
+
+    @Command
+    fun siteVisible(invoke: Invoke) {
+        val args = invoke.parseArgs(SiteVisibleArgs::class.java)
+        onUi(invoke) { SiteView.setVisible(args.visible); null }
+    }
+
+    @Command
+    fun siteBack(invoke: Invoke) {
+        onUi(invoke) { JSObject().apply { put("wentBack", SiteView.back()) } }
+    }
+
+    @Command
+    fun siteReload(invoke: Invoke) {
+        onUi(invoke) { SiteView.reload(); null }
+    }
+
+    @Command
+    fun siteInBrowser(invoke: Invoke) {
+        onUi(invoke) {
+            val url = SiteView.currentUrl() ?: throw IllegalStateException("no site is open")
+            WebTab.open(activity, url)
+            null
+        }
+    }
+
+    @Command
+    fun closeSite(invoke: Invoke) {
+        onUi(invoke) { SiteView.close(); null }
     }
 
     /** MainActivity pads the content view clear of the system bars, so its

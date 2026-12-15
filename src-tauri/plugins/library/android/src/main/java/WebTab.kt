@@ -6,10 +6,11 @@ import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 
 /**
- * Opens a Google search in a Chrome tab that slides over Readmax (Custom
- * Tabs), so Back returns to the book. Without a Custom Tabs browser the
- * same intent opens the default browser. Rust builds the link; the check
- * below keeps this from opening anything else.
+ * Opens a Google search, or a page of a site from the Internet tab, in a
+ * Chrome tab that slides over Readmax (Custom Tabs), so Back returns to
+ * Readmax. Without a Custom Tabs browser the same intent opens the default
+ * browser. The page never chooses the link: Rust builds the search, and a
+ * site's address comes from SiteView itself.
  */
 object WebTab {
     private const val SEARCH_PREFIX = "https://www.google.com/search?q="
@@ -19,6 +20,8 @@ object WebTab {
             throw IllegalArgumentException("not a Google search: $url")
     }
 
+    /** Callers check the link first: checkLink for a search, SiteView's
+     *  own address for a site. */
     fun open(activity: Activity, url: String) {
         try {
             CustomTabsIntent.Builder()
@@ -26,7 +29,7 @@ object WebTab {
                 .build()
                 .launchUrl(activity, Uri.parse(url))
         } catch (e: ActivityNotFoundException) {
-            throw IllegalStateException("no browser to open the search", e)
+            throw IllegalStateException("no browser to open $url", e)
         }
     }
 }
