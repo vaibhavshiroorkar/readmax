@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.29 (2026-12-15)
+
 - Internet, a new item in the side menu: add the sites you get books from and browse them inside Readmax. A book you download there goes straight into your library folder and shows up in the library; a file that is not a book (EPUB, PDF, CBZ) is refused. The bar above a site has Close, Back, Reload and Open in browser, and the site stays open while you visit other screens. Readmax lists no sites of its own.
 
 ## 0.4.28 (2026-12-15)
