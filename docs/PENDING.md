@@ -129,7 +129,7 @@ Later font work: bundle more open fonts (Bitter, Merriweather, Source Serif, Cha
 The user: "Move settings to above account. Move folder inside setting. Add sync for account."
 
 - [x] **Settings above Account, Folders and rules inside Settings.** Built: Settings is its own drawer entry above Account; Folders and rules left the drawer and leads the Settings list; Account lost its "App settings" link. `Sidebar.test.tsx` checks the order (failed on the old sidebar). Checked in the browser at phone width with a mock backend, and on the emulator (debug APK, 2026-12-14): drawer order, the Settings list, Folders and rules with its + button, Back from it to Settings, Account with no back button. Released in 0.4.25.
-- [ ] **Sync for the account** (M5 below). [The sync design](superpowers/specs/2026-12-14-sync-design.md), approved 2026-12-15 ("Turn sync on in this version as well"). Built 2026-12-15: reading positions sync through each device's file in the Drive app-data folder, on by default after sign-in; the Account page has On/Off, Last synced and Sync now; the reader says when another device moved the book. Checked: unit tests, the browser with a mock Drive, the emulator against real Drive with a simulated second device (the note's "Checked" section). Next: release. Not checked: Windows sign-in end to end.
+- [x] **Sync for the account** (M5 below). [The sync design](superpowers/specs/2026-12-14-sync-design.md), approved 2026-12-15 ("Turn sync on in this version as well"). Built 2026-12-15: reading positions sync through each device's file in the Drive app-data folder, on by default after sign-in; the Account page has On/Off, Last synced and Sync now; the reader says when another device moved the book. Checked: unit tests, the browser with a mock Drive, the emulator against real Drive with a simulated second device (the note's "Checked" section). Released in 0.4.28. Not checked: Windows sign-in end to end.
 
 ## M5: Sync (v0.6.0)
 
@@ -152,7 +152,7 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 - [x] S3 Sync engine (`src/sync/`): pull at launch, on return and before a book opens; push 30 s after page turns, on close and when the app hides. State in localStorage, not a `sync_state` table.
 - [x] S4 Account page: On/Off, Last synced, Sync now, error texts. No device name setting.
 - [x] S5 Reader notices instead of a prompt (design note). The CFI drift check with one EPUB on two real devices is still open (above).
-- [ ] S6 Privacy policy updated in a local clone of readmax-releases (sync described, the EPUB snippet named); push it with the release. Release in the 0.4 line (the user wants sync in the next version), not as 0.6.0.
+- [x] S6 Privacy policy updated in a local clone of readmax-releases (sync described, the EPUB snippet named); pushed with the 0.4.28 release. Released in the 0.4 line (the user wants sync in the next version), not as 0.6.0.
 
 ## M6: Annotations (v0.7.0)
 
