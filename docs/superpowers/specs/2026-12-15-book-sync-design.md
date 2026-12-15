@@ -1,6 +1,6 @@
 # Book sync: design note
 
-"Requested 2026-12-15: books on both devices" in `docs/PENDING.md`. Status: proposed 2026-12-15, waiting for the user's approval. Builds on [the position-sync design](2026-12-14-sync-design.md) and DECISIONS.md, "2026-12-12: sync research (M5)"; this note does not repeat them.
+"Requested 2026-12-15: books on both devices" in `docs/PENDING.md`. Status: approved by the user 2026-12-15, with the recommended answer to each question (see "Answers"). Not built yet. Builds on [the position-sync design](2026-12-14-sync-design.md) and DECISIONS.md, "2026-12-12: sync research (M5)"; this note does not repeat them.
 
 ## Goal
 
@@ -151,9 +151,11 @@ Each ends with a test build, checked on the emulator and on Windows.
 - **L1 Groups, tags and hand order** in the list file.
 - **L2 Custom covers**, uploaded to the app-data folder.
 
-## Questions for the user
+## Answers (2026-12-15)
 
-1. Books in a visible Readmax folder in your Drive (recommended), or hidden in Readmax's app-data folder (no second permission screen, but you cannot see the files or the space they take)?
-2. On the phone, download every book on Wi-Fi (recommended), or only when you open it?
-3. Reader settings (font, size, theme): keep per device (recommended: a phone and a PC want different sizes), or the same everywhere?
-4. A delete on one device removes the book from all of them, and the Drive copy goes to Drive's trash (recommended). Or should a delete stay on the device where it happened?
+The user approved the note and picked the recommended answer each time:
+
+1. Books live in a visible Readmax folder in My Drive (`drive.file`), not the hidden app-data folder.
+2. The phone downloads every book on Wi-Fi while it keeps 2 GB free; past that, a book downloads when opened.
+3. Reader settings (font, size, margins, theme) stay per device.
+4. A delete on one device deletes everywhere; the Drive copy goes to Drive's trash.

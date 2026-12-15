@@ -528,6 +528,15 @@ The user asked for an "internet tab on the left for anna archive and stuff" (des
 - **Still no presets.** The site list starts empty; the user adds sites (the 2026-12-12 decision).
 - **Would change it:** sites the user needs failing in the Android WebView (a captcha loop). Android then falls back to the runner-up.
 
+## 2026-12-15: book files sync through a visible Readmax folder in the user's Drive
+
+The user asked for "Books on both devices", then "everything should be seamless and same across devices" (design: [2026-12-15-book-sync-design.md](superpowers/specs/2026-12-15-book-sync-design.md), approved with the recommended answers).
+
+- **Picked:** book files in `My Drive/Readmax` through the non-sensitive `drive.file` scope. The library list stays in the hidden app-data folder, one file per device, like positions. The user sees the space the books take in a 15 GB shared with Gmail and Photos, and the books outlive Readmax's access.
+- **Runner-up:** the hidden app-data folder. No second consent screen, but it hides gigabytes and loses every cloud copy when Readmax's access is removed.
+- **Rejected:** Share my library over Wi-Fi as the sync path. The PC must be on and on the same network, so it is not seamless.
+- **Would change it:** Android unable to add `drive.file` to the existing grant without signing out (milestone B0 tests it first).
+
 ## 2026-12-16: smoothness pass
 
 Measured on the Android emulator, not a phone: x86_64 debug APKs on Android 17, with the PC's GPU behind the emulator. "Before" is the build of `07f4ff2`, whose reader, sheets and sync code match 0.4.29; "after" is this change. Page turns: Alice's Adventures in Wonderland (Gutenberg EPUB), default reader settings, 20 swipes from 15%, `dumpsys gfxinfo` janky frames. Each run waited for the PC to go quiet: other sessions' builds pushed the same run from 50% to 97% late.

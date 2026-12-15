@@ -145,7 +145,16 @@ The user: "Move settings to above account. Move folder inside setting. Add sync 
 
 The user, after 0.4.28: "sync doesnt work readmax". Checked on their PC and in Drive: sync runs on both devices, but the PC library (6 test books) and the phone share no book, so no place moves. Sync matches books by file hash and carries places only. Asked what they expected, they answered "Books on both devices".
 
-- [ ] **Book sync**: a book added on one device appears on the others. Needs a design note and the tech-decision skill first (costly to reverse): where the files live (Drive app-data folder counts against the user's 15 GB, `drive.file` scope, or the existing Share my library over Wi-Fi), large files, deletes, and what the privacy policy must say.
+- [x] **Book sync design**: [the book sync design](superpowers/specs/2026-12-15-book-sync-design.md), approved 2026-12-15 with the recommended answers: books in a visible Readmax folder in My Drive (`drive.file`), every book downloads to the phone on Wi-Fi, reader settings stay per device, a delete deletes everywhere.
+- [ ] B0 Second scope: `drive.file` on Windows and Android when book sync turns on. You: add `drive.file` to the consent screen's scopes in Google Cloud.
+- [ ] B1 Drive transfer in Rust: resumable upload, Range download, checksum checks, tested against a fake Drive.
+- [ ] B2 Library list: `library-<device>.json` in the app-data folder, merge by newest `updatedAt`, adds and deletes.
+- [ ] B3 Engine: upload new books, download missing ones, deletes, the downloaded-books folder per platform.
+- [ ] B4 Account page: first-run prompt with size and free space, Choose folders, progress, mobile-data setting.
+- [ ] B5 Library: cloud mark and size on tiles not downloaded; opening one downloads it.
+- [ ] B6 Release: privacy policy in readmax-releases first, then the release.
+- [ ] L1 Groups, tags and hand order sync through the same list file.
+- [ ] L2 Custom covers sync through the app-data folder.
 - [ ] Suggestion: until then, Account could say when the other device's books are not in this library, so a clean sync with nothing to move does not look broken.
 
 ## M5: Sync (v0.6.0)
