@@ -34,6 +34,22 @@ describe("foliate-js patches", () => {
     expect(code).toContain("doc.addEventListener('wheel', holdWheel, opts)");
   });
 
+  it("puts the page strip back when anything but foliate scrolls it", () => {
+    // A selection drag held at the edge auto-scrolled the strip 13 pages
+    // and left it between two pages (seen in the browser, 2026-12-16).
+    const code = patchFoliate(
+      "vendor/foliate-js/paginator.js",
+      vendored("paginator.js"),
+    )!;
+    const guard = code.indexOf("strip.addEventListener('scroll'");
+    expect(guard).toBeGreaterThan(-1);
+    expect(code).toContain("placed[prop] = native.get.call(strip)");
+    // It must run before foliate's own scroll listeners read the position.
+    expect(guard).toBeLessThan(
+      code.indexOf("this.#container.addEventListener('scroll'"),
+    );
+  });
+
   it("keeps the PDF.js path rewrite", () => {
     const code = patchFoliate("vendor/foliate-js/pdf.js", vendored("pdf.js"));
     expect(code).toContain("new URL(`pdfjs/${path}`, document.baseURI)");

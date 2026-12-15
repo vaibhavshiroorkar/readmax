@@ -68,6 +68,16 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     replacement:
       "const opts = { passive: false }\n        const holdWheel = e => { if (!this.scrolled && e.deltaX) e.preventDefault() }\n        this.addEventListener('wheel', holdWheel, opts)\n        this.addEventListener('load', ({ detail: { doc } }) => doc.addEventListener('wheel', holdWheel, opts))",
   },
+  // A scrollable #container also follows the browser's own scrolls: a
+  // selection drag held at the edge ran the strip 13 pages and left it
+  // between two. Remember each offset foliate writes; in paginated mode, put
+  // any other scroll back. The scroll event runs before paint, so nothing shows.
+  {
+    file: "paginator.js",
+    original: "this.#container = this.#root.getElementById('container')",
+    replacement:
+      "this.#container = this.#root.getElementById('container')\n        const strip = this.#container, placed = {}\n        for (const prop of ['scrollLeft', 'scrollTop']) {\n            const native = Object.getOwnPropertyDescriptor(Element.prototype, prop)\n            Object.defineProperty(strip, prop, {\n                configurable: true,\n                get: () => native.get.call(strip),\n                set: v => { native.set.call(strip, v); placed[prop] = native.get.call(strip) },\n            })\n        }\n        strip.addEventListener('scroll', () => {\n            if (this.scrolled) return\n            for (const prop in placed)\n                if (Math.abs(strip[prop] - placed[prop]) >= 1) strip[prop] = placed[prop]\n        })",
+  },
 ];
 
 /** The patched source of a foliate-js module, or null for any other file. */
