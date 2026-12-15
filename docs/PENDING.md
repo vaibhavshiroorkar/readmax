@@ -122,6 +122,7 @@ The user asked for these on 2026-12-14 and for advice on what else to put first.
    - [ ] Check on Windows by hand, and with the sites you use (Anna's Archive and others) on your phone. If one fails inside the WebView (a captcha that loops), Android falls back to "Open with Readmax" (DECISIONS 2026-12-15). Open in browser is there meanwhile.
    - [ ] Once during the Windows check the app went back to Library by itself while a site was open. Not seen again in a minute of watching; the debug window was on the desktop, so a stray click is possible.
    - Not built: tabs, bookmarks inside a site, history, download progress on Windows (WebView2 gives Tauri no progress).
+   - Released in 0.4.29.
 4. [ ] **Sync: seamless and efficient** (M5). Sign-in with Google is built and waits on the user's Google Cloud project (M5, first item).
 5. [ ] **Other sign-in options for sync.** Proposed order: WebDAV (Nextcloud, Koofr; needs no app registration), then Dropbox and OneDrive (each needs a free app registration by the user). Which ones the user uses decides the order.
 6. Suggested by Claude, not yet asked for: highlights and notes (M6) before 1.0; the code cleanup splits before the smoothness pass, since the big reader files are where the transitions live; a backup and restore of the library database (one unexplained loss happened in M3).
