@@ -10,7 +10,7 @@ import {
 import { coverPage } from "../engine/opening";
 import "./ReaderView.css";
 
-interface ReaderViewProps {
+export interface ReaderViewProps {
   book: Blob;
   /**
    * Where to start: a CFI or section index, null for the start of the text, or

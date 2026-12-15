@@ -21,6 +21,30 @@
   inset: 0;
 }
 
+/* The page stays hidden until it is laid out at its start point, then
+   fades in (ReaderStage.tsx). */
+.reader-stage .reader-view {
+  transition: opacity 0.16s ease-out;
+}
+
+.reader-stage.opening .reader-view {
+  opacity: 0;
+}
+
+/* Over the hidden page. Only a slow open shows the words: a quick one
+   would flash them. */
+.reader-opening {
+  position: absolute;
+  inset: 0;
+  animation: reader-opening-in 0.2s ease 0.4s both;
+}
+
+@keyframes reader-opening-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .reader-bar {
   position: absolute;
   left: 0;
@@ -381,8 +405,13 @@
   .reader-bar,
   .reader-running,
   .reader-icon-btn,
-  .reader-tool {
+  .reader-tool,
+  .reader-stage .reader-view {
     transition: none;
+  }
+
+  .reader-opening {
+    animation: none;
   }
 }
 

@@ -31,7 +31,7 @@ import { ReaderBars, type Panel } from "./ReaderBars";
 import { ReaderPanels } from "./ReaderPanels";
 import { SelectionBar, type BookSelection } from "./SelectionBar";
 import { ProgressText } from "./ReaderStatus";
-import { ReaderView } from "./ReaderView";
+import { ReaderStage } from "./ReaderStage";
 import { applySettings, themeStyle } from "./readerStyle";
 import { useBookFile, useUserFonts } from "./useBookFile";
 import { useSyncNotice } from "./SyncNotice";
@@ -260,27 +260,18 @@ export function ReaderScreen({
   return (
     <div className="reader-screen" style={style}>
       {flash && <div className="eink-flash" aria-hidden="true" />}
-      <div
-        className="reader-stage"
-        ref={stageRef}
-        onClick={(e) => isTapForReader(e.nativeEvent) && handleTap(e.clientX)}
-      >
-        {load.kind === "ready" ? (
-          <ReaderView
-            book={load.file}
-            initialLocation={load.start}
-            onOpen={handleOpen}
-            onReady={() => (ready.current = true)}
-            onRelocate={handleRelocate}
-            onLoad={handleDocLoad}
-            onError={(e) =>
-              setLoad({ kind: "failed", message: logFailure("OPEN_FAILED", e) })
-            }
-          />
-        ) : (
-          <p className="reader-message">Opening...</p>
-        )}
-      </div>
+      <ReaderStage
+        load={load}
+        stageRef={stageRef}
+        onTap={handleTap}
+        onOpen={handleOpen}
+        onReady={() => (ready.current = true)}
+        onRelocate={handleRelocate}
+        onLoad={handleDocLoad}
+        onError={(e) =>
+          setLoad({ kind: "failed", message: logFailure("OPEN_FAILED", e) })
+        }
+      />
 
       <div
         className={chrome ? "reader-running" : "reader-running shown"}
