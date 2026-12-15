@@ -49,6 +49,25 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     original: "if (element[scrollProp] === offset) {",
     replacement: "if (Math.abs(element[scrollProp] - offset) < 1) {",
   },
+  // An `overflow: hidden` scroller is not composited, so every frame of a
+  // page turn repainted and re-rastered the whole page: about 440 raster
+  // jobs per 5 swipes on the emulator, against 70 with a scrolling layer
+  // (DECISIONS.md, "smoothness pass"). foliate still moves it by scrollLeft.
+  {
+    file: "paginator.js",
+    original:
+      "#container {\n            grid-column: 2 / 5;\n            grid-row: 2;\n            overflow: hidden;\n        }",
+    replacement:
+      "#container {\n            grid-column: 2 / 5;\n            grid-row: 2;\n            overflow: auto;\n            scrollbar-width: none;\n            overscroll-behavior: none;\n        }",
+  },
+  // A scrollable #container would follow a touchpad's sideways swipe and
+  // leave the page half turned. Touch is already held by foliate's touchmove.
+  {
+    file: "paginator.js",
+    original: "const opts = { passive: false }",
+    replacement:
+      "const opts = { passive: false }\n        const holdWheel = e => { if (!this.scrolled && e.deltaX) e.preventDefault() }\n        this.addEventListener('wheel', holdWheel, opts)\n        this.addEventListener('load', ({ detail: { doc } }) => doc.addEventListener('wheel', holdWheel, opts))",
+  },
 ];
 
 /** The patched source of a foliate-js module, or null for any other file. */

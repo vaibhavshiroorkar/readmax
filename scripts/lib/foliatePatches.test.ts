@@ -21,6 +21,19 @@ describe("foliate-js patches", () => {
     expect(code).toContain("if (Math.abs(element[scrollProp] - offset) < 1) {");
   });
 
+  it("gives the page strip a scrolling layer, held against sideways wheels", () => {
+    // With overflow: hidden every frame of a page turn re-rastered the page.
+    const code = patchFoliate(
+      "vendor/foliate-js/paginator.js",
+      vendored("paginator.js"),
+    )!;
+    const container = /\n {8}#container \{[^}]*\}/.exec(code)?.[0] ?? "";
+    expect(container).toContain("overflow: auto;");
+    expect(container).toContain("scrollbar-width: none;");
+    expect(code).toContain("this.addEventListener('wheel', holdWheel, opts)");
+    expect(code).toContain("doc.addEventListener('wheel', holdWheel, opts)");
+  });
+
   it("keeps the PDF.js path rewrite", () => {
     const code = patchFoliate("vendor/foliate-js/pdf.js", vendored("pdf.js"));
     expect(code).toContain("new URL(`pdfjs/${path}`, document.baseURI)");
