@@ -48,6 +48,17 @@
   cursor: grabbing;
 }
 
+/* Waiting for its content (Sheet's waiting prop): unseen, and with no
+   animation yet, so the entrance starts when it shows. */
+.sheet-layer.waiting {
+  visibility: hidden;
+}
+
+.sheet-layer.waiting .sheet,
+.sheet-layer.waiting .sheet-scrim {
+  animation: none;
+}
+
 /* Closed, and playing its exit. LEAVE_MS in presence.ts matches 0.18s. */
 .sheet-layer.leaving {
   pointer-events: none;

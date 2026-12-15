@@ -27,7 +27,8 @@ type Lookup =
 
 /** Senses shown before "Show all": "run" has 41 as a verb. */
 const FIRST_SENSES = 3;
-/** The first lookup builds the index; say so if it takes a moment. */
+/** The sheet waits this long for the meaning, so it does not grow after it
+ *  lands; past it, the first lookup is building the index, and it says so. */
 const SLOW_MS = 400;
 
 export function DefinitionSheet({
@@ -69,7 +70,12 @@ export function DefinitionSheet({
   const title =
     lookup.kind === "done" && lookup.definition ? lookup.definition.word : word;
   return (
-    <Sheet title={title} onClose={onClose} leaving={leaving}>
+    <Sheet
+      title={title}
+      onClose={onClose}
+      leaving={leaving}
+      waiting={lookup.kind === "loading" && !lookup.slow}
+    >
       <Body lookup={lookup} word={word} />
       <p className="define-credit">
         From Open English WordNet 2026, CC BY 4.0.

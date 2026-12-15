@@ -18,6 +18,7 @@ export function Sheet({
   onClose,
   tall = false,
   leaving = false,
+  waiting = false,
   children,
 }: {
   title: string;
@@ -26,6 +27,9 @@ export function Sheet({
   tall?: boolean;
   /** Closed already, and playing its exit (see usePresence). */
   leaving?: boolean;
+  /** Content still loading: hidden, its entrance not started, so it slides
+   *  up once at its full height instead of growing after it lands. */
+  waiting?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
@@ -37,12 +41,13 @@ export function Sheet({
     if (leaving) return;
     // A field inside with autoFocus took the focus first (child effects run
     // before this one); keep it there, so typing reaches the field.
-    if (!panel.current?.contains(document.activeElement))
+    // A hidden panel cannot take focus: this runs again once it shows.
+    if (!waiting && !panel.current?.contains(document.activeElement))
       panel.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, leaving]);
+  }, [onClose, leaving, waiting]);
 
   const grab = (e: PointerEvent<HTMLElement>) => {
     drag.current = new DragTracker(e.clientY, e.timeStamp);
@@ -64,7 +69,11 @@ export function Sheet({
   };
 
   return (
-    <div className={leaving ? "sheet-layer leaving" : "sheet-layer"}>
+    <div
+      className={["sheet-layer", leaving && "leaving", waiting && "waiting"]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div className="sheet-scrim" onClick={onClose} />
       <section
         ref={panel}
