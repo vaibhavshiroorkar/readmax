@@ -27,8 +27,8 @@ pub use error::{Error, Result};
 pub use models::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry,
     GoogleToken, HttpGetArgs, HttpText, ListMethod, ListTreeArgs, OpenedFile, Picked,
-    ReaderModeArgs, SharePairArgs, SharePaired, TokenArgs, TreeDownloadArgs, TreeListing,
-    TreeSaved, UriArgs, WebArgs,
+    ReaderModeArgs, SharePairArgs, SharePaired, SiteArgs, SiteBounds, SiteVisible, TokenArgs,
+    TreeDownloadArgs, TreeListing, TreeSaved, UriArgs, WebArgs,
 };
 
 /// Access the plugin from any Tauri manager (app, window, webview).

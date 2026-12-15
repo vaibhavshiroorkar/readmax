@@ -7,8 +7,8 @@ use tauri::{
 use crate::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry,
     GoogleToken, HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
-    SharePairArgs, SharePaired, TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved, UriArgs,
-    WebArgs,
+    SharePairArgs, SharePaired, SiteArgs, SiteBounds, SiteVisible, TokenArgs, TreeDownloadArgs,
+    TreeListing, TreeSaved, UriArgs, WebArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -90,6 +90,34 @@ impl<R: Runtime> Library<R> {
         Ok(self.0.run_mobile_plugin("downloadToTree", args)?)
     }
 
+    /// The Internet tab: shows a site in a WebView over the app, at
+    /// `bounds`. Downloads come back as `siteDownload` events.
+    pub fn open_site(&self, args: SiteArgs) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("openSite", args)?)
+    }
+
+    pub fn site_bounds(&self, bounds: SiteBounds) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("siteBounds", bounds)?)
+    }
+
+    pub fn site_visible(&self, args: SiteVisible) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("siteVisible", args)?)
+    }
+
+    /// One page back in the site; false when it is on its first page.
+    pub fn site_back(&self) -> Result<bool> {
+        let went: WentBack = self.0.run_mobile_plugin("siteBack", ())?;
+        Ok(went.went_back)
+    }
+
+    pub fn site_reload(&self) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("siteReload", ())?)
+    }
+
+    pub fn close_site(&self) -> Result<()> {
+        Ok(self.0.run_mobile_plugin("closeSite", ())?)
+    }
+
     /// The children of one folder, a tree URI or a document URI under it.
     pub fn list_dir(&self, uri: &str) -> Result<DirListing> {
         Ok(self
@@ -126,6 +154,12 @@ impl<R: Runtime> Library<R> {
             .run_mobile_plugin("releaseFolder", UriArgs { uri: uri.into() })?;
         Ok(())
     }
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WentBack {
+    went_back: bool,
 }
 
 #[derive(serde::Deserialize)]

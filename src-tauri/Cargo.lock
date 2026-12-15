@@ -3446,6 +3446,7 @@ dependencies = [
  "lopdf",
  "md-5",
  "notify-debouncer-full",
+ "percent-encoding",
  "rcgen",
  "regex",
  "reqwest",

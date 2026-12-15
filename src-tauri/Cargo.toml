@@ -20,7 +20,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
+# unstable: child web views (`Window::add_child`), for the Internet tab on
+# Windows.
+tauri = { version = "2", features = ["protocol-asset", "tray-icon", "unstable"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-log = "2"
@@ -41,6 +43,9 @@ ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] 
 flate2 = "1"
 # Encodes the search link; already in the tree through Tauri.
 url = "2"
+# Decodes the file name in a link or a Content-Disposition; already in the
+# tree through url.
+percent-encoding = "2"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

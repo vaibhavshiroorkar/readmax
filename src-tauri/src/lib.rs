@@ -5,6 +5,7 @@ mod catalog;
 mod dictionary;
 mod error;
 mod fonts;
+mod internet;
 mod library;
 #[cfg(desktop)]
 mod net;
@@ -50,6 +51,8 @@ pub fn run() {
             #[cfg(desktop)]
             tauri::Manager::manage(app, catalog::Http::new()?);
             #[cfg(desktop)]
+            tauri::Manager::manage(app, internet::Internet::default());
+            #[cfg(desktop)]
             tauri::Manager::manage(app, share::commands::ShareState::default());
             library::setup(app)
         })
@@ -68,6 +71,14 @@ pub fn run() {
             share::commands::share_forget_devices,
             catalog::commands::catalog_download,
             catalog::commands::catalog_allow_writes,
+            internet::commands::internet_open,
+            internet::commands::internet_bounds,
+            internet::commands::internet_visible,
+            internet::commands::internet_back,
+            internet::commands::internet_reload,
+            internet::commands::internet_close,
+            #[cfg(mobile)]
+            internet::commands::internet_download,
             books::commands::debug_open_path,
             books::commands::recent_books,
             books::commands::read_book,

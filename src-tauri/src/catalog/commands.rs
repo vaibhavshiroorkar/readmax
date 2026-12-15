@@ -44,7 +44,10 @@ pub async fn catalog_allow_writes(
     allow_writes(app, folder.path).await
 }
 
-fn folder(store: &State<'_, SharedStore>, id: i64) -> Result<crate::library::models::Folder> {
+pub(crate) fn folder(
+    store: &State<'_, SharedStore>,
+    id: i64,
+) -> Result<crate::library::models::Folder> {
     store
         .lock()
         .map_err(|_| Error::Internal("store lock poisoned".into()))?
@@ -143,6 +146,8 @@ async fn download(app: AppHandle, args: DownloadArgs, tree: String) -> Result<Sa
                 url,
                 tree,
                 name: file,
+                cookies: false,
+                user_agent: None,
             })
             .map_err(|e| Error::Internal(e.to_string()))
     })

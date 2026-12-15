@@ -90,10 +90,36 @@ pub struct HttpText {
 
 /// A book to download into a folder grant (a tree URI), under `name`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TreeDownloadArgs {
     pub url: String,
     pub tree: String,
     pub name: String,
+    /// Send the cookies the Internet tab's WebView holds for the link: a
+    /// site's download may need its login.
+    pub cookies: bool,
+    /// The WebView's own, so the site sees the same browser.
+    pub user_agent: Option<String>,
+}
+
+/// The Internet tab's web view, in CSS pixels from the app page's top left.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct SiteBounds {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SiteArgs {
+    pub url: String,
+    pub bounds: SiteBounds,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SiteVisible {
+    pub visible: bool,
 }
 
 /// The name the folder gave the file: it may add " (1)" to a taken name.

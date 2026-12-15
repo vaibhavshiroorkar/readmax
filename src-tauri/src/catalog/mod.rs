@@ -6,12 +6,12 @@
 pub mod commands;
 #[cfg(desktop)]
 mod desktop;
-mod name;
+pub(crate) mod name;
 
 use serde::{Deserialize, Serialize};
 
 #[cfg(desktop)]
-pub use desktop::Http;
+pub use desktop::{Http, free_path};
 
 /// A feed as text, for the page's OPDS parser.
 #[derive(Debug, Serialize, Deserialize)]
