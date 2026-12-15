@@ -142,9 +142,16 @@ export function syncNow(): Promise<void> {
   return running;
 }
 
+/** A pull this recent makes another before a book opens redundant: the
+ *  other device pushes only 30 s after its last page turn anyway. */
+const FRESH_PULL_MS = 30_000;
+
 /** Before a book opens: sync, but wait at most `ms` so a slow network
- *  never holds the book back. */
-export function syncBeforeOpen(ms = 3000): Promise<void> {
+ *  never holds the book back, and not at all right after a pull. */
+export function syncBeforeOpen(ms = 3000, now = Date.now()): Promise<void> {
+  const last = status.lastSynced;
+  if (!running && last !== null && now - last < FRESH_PULL_MS)
+    return Promise.resolve();
   return Promise.race([
     syncNow(),
     new Promise<void>((done) => window.setTimeout(done, ms)),
