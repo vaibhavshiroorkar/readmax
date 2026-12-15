@@ -517,3 +517,13 @@ The user asked for sync in the next version ("Turn sync on in this version as we
 - **No prompt before opening.** The book opens at the newest place and offers the way back. A prompt would hold the book closed while the user decides, for what is almost always the place they want.
 - **The Google desktop client stays out of git.** Google treats its secret as public, but the user chose to keep it out: `build.rs` reads it from the environment or `~/.readmax/google-client.env`, and the release workflow fails without it. Runner-up: commit it, which Google's own docs allow.
 - **Would change it:** highlights and notes (M6) need a merge by ID, so they get their own file per device rather than growing this one.
+
+## 2026-12-15: the Internet tab is a web view inside Readmax
+
+The user asked for an "internet tab on the left for anna archive and stuff" (design: [2026-12-13-website-sources-design.md](superpowers/specs/2026-12-13-website-sources-design.md), approved 2026-12-15).
+
+- **Picked:** an in-app web view under an Internet item in the side menu. Windows: a Tauri child web view in the main window (Tauri's `unstable` feature), whose downloads `on_download` moves into a library folder. Android: a plain WebView from the library plugin, laid over the app, whose downloads go through the Online library download code. Readmax draws the bar above it.
+- **Why not Tauri on Android too:** wry keeps one web view per Android activity and has no download hook there (verified in the wry 0.58.2 source).
+- **Runner-up:** the user's own browser plus "Open with Readmax". The site would not be inside the app, which is what the user asked for.
+- **Still no presets.** The site list starts empty; the user adds sites (the 2026-12-12 decision).
+- **Would change it:** sites the user needs failing in the Android WebView (a captcha loop). Android then falls back to the runner-up.

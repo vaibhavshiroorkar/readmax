@@ -1,4 +1,6 @@
-# Internet tab: book websites inside Readmax (proposal, waiting for approval)
+# Internet tab: book websites inside Readmax
+
+Approved by the user on 2026-12-15 ("Approve, build it").
 
 The user asked on 2026-12-13 to use Online library "as browser like anna
 archive, z library", and on 2026-12-14 for an "internet tab on the left for
