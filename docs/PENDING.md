@@ -129,7 +129,14 @@ Later font work: bundle more open fonts (Bitter, Merriweather, Source Serif, Cha
 The user: "Move settings to above account. Move folder inside setting. Add sync for account."
 
 - [x] **Settings above Account, Folders and rules inside Settings.** Built: Settings is its own drawer entry above Account; Folders and rules left the drawer and leads the Settings list; Account lost its "App settings" link. `Sidebar.test.tsx` checks the order (failed on the old sidebar). Checked in the browser at phone width with a mock backend, and on the emulator (debug APK, 2026-12-14): drawer order, the Settings list, Folders and rules with its + button, Back from it to Settings, Account with no back button. Released in 0.4.25.
-- [x] **Sync for the account** (M5 below). [The sync design](superpowers/specs/2026-12-14-sync-design.md), approved 2026-12-15 ("Turn sync on in this version as well"). Built 2026-12-15: reading positions sync through each device's file in the Drive app-data folder, on by default after sign-in; the Account page has On/Off, Last synced and Sync now; the reader says when another device moved the book. Checked: unit tests, the browser with a mock Drive, the emulator against real Drive with a simulated second device (the note's "Checked" section). Released in 0.4.28. Not checked: Windows sign-in end to end.
+- [x] **Sync for the account** (M5 below). [The sync design](superpowers/specs/2026-12-14-sync-design.md), approved 2026-12-15 ("Turn sync on in this version as well"). Built 2026-12-15: reading positions sync through each device's file in the Drive app-data folder, on by default after sign-in; the Account page has On/Off, Last synced and Sync now; the reader says when another device moved the book. Checked: unit tests, the browser with a mock Drive, the emulator against real Drive with a simulated second device (the note's "Checked" section). Released in 0.4.28. Windows checked on the user's PC 2026-12-15 (below).
+
+## Requested 2026-12-15: books on both devices
+
+The user, after 0.4.28: "sync doesnt work readmax". Checked on their PC and in Drive: sync runs on both devices, but the PC library (6 test books) and the phone share no book, so no place moves. Sync matches books by file hash and carries places only. Asked what they expected, they answered "Books on both devices".
+
+- [ ] **Book sync**: a book added on one device appears on the others. Needs a design note and the tech-decision skill first (costly to reverse): where the files live (Drive app-data folder counts against the user's 15 GB, `drive.file` scope, or the existing Share my library over Wi-Fi), large files, deletes, and what the privacy policy must say.
+- [ ] Suggestion: until then, Account could say when the other device's books are not in this library, so a clean sync with nothing to move does not look broken.
 
 ## M5: Sync (v0.6.0)
 
@@ -137,7 +144,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 - [x] You: create the Google Cloud project and the Desktop client. The client lives outside git, in `~/.readmax/google-client.env` (build.rs).
 - [x] Sign-in: on the emulator, sign-in works with the maintainer's account, and later `authorize()` calls return a token with no prompt (sync ran on every return to the app, 2026-12-15).
-- [ ] Sign in on Windows and sync once, by hand: the consent page opens in your browser.
+- [x] Sign in on Windows and sync once, by hand. Verified 2026-12-15 on the installed 0.4.28 through WebView DevTools: a refresh token in Credential Manager, this PC's `positions-<device>.json` in Drive, and the phone's file downloaded and cached.
 - [ ] Research still open: CFI drift. Does a CFI saved on the phone land on the same paragraph on the PC? Test with one book on both before trusting the text-snippet fallback.
 - [x] Google Drive app-data folder: list, read and write each device's file (`src/sync/drive.ts`).
 - [x] One file per device, merge on read (built as a whole-file snapshot, not an append-only log; see the design note, "Built differently").
@@ -146,7 +153,7 @@ Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verif
 
 Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-design.md) (waiting for approval). Each ends with a test build, checked on the emulator and Windows:
 
-- [ ] S0 Sign-in works: Android verified on the emulator; Windows by hand (above). The client is baked in at build time, not committed.
+- [x] S0 Sign-in works: Android verified on the emulator and the user's phone (its file is in Drive); Windows verified on the user's PC (above). The client is baked in at build time, not committed.
 - [x] S1 Drive files: list, read and write this device's `positions-<device>.json`, tested against a fake Drive (`engine.test.ts`) and real Drive on the emulator.
 - [x] S2 Merge: newest `updatedAt` wins, a tie keeps the local place; unit tests in `deviceFile.test.ts` and `store/sync.rs`. No `seq`.
 - [x] S3 Sync engine (`src/sync/`): pull at launch, on return and before a book opens; push 30 s after page turns, on close and when the app hides. State in localStorage, not a `sync_state` table.
