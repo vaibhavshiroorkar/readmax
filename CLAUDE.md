@@ -39,6 +39,24 @@
 - Windows sign-in needs `~/.readmax/google-client.env` (README, "Google
   sign-in setup"). It is outside git on purpose; never commit its values.
 
+## Driving a debug build
+
+- Windows: `npx tauri build --debug --no-bundle --config
+'{"identifier":"com.readmax.check"}'`, then start `readmax.exe` with
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`. The
+  other identifier gives an empty data folder and gets past the
+  single-instance hand-over to an installed Readmax that is running.
+- Android debug APK: `adb forward tcp:9444 localabstract:<socket>`, the
+  socket being the `webview_devtools_remote_<pid>` in `/proc/net/unix`.
+  The Internet tab's WebView shows up as a page there too.
+- Then `node scripts/debug/cdp-eval.mjs <port> <url-part> "<js>"` runs
+  JavaScript in a page. Use it, not Playwright's `connectOverCDP`, which
+  takes over downloads (the Internet tab then never sees them).
+- A navigation started by script has no user gesture, so Chromium's Back
+  skips it (`canGoBack()` is false). Test Back after a real tap.
+- In Git Bash, set `MSYS_NO_PATHCONV=1` before `adb shell` with a
+  `/sdcard/...` path, or Bash rewrites it into a Windows path.
+
 ## Working on the page
 
 - Iterate on layout and CSS in the browser first: `npm run dev`, with the
