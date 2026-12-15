@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Smoother page turns. The page used to be repainted on every frame of a turn; now it slides as one layer, which cuts the drawing work of a turn about three times on the Android emulator.
+- Books open sooner when you are signed in: Readmax no longer waits for Google Drive before opening a book when it synced in the last 30 seconds.
+- A book fades in once its first page is ready, instead of showing a blank page and then the text. "Opening..." shows only when opening takes a moment.
+- The Define sheet slides up once, with the meaning already in it, instead of growing after it lands.
+
 ## 0.4.29 (2026-12-15)
 
 - Internet, a new item in the side menu: add the sites you get books from and browse them inside Readmax. A book you download there goes straight into your library folder and shows up in the library; a file that is not a book (EPUB, PDF, CBZ) is refused. The bar above a site has Close, Back, Reload and Open in browser, and the site stays open while you visit other screens. Readmax lists no sites of its own.
