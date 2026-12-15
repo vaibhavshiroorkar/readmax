@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.30 (2026-12-16)
+
 - Smoother page turns. The page used to be repainted on every frame of a turn; now it slides as one layer, which cuts the drawing work of a turn about three times on the Android emulator.
 - Books open sooner when you are signed in: Readmax no longer waits for Google Drive before opening a book when it synced in the last 30 seconds.
 - A book fades in once its first page is ready, instead of showing a blank page and then the text. "Opening..." shows only when opening takes a moment.
