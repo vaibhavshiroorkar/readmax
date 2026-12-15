@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.28 (2026-12-15)
+
 - Sync your place in each book between your phone and PC. Sign in with Google under Account and sync is on: Readmax keeps a small file for each device in a hidden folder of your own Google Drive. A book opens where you last read it on any device, and says so with a way back when it jumped. While you read, a newer place from another device shows with Go there. Account shows when it last synced, with Sync now and an Off switch.
 
 ## 0.4.27 (2026-12-15)
