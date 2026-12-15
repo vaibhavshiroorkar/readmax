@@ -54,6 +54,7 @@ export function Sidebar({
     { to: { kind: "all" }, label: "All books", icon: "books" },
     { to: { kind: "files" }, label: "My files", icon: "file" },
     { to: { kind: "catalogs" }, label: "Online library", icon: "globe" },
+    { to: { kind: "internet" }, label: "Internet", icon: "compass" },
   ];
   if (books.some((book) => inView(book, { kind: "missing" })))
     items.push({

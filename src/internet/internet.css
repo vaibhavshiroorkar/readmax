@@ -1,0 +1,70 @@
+/* An open site fills the rest of the screen: the web view is drawn by
+   native code over .site-hole, so the page must not scroll under it. */
+.lib-main:has(.site-browser) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.site-browser {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.site-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 3rem;
+  margin-left: -0.5rem;
+}
+
+.site-where {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 0 0.25rem;
+}
+
+.site-title,
+.site-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-title {
+  font-weight: 600;
+}
+
+.site-host {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.site-note {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.site-error {
+  color: var(--danger);
+}
+
+.site-hole {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -2rem;
+  background: var(--fill);
+}
+
+@media (max-width: 760px) {
+  .site-hole {
+    margin: 0 -1rem;
+  }
+}

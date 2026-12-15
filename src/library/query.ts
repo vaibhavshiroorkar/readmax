@@ -10,7 +10,18 @@ export type View =
   | { kind: "duplicates" }
   | { kind: "missing" }
   | { kind: "catalogs" }
+  | { kind: "internet" }
   | { kind: "settings"; category?: SettingsCategory };
+
+/** Views that show a page of their own rather than books: no search box,
+ *  no pull to refresh. */
+export function isPageView(view: View): boolean {
+  return (
+    view.kind === "settings" ||
+    view.kind === "catalogs" ||
+    view.kind === "internet"
+  );
+}
 
 export type SortKey =
   "manual" | "title" | "author" | "added" | "opened" | "progress";
@@ -37,6 +48,7 @@ export function inView(b: BookEntry, view: View): boolean {
     case "group":
     case "files":
     case "catalogs":
+    case "internet":
     case "settings":
       return true;
     case "duplicates":

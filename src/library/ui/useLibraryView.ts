@@ -65,6 +65,7 @@ const TITLES: Record<View["kind"], string> = {
   duplicates: "Duplicates",
   missing: "Missing files",
   catalogs: "Online library",
+  internet: "Internet",
   settings: "Settings",
 };
 

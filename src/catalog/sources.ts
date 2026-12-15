@@ -2,6 +2,7 @@
 // user adds (DECISIONS.md, "online catalogs"). Kept per device, like the
 // reader settings.
 import { logFailure } from "../util/log";
+import { webLink } from "../util/webLink";
 
 export interface Source {
   id: string;
@@ -57,14 +58,7 @@ export function loadSources(store: Storage = localStorage): Source[] {
 }
 
 export function addSource(store: Storage, link: string, title: string): Source {
-  let url: URL;
-  try {
-    url = new URL(link.trim());
-  } catch {
-    throw new Error("Enter a web link, starting with http:// or https://.");
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:")
-    throw new Error("Enter a web link, starting with http:// or https://.");
+  const url = webLink(link);
   if (loadSources(store).some((s) => s.url === url.href))
     throw new Error("That catalog is already in the list.");
   const saved = read(store);

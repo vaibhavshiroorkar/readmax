@@ -18,14 +18,13 @@ import type { Download, Feed, Publication } from "./feed";
 import { FeedView } from "./FeedView";
 import { loadSources, type Source } from "./sources";
 import { SourceList } from "./SourceList";
+import { useSaveFolder } from "./useSaveFolder";
 import "./catalog.css";
 
 type Page =
   | { kind: "loading" }
   | { kind: "failed"; message: string }
   | { kind: "ready"; feed: Feed };
-
-const FOLDER_KEY = "readmax.catalogs.folder";
 
 export function CatalogsView({ folders }: { folders: Folder[] }) {
   const [sources, setSources] = useState(() => loadSources());
@@ -34,9 +33,7 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
   const [trail, setTrail] = useState<string[]>([]);
   const [page, setPage] = useState<Page>({ kind: "loading" });
   const [root, setRoot] = useState<Feed | null>(null);
-  const [folderId, setFolderId] = useState<number | null>(
-    () => Number(localStorage.getItem(FOLDER_KEY)) || null,
-  );
+  const { target, pick } = useSaveFolder(folders);
   const [saving, setSaving] = useState<Record<string, Saving>>({});
   /** Bumped by "Try again": the same URL loads again. */
   const [attempt, setAttempt] = useState(0);
@@ -81,10 +78,6 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
     setRoot(null);
     go([s.url]);
   };
-
-  const target =
-    folders.find((f) => f.id === folderId) ??
-    (folders.length ? folders[0] : null);
 
   async function save(pub: Publication, dl: Download) {
     if (!target) return;
@@ -157,14 +150,7 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
         )}
       </div>
 
-      <SaveTarget
-        folders={folders}
-        target={target}
-        onPick={(id) => {
-          setFolderId(id);
-          localStorage.setItem(FOLDER_KEY, String(id));
-        }}
-      />
+      <SaveTarget folders={folders} target={target} onPick={pick} />
 
       {page.kind === "loading" && (
         <p className="catalog-note" role="status">

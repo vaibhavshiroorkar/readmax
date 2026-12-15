@@ -1,7 +1,7 @@
 // The start screen: the library, with folders, shelves, tags and series.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pickBook, type BookEntry } from "../books";
-import { displayTitle } from "../query";
+import { displayTitle, isPageView } from "../query";
 import { Icon } from "../../ui/Icon";
 import {
   addPickedFolder,
@@ -82,8 +82,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       !drawer &&
       !selecting &&
       requestedDetails === null &&
-      view.kind !== "settings" &&
-      view.kind !== "catalogs",
+      !isPageView(view),
     () =>
       rescanAll(lib.folders.map((f) => f.id))
         .then(lib.reload)
@@ -163,13 +162,16 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
 
-  const showFind =
-    view.kind !== "settings" && view.kind !== "catalogs" && !noLibrary;
+  const showFind = !isPageView(view) && !noLibrary;
   const showPath = view.kind === "all" || view.kind === "group";
   // Folders and rules says "Use + to add a folder", so + stays on that page.
   const inFolders = view.kind === "settings" && view.category === "folders";
+  // The Internet tab's site would cover +.
   const showAdd =
-    (view.kind !== "settings" || inFolders) && !selecting && !drawer;
+    (view.kind !== "settings" || inFolders) &&
+    view.kind !== "internet" &&
+    !selecting &&
+    !drawer;
 
   return (
     <div className="lib" data-selecting={selecting || undefined}>
@@ -236,6 +238,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onDetails={(b) => setRequestedDetails({ hash: b.hash })}
           onGroupMenu={groupMenu.show}
           run={run}
+          covered={drawer}
         />
       </main>
       {showAdd && (

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { memoryStorage } from "../util/memoryStorage";
 import {
   addSource,
   hiddenBuiltIns,
@@ -16,19 +17,7 @@ vi.mock("../util/log", () => ({
   },
 }));
 
-function memory(): Storage {
-  const data = new Map<string, string>();
-  return {
-    getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => void data.set(k, v),
-    removeItem: (k) => void data.delete(k),
-    clear: () => data.clear(),
-    key: () => null,
-    get length() {
-      return data.size;
-    },
-  };
-}
+const memory = memoryStorage;
 
 describe("catalog sources", () => {
   it("starts with Project Gutenberg and the Internet Archive", () => {

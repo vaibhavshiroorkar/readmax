@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { CatalogsView } from "../../catalog/CatalogsView";
+import { InternetView } from "../../internet/InternetView";
 import { SettingsView } from "../../settings/SettingsView";
 import type { LibraryState } from "../useLibrary";
 import { BookViews } from "./BookViews";
@@ -14,12 +15,15 @@ export function LibraryPage({
   lib,
   version,
   noLibrary,
+  covered,
   ...actions
 }: Omit<BookProps, "dir"> & {
   lv: LibraryView;
   lib: LibraryState;
   version: string | null;
   noLibrary: boolean;
+  /** The side menu is open over the page. */
+  covered: boolean;
 }) {
   const { view, setView } = lv;
   switch (view.kind) {
@@ -40,6 +44,8 @@ export function LibraryPage({
       );
     case "catalogs":
       return <CatalogsView folders={lib.folders} />;
+    case "internet":
+      return <InternetView folders={lib.folders} covered={covered} />;
     case "files":
       return (
         <MyFiles
