@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.33 (2026-12-16)
+
 - Places are now your own sub-libraries. Add a place asks only for a name and opens it, empty; + then has From your library, where you tick the groups and books it holds. All books still shows everything. Holding a group gives Add to a place, and so does selecting books; inside a place, Remove from takes them out again. A group opened in a place shows the place in its path, and Back returns there. Places sync to your other devices with your account; a group shows in a place there when that device has a group of the same name. Places from 0.4.31 become places holding their group.
 - Check for updates, in Settings, About: asks for a newer Readmax now and offers to install it.
 - The update notice has a close button. A version you close stays hidden, also after a restart; a newer version shows again.
