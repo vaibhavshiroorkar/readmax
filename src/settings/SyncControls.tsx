@@ -1,7 +1,5 @@
-// Account, signed in: whether this device syncs, and how the last sync went.
+// Time texts for Account's Sync section (SyncSection).
 import { useEffect, useState } from "react";
-import { setSyncOn, syncNow } from "../sync/sync";
-import { useSyncStatus } from "../sync/useSync";
 
 /** "just now", "5 minutes ago", "3 hours ago", or a date for older. */
 export function sinceText(then: number, now: number): string {
@@ -21,61 +19,4 @@ export function useNow(): number {
     return () => window.clearInterval(timer);
   }, []);
   return now;
-}
-
-export function SyncControls() {
-  const status = useSyncStatus();
-  const now = useNow();
-  const last = status.lastSynced
-    ? `Last synced ${sinceText(status.lastSynced, now)}.`
-    : "Not synced yet.";
-  return (
-    <div className="settings-sync">
-      <p className="sheet-label">Sync your place in each book</p>
-      <div className="seg">
-        {(
-          [
-            [true, "On"],
-            [false, "Off"],
-          ] as const
-        ).map(([on, label]) => (
-          <button
-            key={label}
-            aria-pressed={status.on === on}
-            onClick={() => setSyncOn(on)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {status.on ? (
-        <>
-          <p className="settings-note" role="status">
-            {status.running ? "Syncing..." : last}
-          </p>
-          {status.error && (
-            <p className="settings-error" role="alert">
-              {status.error}
-            </p>
-          )}
-          <button
-            className="settings-link"
-            disabled={status.running}
-            onClick={() => void syncNow()}
-          >
-            Sync now
-          </button>
-        </>
-      ) : (
-        <p className="settings-note">
-          Your place stays on this device. Turn sync on to pick up on your other
-          devices where you left off.
-        </p>
-      )}
-      <p className="settings-note">
-        Readmax keeps your places in a hidden folder in your own Google Drive
-        that only Readmax can read.
-      </p>
-    </div>
-  );
 }

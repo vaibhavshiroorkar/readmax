@@ -3,7 +3,9 @@ package com.readmax.library
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Environment
 import android.os.SystemClock
+import android.util.Log
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
@@ -22,6 +24,7 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.Executors
 import org.json.JSONObject
@@ -35,6 +38,11 @@ class ListTreeArgs {
 @InvokeArg
 class UriArgs {
     lateinit var uri: String
+}
+
+@InvokeArg
+class StartInArgs {
+    lateinit var startIn: String
 }
 
 @InvokeArg
@@ -493,6 +501,30 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun pickFolder(invoke: Invoke) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        startActivityForResult(invoke, intent, "onFolderPicked")
+    }
+
+    /**
+     * First launch: makes a folder in shared storage, such as
+     * Documents/Readmax, and opens the picker inside it, so keeping it takes
+     * "Use this folder" and "Allow". Scoped storage still lets an app make
+     * folders in Documents. If that fails, the picker opens at its default
+     * place, where its own New folder works.
+     */
+    @Command
+    fun pickFolderIn(invoke: Invoke) {
+        val path = invoke.parseArgs(StartInArgs::class.java).startIn
+        @Suppress("DEPRECATION") // Only to make the folder; access goes through the picker.
+        val dir = File(Environment.getExternalStorageDirectory(), path)
+        val made = dir.isDirectory || dir.mkdirs()
+        if (!made) Log.w("Readmax", "SETUP could not make $path; opening the picker at its default")
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            if (made) {
+                val start = DocumentsContract.buildDocumentUri(
+                    "com.android.externalstorage.documents", "primary:$path")
+                putExtra(DocumentsContract.EXTRA_INITIAL_URI, start)
+            }
+        }
         startActivityForResult(invoke, intent, "onFolderPicked")
     }
 

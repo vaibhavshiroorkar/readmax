@@ -11,8 +11,7 @@ import { syncNow } from "../sync/sync";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import { setBookSyncOn } from "../sync/books/bookSync";
-import { BookSyncControls } from "./BookSyncControls";
-import { SyncControls } from "./SyncControls";
+import { SyncSection } from "./SyncSection";
 
 type State =
   | { kind: "checking" }
@@ -49,7 +48,9 @@ export function AccountCategory() {
   async function startSignIn() {
     setState({ kind: "signingIn" });
     try {
-      await signIn();
+      // One Google screen for both parts; both start on.
+      await signIn({ books: true });
+      setBookSyncOn(true);
       setState(await current());
       void syncNow();
     } catch (e) {
@@ -83,8 +84,8 @@ export function AccountCategory() {
     <>
       {state.kind !== "signedIn" && (
         <p className="settings-note">
-          Sign in to pick up on your phone where you stopped on your PC, and
-          back.
+          Sign in to have the same books on all your devices, and pick up where
+          you stopped.
         </p>
       )}
       <div className="settings-account">{body()}</div>
@@ -141,8 +142,7 @@ export function AccountCategory() {
                 ? `Signed in as ${state.name}`
                 : "Signed in to Google"}
             </p>
-            <SyncControls />
-            <BookSyncControls />
+            <SyncSection />
             <button
               className="settings-link"
               onClick={() => void startSignOut()}

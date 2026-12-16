@@ -24,6 +24,7 @@ import { isAndroid } from "../../ui/platform";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
 import { AddBooksSheet } from "./AddBooksSheet";
 import { BookDetails } from "./BookDetails";
+import { FolderSetup } from "./FolderSetup";
 import { useGroupMenu, type RunChange } from "./GroupMenu";
 import { GroupPath } from "./GroupPath";
 import { ImportDialog } from "./ImportDialog";
@@ -355,6 +356,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           }
         />
       )}
+      <FolderSetup onAdded={lib.reload} />
     </div>
   );
 }

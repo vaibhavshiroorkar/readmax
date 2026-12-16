@@ -8,8 +8,8 @@ use crate::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, CopyIntoTreeArgs, DeviceState,
     DirListing, DocEntry, DriveDownloadArgs, DriveUploadArgs, DriveUploaded, GoogleToken,
     HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result, SharePairArgs,
-    SharePaired, SiteArgs, SiteBounds, SiteVisible, TokenArgs, TreeDownloadArgs, TreeListing,
-    TreeSaved, UriArgs, WebArgs,
+    SharePaired, SiteArgs, SiteBounds, SiteVisible, StartInArgs, TokenArgs, TreeDownloadArgs,
+    TreeListing, TreeSaved, UriArgs, WebArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -28,6 +28,14 @@ pub struct Library<R: Runtime>(PluginHandle<R>);
 impl<R: Runtime> Library<R> {
     pub fn pick_folder(&self) -> Result<Picked> {
         Ok(self.0.run_mobile_plugin("pickFolder", ())?)
+    }
+
+    /// First launch: makes `start_in` (e.g. `Documents/Readmax`) and opens
+    /// the folder picker inside it.
+    pub fn pick_folder_in(&self, start_in: String) -> Result<Picked> {
+        Ok(self
+            .0
+            .run_mobile_plugin("pickFolderIn", StartInArgs { start_in })?)
     }
 
     /// One book file, with read access that outlasts a restart. The dialog

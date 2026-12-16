@@ -28,8 +28,8 @@ pub use models::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, CopyIntoTreeArgs, DeviceState,
     DirListing, DocEntry, DriveDownloadArgs, DriveUploadArgs, DriveUploaded, GoogleToken,
     HttpGetArgs, HttpText, ListMethod, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs,
-    SharePairArgs, SharePaired, SiteArgs, SiteBounds, SiteVisible, TokenArgs, TreeDownloadArgs,
-    TreeListing, TreeSaved, UriArgs, WebArgs,
+    SharePairArgs, SharePaired, SiteArgs, SiteBounds, SiteVisible, StartInArgs, TokenArgs,
+    TreeDownloadArgs, TreeListing, TreeSaved, UriArgs, WebArgs,
 };
 
 /// Access the plugin from any Tauri manager (app, window, webview).

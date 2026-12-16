@@ -227,3 +227,26 @@
 .update-check .settings-note:empty {
   display: none;
 }
+
+/* Sync's Advanced part: each part of sync, mobile data, Sync now. */
+.settings-advanced {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+/* A wrapper, since older WebViews ignore display on <details> itself. */
+.settings-advanced-body {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}
+
+.settings-advanced > summary {
+  padding: 0.5rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-advanced[open] > summary {
+  margin-bottom: 0.25rem;
+}

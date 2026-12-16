@@ -15,6 +15,13 @@ pub struct UriArgs {
     pub uri: String,
 }
 
+/// A folder under the phone's shared storage, such as `Documents/Readmax`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StartInArgs {
+    pub start_in: String,
+}
+
 /// The color behind Android's status and navigation bars, so they match the
 /// page. `light` asks for dark bar icons.
 #[derive(Debug, Clone, Serialize, Deserialize)]

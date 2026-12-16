@@ -98,21 +98,26 @@ pub async fn pick_library_folder(
 }
 
 /// Android: the system folder picker (Storage Access Framework). The Kotlin
-/// side keeps read access to the picked tree across restarts.
+/// side keeps read access to the picked tree across restarts. `start_in`
+/// (first launch only) makes that shared-storage folder and opens the
+/// picker inside it.
 #[cfg(mobile)]
 #[tauri::command]
 pub async fn pick_library_folder(
     app: AppHandle,
     store: State<'_, SharedStore>,
     lib: State<'_, LibraryState>,
+    start_in: Option<String>,
 ) -> Result<Option<Preview>> {
     use tauri_plugin_library::LibraryExt;
     let picker = app.clone();
     let picked = blocking(move || {
-        picker
-            .library()
-            .pick_folder()
-            .map_err(|e| Error::Internal(format!("folder picker: {e}")))
+        let library = picker.library();
+        match start_in {
+            Some(path) => library.pick_folder_in(path),
+            None => library.pick_folder(),
+        }
+        .map_err(|e| Error::Internal(format!("folder picker: {e}")))
     })
     .await?;
     let Some(uri) = picked.uri else {

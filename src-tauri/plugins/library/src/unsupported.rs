@@ -26,6 +26,10 @@ impl<R: Runtime> Library<R> {
         Err(Error::Unsupported("Folder picking"))
     }
 
+    pub fn pick_folder_in(&self, _start_in: String) -> Result<Picked> {
+        Err(Error::Unsupported("Folder picking"))
+    }
+
     pub fn pick_file(&self) -> Result<Picked> {
         Err(Error::Unsupported("File picking"))
     }
