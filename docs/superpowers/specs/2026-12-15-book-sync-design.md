@@ -71,7 +71,7 @@ Checks so a damaged copy never enters the library:
 
 ## Main folder (addition, 2026-12-16)
 
-The user asked: "Add option for main folder, this is the folder where all the books will be stored, synced, downloaded, etc". It replaces the per-platform download places this note first named (`Documents\Readmax` on Windows, app storage on Android). Status: proposed, waiting for the user's OK.
+The user asked: "Add option for main folder, this is the folder where all the books will be stored, synced, downloaded, etc". It replaces the per-platform download places this note first named (`Documents\Readmax` on Windows, app storage on Android). Status: approved by the user 2026-12-16, with the two answers below.
 
 Today Online library and the Internet tab already share one save folder: the last one picked, else the first library folder, kept in `localStorage` (`src/catalog/useSaveFolder.ts`, verified). The main folder makes that a real setting.
 
@@ -82,6 +82,9 @@ Today Online library and the Internet tab already share one save folder: the las
 - **New users:** the first library folder they add becomes the main folder. On Windows, with no folder yet, the first save creates `Documents\Readmax` and adds it. On Android, Readmax cannot create a shared folder without the picker (SAF), so the first save asks the user to pick one; the picker asks for write access.
 - **Changing it:** books stay where they are, and only new books go to the new folder. The old folder stays in the library. Moving files is slow on Android (copy and delete through SAF) and can fail halfway on a large library. Book identity is the content hash, so moving would change nothing for places or sync anyway.
 - **Removing the main folder from the library:** the next folder in the list becomes main, and Settings says so.
+- **Open a file** (a book from outside the library) copies the book into the main folder, so it stays in the library and syncs. The original stays where it was. A book already in the library (same hash) is not copied again.
+
+Answers (2026-12-16): books stay where they are when the main folder changes; Open a file copies into the main folder. Both were the recommended choices.
 
 ## Deletes
 
