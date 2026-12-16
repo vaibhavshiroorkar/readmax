@@ -104,7 +104,11 @@
    The next step refuses to run while tracked files have changes.
 2. `npm run release:prepare -- X.Y.Z "short title"` bumps every version
    file, stamps the changelog, commits and tags. It also refuses an empty
-   Unreleased section.
+   Unreleased section. If it stops at `cargo update ... --offline` with
+   "no matching package" (the local crate index lacks entries; seen on
+   0.4.35), undo its edits with `git checkout -- <the bumped files>`, run
+   `cargo fetch` in `src-tauri` (it reads Cargo.lock and changes nothing),
+   and run it again.
 3. Start the release runner on this PC, detached so that a session
    restart does not kill it mid-job (that happened on 0.4.25), and with
    Git first on PATH so that `bash` in the workflow means Git Bash, not
