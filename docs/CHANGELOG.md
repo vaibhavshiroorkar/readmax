@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.35 (2026-12-17)
+
 - Remove from library works on any number of selected books, not only one. It asks first, saying how many.
 
 ## 0.4.34 (2026-12-17)
