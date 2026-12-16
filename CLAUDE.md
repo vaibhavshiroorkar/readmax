@@ -82,6 +82,15 @@
   missing file (seen 2026-12-16). With several sessions running, give the
   worktree its own target folder: one full build, about 10 minutes.
 
+## Before pushing Rust
+
+- The pre-push CI also runs clippy for Android (arm64), where
+  Windows-only code counts as unused and fails. Gate it with
+  `#[cfg(desktop)]`, and run that step alone first: it is the clippy line in
+  `scripts/ci_local.sh` under "Android check".
+- A Tauri command with more than 7 arguments fails clippy. Take one
+  `Deserialize` struct from the page instead.
+
 ## Process
 
 - A medium UI feature gets one short design note, approved once. Skip a
