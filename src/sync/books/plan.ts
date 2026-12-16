@@ -1,0 +1,168 @@
+// Decides what one book sync does, from this device's library, the other
+// devices' lists and the Readmax folder in Drive. Pure, so the tests cover
+// every rule (plan.test.ts); bookSync.ts carries the plan out.
+import { newestEntries, type LibraryEntry } from "./libraryFile";
+
+/** A book this device has a present file for (Rust: SyncBook). */
+export interface LocalBook {
+  hash: string;
+  title: string | null;
+  author: string | null;
+  format: string;
+  size: number;
+  name: string;
+  addedAt: number;
+}
+
+export interface LocalDeleted {
+  hash: string;
+  deletedAt: number;
+}
+
+/** A file in the Readmax folder in Drive. */
+export interface DriveBook {
+  id: string;
+  hash: string;
+  name: string;
+  size: number;
+  md5: string;
+  trashed: boolean;
+  createdTime: string;
+}
+
+export interface PlanInput {
+  books: LocalBook[];
+  deleted: LocalDeleted[];
+  /** Other devices' lists. */
+  remote: LibraryEntry[][];
+  drive: DriveBook[];
+  /** Drive file id -> hash, for every copy this device saw in the folder. */
+  seen: Record<string, string>;
+  /** Hash -> the `at` of the entry a download was made for. A download is
+   *  the same book arriving, not a new add, so it must not outrank a delete
+   *  made elsewhere while it was on its way. */
+  origins: Record<string, number>;
+  now: number;
+}
+
+export interface Plan {
+  /** Drive copies to fetch, one per book, with the entry they are for. */
+  downloads: (DriveBook & { at: number })[];
+  /** Books Drive has no copy of. */
+  uploads: LocalBook[];
+  /** Deletes to apply here: newer than this device's add. */
+  deletes: { hash: string; at: number }[];
+  /** Drive copies to move to Drive's trash: deleted books and duplicates. */
+  trash: string[];
+  /** This device's list, as it stands once the deletes are applied. */
+  own: LibraryEntry[];
+  /** The next `seen`: the copies alive in Drive now. */
+  seen: Record<string, string>;
+}
+
+function byCreated(a: DriveBook, b: DriveBook): number {
+  return a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id);
+}
+
+export function planBookSync(input: PlanInput): Plan {
+  const alive = input.drive.filter((f) => !f.trashed).sort(byCreated);
+  const aliveByHash = new Map<string, DriveBook[]>();
+  for (const f of alive) {
+    const list = aliveByHash.get(f.hash) ?? [];
+    list.push(f);
+    aliveByHash.set(f.hash, list);
+  }
+
+  // Deletes any device made in Readmax. Readmax trashes the Drive copy of a
+  // deleted book itself, so a copy gone with one of these is no news.
+  const deletedSomewhere = new Set(input.deleted.map((d) => d.hash));
+  for (const list of input.remote)
+    for (const e of list) if (e.deleted) deletedSomewhere.add(e.hash);
+
+  // A copy this device saw alive that is now trashed or gone, with no other
+  // copy left and no delete in Readmax: the user deleted it in Drive.
+  const aliveIds = new Set(alive.map((f) => f.id));
+  const webDeleted = new Set<string>();
+  for (const [id, hash] of Object.entries(input.seen)) {
+    if (aliveIds.has(id) || aliveByHash.has(hash)) continue;
+    if (!deletedSomewhere.has(hash)) webDeleted.add(hash);
+  }
+
+  const ownBefore: LibraryEntry[] = [
+    ...input.books.map((b) => presentEntry(b, input.origins)),
+    ...input.deleted.map((d) => deletedEntry(d.hash, d.deletedAt)),
+    ...[...webDeleted].map((hash) => deletedEntry(hash, input.now)),
+  ];
+  // Own entries first: on a tie the local state stays.
+  const merged = newestEntries([ownBefore, ...input.remote]);
+  const local = new Map(input.books.map((b) => [b.hash, b]));
+
+  const plan: Plan = {
+    downloads: [],
+    uploads: [],
+    deletes: [],
+    trash: [],
+    own: [],
+    seen: Object.fromEntries(alive.map((f) => [f.id, f.hash])),
+  };
+
+  for (const [hash, entry] of merged) {
+    const here = local.get(hash);
+    const copies = aliveByHash.get(hash) ?? [];
+    if (entry.deleted) {
+      if (here && entry.at > presentAt(here, input.origins))
+        plan.deletes.push({ hash, at: entry.at });
+      plan.trash.push(...copies.map((c) => c.id));
+      continue;
+    }
+    // Two devices uploaded the same book at once: keep the oldest copy.
+    plan.trash.push(...copies.slice(1).map((c) => c.id));
+    if (here) {
+      if (copies.length === 0) plan.uploads.push(here);
+    } else if (copies.length > 0) {
+      plan.downloads.push({ ...copies[0], at: entry.at });
+    }
+  }
+
+  const gone = new Set(plan.deletes.map((d) => d.hash));
+  plan.own = [
+    ...input.books
+      .filter((b) => !gone.has(b.hash) && !webDeleted.has(b.hash))
+      .map((b) => presentEntry(b, input.origins)),
+    ...input.deleted.map((d) => deletedEntry(d.hash, d.deletedAt)),
+    ...plan.deletes.map((d) => deletedEntry(d.hash, d.at)),
+    ...[...webDeleted].map((hash) => deletedEntry(hash, input.now)),
+  ];
+  plan.own = dedupe(plan.own);
+  return plan;
+}
+
+function presentAt(b: LocalBook, origins: Record<string, number>): number {
+  return origins[b.hash] ?? b.addedAt;
+}
+
+function presentEntry(
+  b: LocalBook,
+  origins: Record<string, number>,
+): LibraryEntry {
+  return {
+    hash: b.hash,
+    at: presentAt(b, origins),
+    deleted: false,
+    title: b.title,
+    author: b.author,
+    format: b.format,
+    size: b.size,
+  };
+}
+
+function deletedEntry(hash: string, at: number): LibraryEntry {
+  return { hash, at, deleted: true };
+}
+
+/** One entry per book, the newest. */
+function dedupe(entries: LibraryEntry[]): LibraryEntry[] {
+  return [...newestEntries([entries]).values()].sort((a, b) =>
+    a.hash.localeCompare(b.hash),
+  );
+}

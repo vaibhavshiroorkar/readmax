@@ -19,12 +19,19 @@ export function accountName(reply: AboutReply | null): string | null {
   return reply?.user?.emailAddress ?? reply?.user?.displayName ?? null;
 }
 
-/** An access token, or null when not signed in. Never shows a screen. */
-export async function accessToken(): Promise<string | null> {
+/** What a token is for. `books`: book sync, which also needs the Readmax
+ *  folder in My Drive (drive.file). */
+export interface TokenFor {
+  books?: boolean;
+}
+
+/** An access token, or null when not signed in. Never shows a screen.
+ *  Windows has one sign-in for both scopes; Android asks per call. */
+export async function accessToken(want: TokenFor = {}): Promise<string | null> {
   if (isAndroid) {
     const { accessToken } = await invoke<{ accessToken: string | null }>(
       "plugin:library|google_authorize",
-      { args: { interactive: false } },
+      { args: { interactive: false, books: want.books ?? false } },
     );
     return accessToken;
   }
@@ -33,14 +40,15 @@ export async function accessToken(): Promise<string | null> {
 
 /** Windows opens the browser and waits for it; Android shows Google's own
  *  account and consent screens. */
-export async function signIn(): Promise<void> {
+export async function signIn(want: TokenFor = {}): Promise<void> {
+  const books = want.books ?? false;
   if (isAndroid) {
     await invoke("plugin:library|google_authorize", {
-      args: { interactive: true },
+      args: { interactive: true, books },
     });
     return;
   }
-  await invoke("account_sign_in");
+  await invoke("account_sign_in", { books });
 }
 
 /** Windows only: stop waiting for the browser. */

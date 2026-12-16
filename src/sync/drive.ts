@@ -22,7 +22,7 @@ export class DriveError extends Error {
   }
 }
 
-async function call(token: string, url: string, init: RequestInit = {}) {
+export async function call(token: string, url: string, init: RequestInit = {}) {
   const r = await fetch(url, {
     ...init,
     headers: { ...init.headers, Authorization: `Bearer ${token}` },
@@ -42,11 +42,15 @@ async function call(token: string, url: string, init: RequestInit = {}) {
   throw new DriveError(r.status, reason, message);
 }
 
-/** Every device's file, with the time Drive last changed it. */
-export async function listFiles(token: string): Promise<DriveFile[]> {
+/** Every device's file, with the time Drive last changed it. `prefix`
+ *  picks the kind: positions, or book sync's library lists. */
+export async function listFiles(
+  token: string,
+  prefix = "positions-",
+): Promise<DriveFile[]> {
   const query = new URLSearchParams({
     spaces: "appDataFolder",
-    q: "name contains 'positions-'",
+    q: `name contains '${prefix}'`,
     fields: "files(id,name,modifiedTime)",
     pageSize: "1000",
   });

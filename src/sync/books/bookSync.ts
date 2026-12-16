@@ -1,0 +1,312 @@
+// Book sync for the whole app: whether it is on, one run at a time, and what
+// the Account page shows. A run reads the lists and the Drive folder, plans
+// (plan.ts), applies deletes, publishes this device's list, then moves books
+// one at a time. It runs apart from position sync, so a long upload never
+// holds a page turn back.
+import { invoke } from "@tauri-apps/api/core";
+import { accessToken } from "../../account/google";
+import { isAndroid } from "../../ui/platform";
+import { logFailure } from "../../util/log";
+import * as drive from "../drive";
+import { DriveError } from "../drive";
+import { digest } from "../engine";
+import { deviceId } from "../sync";
+import { ensureFolder, freeSpace, listBooks, trash } from "./driveBooks";
+import {
+  buildLibraryFile,
+  libraryDeviceOf,
+  libraryFileName,
+  parseLibraryFile,
+  type LibraryEntry,
+} from "./libraryFile";
+import { planBookSync, type LocalBook, type LocalDeleted } from "./plan";
+
+const ON_KEY = "readmax.books.on";
+const DATA_KEY = "readmax.books.mobileData";
+const SEEN_KEY = "readmax.books.seen";
+const ORIGINS_KEY = "readmax.books.origins";
+const PUSHED_KEY = "readmax.books.pushed";
+const LISTS_KEY = "readmax.books.lists";
+const LAST_KEY = "readmax.books.lastSynced";
+const GIB = 1024 ** 3;
+/** Uploads stop before the account's free space falls under this. */
+export const DRIVE_RESERVE = GIB;
+/** The phone keeps this much free; past it, books wait in Drive. */
+export const PHONE_RESERVE = 2 * GIB;
+
+export interface BookSyncStatus {
+  on: boolean;
+  running: boolean;
+  /** What the current run is moving, for the Account page. */
+  action: "uploading" | "downloading" | null;
+  done: number;
+  total: number;
+  /** Books left for later, and why. */
+  waitingForWifi: number;
+  waitingForSpace: number;
+  driveFull: number;
+  lastSynced: number | null;
+  error: string | null;
+}
+
+/** What Rust lists (store/book_sync.rs, SyncLibrary). */
+interface SyncLibrary {
+  books: (LocalBook & { path: string })[];
+  deleted: LocalDeleted[];
+}
+
+interface DeviceState {
+  metered: boolean;
+  freeBytes: number | null;
+}
+
+let status: BookSyncStatus = {
+  on: localStorage.getItem(ON_KEY) === "1",
+  running: false,
+  action: null,
+  done: 0,
+  total: 0,
+  waitingForWifi: 0,
+  waitingForSpace: 0,
+  driveFull: 0,
+  lastSynced: Number(localStorage.getItem(LAST_KEY)) || null,
+  error: null,
+};
+const statusListeners = new Set<(s: BookSyncStatus) => void>();
+const changedListeners = new Set<() => void>();
+
+function setStatus(patch: Partial<BookSyncStatus>) {
+  status = { ...status, ...patch };
+  statusListeners.forEach((l) => l(status));
+}
+
+export function bookSyncStatus(): BookSyncStatus {
+  return status;
+}
+
+export function onBookSyncStatus(
+  listener: (s: BookSyncStatus) => void,
+): () => void {
+  statusListeners.add(listener);
+  return () => {
+    statusListeners.delete(listener);
+  };
+}
+
+/** A delete from another device changed the library; downloads report
+ *  through the folder scan instead. */
+export function onLibraryChanged(listener: () => void): () => void {
+  changedListeners.add(listener);
+  return () => {
+    changedListeners.delete(listener);
+  };
+}
+
+export function useMobileData(): boolean {
+  return localStorage.getItem(DATA_KEY) === "1";
+}
+
+export function setUseMobileData(on: boolean) {
+  if (on) localStorage.setItem(DATA_KEY, "1");
+  else localStorage.removeItem(DATA_KEY);
+  setStatus({});
+  if (on) void bookSyncNow();
+}
+
+/** Turns book sync on or off on this device. The caller has already asked
+ *  Google for the drive.file permission when turning it on. */
+export function setBookSyncOn(on: boolean) {
+  if (on) localStorage.setItem(ON_KEY, "1");
+  else localStorage.removeItem(ON_KEY);
+  setStatus({ on, error: null });
+  if (on) void bookSyncNow();
+}
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
+    return value && typeof value === "object" ? (value as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** What the Account page says when a run fails. */
+export function bookErrorText(e: unknown): string {
+  const text = e instanceof Error ? e.message : String(e);
+  if (e instanceof DriveError) {
+    if (e.status === 401)
+      return "Sign in again: Google ended Readmax's access.";
+    if (e.status === 403 && /insufficient/i.test(e.reason ?? ""))
+      return "Readmax may not keep books in your Drive. Turn book sync off and on again, and leave the Drive box ticked.";
+    if (e.reason === "storageQuotaExceeded")
+      return "Your Google Drive is full, so books cannot be copied there.";
+  }
+  if (/HTTP 401/.test(text))
+    return "Sign in again: Google ended Readmax's access.";
+  if (/storageQuotaExceeded/.test(text))
+    return "Your Google Drive is full, so books cannot be copied there.";
+  if (e instanceof TypeError)
+    return "Offline. Books sync when Readmax is connected again.";
+  return logFailure("BOOKSYNC failed", e);
+}
+
+/** The other devices' lists: only the files that changed are downloaded. */
+async function readLists(
+  token: string,
+  self: string,
+): Promise<LibraryEntry[][]> {
+  const listed = await drive.listFiles(token, "library-");
+  const before = readJson<Record<string, { t: string; books: LibraryEntry[] }>>(
+    LISTS_KEY,
+    {},
+  );
+  const cache: typeof before = {};
+  for (const f of listed) {
+    const owner = libraryDeviceOf(f.name);
+    if (!owner || owner === self) continue;
+    const seen = before[f.id];
+    if (seen && seen.t === f.modifiedTime) {
+      cache[f.id] = seen;
+      continue;
+    }
+    try {
+      const file = parseLibraryFile(await drive.download(token, f.id));
+      cache[f.id] = { t: f.modifiedTime, books: file.books };
+    } catch (e) {
+      console.warn(`BOOKSYNC skipped ${f.name}:`, e);
+    }
+  }
+  localStorage.setItem(LISTS_KEY, JSON.stringify(cache));
+  return Object.values(cache).map((c) => c.books);
+}
+
+/** Publishes this device's list, when it changed. */
+async function writeOwnList(token: string, self: string, own: LibraryEntry[]) {
+  const name = libraryFileName(self);
+  const text = buildLibraryFile(self, own);
+  const sum = digest(text);
+  const mine = (await drive.listFiles(token, "library-")).find(
+    (f) => f.name === name,
+  );
+  if (mine && localStorage.getItem(PUSHED_KEY) === sum) return;
+  if (mine) await drive.update(token, mine.id, text);
+  else await drive.create(token, name, text);
+  localStorage.setItem(PUSHED_KEY, sum);
+}
+
+async function booksToken(): Promise<string> {
+  const token = await accessToken({ books: true });
+  if (!token)
+    throw new Error(
+      "Sign in to Google, and allow Readmax to keep books in your Drive.",
+    );
+  return token;
+}
+
+async function runOnce() {
+  setStatus({ running: true, error: null, action: null, done: 0, total: 0 });
+  try {
+    const self = deviceId();
+    let token = await booksToken();
+    const folder = await ensureFolder(token);
+    const remote = await readLists(token, self);
+    const copies = await listBooks(token, folder);
+    const lib = await invoke<SyncLibrary>("book_sync_library");
+    const origins = readJson<Record<string, number>>(ORIGINS_KEY, {});
+    const plan = planBookSync({
+      books: lib.books,
+      deleted: lib.deleted,
+      remote,
+      drive: copies,
+      seen: readJson<Record<string, string>>(SEEN_KEY, {}),
+      origins,
+      now: Date.now(),
+    });
+
+    let changed = false;
+    for (const d of plan.deletes)
+      changed = (await invoke<boolean>("book_sync_delete", d)) || changed;
+    if (changed) changedListeners.forEach((l) => l());
+    for (const id of plan.trash) await trash(token, id);
+    await writeOwnList(token, self, plan.own);
+    localStorage.setItem(SEEN_KEY, JSON.stringify(plan.seen));
+
+    const device = await invoke<DeviceState>("book_sync_device");
+    const wifiOnly = isAndroid && device.metered && !useMobileData();
+    let phoneFree = device.freeBytes;
+    let driveFree = await freeSpace(token);
+    const waiting = { waitingForWifi: 0, waitingForSpace: 0, driveFull: 0 };
+    const downloads = [...plan.downloads].sort((a, b) => a.size - b.size);
+    const uploads = [...plan.uploads].sort((a, b) => a.size - b.size);
+
+    setStatus({ action: "downloading", total: downloads.length, done: 0 });
+    for (const d of downloads) {
+      if (wifiOnly) {
+        waiting.waitingForWifi++;
+        continue;
+      }
+      if (phoneFree !== null && phoneFree - d.size < PHONE_RESERVE) {
+        waiting.waitingForSpace++;
+        continue;
+      }
+      token = await booksToken();
+      await invoke("book_sync_download", {
+        token,
+        fileId: d.id,
+        hash: d.hash,
+        size: d.size,
+        md5: d.md5,
+        name: d.name,
+      });
+      origins[d.hash] = d.at;
+      localStorage.setItem(ORIGINS_KEY, JSON.stringify(origins));
+      if (phoneFree !== null) phoneFree -= d.size;
+      setStatus({ done: status.done + 1 });
+    }
+
+    setStatus({ action: "uploading", total: uploads.length, done: 0 });
+    for (const u of uploads) {
+      if (wifiOnly) {
+        waiting.waitingForWifi++;
+        continue;
+      }
+      if (driveFree !== null && driveFree - u.size < DRIVE_RESERVE) {
+        waiting.driveFull++;
+        continue;
+      }
+      token = await booksToken();
+      await invoke("book_sync_upload", { token, hash: u.hash, parent: folder });
+      if (driveFree !== null) driveFree -= u.size;
+      setStatus({ done: status.done + 1 });
+    }
+
+    const now = Date.now();
+    localStorage.setItem(LAST_KEY, String(now));
+    setStatus({ ...waiting, lastSynced: now });
+  } catch (e) {
+    setStatus({ error: bookErrorText(e) });
+  } finally {
+    setStatus({ running: false, action: null });
+  }
+}
+
+let running: Promise<void> | null = null;
+let again = false;
+
+/** Runs book sync now, or once more after the current run. Never rejects. */
+export function bookSyncNow(): Promise<void> {
+  if (!status.on) return Promise.resolve();
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    do {
+      again = false;
+      await runOnce();
+    } while (again);
+    running = null;
+  })();
+  return running;
+}

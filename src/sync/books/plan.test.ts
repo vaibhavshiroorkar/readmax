@@ -1,0 +1,184 @@
+import { describe, expect, it } from "vitest";
+import type { LibraryEntry } from "./libraryFile";
+import {
+  planBookSync,
+  type DriveBook,
+  type LocalBook,
+  type PlanInput,
+} from "./plan";
+
+function book(hash: string, addedAt = 100): LocalBook {
+  return {
+    hash,
+    title: hash.toUpperCase(),
+    author: null,
+    format: "epub",
+    size: 10,
+    name: `${hash}.epub`,
+    addedAt,
+  };
+}
+
+function copy(id: string, hash: string, extra: Partial<DriveBook> = {}) {
+  return {
+    id,
+    hash,
+    name: `${hash}.epub`,
+    size: 10,
+    md5: "m",
+    trashed: false,
+    createdTime: "2026-12-16T00:00:00Z",
+    ...extra,
+  };
+}
+
+const present = (hash: string, at: number): LibraryEntry => ({
+  hash,
+  at,
+  deleted: false,
+});
+const deleted = (hash: string, at: number): LibraryEntry => ({
+  hash,
+  at,
+  deleted: true,
+});
+
+function input(patch: Partial<PlanInput>): PlanInput {
+  return {
+    books: [],
+    deleted: [],
+    remote: [],
+    drive: [],
+    seen: {},
+    origins: {},
+    now: 1000,
+    ...patch,
+  };
+}
+
+describe("planBookSync", () => {
+  it("uploads a book Drive has no copy of, once", () => {
+    const plan = planBookSync(
+      input({ books: [book("a"), book("b")], drive: [copy("f1", "b")] }),
+    );
+    expect(plan.uploads.map((b) => b.hash)).toEqual(["a"]);
+    expect(plan.downloads).toEqual([]);
+  });
+
+  it("downloads a book another device has, from its Drive copy", () => {
+    const plan = planBookSync(
+      input({ remote: [[present("a", 50)]], drive: [copy("f1", "a")] }),
+    );
+    expect(plan.downloads.map((d) => [d.id, d.at])).toEqual([["f1", 50]]);
+  });
+
+  it("waits for a book whose copy is not in Drive yet", () => {
+    const plan = planBookSync(input({ remote: [[present("a", 50)]] }));
+    expect(plan.downloads).toEqual([]);
+  });
+
+  it("applies a newer delete from another device and trashes the copy", () => {
+    const plan = planBookSync(
+      input({
+        books: [book("a", 100)],
+        remote: [[deleted("a", 200)]],
+        drive: [copy("f1", "a")],
+      }),
+    );
+    expect(plan.deletes).toEqual([{ hash: "a", at: 200 }]);
+    expect(plan.trash).toEqual(["f1"]);
+    expect(plan.own).toEqual([deleted("a", 200)]);
+    expect(plan.uploads).toEqual([]);
+  });
+
+  it("keeps a book added after the other device deleted it", () => {
+    const plan = planBookSync(
+      input({
+        books: [book("a", 300)],
+        remote: [[deleted("a", 200)]],
+      }),
+    );
+    expect(plan.deletes).toEqual([]);
+    expect(plan.uploads.map((b) => b.hash)).toEqual(["a"]);
+  });
+
+  it("a download in flight does not outrank a delete made meanwhile", () => {
+    // Downloaded for the entry at 50, imported at 400; deleted elsewhere at 200.
+    const plan = planBookSync(
+      input({
+        books: [book("a", 400)],
+        origins: { a: 50 },
+        remote: [[deleted("a", 200)]],
+      }),
+    );
+    expect(plan.deletes).toEqual([{ hash: "a", at: 200 }]);
+  });
+
+  it("does not download a book this device deleted later", () => {
+    const plan = planBookSync(
+      input({
+        deleted: [{ hash: "a", deletedAt: 300 }],
+        remote: [[present("a", 100)]],
+        drive: [copy("f1", "a")],
+      }),
+    );
+    expect(plan.downloads).toEqual([]);
+    expect(plan.trash).toEqual(["f1"]);
+  });
+
+  it("treats a copy the user trashed in Drive as a delete", () => {
+    const plan = planBookSync(
+      input({
+        books: [book("a", 100)],
+        drive: [copy("f1", "a", { trashed: true })],
+        seen: { f1: "a" },
+        now: 900,
+      }),
+    );
+    expect(plan.deletes).toEqual([{ hash: "a", at: 900 }]);
+    expect(plan.uploads).toEqual([]);
+    expect(plan.own).toEqual([deleted("a", 900)]);
+  });
+
+  it("does not take Readmax's own trash for a web delete", () => {
+    // Re-added at 500 after a delete at 200 that trashed the old copy.
+    const plan = planBookSync(
+      input({
+        books: [book("a", 500)],
+        remote: [[deleted("a", 200)]],
+        drive: [copy("f1", "a", { trashed: true })],
+        seen: { f1: "a" },
+      }),
+    );
+    expect(plan.deletes).toEqual([]);
+    expect(plan.uploads.map((b) => b.hash)).toEqual(["a"]);
+  });
+
+  it("keeps the oldest of two copies of the same book", () => {
+    const plan = planBookSync(
+      input({
+        books: [book("a")],
+        drive: [
+          copy("late", "a", { createdTime: "2026-12-16T00:00:09Z" }),
+          copy("early", "a", { createdTime: "2026-12-16T00:00:01Z" }),
+        ],
+      }),
+    );
+    expect(plan.trash).toEqual(["late"]);
+    expect(plan.uploads).toEqual([]);
+    expect(plan.seen).toEqual({ early: "a", late: "a" });
+  });
+
+  it("lists every book here and its deletes in this device's file", () => {
+    const plan = planBookSync(
+      input({
+        books: [book("b", 100)],
+        deleted: [{ hash: "a", deletedAt: 50 }],
+      }),
+    );
+    expect(plan.own.map((e) => [e.hash, e.deleted, e.at])).toEqual([
+      ["a", true, 50],
+      ["b", false, 100],
+    ]);
+  });
+});
