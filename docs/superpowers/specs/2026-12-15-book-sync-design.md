@@ -187,10 +187,12 @@ The user approved the note and picked the recommended answer each time:
 
 ## Checked against the real Drive (2026-12-16)
 
-On the emulator (debug APK), signed in to the user's account, with the user's OK:
+On the emulator (debug APK) and Windows, signed in to the user's account, with the user's OK:
 
 - Verified: the `drive.file` consent asks only for that scope ("Readmax already has some access"), then sync copies the 13 test books (599,711 bytes) into `My Drive/Readmax`. Drive's hash and size of each copy match the library; `library-<device>.json` lists 13 entries.
 - Verified: a delete in Readmax trashes the Drive copy and marks the entry deleted.
 - Verified: a newer entry from a second device (a fake `library-fake-pc-test.json`, with the Drive copy restored) brings the book back: downloaded into the main folder, checked, in the library. The next run writes this device's entry with the remote time.
 - Verified: trashing a copy through the Drive API, as the website does, deletes the book on the phone and records the delete.
+- Verified: Windows (debug build, own data folder, main folder in a scratch folder) asks Google for `drive.file` in the browser; the token then holds both scopes. It finds the same Readmax folder (no second one) and downloads all 12 books, 598,009 bytes, each checked against its hash.
+- Verified: "Remove book" on Windows starts book sync by itself about 9 s later (the 3 s trigger), and the phone's next sync removes that book.
 - Verified: the Windows transfer code (reqwest) against the real Drive: `real_drive_round_trip`, an ignored test that uploads 9 MiB in two chunks, resumes a half-done download with a Range request, compares the bytes and deletes the file.
