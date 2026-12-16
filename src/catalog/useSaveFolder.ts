@@ -1,20 +1,22 @@
-// The library folder downloads go to, shared by Online library and the
-// Internet tab: the last one picked, else the first folder.
-import { useState } from "react";
+// The folder downloads go to: the main folder, a setting in Rust that book
+// sync uses too (docs/superpowers/specs/2026-12-15-book-sync-design.md,
+// "Main folder"). Shared by Online library and the Internet tab.
+import { useEffect, useState } from "react";
 import type { Folder } from "../library/library";
-
-const FOLDER_KEY = "readmax.catalogs.folder";
+import { loadMainFolder } from "../library/mainFolder";
+import { logFailure } from "../util/log";
 
 export function useSaveFolder(folders: Folder[]) {
-  const [folderId, setFolderId] = useState<number | null>(
-    () => Number(localStorage.getItem(FOLDER_KEY)) || null,
-  );
-  const target =
-    folders.find((f) => f.id === folderId) ??
-    (folders.length ? folders[0] : null);
-  const pick = (id: number) => {
-    setFolderId(id);
-    localStorage.setItem(FOLDER_KEY, String(id));
-  };
-  return { target, pick };
+  const [target, setTarget] = useState<Folder | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadMainFolder().then(
+      (f) => live && setTarget(f),
+      (e: unknown) => logFailure("MAIN_FOLDER load", e),
+    );
+    return () => {
+      live = false;
+    };
+  }, [folders]);
+  return { target };
 }

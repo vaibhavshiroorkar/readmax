@@ -12,6 +12,7 @@ import {
   type Rules,
 } from "../library";
 import { logFailure } from "../../util/log";
+import { loadMainFolder, setMainFolder } from "../mainFolder";
 
 function when(ms: number | null): string {
   return ms ? new Date(ms).toLocaleString() : "not yet";
@@ -30,6 +31,13 @@ export function FoldersView({
   const [saved, setSaved] = useState<Rules | null>(null);
   const [confirm, setConfirm] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mainId, setMainId] = useState<number | null>(null);
+
+  useEffect(() => {
+    loadMainFolder()
+      .then((f) => setMainId(f?.id ?? null))
+      .catch((e: unknown) => setError(logFailure("MAIN_FOLDER load", e)));
+  }, [folders]);
 
   useEffect(() => {
     getRules()
@@ -54,6 +62,32 @@ export function FoldersView({
 
   return (
     <div className="folders">
+      {folders.length > 0 && mainId !== null && (
+        <section>
+          <h2>Main folder</h2>
+          <p className="folders-note">
+            Downloads, books from your other devices and books you open on their
+            own are saved here. Changing it leaves books where they are.
+          </p>
+          <select
+            aria-label="Main folder"
+            value={mainId}
+            onChange={(e) => {
+              const id = Number(e.target.value);
+              void run("SET_MAIN_FOLDER_FAILED", async () => {
+                await setMainFolder(id);
+                setMainId(id);
+              });
+            }}
+          >
+            {folders.map((f) => (
+              <option key={f.id} value={f.id}>
+                {displayPath(f.path)}
+              </option>
+            ))}
+          </select>
+        </section>
+      )}
       <section>
         <h2>Watched folders</h2>
         {folders.length === 0 && (

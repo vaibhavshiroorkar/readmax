@@ -33,38 +33,18 @@ export function SearchForm({
   );
 }
 
-export function SaveTarget({
-  folders,
-  target,
-  onPick,
-}: {
-  folders: Folder[];
-  target: Folder | null;
-  onPick: (id: number) => void;
-}) {
+/** Where downloads go: the main folder, changed in Settings. */
+export function SaveTarget({ target }: { target: Folder | null }) {
   if (!target)
     return (
       <div className="catalog-note">
         <p>Use + to add a folder before downloading.</p>
       </div>
     );
-  if (folders.length === 1)
-    return (
-      <p className="catalog-target">Saves to {displayPath(target.path)}</p>
-    );
   return (
-    <label className="catalog-target">
-      Saves to
-      <select
-        value={target.id}
-        onChange={(e) => onPick(Number(e.target.value))}
-      >
-        {folders.map((f) => (
-          <option key={f.id} value={f.id}>
-            {displayPath(f.path)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <p className="catalog-target">
+      Saves to {displayPath(target.path)}, your main folder. Change it in
+      Settings, Folders and rules.
+    </p>
   );
 }

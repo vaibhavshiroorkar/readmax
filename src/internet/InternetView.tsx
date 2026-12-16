@@ -20,7 +20,7 @@ export function InternetView({
 }) {
   const [sites, setSites] = useState(() => loadSites());
   const [open, setOpen] = useState<Site | null>(lastOpen);
-  const { target, pick } = useSaveFolder(folders);
+  const { target } = useSaveFolder(folders);
 
   useEffect(() => {
     lastOpen = open;
@@ -38,9 +38,7 @@ export function InternetView({
   return (
     <SiteList
       sites={sites}
-      folders={folders}
       target={target}
-      onPick={pick}
       onOpen={setOpen}
       onChange={() => setSites(loadSites())}
     />

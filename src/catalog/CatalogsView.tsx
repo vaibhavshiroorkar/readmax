@@ -33,7 +33,7 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
   const [trail, setTrail] = useState<string[]>([]);
   const [page, setPage] = useState<Page>({ kind: "loading" });
   const [root, setRoot] = useState<Feed | null>(null);
-  const { target, pick } = useSaveFolder(folders);
+  const { target } = useSaveFolder(folders);
   const [saving, setSaving] = useState<Record<string, Saving>>({});
   /** Bumped by "Try again": the same URL loads again. */
   const [attempt, setAttempt] = useState(0);
@@ -150,7 +150,7 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
         )}
       </div>
 
-      <SaveTarget folders={folders} target={target} onPick={pick} />
+      <SaveTarget target={target} />
 
       {page.kind === "loading" && (
         <p className="catalog-note" role="status">

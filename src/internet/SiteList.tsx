@@ -8,16 +8,12 @@ import { addSite, removeSite, type Site } from "./sites";
 
 export function SiteList({
   sites,
-  folders,
   target,
-  onPick,
   onOpen,
   onChange,
 }: {
   sites: Site[];
-  folders: Folder[];
   target: Folder | null;
-  onPick: (folderId: number) => void;
   onOpen: (site: Site) => void;
   onChange: () => void;
 }) {
@@ -70,7 +66,7 @@ export function SiteList({
           ))}
         </ul>
       )}
-      <SaveTarget folders={folders} target={target} onPick={onPick} />
+      <SaveTarget target={target} />
       <form className="catalog-add" onSubmit={add}>
         <h2>Add a site</h2>
         <label>
