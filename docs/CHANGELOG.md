@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Check for updates, in Settings, About: asks for a newer Readmax now and offers to install it.
+- The update notice has a close button. A version you close stays hidden, also after a restart; a newer version shows again.
+
 ## 0.4.32 (2026-12-16)
 
 - Sync books, under Account: the same books on all your devices. Readmax copies each book once to a Readmax folder in your own Google Drive and gets the ones it is missing from there, so a book added on your PC shows up on your phone, at the same place. Before the first copy it says how many books and how much space, next to what your Drive has free. Google asks once more, for that folder only. On the phone, books move on Wi-Fi unless you allow mobile data, and the phone keeps 2 GB free. Large books resume where they stopped. Deleting a book in Readmax deletes it on every device; its Drive copy goes to Drive's trash for 30 days.

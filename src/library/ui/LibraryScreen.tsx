@@ -219,7 +219,13 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             }
           />
         )}
-        <UpdateBanner state={update.state} onInstall={update.install} />
+        {!update.hidden && (
+          <UpdateBanner
+            state={update.state}
+            onInstall={() => void update.install()}
+            onDismiss={update.dismiss}
+          />
+        )}
         {showFind && (
           <LibraryToolbar
             key={view.kind}
@@ -236,7 +242,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         <LibraryPage
           lv={lv}
           lib={lib}
-          version={update.version}
+          updates={update}
           noLibrary={noLibrary}
           selected={sel.picked}
           onSelect={(b, range) => sel.select(b.hash, range)}

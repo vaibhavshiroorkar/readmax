@@ -21,6 +21,8 @@ import {
 import { ShareCategory } from "../share/ShareCategory";
 import { AccountCategory } from "./AccountCategory";
 import { CATEGORIES, type SettingsCategory } from "./categories";
+import { UpdateCheck } from "../update/UpdateCheck";
+import type { Updates } from "../update/useUpdate";
 import {
   ColoursCategory,
   PagesCategory,
@@ -30,17 +32,18 @@ import {
 import "./settings.css";
 
 export function SettingsView({
-  version,
+  updates,
   category,
   onCategory,
   foldersPage,
 }: {
-  version: string | null;
+  updates: Updates;
   category: SettingsCategory | undefined;
   onCategory: (category: SettingsCategory) => void;
   /** Folders and rules needs the library's state, which the caller holds. */
   foldersPage: ReactNode;
 }) {
+  const version = updates.version;
   const [reader, setReader] = useState<ReaderSettings>(() => loadSettings());
   const [userFonts, setUserFonts] = useState<readonly FontFile[]>([]);
   const [app, setApp] = useState<AppSettings | null>(null);
@@ -97,7 +100,7 @@ export function SettingsView({
       case "share":
         return <ShareCategory />;
       case "about":
-        return <About version={version} />;
+        return <About updates={updates} />;
       case undefined:
         return (
           <CategoryList
@@ -238,7 +241,8 @@ function WindowCategory({
   );
 }
 
-function About({ version }: { version: string | null }) {
+function About({ updates }: { updates: Updates }) {
+  const { version } = updates;
   return (
     <>
       <p className="settings-about-name">
@@ -247,6 +251,11 @@ function About({ version }: { version: string | null }) {
       <p className="settings-note">
         A reader for EPUB, PDF and comic books, on Android and Windows.
       </p>
+      <UpdateCheck
+        state={updates.state}
+        onCheck={() => void updates.check()}
+        onInstall={() => void updates.install()}
+      />
       <p className="sheet-label">Licences</p>
       <p className="settings-note">
         Reading fonts: EB Garamond and Literata, under the SIL Open Font

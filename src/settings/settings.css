@@ -215,3 +215,15 @@
   gap: 0.25rem;
   margin-top: 1.75rem;
 }
+
+.update-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.update-check .settings-note:empty {
+  display: none;
+}

@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { CatalogsView } from "../../catalog/CatalogsView";
 import { InternetView } from "../../internet/InternetView";
 import { SettingsView } from "../../settings/SettingsView";
+import type { Updates } from "../../update/useUpdate";
 import type { LibraryState } from "../useLibrary";
 import { BookViews } from "./BookViews";
 import { FoldersView } from "./FoldersView";
@@ -14,14 +15,14 @@ type BookProps = ComponentProps<typeof BookViews>;
 export function LibraryPage({
   lv,
   lib,
-  version,
+  updates,
   noLibrary,
   covered,
   ...actions
 }: Omit<BookProps, "dir"> & {
   lv: LibraryView;
   lib: LibraryState;
-  version: string | null;
+  updates: Updates;
   noLibrary: boolean;
   /** The side menu is open over the page. */
   covered: boolean;
@@ -33,7 +34,7 @@ export function LibraryPage({
     case "settings":
       return (
         <SettingsView
-          version={version}
+          updates={updates}
           category={view.category}
           onCategory={(category) => setView({ kind: "settings", category })}
           foldersPage={

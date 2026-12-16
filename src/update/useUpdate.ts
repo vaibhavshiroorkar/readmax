@@ -11,6 +11,11 @@ import { checkApk, installApk } from "./apk";
 
 export type UpdateState =
   | { kind: "idle" }
+  /** A check the user asked for, from About. */
+  | { kind: "checking" }
+  | { kind: "current" }
+  /** Dev builds do not update themselves. */
+  | { kind: "off" }
   | { kind: "available"; version: string; install: Installer }
   | { kind: "installing"; percent: number | null }
   /** Android: allow "Install unknown apps" for Readmax, then try again. */
@@ -77,27 +82,67 @@ async function findAndroid(current: string): Promise<UpdateState | null> {
   return { kind: "available", version: release.version, install };
 }
 
+const DISMISSED_KEY = "readmax.update.dismissed";
+
+function versionOf(state: UpdateState): string | null {
+  return "version" in state ? state.version : null;
+}
+
+/** A version the user dismissed stays out of the banner; a newer one shows. */
+export function hiddenFor(state: UpdateState, dismissed: string | null) {
+  const version = versionOf(state);
+  return version !== null && version === dismissed;
+}
+
+async function find(): Promise<{
+  version: string;
+  found: UpdateState | null;
+}> {
+  const channel = updateChannel();
+  const current = await getVersion();
+  if (!channel) return { version: current, found: { kind: "off" } };
+  const found =
+    channel === "android" ? await findAndroid(current) : await findDesktop();
+  return { version: current, found };
+}
+
 export function useUpdate() {
   const [state, setState] = useState<UpdateState>({ kind: "idle" });
   const [version, setVersion] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    const channel = updateChannel();
-    getVersion()
-      .then((current) => {
-        setVersion(current);
-        if (!channel) return null;
-        return channel === "android" ? findAndroid(current) : findDesktop();
-      })
-      .then((found) => {
-        if (found) setState(found);
+    find()
+      .then(({ version, found }) => {
+        setVersion(version);
+        if (!found || found.kind === "off") return;
+        setHidden(hiddenFor(found, localStorage.getItem(DISMISSED_KEY)));
+        setState(found);
       })
       // Offline is normal for a reader: a failed check is logged, not shown.
       .catch((e: unknown) => logFailure("UPDATE_CHECK_FAILED", e));
   }, []);
 
+  /** The user asked, so the answer shows, in About and in the banner. */
+  async function check() {
+    if (state.kind === "installing") return;
+    setState({ kind: "checking" });
+    setHidden(false);
+    try {
+      const { version, found } = await find();
+      setVersion(version);
+      setState(found ?? { kind: "current" });
+    } catch (e) {
+      setState({
+        kind: "failed",
+        message: logFailure("UPDATE_CHECK_FAILED", e),
+      });
+    }
+  }
+
   async function install() {
     if (state.kind !== "available" && state.kind !== "permission") return;
+    setHidden(false);
     try {
       await state.install(setState);
     } catch (e) {
@@ -105,5 +150,14 @@ export function useUpdate() {
     }
   }
 
-  return { state, version, install };
+  /** Hides the banner; the version stays dismissed after a restart. */
+  function dismiss() {
+    setHidden(true);
+    const v = versionOf(state);
+    if (v) localStorage.setItem(DISMISSED_KEY, v);
+  }
+
+  return { state, version, hidden, check, install, dismiss };
 }
+
+export type Updates = ReturnType<typeof useUpdate>;

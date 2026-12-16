@@ -638,6 +638,23 @@
   font-weight: 600;
 }
 
+.update-text {
+  flex: 1 1 auto;
+}
+
+.lib .update-banner .update-dismiss {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: -0.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+}
+
 .update-failed {
   border-color: var(--danger);
   background: none;
