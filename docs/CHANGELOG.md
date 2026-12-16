@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.31 (2026-12-16)
+
 - Opening a group no longer shifts the screen: its path (Library > Fiction) now sits in the top bar where the title is, so the search box and books stay put. The group's books slide in as it opens, and slide back the other way when you go up.
 - A group tile previews its books in the same order you see them inside the group.
 - A small group's tile keeps all four places of its 2 by 2 preview, so its covers line up with a full group's.
