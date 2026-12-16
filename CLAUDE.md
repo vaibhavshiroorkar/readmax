@@ -116,6 +116,9 @@
    main first.
 5. Watch the Release run by the FULL commit SHA:
    `gh run list --workflow release.yml --commit <full sha>`. A short SHA
-   finds nothing.
+   finds nothing. If the Android job fails with "os error 183" under
+   `~/.cargo/registry/src/.../android/.tauri`, another build on this PC
+   wrote the same plugin folder at once (seen on 0.4.31). Run
+   `gh run rerun <id> --failed`; it passed on the rerun.
 6. `npm run release:publish -- vX.Y.Z`, then check `latest.json` and
    `android.json` under the readmax-releases latest download.
