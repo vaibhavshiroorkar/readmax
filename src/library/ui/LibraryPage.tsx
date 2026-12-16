@@ -5,6 +5,7 @@ import { SettingsView } from "../../settings/SettingsView";
 import type { LibraryState } from "../useLibrary";
 import { BookViews } from "./BookViews";
 import { FoldersView } from "./FoldersView";
+import { useGroupMotion } from "./groupMotion";
 import { MyFiles } from "./MyFiles";
 import type { LibraryView } from "./useLibraryView";
 
@@ -26,6 +27,8 @@ export function LibraryPage({
   covered: boolean;
 }) {
   const { view, setView } = lv;
+  const path = lv.node?.path ?? null;
+  const motion = useGroupMotion(path);
   switch (view.kind) {
     case "settings":
       return (
@@ -60,6 +63,11 @@ export function LibraryPage({
       if (lib.books === null) return null;
       if (noLibrary && view.kind === "all")
         return <p className="hint">Use + to add a book or folder.</p>;
-      return <BookViews lv={lv} dir={lib.coverDir} {...actions} />;
+      // Keyed by the group, so each change of group plays the entrance.
+      return (
+        <div key={path ?? ""} className={motion || undefined}>
+          <BookViews lv={lv} dir={lib.coverDir} {...actions} />
+        </div>
+      );
   }
 }

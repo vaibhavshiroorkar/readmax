@@ -48,6 +48,15 @@ export function Scrubber({
   );
 }
 
+/** Whether the reader keeps a strip free below the text for the status
+ *  line. Pages have a bottom margin it sits in; scrolled text has none and
+ *  ran under it. */
+export function statusRoom(s: ReaderSettings, fixedLayout: boolean): boolean {
+  const shows =
+    s.statusChapter || s.statusTimeLeft || s.statusProgress || s.statusClock;
+  return s.flow === "scrolled" && !fixedLayout && shows;
+}
+
 /** The line under the page while the bars are hidden. Settings pick what
  *  it shows; the empty chapter span keeps the rest pushed to the right. */
 export function ProgressText({

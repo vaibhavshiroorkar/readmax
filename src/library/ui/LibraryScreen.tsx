@@ -177,6 +177,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     <div className="lib" data-selecting={selecting || undefined}>
       <Sidebar
         books={books}
+        tree={lv.tree}
         view={view}
         progress={lib.progress}
         open={drawer}
@@ -204,16 +205,21 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             run={run}
           />
         ) : (
-          <LibraryAppBar lv={lv} onMenu={() => setDrawer(true)} />
-        )}
-        <UpdateBanner state={update.state} onInstall={update.install} />
-        {showPath && (
-          <GroupPath
-            current={lv.node}
-            onAll={() => setView({ kind: "all" })}
-            onOpen={lv.openGroup}
+          <LibraryAppBar
+            lv={lv}
+            onMenu={() => setDrawer(true)}
+            path={
+              showPath && lv.node ? (
+                <GroupPath
+                  current={lv.node}
+                  onAll={() => setView({ kind: "all" })}
+                  onOpen={lv.openGroup}
+                />
+              ) : undefined
+            }
           />
         )}
+        <UpdateBanner state={update.state} onInstall={update.install} />
         {showFind && (
           <LibraryToolbar
             key={view.kind}

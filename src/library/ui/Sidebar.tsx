@@ -1,12 +1,16 @@
 import type { CSSProperties } from "react";
 import type { BookEntry } from "../books";
+import type { GroupNode } from "../groupTree";
 import type { ScanProgress } from "../library";
 import { inView, type View } from "../query";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useSwipeClose } from "../../ui/useSwipeClose";
+import { useSidePlaces } from "./SidePlaces";
 
 interface SidebarProps {
   books: BookEntry[];
+  /** The user's groups, for their places below Internet. */
+  tree: GroupNode[];
   view: View;
   progress: ScanProgress | null;
   open: boolean;
@@ -42,6 +46,7 @@ function Item({
 
 export function Sidebar({
   books,
+  tree,
   view,
   progress,
   open,
@@ -50,12 +55,13 @@ export function Sidebar({
   onBench,
 }: SidebarProps) {
   const swipe = useSwipeClose(open, onClose);
+  const places = useSidePlaces(tree, view, onView);
   const items: { to: View; label: string; icon: IconName }[] = [
     { to: { kind: "all" }, label: "All books", icon: "books" },
     { to: { kind: "files" }, label: "My files", icon: "file" },
-    { to: { kind: "catalogs" }, label: "Online library", icon: "globe" },
-    { to: { kind: "internet" }, label: "Internet", icon: "compass" },
   ];
+  // File problems sit with My files, so Internet stays last above the
+  // divider and the user's places.
   if (books.some((book) => inView(book, { kind: "missing" })))
     items.push({
       to: { kind: "missing" },
@@ -68,6 +74,10 @@ export function Sidebar({
       label: "Duplicates",
       icon: "duplicates",
     });
+  items.push(
+    { to: { kind: "catalogs" }, label: "Online library", icon: "globe" },
+    { to: { kind: "internet" }, label: "Internet", icon: "compass" },
+  );
 
   return (
     <>
@@ -96,12 +106,16 @@ export function Sidebar({
               icon={icon}
               active={
                 view.kind === to.kind ||
-                (view.kind === "group" && to.kind === "all")
+                (view.kind === "group" &&
+                  to.kind === "all" &&
+                  !placeShown(places.paths, view.path))
               }
               onClick={() => onView(to)}
             />
           ))}
         </ul>
+        <hr className="side-divider" />
+        <ul className="side-list side-places">{places.rows}</ul>
         <div className="side-foot">
           {progress && (
             <p className="side-status" role="status">
@@ -130,6 +144,9 @@ export function Sidebar({
           </ul>
         </div>
       </nav>
+      {places.sheets}
     </>
   );
 }
+
+const placeShown = (paths: string[], path: string) => paths.includes(path);

@@ -53,6 +53,9 @@ export function GroupTiles({
             {books.map((b) => (
               <Cover key={b.hash} book={b} dir={dir} />
             ))}
+            {Array.from({ length: Math.max(0, 4 - books.length) }, (_, i) => (
+              <span key={i} className="group-mosaic-empty" />
+            ))}
           </div>
         </div>
       </button>

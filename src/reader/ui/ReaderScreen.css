@@ -21,6 +21,12 @@
   inset: 0;
 }
 
+/* Scrolled text ends above the status line instead of running under it
+   (statusRoom). The strip shows the page colour of the screen behind. */
+.status-room .reader-stage {
+  bottom: 2rem;
+}
+
 /* The page stays hidden until it is laid out at its start point, then
    fades in (ReaderStage.tsx). */
 .reader-stage .reader-view {

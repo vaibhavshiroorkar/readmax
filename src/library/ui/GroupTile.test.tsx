@@ -113,3 +113,14 @@ describe("a group tile", () => {
     expect(item.querySelectorAll(".group-mosaic .cover")).toHaveLength(1);
   });
 });
+
+describe("the group tile mosaic", () => {
+  // The user (2026-12-16): "fix alignment". A group with fewer than four
+  // books left holes in the 2 by 2 grid; empty places keep the grid whole.
+  it("always has four places, empty ones marked", () => {
+    const cover = show(vi.fn());
+    const places = cover.querySelectorAll(".group-mosaic-grid > *");
+    expect(places).toHaveLength(4);
+    expect(cover.querySelectorAll(".group-mosaic-empty")).toHaveLength(3);
+  });
+});

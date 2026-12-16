@@ -113,23 +113,44 @@ export interface GroupTile {
   count: number;
 }
 
+/** Puts a group's own books in the order the opened group shows them. */
+export type GroupOrder = (node: GroupNode, own: BookEntry[]) => BookEntry[];
+
 /** A tile per group in `nodes`. `sorted` is every book in display order; a
- *  tile previews the group's own books first, then its subgroups'. */
+ *  tile previews the group's own books first, as `order` puts them, then its
+ *  subgroups' previews in tile order. */
 export function groupTiles(
   nodes: GroupNode[],
   sorted: BookEntry[],
   size = 4,
+  order: GroupOrder = (_, own) => own,
 ): GroupTile[] {
   return nodes.map((node) => {
-    const own = booksIn(sorted, node);
-    const seen = new Set(own.map((b) => b.hash));
     const under = booksUnder(sorted, node);
-    const books = [...own, ...under.filter((b) => !seen.has(b.hash))];
     return {
       node,
-      books: books.slice(0, size),
+      books: preview(node, sorted, size, order),
       members: under,
       count: under.length,
     };
   });
+}
+
+function preview(
+  node: GroupNode,
+  sorted: BookEntry[],
+  size: number,
+  order: GroupOrder,
+): BookEntry[] {
+  const books = order(node, booksIn(sorted, node)).slice(0, size);
+  const seen = new Set(books.map((b) => b.hash));
+  for (const child of node.children) {
+    if (books.length >= size) break;
+    for (const b of preview(child, sorted, size, order)) {
+      if (books.length >= size) break;
+      if (!seen.has(b.hash)) books.push(b);
+      seen.add(b.hash);
+    }
+  }
+  return books;
 }

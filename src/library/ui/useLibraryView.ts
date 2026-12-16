@@ -8,6 +8,7 @@ import {
   groupTree,
   parentPath,
   ungrouped,
+  type GroupNode,
 } from "../groupTree";
 import {
   booksFor,
@@ -58,6 +59,13 @@ function loadOrder(): Record<string, string[]> {
   }
 }
 
+/** The key of a group's hand-set book order in ORDER_KEY. */
+function groupScope(node: GroupNode): string {
+  return node.shelf
+    ? `group-id:${node.shelf.id}`
+    : `group-path:${node.path.toLowerCase()}`;
+}
+
 const TITLES: Record<View["kind"], string> = {
   all: "Library",
   group: "Library",
@@ -84,11 +92,7 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     () => (viewState.kind === "group" && !node ? { kind: "all" } : viewState),
     [node, viewState],
   );
-  const scope = !node
-    ? view.kind
-    : node.shelf
-      ? `group-id:${node.shelf.id}`
-      : `group-path:${node.path.toLowerCase()}`;
+  const scope = node ? groupScope(node) : view.kind;
   const manualOrder = orders[scope];
   const shown = useMemo(() => {
     // Grouped books live in their groups' tiles, not at the top level.
@@ -104,8 +108,11 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
   const tiles = useMemo(() => {
     if (search || (view.kind !== "all" && !node)) return [];
     const sorted = booksFor(books, { kind: "all" }, "", sort);
-    return groupTiles(node ? node.children : tree, sorted);
-  }, [search, view.kind, node, books, tree, sort]);
+    // A tile previews its books in the order its opened group shows them.
+    return groupTiles(node ? node.children : tree, sorted, 4, (n, own) =>
+      booksFor(own, { kind: "all" }, "", sort, orders[groupScope(n)]),
+    );
+  }, [search, view.kind, node, books, tree, sort, orders]);
   const sections = useMemo(
     () =>
       sectionBy === "none"

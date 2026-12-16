@@ -30,7 +30,7 @@ import { useBackLayer } from "../../ui/useBackLayer";
 import { ReaderBars, type Panel } from "./ReaderBars";
 import { ReaderPanels } from "./ReaderPanels";
 import { SelectionBar, type BookSelection } from "./SelectionBar";
-import { ProgressText } from "./ReaderStatus";
+import { ProgressText, statusRoom } from "./ReaderStatus";
 import { ReaderStage } from "./ReaderStage";
 import { applySettings, themeStyle } from "./readerStyle";
 import { useBookFile, useUserFonts } from "./useBookFile";
@@ -257,8 +257,12 @@ export function ReaderScreen({
   const error =
     navError ?? (saveError && `Could not save your place: ${saveError}`);
 
+  const room = statusRoom(settings, fixed);
   return (
-    <div className="reader-screen" style={style}>
+    <div
+      className={room ? "reader-screen status-room" : "reader-screen"}
+      style={style}
+    >
       {flash && <div className="eink-flash" aria-hidden="true" />}
       <ReaderStage
         load={load}

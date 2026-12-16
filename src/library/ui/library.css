@@ -1117,3 +1117,14 @@
     animation: none;
   }
 }
+
+/* Below Internet: a line, then the user's places (SidePlaces.tsx). */
+.side-divider {
+  margin: 0.5rem 0.75rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.lib .side-add {
+  color: var(--ink-soft);
+}

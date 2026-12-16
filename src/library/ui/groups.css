@@ -1,15 +1,13 @@
-/* The path to the opened group stays visible while its grid scrolls. */
+/* The path to the opened group, in the app bar where the title sits: it
+   adds no row, so opening a group moves nothing below. */
 .group-path {
-  position: sticky;
-  top: 0;
-  z-index: 4;
   display: flex;
-  gap: 0.25rem;
+  flex: 1 1 auto;
   align-items: center;
-  margin-bottom: 0.85rem;
-  padding: 0.25rem 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--page);
+  min-width: 0;
+  /* The first crumb's text lines up with the title it replaces. */
+  margin-left: -0.15rem;
+  font-size: 1.15rem;
 }
 
 .group-crumbs {
@@ -32,12 +30,13 @@
   flex: none;
   max-width: 11rem;
   min-height: 2.75rem;
-  padding: 0 0.55rem;
+  padding: 0 0.4rem;
   overflow: hidden;
   border: 0;
   border-radius: 0.55rem;
   background: none;
   color: var(--ink-soft);
+  font-size: inherit;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -78,6 +77,14 @@
   box-shadow: none;
 }
 
+/* A place with no book keeps the 2 by 2 grid even, so a small group's
+   covers line up like a full one's. */
+.group-mosaic-empty {
+  border-radius: 4px;
+  background: var(--line);
+  opacity: 0.5;
+}
+
 .group-mosaic .cover-made-title,
 .group-mosaic .cover-made-author {
   display: none;
@@ -100,4 +107,39 @@
 
 .sheet .group-depth {
   padding-left: calc(0.75rem + var(--depth, 0) * 1.25rem);
+}
+
+/* Opening a group slides its contents in from the right, going up from the
+   left (groupMotion.ts). Short, so it never holds up a tap. */
+.group-in-deeper,
+.group-in-up,
+.group-in-same {
+  animation: group-in 0.2s cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+.group-in-deeper {
+  --from: 1.5rem;
+}
+
+.group-in-up {
+  --from: -1.5rem;
+}
+
+.group-in-same {
+  --from: 0;
+}
+
+@keyframes group-in {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group-in-deeper,
+  .group-in-up,
+  .group-in-same {
+    animation: none;
+  }
 }

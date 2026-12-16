@@ -137,6 +137,15 @@ describe("group tiles", () => {
     expect(poems.count).toBe(6);
   });
 
+  // The user (2026-12-16): "keep preview order consistent". A tile shows
+  // the books in the order its group shows them when opened.
+  it("previews books in the order the opened group shows them", () => {
+    const top = book({ title: "Top", shelves: [1] });
+    const reversed = (_: unknown, own: typeof all) => [...own].reverse();
+    const [fiction] = groupTiles(tree, [...all, top], 4, reversed);
+    expect(titles(fiction.books)).toEqual(["Top", "Both", "Dune", "Hobbit"]);
+  });
+
   it("lists every book under a tile, for placing it in sections", () => {
     const [fiction] = groupTiles(tree, all);
     expect(titles(fiction.members)).toEqual(["Dune", "Hobbit", "Both"]);

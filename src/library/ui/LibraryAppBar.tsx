@@ -1,12 +1,17 @@
+import type { ReactNode } from "react";
 import { Icon } from "../../ui/Icon";
 import type { LibraryView } from "./useLibraryView";
 
 export function LibraryAppBar({
   lv,
   onMenu,
+  path,
 }: {
   lv: LibraryView;
   onMenu: () => void;
+  /** Inside a group, its path takes the title's place, so opening a group
+   *  adds no row and nothing below moves. */
+  path?: ReactNode;
 }) {
   const { view, setView } = lv;
   // A settings category steps back to the list. Account is a drawer entry of
@@ -33,7 +38,7 @@ export function LibraryAppBar({
           <Icon name="back" size={24} />
         </button>
       )}
-      <h1>{lv.title}</h1>
+      {path ?? <h1>{lv.title}</h1>}
     </header>
   );
 }
