@@ -147,12 +147,13 @@ The user: "Move settings to above account. Move folder inside setting. Add sync 
 The user, after 0.4.28: "sync doesnt work readmax". Checked on their PC and in Drive: sync runs on both devices, but the PC library (6 test books) and the phone share no book, so no place moves. Sync matches books by file hash and carries places only. Asked what they expected, they answered "Books on both devices".
 
 - [x] **Book sync design**: [the book sync design](superpowers/specs/2026-12-15-book-sync-design.md), approved 2026-12-15 with the recommended answers: books in a visible Readmax folder in My Drive (`drive.file`), every book downloads to the phone on Wi-Fi, reader settings stay per device, a delete deletes everywhere.
-- [ ] B0 Second scope: `drive.file` on Windows and Android when book sync turns on. You: add `drive.file` to the consent screen's scopes in Google Cloud.
-- [ ] B1 Drive transfer in Rust: resumable upload, Range download, checksum checks, tested against a fake Drive.
-- [ ] B2 Library list: `library-<device>.json` in the app-data folder, merge by newest `updatedAt`, adds and deletes.
-- [ ] M1 Main folder: one setting (Settings, Folders and rules); Online library, the Internet tab, Share my library, synced books and Open a file save there. Approved 2026-12-16: books stay when it changes, Open a file copies.
-- [ ] B3 Engine: upload new books, download missing ones, deletes, the downloaded-books folder per platform.
-- [ ] B4 Account page: first-run prompt with size and free space, Choose folders, progress, mobile-data setting.
+- [x] B0 Second scope: `drive.file` on Windows and Android when book sync turns on. You: add `drive.file` to the consent screen's scopes in Google Cloud.
+- [x] B1 Drive transfer in Rust: resumable upload, Range download, checksum checks, tested against a fake Drive.
+- [x] B2 Library list: `library-<device>.json` in the app-data folder, merge by newest `updatedAt`, adds and deletes.
+- [x] M1 Main folder: one setting (Settings, Folders and rules); Online library, the Internet tab, Share my library, synced books and Open a file save there. Approved 2026-12-16: books stay when it changes, Open a file copies.
+- [x] B3 Engine: upload new books, download missing ones, deletes, the downloaded-books folder per platform.
+- [x] B4 Account page: first-run prompt with size and free space, progress, mobile-data setting. Choose folders is not built (below).
+- [ ] Choose folders for book sync: today every library folder syncs.
 - [ ] B5 Library: cloud mark and size on tiles not downloaded; opening one downloads it.
 - [ ] B6 Release: privacy policy in readmax-releases first, then the release.
 - [ ] L1 Groups, tags and hand order sync through the same list file.

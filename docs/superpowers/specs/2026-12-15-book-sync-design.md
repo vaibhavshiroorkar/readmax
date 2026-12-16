@@ -183,3 +183,14 @@ The user approved the note and picked the recommended answer each time:
 - **Windows makes `Documents\Readmax`** when Online library or the Internet tab opens with no folder at all, not at the first save: the screen has to name the folder it saves to.
 - **The main folder is a setting in the database** (`settings.main_folder`), so Rust has it without the page. The old download folder (`readmax.catalogs.folder` in the page's storage) is adopted once.
 - **Synced copies** are remembered per book with their folder (`synced_books`, migration 11), so a delete from another device removes only what sync downloaded.
+- **When book sync runs:** at launch, when the app comes back, on Sync books now, and 3 s after a scan adds books or a book is deleted here. Without the last one, a book added on the PC waited until the PC app went to the back and returned.
+
+## Checked against the real Drive (2026-12-16)
+
+On the emulator (debug APK), signed in to the user's account, with the user's OK:
+
+- Verified: the `drive.file` consent asks only for that scope ("Readmax already has some access"), then sync copies the 13 test books (599,711 bytes) into `My Drive/Readmax`. Drive's hash and size of each copy match the library; `library-<device>.json` lists 13 entries.
+- Verified: a delete in Readmax trashes the Drive copy and marks the entry deleted.
+- Verified: a newer entry from a second device (a fake `library-fake-pc-test.json`, with the Drive copy restored) brings the book back: downloaded into the main folder, checked, in the library. The next run writes this device's entry with the remote time.
+- Verified: trashing a copy through the Drive API, as the website does, deletes the book on the phone and records the delete.
+- Verified: the Windows transfer code (reqwest) against the real Drive: `real_drive_round_trip`, an ignored test that uploads 9 MiB in two chunks, resumes a half-done download with a Range request, compares the bytes and deletes the file.

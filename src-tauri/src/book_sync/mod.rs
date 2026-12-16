@@ -11,6 +11,8 @@ mod desktop;
 mod fake_drive_tests;
 mod place;
 pub mod protocol;
+#[cfg(all(test, desktop))]
+mod real_drive_tests;
 
 use serde::{Deserialize, Serialize};
 
