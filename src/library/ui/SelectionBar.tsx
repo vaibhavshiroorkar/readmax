@@ -2,7 +2,9 @@
 // actions at the bottom, and the picker for the target group.
 import { useEffect, useState } from "react";
 import { flatten, type GroupNode } from "../groupTree";
-import { changeShelves, createShelf, type Shelf } from "../library";
+import { changeShelves, createShelf, deleteBook, type Shelf } from "../library";
+import { bookSyncSoon } from "../../sync/books/bookSync";
+import { Sheet } from "../../ui/Sheet";
 import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
 import { useBackLayer } from "../../ui/useBackLayer";
@@ -11,7 +13,7 @@ import { editPlaces } from "../placesStore";
 import { ChoosePlace, putInPlace } from "./ChoosePlace";
 import { GroupPicker } from "./GroupPicker";
 
-type Picking = "add" | "move" | "place";
+type Picking = "add" | "move" | "place" | "remove";
 
 const books = (n: number) => (n === 1 ? "1 book" : `${n} books`);
 
@@ -22,7 +24,6 @@ export function SelectionBar({
   tree,
   onSelectAll,
   onCancel,
-  onRemoveBook,
   run,
   place,
   say,
@@ -37,7 +38,6 @@ export function SelectionBar({
   tree: GroupNode[];
   onSelectAll: () => void;
   onCancel: () => void;
-  onRemoveBook: (hash: string) => void;
   /** Applies a change, reloads the library, ends selecting, says `done`. */
   run: (change: () => Promise<void>, done: string) => void;
   /** The place on screen: its books can be taken out of it. */
@@ -68,6 +68,15 @@ export function SelectionBar({
       async () => changeShelves(hashes, await target(), from),
       `${how === "move" ? "Moved" : "Added"} ${n} to ${name}.`,
     );
+  }
+
+  /** One at a time: each delete takes the store's lock anyway. */
+  function remove() {
+    setPicking(null);
+    run(async () => {
+      for (const hash of hashes) await deleteBook(hash);
+      bookSyncSoon();
+    }, `Removed ${n}.`);
   }
 
   return (
@@ -121,11 +130,9 @@ export function SelectionBar({
             </button>
           </>
         )}
-        {hashes.length === 1 && (
-          <button className="danger" onClick={() => onRemoveBook(hashes[0])}>
-            Remove from library
-          </button>
-        )}
+        <button className="danger" onClick={() => setPicking("remove")}>
+          Remove from library
+        </button>
       </div>
       {sheet.shown === "place" && (
         <ChoosePlace
@@ -137,7 +144,29 @@ export function SelectionBar({
           }}
         />
       )}
-      {sheet.shown && sheet.shown !== "place" && (
+      {sheet.shown === "remove" && (
+        <Sheet
+          title="Remove from library"
+          onClose={() => setPicking(null)}
+          leaving={sheet.leaving}
+        >
+          <p className="hint">
+            {hashes.length === 1
+              ? "Remove this book and its reading progress from Readmax?"
+              : `Remove these ${n} and their reading progress from Readmax?`}{" "}
+            Your files stay on your device.
+          </p>
+          <div className="sheet-actions">
+            <button autoFocus onClick={() => setPicking(null)}>
+              Cancel
+            </button>
+            <button className="danger" onClick={remove}>
+              Remove {n}
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {sheet.shown && sheet.shown !== "place" && sheet.shown !== "remove" && (
         <GroupPicker
           title={sheet.shown === "move" ? "Move to group" : "Add to group"}
           nodes={flatten(tree).filter(

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove from library works on any number of selected books, not only one. It asks first, saying how many.
+
 ## 0.4.34 (2026-12-17)
 
 - Sync is now one switch under Account: on, your books and your place in each book are the same on all your devices. Signing in asks Google once for both and turns both on. Advanced turns either part off, and holds mobile data for books and Sync now. If you synced only your place before, that stays as it was until you switch Sync on.

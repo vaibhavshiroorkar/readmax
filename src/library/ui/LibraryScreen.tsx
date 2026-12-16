@@ -74,7 +74,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const [notice, setNotice] = useNotice();
   const [requestedDetails, setRequestedDetails] = useState<{
     hash: string;
-    confirmRemoval?: boolean;
   } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -214,10 +213,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             tree={lv.tree}
             onSelectAll={() => sel.selectAll(lv.visible)}
             onCancel={sel.clear}
-            onRemoveBook={(hash) => {
-              sel.clear();
-              setRequestedDetails({ hash, confirmRemoval: true });
-            }}
             run={run}
             place={view.kind === "place" ? place : null}
             say={say}
@@ -318,7 +313,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           dir={lib.coverDir}
           onClose={() => setRequestedDetails(null)}
           onChanged={lib.reload}
-          confirmRemoval={details.shown?.confirmRemoval}
           leaving={details.leaving}
         />
       )}

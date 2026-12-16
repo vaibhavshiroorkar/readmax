@@ -220,3 +220,11 @@ input[type="range"].slider {
     transition: none;
   }
 }
+
+/* A confirm step's buttons, at the end of the sheet. */
+.sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}

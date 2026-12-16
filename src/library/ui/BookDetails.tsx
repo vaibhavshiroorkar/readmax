@@ -23,7 +23,6 @@ interface Props {
   dir: CoverDirs;
   onClose: () => void;
   onChanged: () => Promise<void>;
-  confirmRemoval?: boolean;
   /** Closed already, and playing its exit. */
   leaving?: boolean;
 }
@@ -33,7 +32,6 @@ export function BookDetails({
   dir,
   onClose,
   onChanged,
-  confirmRemoval = false,
   leaving = false,
 }: Props) {
   const narrow = useNarrow();
@@ -42,7 +40,7 @@ export function BookDetails({
   const [index, setIndex] = useState(book.seriesIndex?.toString() ?? "");
   const [tags, setTagText] = useState(book.tags.join(", "));
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(confirmRemoval);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [changingCover, setChangingCover] = useState(false);
   const coverPicker = useRef<HTMLInputElement>(null);
