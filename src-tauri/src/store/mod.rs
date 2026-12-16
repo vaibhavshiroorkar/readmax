@@ -1,6 +1,7 @@
 //! SQLite store: books, where their files live, reading positions, and the
 //! library (folders, shelves, tags, settings). One connection, behind a Mutex.
 
+mod book_sync;
 mod books;
 mod groups;
 mod library;
@@ -8,6 +9,7 @@ mod library;
 mod share;
 mod sync;
 
+pub use book_sync::{SyncLibrary, name_from_path};
 pub use library::{FileState, ImportedMeta};
 pub use sync::{OwnPosition, SyncedPosition};
 
@@ -122,6 +124,15 @@ const MIGRATIONS: &[&str] = &[
     // 10: sync. The device a position came from: NULL for this device, else
     // the id of the device whose page turn it was (src/store/sync.rs).
     "ALTER TABLE positions ADD COLUMN device TEXT",
+    // 11: book sync. When a book was deleted, so a newer delete on another
+    // device wins over an older add (0: before book sync, never travels), and
+    // the books sync downloaded, with the folder it put them in, so a delete
+    // from another device removes that copy (store/book_sync.rs).
+    "ALTER TABLE deleted_books ADD COLUMN deleted_at INTEGER NOT NULL DEFAULT 0;
+     CREATE TABLE synced_books (
+         hash      TEXT PRIMARY KEY,
+         folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE
+     )",
 ];
 
 pub struct Store {

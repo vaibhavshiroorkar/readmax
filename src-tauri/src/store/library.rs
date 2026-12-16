@@ -339,11 +339,13 @@ impl Store {
     }
 
     /// Keep watched folders from bringing back a book the user deleted.
-    pub fn delete_book(&mut self, hash: &str) -> rusqlite::Result<()> {
+    /// `now` (Unix ms) lets book sync tell this delete from an older add.
+    pub fn delete_book(&mut self, hash: &str, now: i64) -> rusqlite::Result<()> {
         let tx = self.conn.transaction()?;
         tx.execute(
-            "INSERT OR IGNORE INTO deleted_books (hash) SELECT hash FROM books WHERE hash = ?1",
-            [hash],
+            "INSERT INTO deleted_books (hash, deleted_at) SELECT hash, ?2 FROM books WHERE hash = ?1
+             ON CONFLICT(hash) DO UPDATE SET deleted_at = excluded.deleted_at",
+            params![hash, now],
         )?;
         tx.execute("DELETE FROM books WHERE hash = ?1", [hash])?;
         tx.commit()

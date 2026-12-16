@@ -40,6 +40,10 @@ pub struct ReaderModeArgs {
 pub struct AuthorizeArgs {
     #[serde(default)]
     pub interactive: bool,
+    /// Also ask for the Readmax folder in My Drive (`drive.file`), which
+    /// book sync needs.
+    #[serde(default)]
+    pub books: bool,
 }
 
 /// An access token for Drive; None when the user has not agreed yet.
@@ -199,4 +203,49 @@ pub struct SharePairArgs {
 pub struct SharePaired {
     pub url: String,
     pub fingerprint: String,
+}
+
+/// A file to copy into a folder tree: `from` is a file path or a content URI.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CopyIntoTreeArgs {
+    pub from: String,
+    pub tree: String,
+    pub name: String,
+}
+
+/// One book to upload to Drive, resuming the session kept in `session_file`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DriveUploadArgs {
+    pub token: String,
+    pub uri: String,
+    pub size: u64,
+    pub name: String,
+    pub parent: String,
+    pub hash: String,
+    pub session_file: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DriveUploaded {
+    pub id: String,
+    pub md5: String,
+}
+
+/// One Drive file to download into `part`, carrying on from its length.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DriveDownloadArgs {
+    pub token: String,
+    pub file_id: String,
+    pub size: u64,
+    pub part: String,
+}
+
+/// Whether the network may cost money, and the free space for books.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceState {
+    pub metered: bool,
+    pub free_bytes: u64,
 }

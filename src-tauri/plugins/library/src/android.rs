@@ -5,10 +5,11 @@ use tauri::{
 };
 
 use crate::{
-    ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry,
-    GoogleToken, HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
-    SharePairArgs, SharePaired, SiteArgs, SiteBounds, SiteVisible, TokenArgs, TreeDownloadArgs,
-    TreeListing, TreeSaved, UriArgs, WebArgs,
+    ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, CopyIntoTreeArgs, DeviceState,
+    DirListing, DocEntry, DriveDownloadArgs, DriveUploadArgs, DriveUploaded, GoogleToken,
+    HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result, SharePairArgs,
+    SharePaired, SiteArgs, SiteBounds, SiteVisible, TokenArgs, TreeDownloadArgs, TreeListing,
+    TreeSaved, UriArgs, WebArgs,
 };
 
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
@@ -151,6 +152,30 @@ impl<R: Runtime> Library<R> {
             .0
             .run_mobile_plugin("grantWrite", UriArgs { uri: uri.into() })?;
         Ok(got.granted)
+    }
+
+    /// Copies a file or a document into a tree; returns the name it got.
+    pub fn copy_into_tree(&self, args: CopyIntoTreeArgs) -> Result<TreeSaved> {
+        Ok(self.0.run_mobile_plugin("copyIntoTree", args)?)
+    }
+
+    pub fn delete_document(&self, args: UriArgs) -> Result<()> {
+        let _: Released = self.0.run_mobile_plugin("deleteDocument", args)?;
+        Ok(())
+    }
+
+    /// Blocks until the book is in Drive; run it off the main thread.
+    pub fn drive_upload(&self, args: DriveUploadArgs) -> Result<DriveUploaded> {
+        Ok(self.0.run_mobile_plugin("driveUpload", args)?)
+    }
+
+    pub fn drive_download(&self, args: DriveDownloadArgs) -> Result<()> {
+        let _: Released = self.0.run_mobile_plugin("driveDownload", args)?;
+        Ok(())
+    }
+
+    pub fn device_state(&self) -> Result<DeviceState> {
+        Ok(self.0.run_mobile_plugin("deviceState", ())?)
     }
 
     /// Gives back the persisted read grant on a tree.

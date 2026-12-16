@@ -53,7 +53,7 @@ fn take_pick(lib: &LibraryState) -> Result<Option<String>> {
         .take())
 }
 
-fn rewatch(app: &AppHandle) -> Result<()> {
+pub(crate) fn rewatch(app: &AppHandle) -> Result<()> {
     let folders = lock(&app.state::<SharedStore>())?.folders()?;
     let lib = app.state::<LibraryState>();
     lib.watch(&folders);
@@ -291,13 +291,8 @@ pub fn delete_book(
 ) -> Result<()> {
     let mut s = lock(&store)?;
     let custom = s.book(&hash)?.and_then(|book| book.custom_cover_version);
-    s.delete_book(&hash)?;
-    if covers::is_valid_hash(&hash) {
-        remove_cover_file(&lib.covers_dir, &hash);
-        if let Some(version) = custom {
-            remove_cover_file(&lib.custom_covers_dir, &format!("{hash}-{version}"));
-        }
-    }
+    s.delete_book(&hash, crate::books::commands::now_ms())?;
+    remove_covers(&lib, &hash, custom);
     Ok(())
 }
 
@@ -384,6 +379,16 @@ pub fn covers_dir(lib: State<'_, LibraryState>) -> CoverDirs {
 #[tauri::command]
 pub fn covers_to_render(store: State<'_, SharedStore>) -> Result<Vec<String>> {
     Ok(lock(&store)?.covers_to_render()?)
+}
+
+/// A deleted book's cached and custom covers.
+pub(crate) fn remove_covers(lib: &LibraryState, hash: &str, custom: Option<i64>) {
+    if covers::is_valid_hash(hash) {
+        remove_cover_file(&lib.covers_dir, hash);
+        if let Some(version) = custom {
+            remove_cover_file(&lib.custom_covers_dir, &format!("{hash}-{version}"));
+        }
+    }
 }
 
 fn remove_cover_file(dir: &std::path::Path, key: &str) {

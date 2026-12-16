@@ -8,8 +8,9 @@ use tauri::{AppHandle, Runtime, plugin::PluginApi};
 use crate::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry, Error,
     GoogleToken, HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
-    TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved,
+    TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved, UriArgs,
 };
+use crate::{CopyIntoTreeArgs, DeviceState, DriveDownloadArgs, DriveUploadArgs, DriveUploaded};
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
     _app: &AppHandle<R>,
@@ -89,5 +90,25 @@ impl<R: Runtime> Library<R> {
 
     pub fn release_folder(&self, _uri: &str) -> Result<()> {
         Err(Error::Unsupported("Releasing folder access"))
+    }
+
+    pub fn copy_into_tree(&self, _args: CopyIntoTreeArgs) -> Result<TreeSaved> {
+        Err(Error::Unsupported("Folder trees"))
+    }
+
+    pub fn delete_document(&self, _args: UriArgs) -> Result<()> {
+        Err(Error::Unsupported("Folder trees"))
+    }
+
+    pub fn drive_upload(&self, _args: DriveUploadArgs) -> Result<DriveUploaded> {
+        Err(Error::Unsupported("Drive uploads from the plugin"))
+    }
+
+    pub fn drive_download(&self, _args: DriveDownloadArgs) -> Result<()> {
+        Err(Error::Unsupported("Drive downloads from the plugin"))
+    }
+
+    pub fn device_state(&self) -> Result<DeviceState> {
+        Err(Error::Unsupported("Network state"))
     }
 }

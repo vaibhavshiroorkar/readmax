@@ -1,5 +1,6 @@
 mod account;
 mod app_settings;
+mod book_sync;
 mod books;
 mod catalog;
 mod dictionary;
@@ -99,6 +100,15 @@ pub fn run() {
             books::commands::save_position,
             sync::sync_own_positions,
             sync::sync_apply_positions,
+            book_sync::commands::main_folder,
+            book_sync::commands::set_main_folder,
+            book_sync::commands::adopt_main_folder,
+            book_sync::commands::ensure_main_folder,
+            book_sync::commands::book_sync_library,
+            book_sync::commands::book_sync_upload,
+            book_sync::commands::book_sync_download,
+            book_sync::commands::book_sync_delete,
+            book_sync::commands::book_sync_device,
             library::commands::library_books,
             library::commands::library_files,
             library::commands::library_folders,

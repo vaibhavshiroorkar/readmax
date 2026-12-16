@@ -92,7 +92,12 @@ pub async fn pick_book(app: AppHandle) -> Result<Option<BookEntry>> {
     let Some(path) = pick_book_path(app.clone()).await? else {
         return Ok(None);
     };
-    add_single(app, path).await.map(Some)
+    let book = add_single(app.clone(), path).await?;
+    // The book opens from where it is; the copy is for the library and sync.
+    if let Err(e) = crate::book_sync::commands::copy_opened_book(app, book.hash.clone()).await {
+        log::error!("OPEN_FILE_COPY_FAILED {}: {e}", book.hash);
+    }
+    Ok(Some(book))
 }
 
 #[cfg(desktop)]

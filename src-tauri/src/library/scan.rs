@@ -551,8 +551,8 @@ mod tests {
                 fraction: 0.0,
             };
             s.save_position(&hash, &position, 1).unwrap();
-            s.delete_book(&hash).unwrap();
-            s.delete_book(&hash).unwrap();
+            s.delete_book(&hash, 5).unwrap();
+            s.delete_book(&hash, 6).unwrap();
             assert!(s.position(&hash).unwrap().is_none());
         }
 
