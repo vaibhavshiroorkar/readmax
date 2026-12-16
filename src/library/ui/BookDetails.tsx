@@ -13,6 +13,7 @@ import {
 } from "../library";
 import { displayTitle } from "../query";
 import { logFailure } from "../../util/log";
+import { bookSyncSoon } from "../../sync/books/bookSync";
 import { Cover } from "./Cover";
 import { Sheet } from "../../ui/Sheet";
 import { useNarrow } from "../../ui/useNarrow";
@@ -74,6 +75,7 @@ export function BookDetails({
     setDeleting(true);
     await run("DELETE_BOOK_FAILED", async () => {
       await deleteBook(book.hash);
+      bookSyncSoon();
       onClose();
     });
     setDeleting(false);

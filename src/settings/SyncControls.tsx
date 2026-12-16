@@ -14,7 +14,7 @@ export function sinceText(then: number, now: number): string {
 }
 
 /** Re-renders each minute, so "2 minutes ago" stays true. */
-function useNow(): number {
+export function useNow(): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);

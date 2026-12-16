@@ -10,13 +10,13 @@ import {
   onBookSyncStatus,
   setBookSyncOn,
   setUseMobileData,
-  useMobileData,
+  mobileDataAllowed,
   type BookSyncStatus,
 } from "../sync/books/bookSync";
 import { freeSpace } from "../sync/books/driveBooks";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
-import { sinceText } from "./SyncControls";
+import { sinceText, useNow } from "./SyncControls";
 
 /** "4.2 GB", "310 MB", "12 KB". */
 export function sizeText(bytes: number): string {
@@ -92,8 +92,8 @@ export function BookSyncControls() {
   const [info, setInfo] = useState<Summary | null>(null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mobileData, setMobileData] = useState(useMobileData);
-  const now = Date.now();
+  const [mobileData, setMobileData] = useState(mobileDataAllowed);
+  const now = useNow();
 
   useEffect(() => {
     if (status.on) return;

@@ -20,6 +20,7 @@ import {
   type LibraryEntry,
 } from "./libraryFile";
 import { planBookSync, type LocalBook, type LocalDeleted } from "./plan";
+import { coalesce } from "./soon";
 
 const ON_KEY = "readmax.books.on";
 const DATA_KEY = "readmax.books.mobileData";
@@ -102,7 +103,7 @@ export function onLibraryChanged(listener: () => void): () => void {
   };
 }
 
-export function useMobileData(): boolean {
+export function mobileDataAllowed(): boolean {
   return localStorage.getItem(DATA_KEY) === "1";
 }
 
@@ -233,7 +234,7 @@ async function runOnce() {
     localStorage.setItem(SEEN_KEY, JSON.stringify(plan.seen));
 
     const device = await invoke<DeviceState>("book_sync_device");
-    const wifiOnly = isAndroid && device.metered && !useMobileData();
+    const wifiOnly = isAndroid && device.metered && !mobileDataAllowed();
     let phoneFree = device.freeBytes;
     let driveFree = await freeSpace(token);
     const waiting = { waitingForWifi: 0, waitingForSpace: 0, driveFull: 0 };
@@ -310,3 +311,8 @@ export function bookSyncNow(): Promise<void> {
   })();
   return running;
 }
+
+/** Runs book sync a few seconds after the library changed here (books
+ *  added, a book deleted), so the other devices see it without this app
+ *  having to close and open again. */
+export const bookSyncSoon = coalesce(() => void bookSyncNow(), 3000);

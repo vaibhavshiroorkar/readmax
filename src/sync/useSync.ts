@@ -1,9 +1,11 @@
 // When sync runs on its own: at launch, each time the app comes back (at
 // most every 30 s, like the Android rescan), and as the app hides, so a
 // page turn read on the bus is in Drive before the PC opens the book.
+// Book sync also runs soon after a scan adds books.
 import { useEffect, useState } from "react";
+import { onScanned } from "../library/library";
 import { rescanDue } from "../library/resumeRescan";
-import { bookSyncNow } from "./books/bookSync";
+import { bookSyncNow, bookSyncSoon } from "./books/bookSync";
 import {
   flushSync,
   onSyncStatus,
@@ -25,7 +27,14 @@ export function useSyncTriggers(): void {
       void syncNow().then(bookSyncNow);
     };
     document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    // New books (a folder scan, a download, Open a file) go up soon after.
+    const unlisten = onScanned((r) => {
+      if (r.report && r.report.added > 0) bookSyncSoon();
+    });
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      void unlisten.then((off) => off());
+    };
   }, []);
 }
 
