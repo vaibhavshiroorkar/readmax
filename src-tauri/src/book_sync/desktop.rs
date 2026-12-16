@@ -15,6 +15,21 @@ fn err(context: &str, e: impl std::fmt::Display) -> Error {
     Error::Internal(format!("{context}: {e}"))
 }
 
+/// Where Drive answers. Tests point these at a fake.
+pub struct Endpoints {
+    pub upload: String,
+    pub files: String,
+}
+
+impl Endpoints {
+    pub fn drive() -> Self {
+        Self {
+            upload: UPLOAD_URL.into(),
+            files: FILES_URL.into(),
+        }
+    }
+}
+
 pub fn client() -> Result<Client> {
     crate::net::install_crypto_provider();
     Client::builder()
@@ -53,14 +68,14 @@ struct DriveFile {
     md5_checksum: Option<String>,
 }
 
-pub async fn upload(http: &Client, args: &UploadArgs) -> Result<Uploaded> {
+pub async fn upload(http: &Client, ep: &Endpoints, args: &UploadArgs) -> Result<Uploaded> {
     let session_path = Path::new(&args.session_file);
     let size = args.size;
     let mut session = read_session(session_path).filter(|s| s.size == size);
     let mut offset = 0;
     if let Some(s) = &session {
         match status(http, &args.token, &s.uri, size).await? {
-            Progress::Done(file) => return finish(http, args, session_path, file).await,
+            Progress::Done(file) => return finish(http, ep, args, session_path, file).await,
             Progress::At(at) => offset = at,
             Progress::Expired => session = None,
         }
@@ -68,7 +83,7 @@ pub async fn upload(http: &Client, args: &UploadArgs) -> Result<Uploaded> {
     let uri = match session {
         Some(s) => s.uri,
         None => {
-            let uri = start(http, args).await?;
+            let uri = start(http, ep, args).await?;
             write_session(
                 session_path,
                 &Session {
@@ -102,7 +117,7 @@ pub async fn upload(http: &Client, args: &UploadArgs) -> Result<Uploaded> {
         match r.status() {
             StatusCode::OK | StatusCode::CREATED => {
                 let done: DriveFile = r.json().await.map_err(|e| err("upload reply", e))?;
-                return finish(http, args, session_path, done).await;
+                return finish(http, ep, args, session_path, done).await;
             }
             StatusCode::PERMANENT_REDIRECT => {
                 let range = r.headers().get(header::RANGE).and_then(|v| v.to_str().ok());
@@ -147,9 +162,9 @@ async fn status(http: &Client, token: &str, uri: &str, size: u64) -> Result<Prog
     }
 }
 
-async fn start(http: &Client, args: &UploadArgs) -> Result<String> {
+async fn start(http: &Client, ep: &Endpoints, args: &UploadArgs) -> Result<String> {
     let r = http
-        .post(UPLOAD_URL)
+        .post(&ep.upload)
         .bearer_auth(&args.token)
         .header("X-Upload-Content-Type", "application/octet-stream")
         .header("X-Upload-Content-Length", args.size)
@@ -174,6 +189,7 @@ async fn start(http: &Client, args: &UploadArgs) -> Result<String> {
 /// Compares Drive's checksum with the file's; a mismatch removes the copy.
 async fn finish(
     http: &Client,
+    ep: &Endpoints,
     args: &UploadArgs,
     session: &Path,
     file: DriveFile,
@@ -190,7 +206,7 @@ async fn finish(
     let remote = file.md5_checksum.unwrap_or_default();
     if !remote.eq_ignore_ascii_case(&local) {
         let _ = http
-            .delete(format!("{FILES_URL}/{}", file.id))
+            .delete(format!("{}/{}", ep.files, file.id))
             .bearer_auth(&args.token)
             .send()
             .await;
@@ -227,7 +243,7 @@ fn write_session(path: &Path, session: &Session) -> Result<()> {
 }
 
 /// Downloads into `args.part`, carrying on from what is already there.
-pub async fn download(http: &Client, args: &DownloadArgs) -> Result<()> {
+pub async fn download(http: &Client, ep: &Endpoints, args: &DownloadArgs) -> Result<()> {
     let part = Path::new(&args.part);
     if let Some(dir) = part.parent() {
         std::fs::create_dir_all(dir)?;
@@ -241,7 +257,7 @@ pub async fn download(http: &Client, args: &DownloadArgs) -> Result<()> {
         return Ok(());
     }
     let mut req = http
-        .get(format!("{FILES_URL}/{}?alt=media", args.file_id))
+        .get(format!("{}/{}?alt=media", ep.files, args.file_id))
         .bearer_auth(&args.token);
     if have > 0 {
         req = req.header(header::RANGE, format!("bytes={have}-"));

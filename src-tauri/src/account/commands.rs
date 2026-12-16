@@ -16,8 +16,8 @@ pub fn account_signed_in(account: State<'_, Account>) -> Result<bool> {
 
 #[cfg(desktop)]
 #[tauri::command]
-pub async fn account_sign_in(account: State<'_, Account>) -> Result<()> {
-    account.sign_in().await
+pub async fn account_sign_in(books: Option<bool>, account: State<'_, Account>) -> Result<()> {
+    account.sign_in(books.unwrap_or(false)).await
 }
 
 #[cfg(desktop)]
@@ -48,7 +48,8 @@ pub fn account_signed_in() -> Result<bool> {
 
 #[cfg(not(desktop))]
 #[tauri::command]
-pub async fn account_sign_in() -> Result<()> {
+pub async fn account_sign_in(books: Option<bool>) -> Result<()> {
+    let _ = books;
     Err(android())
 }
 

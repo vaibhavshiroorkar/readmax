@@ -158,7 +158,7 @@ pub async fn book_sync_upload(
 #[cfg(desktop)]
 async fn upload(_app: &AppHandle, args: UploadArgs) -> Result<Uploaded> {
     let http = super::desktop::client()?;
-    super::desktop::upload(&http, &args).await
+    super::desktop::upload(&http, &super::desktop::Endpoints::drive(), &args).await
 }
 
 #[cfg(mobile)]
@@ -239,7 +239,7 @@ pub async fn book_sync_download(
 #[cfg(desktop)]
 async fn download(_app: &AppHandle, args: &DownloadArgs) -> Result<()> {
     let http = super::desktop::client()?;
-    super::desktop::download(&http, args).await
+    super::desktop::download(&http, &super::desktop::Endpoints::drive(), args).await
 }
 
 #[cfg(mobile)]

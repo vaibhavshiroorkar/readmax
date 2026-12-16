@@ -70,14 +70,15 @@ impl Account {
         self.cancel.store(true, Ordering::SeqCst);
     }
 
-    pub async fn sign_in(&self) -> Result<()> {
+    /// `books`: also ask for the Readmax folder in My Drive (book sync).
+    pub async fn sign_in(&self, books: bool) -> Result<()> {
         let client = client()?;
         let pkce = Pkce::new().map_err(|e| internal("random numbers", e))?;
         let state = pkce::random_token().map_err(|e| internal("random numbers", e))?;
         let listener = TcpListener::bind(("127.0.0.1", 0))?;
         let redirect = format!("http://127.0.0.1:{}", listener.local_addr()?.port());
 
-        let url = google::auth_url(client.id, &redirect, &pkce.challenge, &state);
+        let url = google::auth_url(client.id, &redirect, &pkce.challenge, &state, books);
         tauri_plugin_opener::open_url(&url, None::<&str>)
             .map_err(|e| internal("opening the browser", e))?;
 

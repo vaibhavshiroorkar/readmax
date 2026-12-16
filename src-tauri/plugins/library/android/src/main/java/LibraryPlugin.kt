@@ -100,6 +100,34 @@ class ReaderModeArgs {
 class AuthorizeArgs {
     /** Show Google's consent screen when needed; otherwise answer null. */
     var interactive: Boolean = false
+    /** Also ask for the Readmax folder in My Drive (book sync). */
+    var books: Boolean = false
+}
+
+@InvokeArg
+class CopyIntoTreeArgs {
+    lateinit var from: String
+    lateinit var tree: String
+    lateinit var name: String
+}
+
+@InvokeArg
+class DriveUploadArgs {
+    lateinit var token: String
+    lateinit var uri: String
+    var size: Long = 0
+    lateinit var name: String
+    lateinit var parent: String
+    lateinit var hash: String
+    lateinit var sessionFile: String
+}
+
+@InvokeArg
+class DriveDownloadArgs {
+    lateinit var token: String
+    lateinit var fileId: String
+    var size: Long = 0
+    lateinit var part: String
 }
 
 @InvokeArg
@@ -116,6 +144,66 @@ class ApkArgs {
 class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     // Provider queries can be slow; keep them off the UI thread.
     private val worker = Executors.newSingleThreadExecutor()
+    // Book sync's uploads and downloads take minutes: never in front of a
+    // folder listing on `worker`.
+    private val transfers = Executors.newSingleThreadExecutor()
+
+    private fun runOn(executor: java.util.concurrent.Executor, invoke: Invoke, work: () -> JSObject?) {
+        executor.execute {
+            try {
+                val result = work()
+                if (result == null) invoke.resolve() else invoke.resolve(result)
+            } catch (e: Exception) {
+                invoke.reject(e.message ?: e.toString())
+            }
+        }
+    }
+
+    @Command
+    fun copyIntoTree(invoke: Invoke) {
+        val args = invoke.parseArgs(CopyIntoTreeArgs::class.java)
+        runOn(transfers, invoke) {
+            JSObject().apply { put("name", DriveTransfer.copyIntoTree(activity, args.from, args.tree, args.name)) }
+        }
+    }
+
+    @Command
+    fun deleteDocument(invoke: Invoke) {
+        val args = invoke.parseArgs(UriArgs::class.java)
+        runOn(worker, invoke) {
+            DriveTransfer.deleteDocument(activity, args.uri)
+            JSObject()
+        }
+    }
+
+    @Command
+    fun driveUpload(invoke: Invoke) {
+        val a = invoke.parseArgs(DriveUploadArgs::class.java)
+        runOn(transfers, invoke) {
+            val done = DriveTransfer.upload(activity, a.token, a.uri, a.size, a.name, a.parent, a.hash, a.sessionFile)
+            JSObject().apply {
+                put("id", done.id)
+                put("md5", done.md5)
+            }
+        }
+    }
+
+    @Command
+    fun driveDownload(invoke: Invoke) {
+        val a = invoke.parseArgs(DriveDownloadArgs::class.java)
+        runOn(transfers, invoke) {
+            DriveTransfer.download(a.token, a.fileId, a.size, a.part)
+            JSObject()
+        }
+    }
+
+    @Command
+    fun deviceState(invoke: Invoke) {
+        invoke.resolve(JSObject().apply {
+            put("metered", DriveTransfer.metered(activity))
+            put("freeBytes", DriveTransfer.freeBytes())
+        })
+    }
 
     /** Volume down turns to the next page, volume up to the previous one. */
     fun onVolumeKey(next: Boolean) {
@@ -140,7 +228,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun googleAuthorize(invoke: Invoke) {
         val args = invoke.parseArgs(AuthorizeArgs::class.java)
-        GoogleAuth.client(activity).authorize(GoogleAuth.request())
+        GoogleAuth.client(activity).authorize(GoogleAuth.request(args.books))
             .addOnSuccessListener { result ->
                 val pending = result.pendingIntent
                 when {

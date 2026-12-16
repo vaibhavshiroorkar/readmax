@@ -6,6 +6,9 @@ use serde::Deserialize;
 /// Readmax's own hidden folder in the user's Drive. A non-sensitive scope:
 /// no Google app review (DECISIONS.md, "sync research (M5)").
 pub const SCOPE: &str = "https://www.googleapis.com/auth/drive.appdata";
+/// Book sync: only the files Readmax makes, in a Readmax folder in My Drive.
+/// Also non-sensitive (book sync design, "Where the book files live").
+pub const BOOKS_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
 pub const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 pub const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 pub const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
@@ -28,13 +31,30 @@ pub const DESKTOP_CLIENT: Option<Client> = match (
     _ => None,
 };
 
-pub fn auth_url(client_id: &str, redirect_uri: &str, challenge: &str, state: &str) -> String {
+/// The scopes to ask for: book sync adds `drive.file` to the app folder.
+pub fn scopes(books: bool) -> String {
+    if books {
+        format!("{SCOPE} {BOOKS_SCOPE}")
+    } else {
+        SCOPE.to_string()
+    }
+}
+
+pub fn auth_url(
+    client_id: &str,
+    redirect_uri: &str,
+    challenge: &str,
+    state: &str,
+    books: bool,
+) -> String {
     let mut url = tauri::Url::parse(AUTH_URL).expect("AUTH_URL is a valid URL");
     url.query_pairs_mut()
         .append_pair("client_id", client_id)
         .append_pair("redirect_uri", redirect_uri)
         .append_pair("response_type", "code")
-        .append_pair("scope", SCOPE)
+        .append_pair("scope", &scopes(books))
+        // Keeps what the user already granted when book sync asks for more.
+        .append_pair("include_granted_scopes", "true")
         .append_pair("code_challenge", challenge)
         .append_pair("code_challenge_method", "S256")
         .append_pair("state", state)
@@ -99,8 +119,14 @@ mod tests {
 
     #[test]
     fn sign_in_url_asks_for_the_app_folder_with_pkce() {
-        let url =
-            tauri::Url::parse(&auth_url("id-1", "http://127.0.0.1:5000", "chal", "st")).unwrap();
+        let url = tauri::Url::parse(&auth_url(
+            "id-1",
+            "http://127.0.0.1:5000",
+            "chal",
+            "st",
+            false,
+        ))
+        .unwrap();
         let q: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
         assert_eq!(q["scope"], SCOPE);
         assert_eq!(q["code_challenge"], "chal");
@@ -108,6 +134,16 @@ mod tests {
         assert_eq!(q["redirect_uri"], "http://127.0.0.1:5000");
         assert_eq!(q["state"], "st");
         assert_eq!(q["access_type"], "offline");
+    }
+
+    #[test]
+    fn book_sync_adds_the_readmax_folder_and_keeps_the_rest() {
+        let url = tauri::Url::parse(&auth_url("id", "http://127.0.0.1:1", "c", "s", true)).unwrap();
+        let q: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
+        assert_eq!(q["scope"], format!("{SCOPE} {BOOKS_SCOPE}"));
+        assert_eq!(q["include_granted_scopes"], "true");
+        // The app folder alone still counts as the scope sync needs.
+        assert!(has_drive_scope(&q["scope"]));
     }
 
     #[test]

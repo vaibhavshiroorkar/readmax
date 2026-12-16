@@ -7,6 +7,8 @@
 pub mod commands;
 #[cfg(desktop)]
 mod desktop;
+#[cfg(all(test, desktop))]
+mod fake_drive_tests;
 mod place;
 pub mod protocol;
 

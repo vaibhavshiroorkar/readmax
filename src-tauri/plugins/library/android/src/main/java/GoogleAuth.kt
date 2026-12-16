@@ -16,12 +16,17 @@ import com.google.android.gms.common.api.Scope
 object GoogleAuth {
     /** Readmax's own hidden folder in the user's Drive; nothing else. */
     const val DRIVE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
+    /** Book sync: the files Readmax makes in a Readmax folder in My Drive. */
+    const val DRIVE_FILE = "https://www.googleapis.com/auth/drive.file"
 
     fun client(activity: Activity) = Identity.getAuthorizationClient(activity)
 
-    fun request(): AuthorizationRequest =
+    fun request(books: Boolean): AuthorizationRequest =
         AuthorizationRequest.builder()
-            .setRequestedScopes(listOf(Scope(DRIVE_APPDATA)))
+            .setRequestedScopes(
+                if (books) listOf(Scope(DRIVE_APPDATA), Scope(DRIVE_FILE))
+                else listOf(Scope(DRIVE_APPDATA)),
+            )
             .build()
 
     /** The consent screen lets people untick the scope; sync needs it. */
