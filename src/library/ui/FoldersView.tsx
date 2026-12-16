@@ -12,7 +12,7 @@ import {
   type Rules,
 } from "../library";
 import { logFailure } from "../../util/log";
-import { loadMainFolder, setMainFolder } from "../mainFolder";
+import { currentMainFolder, setMainFolder } from "../mainFolder";
 
 function when(ms: number | null): string {
   return ms ? new Date(ms).toLocaleString() : "not yet";
@@ -34,7 +34,7 @@ export function FoldersView({
   const [mainId, setMainId] = useState<number | null>(null);
 
   useEffect(() => {
-    loadMainFolder()
+    currentMainFolder()
       .then((f) => setMainId(f?.id ?? null))
       .catch((e: unknown) => setError(logFailure("MAIN_FOLDER load", e)));
   }, [folders]);

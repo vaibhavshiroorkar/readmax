@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Sync books, under Account: the same books on all your devices. Readmax copies each book once to a Readmax folder in your own Google Drive and gets the ones it is missing from there, so a book added on your PC shows up on your phone, at the same place. Before the first copy it says how many books and how much space, next to what your Drive has free. Google asks once more, for that folder only. On the phone, books move on Wi-Fi unless you allow mobile data, and the phone keeps 2 GB free. Large books resume where they stopped. Deleting a book in Readmax deletes it on every device; its Drive copy goes to Drive's trash for 30 days.
+- Main folder, in Settings, Folders and rules: where downloads from Online library and the Internet tab, books from your other devices, and books you open on their own are saved. It starts as the folder downloads went to before. On Windows with no folder yet, Readmax makes Documents\Readmax.
+
 ## 0.4.31 (2026-12-16)
 
 - Opening a group no longer shifts the screen: its path (Library > Fiction) now sits in the top bar where the title is, so the search box and books stay put. The group's books slide in as it opens, and slide back the other way when you go up.

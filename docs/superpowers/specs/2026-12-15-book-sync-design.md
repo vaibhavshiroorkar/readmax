@@ -1,6 +1,6 @@
 # Book sync: design note
 
-"Requested 2026-12-15: books on both devices" in `docs/PENDING.md`. Status: approved by the user 2026-12-15, with the recommended answer to each question (see "Answers"). Not built yet. Builds on [the position-sync design](2026-12-14-sync-design.md) and DECISIONS.md, "2026-12-12: sync research (M5)"; this note does not repeat them.
+"Requested 2026-12-15: books on both devices" in `docs/PENDING.md`. Status: approved by the user 2026-12-15, with the recommended answer to each question (see "Answers"). Built 2026-12-16, with the changes under "Built differently". Builds on [the position-sync design](2026-12-14-sync-design.md) and DECISIONS.md, "2026-12-12: sync research (M5)"; this note does not repeat them.
 
 ## Goal
 
@@ -172,3 +172,14 @@ The user approved the note and picked the recommended answer each time:
 2. The phone downloads every book on Wi-Fi while it keeps 2 GB free; past that, a book downloads when opened.
 3. Reader settings (font, size, margins, theme) stay per device.
 4. A delete on one device deletes everywhere; the Drive copy goes to Drive's trash.
+
+## Built differently (2026-12-16)
+
+- **Not built yet: cloud tiles (B5) and Choose folders.** A book waiting in Drive (no Wi-Fi, or the phone low on space) is counted on the Account page instead of showing as a tile; every library folder syncs. Both moved to PENDING.
+- **Upload order:** smallest first, not "opened in the last month first": the sync list carries no open dates.
+- **A download carries the time of the entry it was made for**, not the time it arrived (`readmax.books.origins`). Otherwise a book still on its way would outrank a delete made on another device meanwhile and bring the book back everywhere.
+- **A delete in Drive on the web** is seen as a copy this device saw alive that is now trashed or gone, with no delete in any device's list (Readmax's own trash always has one).
+- **The permission check** is the first call that needs `drive.file` (finding or making the Readmax folder): Drive's refusal says to turn book sync off and on again. No separate token check.
+- **Windows makes `Documents\Readmax`** when Online library or the Internet tab opens with no folder at all, not at the first save: the screen has to name the folder it saves to.
+- **The main folder is a setting in the database** (`settings.main_folder`), so Rust has it without the page. The old download folder (`readmax.catalogs.folder` in the page's storage) is adopted once.
+- **Synced copies** are remembered per book with their folder (`synced_books`, migration 11), so a delete from another device removes only what sync downloaded.
