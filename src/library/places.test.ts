@@ -118,6 +118,8 @@ describe("places as sub-libraries", () => {
     );
     const [p] = loadPlaces(s);
     expect(p).toMatchObject({ name: "Subaru", groups: ["NHK"], books: [] });
+    // Kept at once: a new id on every launch would sync a copy each time.
+    expect(loadPlaces(s)[0].id).toBe(p.id);
     savePlaces([], s);
     expect(loadPlaces(s)).toEqual([]);
   });

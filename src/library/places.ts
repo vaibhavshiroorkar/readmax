@@ -36,7 +36,10 @@ export function loadPlaces(storage: Storage = localStorage): Place[] {
     const saved = storage.getItem(KEY);
     if (saved !== null) return parsePlaces(JSON.parse(saved));
     const old: unknown = JSON.parse(storage.getItem(OLD_KEY) ?? "[]");
-    return Array.isArray(old) ? old.flatMap(fromOld) : [];
+    const migrated = Array.isArray(old) ? old.flatMap(fromOld) : [];
+    // Saved at once, so each keeps its new id from launch to launch.
+    savePlaces(migrated, storage);
+    return migrated;
   } catch (e) {
     console.warn("Places unreadable, starting with none:", e);
     return [];
