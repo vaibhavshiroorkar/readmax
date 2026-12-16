@@ -1128,3 +1128,10 @@
 .lib .side-add {
   color: var(--ink-soft);
 }
+
+/* Holding a place opens its menu; Android would also select its name. */
+.lib .side-places .side-item {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

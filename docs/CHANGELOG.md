@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Opening a group no longer shifts the screen: its path (Library > Fiction) now sits in the top bar where the title is, so the search box and books stay put. The group's books slide in as it opens, and slide back the other way when you go up.
+- A group tile previews its books in the same order you see them inside the group.
+- A small group's tile keeps all four places of its 2 by 2 preview, so its covers line up with a full group's.
+- The side menu has a line below Internet, then your own places: Add a place picks one of your groups and lets you name it, and tapping the place opens that group. Hold a place to rename it or remove it from the menu.
+- In scroll mode, the text stops above the status line at the bottom instead of running under it.
+
 ## 0.4.30 (2026-12-16)
 
 - Smoother page turns. The page used to be repainted on every frame of a turn; now it slides as one layer, which cuts the drawing work of a turn about three times on the Android emulator.
