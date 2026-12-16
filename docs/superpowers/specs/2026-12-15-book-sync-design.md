@@ -69,10 +69,19 @@ Checks so a damaged copy never enters the library:
 - **Rust moves the bytes**, not the page. A 500 MB file must not pass through the WebView. Rust gets the access token from the same native code that holds it today.
 - **Android in the background**: transfers run while the app process lives. If Android stops it, they resume at the next start. A WorkManager job is a later improvement, not part of this note.
 
-## Where downloaded books go
+## Main folder (addition, 2026-12-16)
 
-- **Windows**: `Documents\Readmax`, added to the library as a folder on first sync. The user can see and copy the files.
-- **Android**: Readmax's own app storage. It needs no folder picker and no permission. Uninstalling the app removes these copies, and the next install downloads them again.
+The user asked: "Add option for main folder, this is the folder where all the books will be stored, synced, downloaded, etc". It replaces the per-platform download places this note first named (`Documents\Readmax` on Windows, app storage on Android). Status: proposed, waiting for the user's OK.
+
+Today Online library and the Internet tab already share one save folder: the last one picked, else the first library folder, kept in `localStorage` (`src/catalog/useSaveFolder.ts`, verified). The main folder makes that a real setting.
+
+- **Setting:** Settings, Folders and rules, "Main folder", on Windows and Android. It is always one of the library's folders, so its books show in the library like any other. It lives in the app settings in Rust (not `localStorage`), because the sync engine in Rust needs it.
+- **What goes there:** Online library downloads, Internet tab downloads, books from Share my library (the phone gets them through Online library), and books that sync brings from another device. The per-download folder choice in Online library and the Internet tab goes away; the save line names the main folder and links to the setting.
+- **Synced books** land in the main folder's top level under their own file name. A name already taken gets " (2)". Book sync still uploads every book in the library, not only the main folder's.
+- **Existing users:** the main folder starts as today's save folder, so nothing moves and nothing changes for them. On Android, a folder added before 0.4.13 has read access only (verified, `catalog_allow_writes`); the first save there opens the folder picker to allow writing, as downloads already do.
+- **New users:** the first library folder they add becomes the main folder. On Windows, with no folder yet, the first save creates `Documents\Readmax` and adds it. On Android, Readmax cannot create a shared folder without the picker (SAF), so the first save asks the user to pick one; the picker asks for write access.
+- **Changing it:** books stay where they are, and only new books go to the new folder. The old folder stays in the library. Moving files is slow on Android (copy and delete through SAF) and can fail halfway on a large library. Book identity is the content hash, so moving would change nothing for places or sync anyway.
+- **Removing the main folder from the library:** the next folder in the list becomes main, and Settings says so.
 
 ## Deletes
 
@@ -144,7 +153,8 @@ Each ends with a test build, checked on the emulator and on Windows.
 - **B0 Second scope.** Ask for `drive.file` on both platforms when book sync turns on; the user adds the scope in Google Cloud. Done when both platforms hold a token with both scopes.
 - **B1 Drive transfer in Rust.** Resumable upload, Range download, checksum checks, the `sync_transfers` table. Tested against a local fake of the Drive API, including a cut in the middle of each.
 - **B2 Library list.** `library-<device>.json`: write, merge by newest `updatedAt`, apply adds and deletes. Unit tests with two devices.
-- **B3 Engine.** Upload new books, download missing ones, deletes, the downloaded-books folder on each platform.
+- **M1 Main folder.** The setting in Rust, existing users keep today's save folder, Online library, the Internet tab and Share my library save there, Windows creates `Documents\Readmax` when there is none.
+- **B3 Engine.** Upload new books, download missing ones into the main folder, deletes.
 - **B4 Account page.** The first-run prompt, Choose folders, progress ("Uploading 12 of 312"), errors, the mobile-data setting.
 - **B5 Library.** Cloud mark and size on tiles not downloaded yet; opening one downloads it with progress.
 - **B6 Release.** Privacy policy first, then the release.
