@@ -1,6 +1,8 @@
 //! The parts of Drive's upload and download protocol that need no network:
 //! pure, so the tests cover them. The Kotlin side (DriveTransfer.kt) follows
 //! the same rules for Android.
+// On Android only the download checks run here; Kotlin does the transfer.
+#![cfg_attr(mobile, allow(dead_code))]
 
 use md5::{Digest, Md5};
 use std::io::{self, Read};

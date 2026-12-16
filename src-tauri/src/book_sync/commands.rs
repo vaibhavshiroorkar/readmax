@@ -2,7 +2,7 @@
 //! and folders by id; paths come from the store.
 
 use super::{DownloadArgs, UploadArgs, Uploaded, place, protocol};
-use crate::books::commands::{SharedStore, blocking, lock, now_ms};
+use crate::books::commands::{SharedStore, blocking, lock};
 use crate::error::{Error, Result};
 use crate::library::LibraryState;
 use crate::library::models::Folder;
@@ -70,7 +70,8 @@ pub fn ensure_main_folder(
         std::fs::create_dir_all(&dir)?;
         let folder = {
             let s = lock(&store)?;
-            let folder = s.add_folder(&dir.display().to_string(), now_ms())?;
+            let folder =
+                s.add_folder(&dir.display().to_string(), crate::books::commands::now_ms())?;
             s.set_main_folder(folder.id)?;
             folder
         };
