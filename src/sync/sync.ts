@@ -9,6 +9,13 @@ import type { DeviceKind, OwnPosition, SyncedPosition } from "./deviceFile";
 import * as drive from "./drive";
 import { DriveError } from "./drive";
 import { deviceKinds, syncOnce } from "./engine";
+import { mergePlaces } from "../library/places";
+import {
+  getPlaces,
+  onPlacesEdited,
+  replacePlaces,
+} from "../library/placesStore";
+import { syncPlaces } from "./placesSync";
 
 const DEVICE_KEY = "readmax.sync.device";
 const OFF_KEY = "readmax.sync.off";
@@ -106,6 +113,25 @@ const deps = {
   storage: localStorage,
 };
 
+/** The side menu's places, after page turns: the same Drive, one run. */
+async function syncOwnPlaces() {
+  const token = await deps.token();
+  if (!token) return;
+  await syncPlaces({
+    token,
+    drive,
+    device: deviceId(),
+    storage: localStorage,
+    apply: (remote) => {
+      const before = getPlaces();
+      const merged = mergePlaces(before, ...remote);
+      if (JSON.stringify(merged) !== JSON.stringify(before))
+        replacePlaces(merged);
+      return getPlaces();
+    },
+  });
+}
+
 let running: Promise<void> | null = null;
 let again = false;
 
@@ -118,6 +144,9 @@ async function runOnce() {
     localStorage.setItem(LAST_KEY, String(now));
     setStatus({ lastSynced: now, error: null });
     if (result.moved.length) movedListeners.forEach((l) => l(result.moved));
+    // Places after page turns: a place that fails to sync must not hold
+    // back the reading positions, already in.
+    await syncOwnPlaces();
   } catch (e) {
     setStatus({ error: errorText(e) });
   } finally {
@@ -159,6 +188,10 @@ export function syncBeforeOpen(ms = 3000, now = Date.now()): Promise<void> {
 }
 
 let pushTimer: number | undefined;
+
+/** A place added, renamed or filled reaches the other devices soon. */
+const PLACES_PUSH_MS = 3000;
+onPlacesEdited(() => syncSoon(PLACES_PUSH_MS));
 
 /** After a page turn: push once the reader has settled. */
 export function syncSoon(delay = PUSH_DELAY_MS) {

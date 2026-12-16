@@ -81,7 +81,9 @@ export function BookViews({
           ? "No matching books."
           : lv.node
             ? "No books in this group yet."
-            : "No books yet."}
+            : lv.view.kind === "place"
+              ? "Empty for now. Use + to add groups and books from your library."
+              : "No books yet."}
       </p>
     );
 

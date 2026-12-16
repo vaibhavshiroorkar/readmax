@@ -8,10 +8,15 @@ import "./groups.css";
  *  drop target: a book or a tile dropped on it moves there. */
 export function GroupPath({
   current,
+  root = { label: "Library", skip: 0 },
   onAll,
   onOpen,
 }: {
   current: GroupNode | null;
+  /** Inside a place: the place's name, and how many levels above the
+   *  place's group to leave out. */
+  root?: { label: string; skip: number };
+  /** Opens the root: the library, or the place. */
   onAll: () => void;
   onOpen: (path: string) => void;
 }) {
@@ -22,9 +27,10 @@ export function GroupPath({
     <div className="group-path">
       <nav className="group-crumbs" aria-label="Group path">
         <button className="group-crumb" onClick={onAll}>
-          Library
+          {root.label}
         </button>
         {levels.map((level, i) => {
+          if (i < root.skip) return null;
           const path = levels.slice(0, i + 1).join("/");
           const here = i === levels.length - 1;
           return (

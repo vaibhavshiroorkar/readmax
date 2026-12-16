@@ -2,10 +2,9 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { findGroup, groupTree } from "../groupTree";
-import { savePlaces, addPlace } from "../places";
+import { addPlace, deletePlace, savePlaces } from "../places";
+import { getPlaces, resetPlacesStore } from "../placesStore";
 import type { View } from "../query";
-import { shelf } from "../testing";
 import { Sidebar } from "./Sidebar";
 
 (
@@ -15,10 +14,8 @@ import { Sidebar } from "./Sidebar";
 afterEach(() => {
   document.body.innerHTML = "";
   localStorage.clear();
+  resetPlacesStore();
 });
-
-const tree = groupTree([shelf(1, "Light Novels"), shelf(2, "Classics")]);
-const group = (path: string) => findGroup(tree, path)!;
 
 function show(view: View, onView = vi.fn()) {
   const host = document.createElement("div");
@@ -27,7 +24,6 @@ function show(view: View, onView = vi.fn()) {
     createRoot(host).render(
       <Sidebar
         books={[]}
-        tree={tree}
         view={view}
         progress={null}
         open
@@ -83,26 +79,50 @@ describe("Sidebar places", () => {
     );
   });
 
-  it("lists the user's places under their own names and opens their group", () => {
-    savePlaces(addPlace([], group("Light Novels"), "LN"));
+  // "Let add a place be it's own section like Library or All books is".
+  it("lists the user's places under their own names and opens them", () => {
+    const places = addPlace([], "Anime", 1);
+    savePlaces(places);
     const { labels, button, onView } = show({ kind: "all" });
-    expect(labels).toContain("LN");
+    expect(labels).toContain("Anime");
     expect(labels).toContain("Add a place");
-    act(() => button("LN").click());
-    expect(onView).toHaveBeenCalledWith({
-      kind: "group",
-      path: "Light Novels",
-    });
+    act(() => button("Anime").click());
+    expect(onView).toHaveBeenCalledWith({ kind: "place", id: places[0].id });
   });
 
-  it("marks the place of the group on screen", () => {
-    savePlaces(addPlace([], group("Classics"), "Old books"));
-    const { button } = show({ kind: "group", path: "Classics" });
-    expect(button("Old books").getAttribute("aria-current")).toBe("page");
+  it("marks the place on screen, also inside one of its groups, not All books", () => {
+    const [p] = addPlace([], "Anime", 1);
+    savePlaces([p]);
+    const { button } = show({ kind: "group", path: "NHK", place: p.id });
+    expect(button("Anime").getAttribute("aria-current")).toBe("page");
+    expect(button("All books").getAttribute("aria-current")).toBeNull();
   });
 
-  it("hides a place whose group is gone", () => {
-    savePlaces(addPlace([], groupTree([shelf(9, "Gone")])[0], "Gone"));
+  it("hides a deleted place", () => {
+    const [p] = addPlace([], "Gone", 1);
+    savePlaces(deletePlace([p], p.id, 2));
     expect(show({ kind: "all" }).labels).not.toContain("Gone");
+  });
+
+  it("asks only for a name, then opens the new place", () => {
+    const { host, button, onView } = show({ kind: "all" });
+    act(() => button("Add a place").click());
+    const input = document.querySelector<HTMLInputElement>(
+      'input[aria-label="Place name"]',
+    )!;
+    expect(input).not.toBeNull();
+    act(() => {
+      const set = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!;
+      set.call(input, "Self help");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => input.form!.requestSubmit());
+    const [made] = getPlaces();
+    expect(made.name).toBe("Self help");
+    expect(onView).toHaveBeenLastCalledWith({ kind: "place", id: made.id });
+    expect(host).toBeTruthy();
   });
 });

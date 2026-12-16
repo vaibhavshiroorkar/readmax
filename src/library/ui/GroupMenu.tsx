@@ -5,6 +5,9 @@ import { deleteGroup, renameGroup } from "../library";
 import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
 import { Sheet } from "../../ui/Sheet";
+import { removeFromPlace, type Place } from "../places";
+import { editPlaces } from "../placesStore";
+import { ChoosePlace, putInPlace } from "./ChoosePlace";
 import { DeleteGroupSheet, RenameGroupSheet } from "./GroupSheets";
 export type RunChange = (
   change: () => Promise<void>,
@@ -12,7 +15,7 @@ export type RunChange = (
   after?: () => void,
 ) => void;
 
-type GroupStep = "menu" | "rename" | "delete";
+type GroupStep = "menu" | "rename" | "delete" | "place";
 
 interface Options {
   tree: GroupNode[];
@@ -22,6 +25,10 @@ interface Options {
   onOpen: (path: string) => void;
   /** The group on screen was deleted. */
   onGone: () => void;
+  /** The place on screen: its own groups can be taken out of it. */
+  place: Place | null;
+  /** Says what a change to a place did. */
+  say: (text: string) => void;
 }
 
 export interface GroupMenu {
@@ -71,10 +78,43 @@ export function useGroupMenu(o: Options): GroupMenu {
     );
   }
 
+  const inPlace =
+    node &&
+    o.place?.groups.some((g) => g.toLowerCase() === node.path.toLowerCase())
+      ? o.place
+      : null;
+
   const sheets = node && sheet.shown && (
     <>
       {sheet.shown.step === "menu" && (
         <Sheet title={node.name} onClose={close} leaving={sheet.leaving}>
+          <button className="sheet-option" onClick={() => step("place")}>
+            <Icon name="books" size={24} />
+            <span>Add to a place</span>
+          </button>
+          {inPlace && (
+            <button
+              className="sheet-option"
+              onClick={() => {
+                close();
+                editPlaces((all) =>
+                  removeFromPlace(
+                    all,
+                    inPlace.id,
+                    { groups: [node.path] },
+                    Date.now(),
+                  ),
+                );
+                o.say(`Took ${node.name} out of ${inPlace.name}.`);
+              }}
+            >
+              <Icon name="up" size={24} />
+              <span>
+                Remove from {inPlace.name}
+                <small>It stays in your library.</small>
+              </span>
+            </button>
+          )}
           <button className="sheet-option" onClick={() => step("rename")}>
             <Icon name="text" size={24} />
             <span>Rename</span>
@@ -84,6 +124,18 @@ export function useGroupMenu(o: Options): GroupMenu {
             <span>Delete</span>
           </button>
         </Sheet>
+      )}
+      {sheet.shown.step === "place" && (
+        <ChoosePlace
+          leaving={sheet.leaving}
+          onClose={close}
+          onPick={(to) => {
+            close();
+            o.say(
+              `Added ${node.name} to ${putInPlace(to, { groups: [node.path] })}.`,
+            );
+          }}
+        />
       )}
       {sheet.shown.step === "rename" && (
         <RenameGroupSheet

@@ -6,9 +6,12 @@ import { changeShelves, createShelf, type Shelf } from "../library";
 import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
 import { useBackLayer } from "../../ui/useBackLayer";
+import { removeFromPlace, type Place } from "../places";
+import { editPlaces } from "../placesStore";
+import { ChoosePlace, putInPlace } from "./ChoosePlace";
 import { GroupPicker } from "./GroupPicker";
 
-type Picking = "add" | "move";
+type Picking = "add" | "move" | "place";
 
 const books = (n: number) => (n === 1 ? "1 book" : `${n} books`);
 
@@ -21,6 +24,8 @@ export function SelectionBar({
   onCancel,
   onRemoveBook,
   run,
+  place,
+  say,
 }: {
   /** The selected books that are still in the library. */
   hashes: string[];
@@ -35,6 +40,10 @@ export function SelectionBar({
   onRemoveBook: (hash: string) => void;
   /** Applies a change, reloads the library, ends selecting, says `done`. */
   run: (change: () => Promise<void>, done: string) => void;
+  /** The place on screen: its books can be taken out of it. */
+  place: Place | null;
+  /** Says what a change to a place did and ends selecting. */
+  say: (text: string) => void;
 }) {
   const [picking, setPicking] = useState<Picking | null>(null);
   const sheet = usePresence(picking);
@@ -84,6 +93,19 @@ export function SelectionBar({
         aria-label="Selected books"
       >
         <button onClick={() => setPicking("add")}>Add to group</button>
+        <button onClick={() => setPicking("place")}>Add to a place</button>
+        {place && hashes.some((h) => place.books.includes(h)) && (
+          <button
+            onClick={() => {
+              editPlaces((all) =>
+                removeFromPlace(all, place.id, { books: hashes }, Date.now()),
+              );
+              say(`Took ${n} out of ${place.name}.`);
+            }}
+          >
+            Remove from {place.name}
+          </button>
+        )}
         {shelf && (
           <>
             <button onClick={() => setPicking("move")}>Move to group</button>
@@ -105,7 +127,17 @@ export function SelectionBar({
           </button>
         )}
       </div>
-      {sheet.shown && (
+      {sheet.shown === "place" && (
+        <ChoosePlace
+          leaving={sheet.leaving}
+          onClose={() => setPicking(null)}
+          onPick={(to) => {
+            setPicking(null);
+            say(`Added ${n} to ${putInPlace(to, { books: hashes })}.`);
+          }}
+        />
+      )}
+      {sheet.shown && sheet.shown !== "place" && (
         <GroupPicker
           title={sheet.shown === "move" ? "Move to group" : "Add to group"}
           nodes={flatten(tree).filter(

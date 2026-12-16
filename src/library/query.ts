@@ -5,7 +5,11 @@ import type { BookEntry } from "./books";
 
 export type View =
   | { kind: "all" }
-  | { kind: "group"; path: string }
+  /** `place`: the group was opened inside that place, so up and the path
+   *  lead back to it. */
+  | { kind: "group"; path: string; place?: string }
+  /** One of the user's places: a sub-library (places.ts). */
+  | { kind: "place"; id: string }
   | { kind: "files" }
   | { kind: "duplicates" }
   | { kind: "missing" }
@@ -46,6 +50,7 @@ export function inView(b: BookEntry, view: View): boolean {
   switch (view.kind) {
     case "all":
     case "group":
+    case "place":
     case "files":
     case "catalogs":
     case "internet":

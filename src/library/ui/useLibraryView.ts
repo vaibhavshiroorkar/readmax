@@ -19,6 +19,8 @@ import {
   type View,
 } from "../query";
 import type { LibraryState } from "../useLibrary";
+import { livePlaces, placeBooks, placeGroups, type Place } from "../places";
+import { usePlaces } from "../placesStore";
 import { categoryLabel } from "../../settings/categories";
 
 const SORT_KEY = "readmax.librarySort.v2";
@@ -69,6 +71,7 @@ function groupScope(node: GroupNode): string {
 const TITLES: Record<View["kind"], string> = {
   all: "Library",
   group: "Library",
+  place: "Library",
   files: "My files",
   duplicates: "Duplicates",
   missing: "Missing files",
@@ -86,33 +89,59 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
 
   const books = useMemo(() => lib.books ?? [], [lib.books]);
   const tree = useMemo(() => groupTree(lib.shelves), [lib.shelves]);
+  const allPlaces = usePlaces();
+  const places = useMemo(() => livePlaces(allPlaces), [allPlaces]);
   const node =
     viewState.kind === "group" ? findGroup(tree, viewState.path) : null;
+  const placeId =
+    viewState.kind === "place"
+      ? viewState.id
+      : viewState.kind === "group"
+        ? viewState.place
+        : undefined;
+  const place: Place | null = places.find((p) => p.id === placeId) ?? null;
   const view = useMemo<View>(
-    () => (viewState.kind === "group" && !node ? { kind: "all" } : viewState),
-    [node, viewState],
+    () =>
+      (viewState.kind === "group" && !node) ||
+      (viewState.kind === "place" && !place)
+        ? { kind: "all" }
+        : viewState,
+    [node, place, viewState],
   );
-  const scope = node ? groupScope(node) : view.kind;
+  const inPlace = view.kind === "place" ? place : null;
+  const scope = node
+    ? groupScope(node)
+    : inPlace
+      ? `place:${inPlace.id}`
+      : view.kind;
   const manualOrder = orders[scope];
   const shown = useMemo(() => {
     // Grouped books live in their groups' tiles, not at the top level.
-    const members = !node
-      ? search || view.kind !== "all"
-        ? books
-        : ungrouped(books)
-      : search
-        ? booksUnder(books, node)
-        : booksIn(books, node);
-    return booksFor(members, view, search, sort, manualOrder);
-  }, [node, books, view, search, sort, manualOrder]);
+    const members = inPlace
+      ? placeBooks(inPlace, tree, books, search !== "")
+      : !node
+        ? search || view.kind !== "all"
+          ? books
+          : ungrouped(books)
+        : search
+          ? booksUnder(books, node)
+          : booksIn(books, node);
+    const filter: View = inPlace ? { kind: "all" } : view;
+    return booksFor(members, filter, search, sort, manualOrder);
+  }, [inPlace, tree, node, books, view, search, sort, manualOrder]);
   const tiles = useMemo(() => {
-    if (search || (view.kind !== "all" && !node)) return [];
+    if (search || (view.kind !== "all" && !node && !inPlace)) return [];
     const sorted = booksFor(books, { kind: "all" }, "", sort);
+    const level = inPlace
+      ? placeGroups(inPlace, tree)
+      : node
+        ? node.children
+        : tree;
     // A tile previews its books in the order its opened group shows them.
-    return groupTiles(node ? node.children : tree, sorted, 4, (n, own) =>
+    return groupTiles(level, sorted, 4, (n, own) =>
       booksFor(own, { kind: "all" }, "", sort, orders[groupScope(n)]),
     );
-  }, [search, view.kind, node, books, tree, sort, orders]);
+  }, [search, view.kind, node, inPlace, books, tree, sort, orders]);
   const sections = useMemo(
     () =>
       sectionBy === "none"
@@ -136,8 +165,9 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     ],
     [sections, shown],
   );
-  const title =
-    view.kind === "settings" && view.category
+  const title = inPlace
+    ? inPlace.name
+    : view.kind === "settings" && view.category
       ? categoryLabel(view.category)
       : TITLES[view.kind];
 
@@ -147,12 +177,19 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     setViewState(next);
   }
 
+  /** Inside a place, the group stays in it: up leads back there. */
   function openGroup(path: string) {
-    setView({ kind: "group", path });
+    setView(
+      place
+        ? { kind: "group", path, place: place.id }
+        : { kind: "group", path },
+    );
   }
 
   function up() {
     if (view.kind !== "group") return;
+    if (place && placeRoot(place, view.path) === view.path.toLowerCase())
+      return setView({ kind: "place", id: place.id });
     const parent = parentPath(view.path);
     if (parent) openGroup(parent);
     else setView({ kind: "all" });
@@ -191,6 +228,9 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     sections,
     tree,
     node,
+    places,
+    /** The place on screen, or the one the group on screen was opened in. */
+    place,
     openGroup,
     up,
     shown,
@@ -203,3 +243,16 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
 }
 
 export type LibraryView = ReturnType<typeof useLibraryView>;
+
+/** The place's group that `path` is in (lower case), the deepest if it
+ *  lists several, or null when the path is outside all of them. */
+export function placeRoot(place: Place, path: string): string | null {
+  const p = path.toLowerCase();
+  let best: string | null = null;
+  for (const g of place.groups) {
+    const r = g.toLowerCase();
+    if ((p === r || p.startsWith(`${r}/`)) && r.length > (best?.length ?? -1))
+      best = r;
+  }
+  return best;
+}

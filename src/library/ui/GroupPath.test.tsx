@@ -71,3 +71,30 @@ describe("the group path actions", () => {
     expect(host.querySelectorAll("button")).toHaveLength(crumbs.length);
   });
 });
+
+describe("the group path inside a place", () => {
+  it("starts at the place and leaves out the levels above its group", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const toPlace = vi.fn();
+    act(() => {
+      createRoot(host).render(
+        <GroupPath
+          current={findGroup(tree, "Fiction/Fantasy")}
+          root={{ label: "Reading now", skip: 1 }}
+          onAll={toPlace}
+          onOpen={vi.fn()}
+        />,
+      );
+    });
+    const crumbs = [
+      ...host.querySelectorAll<HTMLButtonElement>(".group-crumb"),
+    ];
+    expect(crumbs.map((c) => c.textContent)).toEqual([
+      "Reading now",
+      "Fantasy",
+    ]);
+    act(() => crumbs[0].click());
+    expect(toPlace).toHaveBeenCalled();
+  });
+});

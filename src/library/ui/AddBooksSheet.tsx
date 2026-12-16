@@ -8,6 +8,7 @@ export function AddBooksSheet({
   onAddFile,
   onNewGroup,
   onOnline,
+  onFromLibrary,
 }: {
   leaving: boolean;
   onClose: () => void;
@@ -16,9 +17,26 @@ export function AddBooksSheet({
   /** In the library and inside a group: makes a group at that level. */
   onNewGroup?: () => void;
   onOnline?: () => void;
+  /** In a place: groups and books from the library. */
+  onFromLibrary?: () => void;
 }) {
   return (
     <Sheet title="Add books" onClose={onClose} leaving={leaving}>
+      {onFromLibrary && (
+        <button
+          className="sheet-option"
+          onClick={() => {
+            onClose();
+            onFromLibrary();
+          }}
+        >
+          <Icon name="books" size={24} />
+          <span>
+            From your library
+            <small>Groups and books you already have</small>
+          </span>
+        </button>
+      )}
       <button
         className="sheet-option"
         onClick={() => {

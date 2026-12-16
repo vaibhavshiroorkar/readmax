@@ -143,3 +143,19 @@
     animation: none;
   }
 }
+
+/* From your library: the filter and Done stay on top of a long list. */
+.place-pick-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  background: var(--sheet-bg, #fff);
+}
+
+.place-pick-head .group-filter {
+  flex: 1 1 auto;
+  min-width: 0;
+}

@@ -1,17 +1,16 @@
-// The user's places in the side menu: their own names for groups they open
-// often. Add a place picks a group and names it; holding a place (or
-// right-clicking it) renames or removes it.
-import { useState, type CSSProperties, type ReactNode } from "react";
-import { flatten, type GroupNode } from "../groupTree";
+// The user's places in the side menu: sub-libraries they name and fill
+// with groups and books from the library (places.ts). Add a place asks
+// for a name and opens the new, empty place; holding a place (or
+// right-clicking it) renames or deletes it.
+import { useState, type ReactNode } from "react";
 import {
   addPlace,
-  loadPlaces,
-  removePlace,
+  deletePlace,
+  livePlaces,
   renamePlace,
-  resolvePlace,
-  savePlaces,
   type Place,
 } from "../places";
+import { editPlaces, getPlaces, usePlaces } from "../placesStore";
 import type { View } from "../query";
 import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
@@ -19,58 +18,48 @@ import { Sheet } from "../../ui/Sheet";
 import { useHold } from "./useHold";
 
 type Step =
-  | { kind: "pick" }
-  | { kind: "name"; node: GroupNode }
+  | { kind: "name" }
   | { kind: "menu"; place: Place }
   | { kind: "rename"; place: Place };
+
+/** The id of the place on screen, also while one of its groups is open. */
+export function placeOnScreen(view: View): string | null {
+  if (view.kind === "place") return view.id;
+  if (view.kind === "group") return view.place ?? null;
+  return null;
+}
 
 /** The place rows for the menu, and their sheets, which sit outside the
  *  sliding menu so it does not carry them. */
 export function useSidePlaces(
-  tree: GroupNode[],
   view: View,
   onView: (view: View) => void,
-): { rows: ReactNode; sheets: ReactNode; paths: string[] } {
-  const [places, setPlaces] = useState(loadPlaces);
+): { rows: ReactNode; sheets: ReactNode } {
+  const places = livePlaces(usePlaces());
   const [step, setStep] = useState<Step | null>(null);
   const sheet = usePresence(step);
   const hold = useHold();
   const close = () => setStep(null);
-  const change = (next: Place[]) => {
-    setPlaces(next);
-    savePlaces(next);
-    close();
-  };
+  const here = placeOnScreen(view);
 
-  const paths: string[] = [];
-  const rows = places.map((place) => {
-    const node = resolvePlace(place, tree);
-    if (!node) return null;
-    paths.push(node.path);
-    const menu = () => setStep({ kind: "menu", place });
-    return (
-      <li key={place.id}>
-        <button
-          className="side-item"
-          aria-current={
-            view.kind === "group" && view.path === node.path
-              ? "page"
-              : undefined
-          }
-          onClick={() => onView({ kind: "group", path: node.path })}
-          {...hold(menu)}
-        >
-          <Icon name="shelf" />
-          <span className="side-label">{place.name}</span>
-        </button>
-      </li>
-    );
-  });
+  const rows = places.map((place) => (
+    <li key={place.id}>
+      <button
+        className="side-item"
+        aria-current={here === place.id ? "page" : undefined}
+        onClick={() => onView({ kind: "place", id: place.id })}
+        {...hold(() => setStep({ kind: "menu", place }))}
+      >
+        <Icon name="books" />
+        <span className="side-label">{place.name}</span>
+      </button>
+    </li>
+  ));
   rows.push(
     <li key="add">
       <button
         className="side-item side-add"
-        onClick={() => setStep({ kind: "pick" })}
+        onClick={() => setStep({ kind: "name" })}
       >
         <Icon name="plus" />
         <span className="side-label">Add a place</span>
@@ -78,42 +67,26 @@ export function useSidePlaces(
     </li>,
   );
 
+  /** Makes the place and opens it, empty, ready to fill. */
+  function add(name: string) {
+    close();
+    const before = new Set(getPlaces().map((p) => p.id));
+    editPlaces((all) => addPlace(all, name, Date.now()));
+    const made = getPlaces().find((p) => !before.has(p.id));
+    if (made) onView({ kind: "place", id: made.id });
+  }
+
   const s = sheet.shown;
   const leaving = sheet.leaving;
   const sheets = s && (
     <>
-      {s.kind === "pick" && (
-        <Sheet
-          title="Add a place"
-          onClose={close}
-          leaving={leaving}
-          tall={flatten(tree).length > 5}
-        >
-          {flatten(tree).map((g) => (
-            <button
-              key={g.path}
-              className="sheet-option group-depth"
-              style={{ "--depth": g.depth } as CSSProperties}
-              onClick={() => setStep({ kind: "name", node: g })}
-            >
-              <Icon name="shelf" size={24} />
-              <span>{g.name}</span>
-            </button>
-          ))}
-          {tree.length === 0 && (
-            <p className="hint">
-              A place opens one of your groups. Make a group first.
-            </p>
-          )}
-        </Sheet>
-      )}
       {s.kind === "name" && (
-        <Sheet title="Name the place" onClose={close} leaving={leaving}>
-          <NameForm
-            initial={s.node.name}
-            action="Add"
-            onName={(name) => change(addPlace(places, s.node, name))}
-          />
+        <Sheet title="Add a place" onClose={close} leaving={leaving}>
+          <p className="hint">
+            Your own library inside the library, like Anime or Self help. Fill
+            it with groups and books; All books still shows everything.
+          </p>
+          <NameForm initial="" action="Add" onName={add} />
         </Sheet>
       )}
       {s.kind === "menu" && (
@@ -127,10 +100,17 @@ export function useSidePlaces(
           </button>
           <button
             className="sheet-option"
-            onClick={() => change(removePlace(places, s.place.id))}
+            onClick={() => {
+              close();
+              editPlaces((all) => deletePlace(all, s.place.id, Date.now()));
+              if (here === s.place.id) onView({ kind: "all" });
+            }}
           >
             <Icon name="close" size={24} />
-            <span>Remove from the menu</span>
+            <span>
+              Delete place
+              <small>Its groups and books stay in your library.</small>
+            </span>
           </button>
         </Sheet>
       )}
@@ -139,13 +119,18 @@ export function useSidePlaces(
           <NameForm
             initial={s.place.name}
             action="Rename"
-            onName={(name) => change(renamePlace(places, s.place.id, name))}
+            onName={(name) => {
+              close();
+              editPlaces((all) =>
+                renamePlace(all, s.place.id, name, Date.now()),
+              );
+            }}
           />
         </Sheet>
       )}
     </>
   );
-  return { rows, sheets, paths };
+  return { rows, sheets };
 }
 
 /** A name, any text; the text starts selected, so typing replaces it. */
@@ -174,6 +159,7 @@ function NameForm({
         autoFocus
         onFocus={(e) => e.target.select()}
         aria-label="Place name"
+        placeholder="Name"
         enterKeyHint="done"
         onChange={(e) => setTyped(e.target.value)}
       />

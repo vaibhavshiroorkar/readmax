@@ -1,16 +1,13 @@
 import type { CSSProperties } from "react";
 import type { BookEntry } from "../books";
-import type { GroupNode } from "../groupTree";
 import type { ScanProgress } from "../library";
 import { inView, type View } from "../query";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useSwipeClose } from "../../ui/useSwipeClose";
-import { useSidePlaces } from "./SidePlaces";
+import { placeOnScreen, useSidePlaces } from "./SidePlaces";
 
 interface SidebarProps {
   books: BookEntry[];
-  /** The user's groups, for their places below Internet. */
-  tree: GroupNode[];
   view: View;
   progress: ScanProgress | null;
   open: boolean;
@@ -46,7 +43,6 @@ function Item({
 
 export function Sidebar({
   books,
-  tree,
   view,
   progress,
   open,
@@ -55,7 +51,7 @@ export function Sidebar({
   onBench,
 }: SidebarProps) {
   const swipe = useSwipeClose(open, onClose);
-  const places = useSidePlaces(tree, view, onView);
+  const places = useSidePlaces(view, onView);
   const items: { to: View; label: string; icon: IconName }[] = [
     { to: { kind: "all" }, label: "All books", icon: "books" },
     { to: { kind: "files" }, label: "My files", icon: "file" },
@@ -108,7 +104,7 @@ export function Sidebar({
                 view.kind === to.kind ||
                 (view.kind === "group" &&
                   to.kind === "all" &&
-                  !placeShown(places.paths, view.path))
+                  placeOnScreen(view) === null)
               }
               onClick={() => onView(to)}
             />
@@ -148,5 +144,3 @@ export function Sidebar({
     </>
   );
 }
-
-const placeShown = (paths: string[], path: string) => paths.includes(path);

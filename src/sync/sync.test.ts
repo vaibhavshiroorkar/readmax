@@ -5,6 +5,7 @@ const syncOnce = vi.fn(async () => ({ kind: "done" as const, moved: [] }));
 vi.mock("./engine", () => ({ syncOnce, deviceKinds: () => [] }));
 vi.mock("../account/google", () => ({ accessToken: async () => "token" }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async () => [] }));
+vi.mock("./placesSync", () => ({ syncPlaces: async () => undefined }));
 
 describe("syncBeforeOpen", () => {
   beforeEach(() => {
