@@ -8,7 +8,7 @@ use crate::library::LibraryState;
 use crate::library::models::Folder;
 use crate::library::worker::Job;
 use crate::store::SyncLibrary;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
@@ -186,21 +186,36 @@ async fn upload(app: &AppHandle, args: UploadArgs) -> Result<Uploaded> {
     .await
 }
 
-/// Downloads one book from Drive into the main folder. The copy enters the
-/// library only when its bytes match Drive's checksum and its partial MD5 is
-/// the book's hash, so its reading place syncs too.
-#[tauri::command]
-pub async fn book_sync_download(
+/// One book to fetch, as the page's plan names it (a Drive copy's fields).
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DriveCopy {
     token: String,
     file_id: String,
     hash: String,
     size: u64,
     md5: String,
     name: String,
+}
+
+/// Downloads one book from Drive into the main folder. The copy enters the
+/// library only when its bytes match Drive's checksum and its partial MD5 is
+/// the book's hash, so its reading place syncs too.
+#[tauri::command]
+pub async fn book_sync_download(
+    copy: DriveCopy,
     app: AppHandle,
     store: State<'_, SharedStore>,
     lib: State<'_, LibraryState>,
 ) -> Result<()> {
+    let DriveCopy {
+        token,
+        file_id,
+        hash,
+        size,
+        md5,
+        name,
+    } = copy;
     let main = lock(&store)?
         .main_folder()?
         .ok_or_else(|| Error::Internal("Pick a main folder for synced books first.".into()))?;

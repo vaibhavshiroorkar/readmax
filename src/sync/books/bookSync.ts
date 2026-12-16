@@ -253,12 +253,14 @@ async function runOnce() {
       }
       token = await booksToken();
       await invoke("book_sync_download", {
-        token,
-        fileId: d.id,
-        hash: d.hash,
-        size: d.size,
-        md5: d.md5,
-        name: d.name,
+        copy: {
+          token,
+          fileId: d.id,
+          hash: d.hash,
+          size: d.size,
+          md5: d.md5,
+          name: d.name,
+        },
       });
       origins[d.hash] = d.at;
       localStorage.setItem(ORIGINS_KEY, JSON.stringify(origins));
