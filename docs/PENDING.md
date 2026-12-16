@@ -165,7 +165,7 @@ The user, after 0.4.28: "sync doesnt work readmax". Checked on their PC and in D
 
 The user: "during setup ask for main folder or if possible create a main folder called Readmax by default with ability to change in settings / Simplify sync into one thing, it shares book and progress across with advanced dropdown if u want to customize".
 
-- [ ] **Simple setup and one Sync switch**: [the design note](superpowers/specs/2026-12-16-simple-setup-and-sync-design.md), approved 2026-12-16 with the recommended answers. Windows makes Documents\Readmax on first launch; Android asks once, with the picker opened inside a Documents/Readmax it made. Account has one Sync switch, books and progress, with Advanced; signing in turns both on.
+- [x] **Simple setup and one Sync switch**: [the design note](superpowers/specs/2026-12-16-simple-setup-and-sync-design.md), approved 2026-12-16 with the recommended answers. Windows makes Documents\Readmax on first launch; Android asks once, with the picker opened inside a Documents/Readmax it made. Account has one Sync switch, books and progress, with Advanced; signing in turns both on. Autosync (asked 2026-12-17): sync also runs every 5 minutes while the app stays open. Checked on Windows and the emulator (first launch, the picker, the switch states). Released in 0.4.34.
 
 ## M5: Sync (v0.6.0)
 
