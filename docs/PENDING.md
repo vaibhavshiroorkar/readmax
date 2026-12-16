@@ -161,6 +161,12 @@ The user, after 0.4.28: "sync doesnt work readmax". Checked on their PC and in D
 - [ ] L2 Custom covers sync through the app-data folder.
 - [ ] Suggestion: until then, Account could say when the other device's books are not in this library, so a clean sync with nothing to move does not look broken.
 
+## Requested 2026-12-16: simple setup and one Sync switch
+
+The user: "during setup ask for main folder or if possible create a main folder called Readmax by default with ability to change in settings / Simplify sync into one thing, it shares book and progress across with advanced dropdown if u want to customize".
+
+- [ ] **Simple setup and one Sync switch**: [the design note](superpowers/specs/2026-12-16-simple-setup-and-sync-design.md), approved 2026-12-16 with the recommended answers. Windows makes Documents\Readmax on first launch; Android asks once, with the picker opened inside a Documents/Readmax it made. Account has one Sync switch, books and progress, with Advanced; signing in turns both on.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.

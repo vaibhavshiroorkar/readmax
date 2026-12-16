@@ -97,6 +97,8 @@ export function SyncSection() {
   const [error, setError] = useState<string | null>(null);
   const [mobileData, setMobileData] = useState(mobileDataAllowed);
   const state = switchState(places.on, books.on);
+  // Open from the start when the parts differ; after that, the user's.
+  const [advanced, setAdvanced] = useState(state === "mixed");
 
   useEffect(() => {
     let live = true;
@@ -165,7 +167,7 @@ export function SyncSection() {
             {line}
           </p>
         ))}
-      {!books.on && places.on && (
+      {places.on && (
         <p className="settings-note" role="status">
           {places.running ? "Syncing..." : placesLine}
         </p>
@@ -178,7 +180,11 @@ export function SyncSection() {
           </p>
         ))}
 
-      <details className="settings-advanced" open={state === "mixed"}>
+      <details
+        className="settings-advanced"
+        open={advanced}
+        onToggle={(e) => setAdvanced(e.currentTarget.open)}
+      >
         <summary>Advanced</summary>
         <div className="settings-advanced-body">
           <OnOff
@@ -197,9 +203,8 @@ export function SyncSection() {
             onChange={setSyncOn}
           />
           <p className="settings-note">
-            {places.on
-              ? placesLine
-              : "Your place in each book, kept in a hidden folder in your Drive that only Readmax can read."}
+            Your place in each book, kept in a hidden folder in your Drive that
+            only Readmax can read.
           </p>
           {isAndroid && books.on && (
             <OnOff
@@ -220,10 +225,12 @@ export function SyncSection() {
               Sync now
             </button>
           )}
-          <p className="settings-note">
-            Delete a book in Readmax to delete it on all your devices. Its copy
-            goes to Drive's trash for 30 days.
-          </p>
+          {books.on && (
+            <p className="settings-note">
+              Delete a book in Readmax to delete it on all your devices. Its
+              copy goes to Drive's trash for 30 days.
+            </p>
+          )}
         </div>
       </details>
     </div>

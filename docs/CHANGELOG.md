@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Sync is now one switch under Account: on, your books and your place in each book are the same on all your devices. Signing in asks Google once for both and turns both on. Advanced turns either part off, and holds mobile data for books and Sync now. If you synced only your place before, that stays as it was until you switch Sync on.
+- Sync keeps up on its own while Readmax stays open: every 5 minutes it picks up books and places from your other devices, as well as at start and when you come back to the app.
 - A main folder from the first launch. On Windows, Readmax makes Documents\Readmax and starts there. On Android, it asks once: it makes Documents/Readmax and opens the folder picker inside it, so keeping it takes two taps. You can choose another folder, or skip and add one later. Change it any time in Settings, Folders and rules.
 
 ## 0.4.33 (2026-12-16)

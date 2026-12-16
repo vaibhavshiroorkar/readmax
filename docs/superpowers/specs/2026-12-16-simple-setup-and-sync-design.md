@@ -59,6 +59,14 @@ v Advanced
   sync, the line under the switch says "Copying N books (X MB) to your
   Drive", so the size is still shown before anything large happens.
 
+## 3. Autosync (asked 2026-12-17: "Also autosync")
+
+Sync already ran on its own at launch, when the app comes back, as it hides,
+after a page turn and after new books arrive. The gap was an app left open
+and visible, like a PC window: the other device's changes waited for a
+switch away and back. Now sync also runs every 5 minutes while the app is
+on screen. Sync now stays under Advanced for the impatient.
+
 ## Not in this change
 
 - Choosing which folders sync (PENDING item stays).
