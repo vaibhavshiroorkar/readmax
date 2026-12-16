@@ -10,6 +10,8 @@ import {
 import { syncNow } from "../sync/sync";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
+import { setBookSyncOn } from "../sync/books/bookSync";
+import { BookSyncControls } from "./BookSyncControls";
 import { SyncControls } from "./SyncControls";
 
 type State =
@@ -61,6 +63,8 @@ export function AccountCategory() {
   async function startSignOut() {
     try {
       const revoked = await signOut();
+      // Book sync needs the account; the books here stay.
+      setBookSyncOn(false);
       setState({
         kind: "signedOut",
         note: revoked
@@ -138,6 +142,7 @@ export function AccountCategory() {
                 : "Signed in to Google"}
             </p>
             <SyncControls />
+            <BookSyncControls />
             <button
               className="settings-link"
               onClick={() => void startSignOut()}

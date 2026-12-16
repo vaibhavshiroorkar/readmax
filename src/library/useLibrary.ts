@@ -18,6 +18,7 @@ import {
 } from "./library";
 import { renderCovers } from "./renderCovers";
 import { logFailure } from "../util/log";
+import { onLibraryChanged } from "../sync/books/bookSync";
 
 export interface LibraryState {
   books: BookEntry[] | null;
@@ -105,7 +106,10 @@ export function useLibrary(): LibraryState {
         void reload();
       }),
     ];
+    // A delete from another device; its downloads come through scans.
+    const offChanged = onLibraryChanged(() => void reload());
     return () => {
+      offChanged();
       for (const u of unlisten) void u.then((f) => f());
     };
   }, [reload]);

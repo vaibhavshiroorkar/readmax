@@ -3,6 +3,7 @@
 // page turn read on the bus is in Drive before the PC opens the book.
 import { useEffect, useState } from "react";
 import { rescanDue } from "../library/resumeRescan";
+import { bookSyncNow } from "./books/bookSync";
 import {
   flushSync,
   onSyncStatus,
@@ -14,13 +15,14 @@ import {
 export function useSyncTriggers(): void {
   useEffect(() => {
     let lastAt = Date.now();
-    void syncNow();
+    // Places first: they are small and the reader may be waiting on one.
+    void syncNow().then(bookSyncNow);
     const onVisibility = () => {
       if (document.visibilityState === "hidden") return flushSync();
       const now = Date.now();
       if (!rescanDue(now, lastAt)) return;
       lastAt = now;
-      void syncNow();
+      void syncNow().then(bookSyncNow);
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
