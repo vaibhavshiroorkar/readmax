@@ -131,6 +131,46 @@ The user wants "everything ... same across devices". This note builds books firs
 - **Library sync (L1 to L2)**: groups and their order, tags, hand order of books, custom covers.
 - **Not synced, by design so far**: reader settings (font, size, margins, theme). A phone and a PC differ in screen size. Question 3 below asks whether that should change.
 
+## Everything 1:1 (addition, 2026-12-17)
+
+The user: "everything should sync 1:1 and seamless preferably across all devices through the google login and gdrive for now". Approved 2026-12-17 with the answers below. Google Drive stays the only provider for now.
+
+Every piece of state the app keeps (read from the code: `localStorage` keys and SQLite tables, 2026-12-17):
+
+| State                                             | Kept in                                                              | Syncs?               | Since     |
+| ------------------------------------------------- | -------------------------------------------------------------------- | -------------------- | --------- |
+| Reading places                                    | SQLite `positions`                                                   | Yes                  | 0.4.28    |
+| Books, deletes                                    | SQLite `books`, `deleted_books`                                      | Yes                  | 0.4.32    |
+| Places (sub-libraries)                            | `places.ts`                                                          | Yes                  | 0.4.33    |
+| Groups and their order, tags, hand order of books | SQLite `shelves`, `shelf_books`, `book_tags`; `readmax.libraryOrder` | Yes                  | L1, below |
+| Reader settings of taste (below)                  | `readmax.readerSettings.v2`                                          | Yes (was per device) | L1        |
+| App look, library sort and section-by             | `readmax.look`, `readmax.librarySort.v2`, `readmax.sectionBy`        | Yes                  | L1        |
+| Online library sources, Internet tab sites        | `readmax.catalogs.v1`, `readmax.internet.sites.v1`                   | Yes                  | L1        |
+| Custom covers                                     | cover files                                                          | Not yet              | L2        |
+| Highlights and notes                              | not built (M6)                                                       | When built           | M6        |
+
+Stays per device, because it cannot mean the same thing on two devices:
+
+- Library folders, their rules and the main folder: `C:\Books` does not exist on a phone, where a folder is an Android tree URI.
+- Sync switches, this device's id, the debug folder, transfers in flight.
+- Reader settings that fit the screen or the hardware: text size, margins, page width, page fit, paginated or scrolled, tap zones, volume keys, e-ink mode and its refresh, animations, keep awake. The user: "i dont think users will carry like font size the same for pc and mobile".
+
+Reader settings that sync are matters of taste: theme, font, font weight, line height, justify, hyphenation, indent, paragraph spacing, word and letter spacing, and the status bar items.
+
+How it works (`src/sync/settingsSync.ts`, `registers.ts`):
+
+- Each device writes `settings-<device>.json` in the app-data folder: a flat map of keys (`reader.font`, `group.fiction`, `member.fiction|<hash>`, `tag.<hash>|<tag>`, `site.<id>`), each with a value and the time it changed. A removed group or tag keeps its key with no value, so the removal travels too.
+- Merging keeps the newest value per key, so a theme changed on the phone and a group made on the PC both survive. A tie goes to the larger value, so every device picks the same one.
+- A change is found by comparing what the device holds now with what it held right after the last sync. A value this version cannot apply (a theme from a newer Readmax) is therefore never sent back as a change.
+- The first device to sync settings sets them. A device that joins later stamps its own values 0, so its defaults never override the others.
+- A group's books and a book's tags wait while the book is not on that device yet; they apply once book sync brings it.
+- Runs in the same sync as places and positions, after them, and 5 s after a change here. Screens that hold a copy (the reader, Settings, the library, Online library, Internet) read it again when a sync changed it.
+- Its own file, not the book list: an older Readmax, which reads only the files it knows, keeps syncing the rest.
+
+Sync direction (the user, 2026-12-17): "by default we should keep two way, additions are allowed on either sides but deletion will apply to both". That is how it works. A direction choice under Advanced (two-way, send only, receive only) is noted in `docs/PENDING.md`, not built.
+
+Answers (2026-12-17): reader settings split as above (the user's choice; the note had proposed all 1:1); settings and organization before book files (book files had already shipped in 0.4.32 from another session, so L1 came next); the Google project is In production and has `drive.file`.
+
 ## Privacy policy
 
 The policy in readmax-releases (`docs/privacy.html`) says today: "Readmax does not put book files, titles, notes or settings in your Drive", and that Readmax asks for one permission. Both become false. The new text says:

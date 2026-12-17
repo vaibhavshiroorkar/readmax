@@ -158,7 +158,9 @@ The user, after 0.4.28: "sync doesnt work readmax". Checked on their PC and in D
 - [ ] Choose folders for book sync: today every library folder syncs.
 - [ ] B5 Library: cloud mark and size on tiles not downloaded; opening one downloads it.
 - [x] B6 Release: privacy policy in readmax-releases first (published 2026-12-16), then the release. Verified on the emulator and Windows against the real Drive (design note, "Checked against the real Drive"). Released in 0.4.32.
-- [ ] L1 Groups, tags and hand order sync through the same list file.
+- [x] **Everything 1:1** (the user, 2026-12-17: "everything should sync 1:1 and seamless preferably across all devices through the google login and gdrive for now"). The book sync design, "Everything 1:1", approved 2026-12-17: reader settings of taste sync, those that fit the screen stay per device.
+- [x] L1 Groups, tags, hand order, reader settings of taste, look, library view, Online library sources and Internet sites sync through `settings-<device>.json` (`src/sync/settingsSync.ts`), newest change per setting wins. Verified: unit tests (registers, prefs, groups and tags, two fake devices through a fake Drive, Rust apply).
+- [ ] Sync direction under Advanced: two-way (default), send only, receive only. The user, 2026-12-17: "sync direction can also be in advanced right? by default we should keep two way, additions are allowed on either sides but deletion will apply to both". Two-way is how sync works today.
 - [ ] L2 Custom covers sync through the app-data folder.
 - [ ] Suggestion: until then, Account could say when the other device's books are not in this library, so a clean sync with nothing to move does not look broken.
 
