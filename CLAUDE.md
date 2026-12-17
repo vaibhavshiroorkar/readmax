@@ -135,3 +135,8 @@
    `gh run rerun <id> --failed`; it passed on the rerun.
 6. `npm run release:publish -- vX.Y.Z`, then check `latest.json` and
    `android.json` under the readmax-releases latest download.
+7. Update Readmax on this PC, without asking:
+   `powershell -File scripts/release/install-local.ps1 X.Y.Z`. It downloads
+   the setup, installs it silently, checks the exe version, and restarts
+   Readmax if it was open. The uninstall entry in the registry can show an
+   old version; the exe's version is the true one.
