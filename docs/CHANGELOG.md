@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.36 (2026-12-17)
+
 - Sync now carries everything that means the same on every device: groups and the books in them, tags, the order you put books in, your reading style (theme, font, spacing, status bar), the app's look, library sort, Online library catalogs and Internet sites. Text size, margins, tap zones and other settings that fit the screen stay per device. The newest change to each setting wins, so changes made on two devices both stay. Places from other devices now show their groups too.
 - Updates now come from the Readmax repo itself, which is public: [github.com/vaibhavshiroorkar/readmax](https://github.com/vaibhavshiroorkar/readmax). This version still arrives through the old readmax-releases repo, and moves your copy over. If you use Obtainium on Android, point it at the new address.
 - The homepage and privacy policy moved to [vaibhavshiroorkar.github.io/readmax](https://vaibhavshiroorkar.github.io/readmax/).
