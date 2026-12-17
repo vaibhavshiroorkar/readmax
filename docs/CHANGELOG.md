@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Updates now come from the Readmax repo itself, which is public: [github.com/vaibhavshiroorkar/readmax](https://github.com/vaibhavshiroorkar/readmax). This version still arrives through the old readmax-releases repo, and moves your copy over. If you use Obtainium on Android, point it at the new address.
+- The homepage and privacy policy moved to [vaibhavshiroorkar.github.io/readmax](https://vaibhavshiroorkar.github.io/readmax/).
+
 ## 0.4.35 (2026-12-17)
 
 - Remove from library works on any number of selected books, not only one. It asks first, saying how many.

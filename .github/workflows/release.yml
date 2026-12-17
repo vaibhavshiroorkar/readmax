@@ -1,17 +1,24 @@
 name: Release
 
-# A version tag builds the signed Windows installer and Android APK and keeps
-# them as workflow artifacts for 3 days. `npm run release:publish -- vX.Y.Z`
-# then uploads them to the public readmax-releases repo with the local gh login,
-# so CI holds no token that can write to a public repo.
+# A version tag builds the signed Windows installer and Android APK, then the
+# publish job makes the GitHub Release in this repo with latest.json and
+# android.json, which installed copies read for updates.
 #
-# Both jobs run on the owner's Windows PC as a self-hosted runner (label
-# readmax): the private repo's free Actions minutes ran out on 2026-12-14, and
-# GitHub does not bill minutes on your own machine. Start the runner with
-# run.cmd from Git Bash, so that bash means Git Bash and not WSL.
+# Both build jobs run on the owner's Windows PC as a self-hosted runner (label
+# readmax): they need the signing keys and ~/.readmax/google-client.env, and
+# the runner is online only during a release. Start it with run.cmd from Git
+# Bash, so that bash means Git Bash and not WSL. Only a tag push starts this
+# workflow, and forks cannot push tags, so outside code never reaches the PC.
+#
+# The publish job runs on a GitHub-hosted runner (free for a public repo) with
+# the built-in GITHUB_TOKEN: no extra secret, and write access to this repo
+# only.
 on:
   push:
     tags: ["v*"]
+
+permissions:
+  contents: read
 
 jobs:
   windows:
@@ -135,3 +142,31 @@ jobs:
       - name: Remove signing key
         if: always()
         run: rm -f src-tauri/gen/android/keystore.properties
+
+  publish:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # If main was rejected at push time, the tag can name a commit that is
+      # not on main (seen on 0.4.20). Never publish such a build.
+      - name: Check the tagged commit is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/publish.ts "$GITHUB_REF_NAME" artifacts

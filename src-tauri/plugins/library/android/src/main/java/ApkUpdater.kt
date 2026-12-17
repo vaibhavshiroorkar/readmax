@@ -18,9 +18,9 @@ import java.net.URL
  */
 object ApkUpdater {
     const val RELEASE_INFO =
-        "https://github.com/vaibhavshiroorkar/readmax-releases/releases/latest/download/android.json"
+        "https://github.com/vaibhavshiroorkar/readmax/releases/latest/download/android.json"
     private const val RELEASE_PREFIX =
-        "https://github.com/vaibhavshiroorkar/readmax-releases/releases/download/"
+        "https://github.com/vaibhavshiroorkar/readmax/releases/download/"
     private const val TIMEOUT_MS = 20_000
 
     private fun open(url: String): HttpURLConnection =

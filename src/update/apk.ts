@@ -14,7 +14,7 @@ export interface ApkRelease {
 /** Kotlin refuses any other link too; this check gives a clear message
  *  before the download starts. */
 const RELEASE_PREFIX =
-  "https://github.com/vaibhavshiroorkar/readmax-releases/releases/download/";
+  "https://github.com/vaibhavshiroorkar/readmax/releases/download/";
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 

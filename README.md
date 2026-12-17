@@ -6,9 +6,14 @@ Status: v0.4.35. On Windows, Readmax keeps a library of the folders you choose, 
 
 ## Install
 
-Installers live in the public [readmax-releases](https://github.com/vaibhavshiroorkar/readmax-releases) repo, which also says how to install on Windows and Android. Installed copies update themselves on Windows; on Android, Obtainium updates them.
+Download from the [latest release](https://github.com/vaibhavshiroorkar/readmax/releases/latest):
 
-To make a release: bump the version and changelog, tag `vX.Y.Z` and push the tag. When the Release workflow passes, run `npm run release:publish -- vX.Y.Z`. Signing keys live in `%USERPROFILE%\\.readmax-keys` (see its README.txt).
+- **Windows:** run `Readmax_<version>_x64-setup.exe`. SmartScreen may warn about an unknown publisher, because the installer is not code-signed: choose "More info", then "Run anyway". Readmax updates itself after that.
+- **Android:** install `Readmax_<version>_arm64.apk`. Readmax offers each new version from inside the app (Settings, About, Check for updates). With [Obtainium](https://github.com/ImranR98/Obtainium), add `https://github.com/vaibhavshiroorkar/readmax`.
+
+Older releases live in the [readmax-releases](https://github.com/vaibhavshiroorkar/readmax-releases) repo, from the time this source was private. The bridge release, the first one published in both repos, moves installed copies here. If Obtainium watches readmax-releases, point it at this repo instead.
+
+To make a release: `npm run release:prepare -- X.Y.Z "title"`, then push main and the tag. The Release workflow builds, signs and publishes the GitHub Release here, with the update files. Signing keys live in `%USERPROFILE%\\.readmax-keys` (see its README.txt); CLAUDE.md, Releasing, has the full steps.
 
 ## Get the code
 
@@ -67,15 +72,15 @@ For the folder-scan test, `bash scripts/bench/push-scan-folder.sh` puts a 500-fi
 
 ## Google sign-in setup (once, free)
 
-Sync keeps a hidden folder in each reader's own Google Drive. Readmax needs one Google Cloud project for that, owned by the maintainer. It asks only for `drive.appdata`, a non-sensitive scope, so Google's app review is not needed (see DECISIONS.md, "sync research (M5)"). Publishing still needs a homepage and a privacy policy URL: both are on GitHub Pages in the readmax-releases repo, folder `docs/`.
+Sync keeps a hidden folder in each reader's own Google Drive. Readmax needs one Google Cloud project for that, owned by the maintainer. It asks only for `drive.appdata`, a non-sensitive scope, so Google's app review is not needed (see DECISIONS.md, "sync research (M5)"). Publishing still needs a homepage and a privacy policy URL: both are on GitHub Pages, from this repo's `site/` folder (workflow `pages.yml`).
 
 In [console.cloud.google.com](https://console.cloud.google.com):
 
 1. Create a project named `Readmax`.
 2. APIs and services, Library: enable **Google Drive API**.
 3. Google Auth Platform, Branding: app name `Readmax`, your support email, your developer contact email, no logo (a logo makes Google require verification).
-   - Application home page: `https://vaibhavshiroorkar.github.io/readmax-releases/`
-   - Application privacy policy link: `https://vaibhavshiroorkar.github.io/readmax-releases/privacy.html`
+   - Application home page: `https://vaibhavshiroorkar.github.io/readmax/`
+   - Application privacy policy link: `https://vaibhavshiroorkar.github.io/readmax/privacy.html`
    - Authorised domains: `vaibhavshiroorkar.github.io`
 4. Audience: user type **External**, then **Publish app** so the status reads **In production**. In "Testing", sign-ins expire after 7 days and only listed test users can sign in.
 5. Data Access, Add or remove scopes: add `https://www.googleapis.com/auth/drive.appdata` and nothing else.

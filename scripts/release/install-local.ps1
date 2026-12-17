@@ -17,7 +17,7 @@ function Get-InstalledReadmax {
 
 if (Test-Path $download) { Remove-Item -Recurse -Force $download }
 New-Item -ItemType Directory $download | Out-Null
-gh release download "v$Version" -R vaibhavshiroorkar/readmax-releases `
+gh release download "v$Version" -R vaibhavshiroorkar/readmax `
   -p $setupName -D $download
 if ($LASTEXITCODE -ne 0) { throw "Could not download $setupName" }
 

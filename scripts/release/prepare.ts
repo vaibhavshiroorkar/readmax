@@ -1,6 +1,6 @@
 // Prepare a release in one step: bump every version file, stamp the
-// changelog, commit and tag. Pushing and publishing stay separate steps,
-// since they are outward facing.
+// changelog, commit and tag. Pushing stays a separate step, since it is
+// outward facing; the Release workflow then builds and publishes.
 //
 //   npm run release:prepare -- 0.4.15
 import { execFileSync, execSync } from "node:child_process";
@@ -64,7 +64,7 @@ function main(version: string) {
     `Committed and tagged v${version}. Next:\n  git push origin HEAD:main v${version}`,
   );
   console.log(
-    `Then, after the Release workflow passes:\n  npm run release:publish -- v${version}`,
+    "The Release workflow then builds and publishes the GitHub Release.",
   );
 }
 

@@ -1,6 +1,13 @@
 // Pure helpers for publish.ts: release notes and the Tauri updater manifest.
 
-export const RELEASES_REPO = "vaibhavshiroorkar/readmax-releases";
+/** Where releases and update files live. The app reads its update files
+ *  from this repo's latest release (tauri.conf.json, ApkUpdater.kt). */
+export const RELEASE_REPO = "vaibhavshiroorkar/readmax";
+
+/** The public repo that held releases while the source was private. Only
+ *  the bridge release goes there, so that copies installed before it find
+ *  the version that moves them to RELEASE_REPO. */
+export const OLD_RELEASE_REPO = "vaibhavshiroorkar/readmax-releases";
 
 export function parseTag(tag: string): string {
   const match = /^v(\d+\.\d+\.\d+)$/.exec(tag);
@@ -20,8 +27,12 @@ export function changelogSection(changelog: string, version: string): string {
   return body;
 }
 
-export function assetUrl(tag: string, file: string): string {
-  return `https://github.com/${RELEASES_REPO}/releases/download/${tag}/${encodeURIComponent(file)}`;
+export function assetUrl(
+  tag: string,
+  file: string,
+  repo: string = RELEASE_REPO,
+): string {
+  return `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(file)}`;
 }
 
 /**

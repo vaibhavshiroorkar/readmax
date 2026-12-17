@@ -2,7 +2,7 @@
 
 Milestones run in order. Each ends with a version tag. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 
-**GitHub CI is out of free minutes.** Since 2026-12-14 GitHub-hosted runs are refused (the private repo used up its monthly minutes). Releases build on this PC instead (self-hosted runner, see Releasing in `CLAUDE.md`). The CI workflow still runs on GitHub, so it fails until the minutes reset; the pre-push hook runs the same checks locally.
+**GitHub CI minutes.** From 2026-12-14 GitHub-hosted runs were refused (the private repo used up its monthly minutes). Since 2026-12-17 the repo is public, so GitHub-hosted runs are free again (assumed, see DECISIONS.md, 2026-12-17). Release builds still run on this PC (self-hosted runner, see Releasing in `CLAUDE.md`); the pre-push hook runs the CI checks locally.
 
 - [x] **Reinstall rustup on this PC.** The 0.4.26 release run deleted `~/.cargo/bin/rustup.exe`: `Swatinem/rust-cache` cleans `~/.cargo/bin` after a job, and on the self-hosted runner that is this PC's own folder (verified: the run log's "Cleaning cargo/bin" at 21:36 UTC matches the folder's change time; `cleanBin` in the action's source runs only with `cache-bin`). Fixed for later releases with `cache-bin: false`. Until rustup is reinstalled, `cargo` in a shell fails; the toolchain itself is intact in `~/.rustup/toolchains/stable-x86_64-pc-windows-msvc/bin`. You run the installer from rustup.rs, or `winget install Rustlang.Rustup`. Reinstalled 2026-12-16: rustup 1.29.3 and cargo 1.100.1 run from a fresh PATH (checked in the smoothness session).
 
@@ -243,6 +243,14 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 
 ## Release follow-ups (suggestions)
 
+- [ ] **Move releases into readmax** (DECISIONS.md, 2026-12-17). Code and docs done on 2026-12-17. Your steps, in order:
+  1. Settings, Pages, Source: "GitHub Actions". Then run the Pages workflow (Actions, Pages, Run workflow) and open `https://vaibhavshiroorkar.github.io/readmax/` and `.../privacy.html`.
+  2. Google Cloud Console, Google Auth Platform, Branding: Application home page `https://vaibhavshiroorkar.github.io/readmax/`, privacy policy link `https://vaibhavshiroorkar.github.io/readmax/privacy.html`. Authorised domains stay `vaibhavshiroorkar.github.io`.
+  3. The bridge release: the next version, released as usual, plus `npm run release:bridge -- vX.Y.Z` after the Release run publishes it (CLAUDE.md, Releasing, step 6). Check both repos' `latest.json` and `android.json`.
+  4. Archive readmax-releases (never delete it) once your Windows and Android copies run the bridge version and then find the next release from readmax. Before archiving, change its README and site to point at readmax.
+- [ ] Move the release builds to GitHub-hosted runners, now free for a public repo, so a release no longer needs this PC online. Needs the Google client values and the signing keys as secrets.
+- [ ] The homepage (`site/index.html`) still says sync is "on the way"; sync shipped in 0.4.32.
+
 - Research before any public release: a trademark and store search for "Readmax" (US, EU, India, Google Play, Microsoft Store). Renaming late is costly.
 - Research: import from rivals. Backup formats of Moon+ (.mrpro), ReadEra and KOReader (`.sdr` sidecar folders): can Readmax import positions, highlights and shelves in one step? Possibly the strongest growth lever.
 - Research: distribution (Play Store requirements, F-Droid rules, Microsoft Store against the NSIS installer, code-signing options such as Azure Trusted Signing or SignPath for open source).
@@ -253,7 +261,6 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 - Watch Readest every month (roadmap, releases, open issues) for anything that changes Readmax's edge.
 
 - Code-sign the Windows installer so SmartScreen stops warning. Needs a paid certificate, so it waits for the public release and your OK on the cost.
-- Make publishing fully automatic with a fine-grained token scoped to readmax-releases, if the local `release:publish` step becomes a chore.
 
 ## After 1.0 (suggestions, in priority order)
 

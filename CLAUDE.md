@@ -117,13 +117,15 @@
    $env:Path = "C:\Program Files\Git\usr\bin;C:\Program Files\Git\bin;" + $env:Path
    Start-Process "$env:USERPROFILE\actions-runner-readmax\run.cmd" -WorkingDirectory "$env:USERPROFILE\actions-runner-readmax" -WindowStyle Hidden -PassThru
    ```
-   The Release run waits in the queue until the runner is online. Both
-   jobs take about 40 minutes. When the run ends, stop the runner with
+   The Release run waits in the queue until the runner is online. The
+   two build jobs take about 40 minutes; the publish job then runs on a
+   GitHub-hosted runner. When the build jobs end, stop the runner with
    `taskkill /PID <pid> /T /F`.
 4. Push: `git push origin HEAD:main vX.Y.Z` (the pre-push hook runs the CI).
    If main moves during that CI, GitHub rejects main but still takes the
    tag, even with `--atomic` (seen three times on 0.4.20), and a Release
-   run starts from a commit that is not on main. Cancel that run, delete
+   run starts from a commit that is not on main. Its publish job refuses
+   to publish such a commit, but cancel the run anyway, delete
    the local tag, rebase, run `release:prepare` again, and push with
    `+refs/tags/vX.Y.Z`. When other sessions are pushing, ask them to hold
    main first.
@@ -133,8 +135,12 @@
    `~/.cargo/registry/src/.../android/.tauri`, another build on this PC
    wrote the same plugin folder at once (seen on 0.4.31). Run
    `gh run rerun <id> --failed`; it passed on the rerun.
-6. `npm run release:publish -- vX.Y.Z`, then check `latest.json` and
-   `android.json` under the readmax-releases latest download.
+6. The publish job makes the GitHub Release in readmax itself, with the
+   built-in `GITHUB_TOKEN`. Check `latest.json` and `android.json` under
+   `https://github.com/vaibhavshiroorkar/readmax/releases/latest/download/`.
+   Only for the bridge release (DECISIONS.md, 2026-12-17): also run
+   `npm run release:bridge -- vX.Y.Z`, which copies it into readmax-releases
+   with update files that link there.
 7. Update Readmax on this PC, without asking:
    `powershell -File scripts/release/install-local.ps1 X.Y.Z`. It downloads
    the setup, installs it silently, checks the exe version, and restarts
