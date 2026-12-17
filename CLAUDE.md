@@ -93,6 +93,11 @@
 
 ## Process
 
+- Run `git fetch` and compare `main` with `origin/main` before starting.
+  Other sessions release from their own worktrees, so this checkout's main
+  can be several releases behind (seen 2026-12-17: five releases, and the
+  book sync design was already built).
+
 - A medium UI feature gets one short design note, approved once. Skip a
   separate plan document unless the work spans several sessions.
 - One session per feature. Start a fresh one for the next feature; the
