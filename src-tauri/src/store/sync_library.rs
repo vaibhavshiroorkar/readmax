@@ -1,0 +1,313 @@
+//! Groups, their books and tags as sync sees them. The page turns these into
+//! registers and merges them with other devices' (src/sync/library.ts); this
+//! side only reads the tables and applies what the merge decided. Groups are
+//! matched by name ignoring case, as `create_shelf` does, never by row id:
+//! ids differ between devices.
+
+use super::Store;
+use rusqlite::params;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SyncGroup {
+    pub name: String,
+    pub position: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SyncMember {
+    pub group: String,
+    pub hash: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SyncTag {
+    pub hash: String,
+    pub tag: String,
+}
+
+/// What this device holds now. `hashes` lists every book in the library,
+/// so the page can tell a removed tag from one on a book not here yet.
+#[derive(Debug, Default, PartialEq, Serialize)]
+pub struct LibraryState {
+    pub hashes: Vec<String>,
+    pub groups: Vec<SyncGroup>,
+    pub members: Vec<SyncMember>,
+    pub tags: Vec<SyncTag>,
+}
+
+/// What to change. Removals run last, so a group renamed elsewhere (old name
+/// removed, new name added with its books) never loses a book on the way.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct LibraryChanges {
+    pub groups: Vec<SyncGroup>,
+    pub remove_groups: Vec<String>,
+    pub add_members: Vec<SyncMember>,
+    pub remove_members: Vec<SyncMember>,
+    pub add_tags: Vec<SyncTag>,
+    pub remove_tags: Vec<SyncTag>,
+}
+
+fn key(name: &str) -> String {
+    name.to_lowercase()
+}
+
+impl Store {
+    pub fn library_state(&self) -> rusqlite::Result<LibraryState> {
+        let strings = |sql: &str| -> rusqlite::Result<Vec<String>> {
+            let mut stmt = self.conn.prepare(sql)?;
+            let rows = stmt.query_map([], |r| r.get(0))?;
+            rows.collect()
+        };
+        let mut groups = self
+            .conn
+            .prepare("SELECT name, position FROM shelves ORDER BY name")?;
+        let groups = groups
+            .query_map([], |r| {
+                Ok(SyncGroup {
+                    name: r.get(0)?,
+                    position: r.get(1)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut members = self.conn.prepare(
+            "SELECT s.name, b.hash FROM shelf_books b JOIN shelves s ON s.id = b.shelf_id
+             ORDER BY s.name, b.hash",
+        )?;
+        let members = members
+            .query_map([], |r| {
+                Ok(SyncMember {
+                    group: r.get(0)?,
+                    hash: r.get(1)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut tags = self
+            .conn
+            .prepare("SELECT hash, tag FROM book_tags ORDER BY hash, tag")?;
+        let tags = tags
+            .query_map([], |r| {
+                Ok(SyncTag {
+                    hash: r.get(0)?,
+                    tag: r.get(1)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(LibraryState {
+            hashes: strings("SELECT hash FROM books ORDER BY hash")?,
+            groups,
+            members,
+            tags,
+        })
+    }
+
+    /// Applies other devices' changes in one transaction. Books not in this
+    /// library are skipped; the page offers them again on a later sync.
+    pub fn apply_library(&mut self, c: &LibraryChanges, now: i64) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        let mut ids: HashMap<String, i64> = {
+            let mut stmt = tx.prepare("SELECT id, name FROM shelves")?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+            rows.map(|row| row.map(|(id, name)| (key(&name), id)))
+                .collect::<rusqlite::Result<_>>()?
+        };
+        for g in &c.groups {
+            if let Some(id) = ids.get(&key(&g.name)) {
+                tx.execute(
+                    "UPDATE shelves SET name = ?2, position = ?3 WHERE id = ?1",
+                    params![id, g.name, g.position],
+                )?;
+            } else {
+                tx.execute(
+                    "INSERT INTO shelves (name, created_at, position) VALUES (?1, ?2, ?3)",
+                    params![g.name, now, g.position],
+                )?;
+                ids.insert(key(&g.name), tx.last_insert_rowid());
+            }
+        }
+        for m in &c.add_members {
+            if let Some(id) = ids.get(&key(&m.group)) {
+                tx.execute(
+                    "INSERT OR IGNORE INTO shelf_books (shelf_id, hash)
+                     SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM books WHERE hash = ?2)",
+                    params![id, m.hash],
+                )?;
+            }
+        }
+        for t in &c.add_tags {
+            tx.execute(
+                "INSERT OR IGNORE INTO book_tags (hash, tag)
+                 SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM books WHERE hash = ?1)",
+                params![t.hash, t.tag],
+            )?;
+        }
+        for m in &c.remove_members {
+            if let Some(id) = ids.get(&key(&m.group)) {
+                tx.execute(
+                    "DELETE FROM shelf_books WHERE shelf_id = ?1 AND hash = ?2",
+                    params![id, m.hash],
+                )?;
+            }
+        }
+        for t in &c.remove_tags {
+            tx.execute(
+                "DELETE FROM book_tags WHERE hash = ?1 AND tag = ?2",
+                params![t.hash, t.tag],
+            )?;
+        }
+        for name in &c.remove_groups {
+            if let Some(id) = ids.remove(&key(name)) {
+                tx.execute("DELETE FROM shelves WHERE id = ?1", [id])?;
+            }
+        }
+        tx.commit()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn store_with(hashes: &[&str]) -> Store {
+        let s = Store::in_memory().unwrap();
+        for h in hashes {
+            s.upsert_book(h, &format!("{h}.pdf"), "pdf", 1, 1, 1)
+                .unwrap();
+        }
+        s
+    }
+
+    fn group(name: &str, position: Option<i64>) -> SyncGroup {
+        SyncGroup {
+            name: name.into(),
+            position,
+        }
+    }
+
+    fn member(group: &str, hash: &str) -> SyncMember {
+        SyncMember {
+            group: group.into(),
+            hash: hash.into(),
+        }
+    }
+
+    fn tag(hash: &str, tag: &str) -> SyncTag {
+        SyncTag {
+            hash: hash.into(),
+            tag: tag.into(),
+        }
+    }
+
+    #[test]
+    fn state_lists_groups_members_tags_and_books() {
+        let mut s = store_with(&["a", "b"]);
+        let g = s.create_shelf("Fiction", 1).unwrap();
+        s.change_shelves(&["a".into()], Some(g.id), None).unwrap();
+        s.set_tags("b", &["sci-fi".into()]).unwrap();
+        let st = s.library_state().unwrap();
+        assert_eq!(st.hashes, ["a", "b"]);
+        assert_eq!(st.groups, [group("Fiction", None)]);
+        assert_eq!(st.members, [member("Fiction", "a")]);
+        assert_eq!(st.tags, [tag("b", "sci-fi")]);
+    }
+
+    #[test]
+    fn applying_another_devices_state_reproduces_it() {
+        let mut s = store_with(&["a", "b"]);
+        s.apply_library(
+            &LibraryChanges {
+                groups: vec![group("Fiction", Some(1)), group("Fiction/Fantasy", None)],
+                add_members: vec![member("fiction/fantasy", "a")],
+                add_tags: vec![tag("b", "later")],
+                ..Default::default()
+            },
+            5,
+        )
+        .unwrap();
+        let st = s.library_state().unwrap();
+        assert_eq!(
+            st.groups,
+            [group("Fiction", Some(1)), group("Fiction/Fantasy", None)]
+        );
+        assert_eq!(st.members, [member("Fiction/Fantasy", "a")]);
+        assert_eq!(st.tags, [tag("b", "later")]);
+    }
+
+    #[test]
+    fn a_group_matches_by_name_ignoring_case() {
+        let mut s = store_with(&[]);
+        s.create_shelf("fiction", 1).unwrap();
+        s.apply_library(
+            &LibraryChanges {
+                groups: vec![group("Fiction", Some(3))],
+                ..Default::default()
+            },
+            5,
+        )
+        .unwrap();
+        assert_eq!(
+            s.library_state().unwrap().groups,
+            [group("Fiction", Some(3))]
+        );
+    }
+
+    #[test]
+    fn removals_take_books_out_and_delete_groups() {
+        let mut s = store_with(&["a"]);
+        let g = s.create_shelf("Old", 1).unwrap();
+        s.change_shelves(&["a".into()], Some(g.id), None).unwrap();
+        s.set_tags("a", &["x".into(), "y".into()]).unwrap();
+        s.apply_library(
+            &LibraryChanges {
+                remove_tags: vec![tag("a", "x")],
+                remove_groups: vec!["old".into()],
+                ..Default::default()
+            },
+            5,
+        )
+        .unwrap();
+        let st = s.library_state().unwrap();
+        assert!(st.groups.is_empty() && st.members.is_empty());
+        assert_eq!(st.tags, [tag("a", "y")]);
+    }
+
+    #[test]
+    fn a_rename_elsewhere_keeps_the_books() {
+        let mut s = store_with(&["a"]);
+        let g = s.create_shelf("Old", 1).unwrap();
+        s.change_shelves(&["a".into()], Some(g.id), None).unwrap();
+        s.apply_library(
+            &LibraryChanges {
+                groups: vec![group("New", None)],
+                add_members: vec![member("New", "a")],
+                remove_members: vec![member("Old", "a")],
+                remove_groups: vec!["Old".into()],
+                ..Default::default()
+            },
+            5,
+        )
+        .unwrap();
+        let st = s.library_state().unwrap();
+        assert_eq!(st.groups, [group("New", None)]);
+        assert_eq!(st.members, [member("New", "a")]);
+    }
+
+    #[test]
+    fn a_book_not_in_this_library_is_skipped() {
+        let mut s = store_with(&[]);
+        s.apply_library(
+            &LibraryChanges {
+                groups: vec![group("G", None)],
+                add_members: vec![member("G", "zz")],
+                add_tags: vec![tag("zz", "t")],
+                ..Default::default()
+            },
+            5,
+        )
+        .unwrap();
+        let st = s.library_state().unwrap();
+        assert!(st.members.is_empty() && st.tags.is_empty());
+    }
+}

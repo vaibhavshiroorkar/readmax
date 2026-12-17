@@ -20,6 +20,7 @@ import { loadSources, type Source } from "./sources";
 import { SourceList } from "./SourceList";
 import { useSaveFolder } from "./useSaveFolder";
 import "./catalog.css";
+import { onSettingsSynced, touches } from "../sync/signals";
 
 type Page =
   | { kind: "loading" }
@@ -28,6 +29,13 @@ type Page =
 
 export function CatalogsView({ folders }: { folders: Folder[] }) {
   const [sources, setSources] = useState(() => loadSources());
+  useEffect(
+    () =>
+      onSettingsSynced((keys) => {
+        if (touches(keys, "catalog.")) setSources(loadSources());
+      }),
+    [],
+  );
   const [source, setSource] = useState<Source | null>(null);
   /** Feed URLs from the catalog's start page to the one shown. */
   const [trail, setTrail] = useState<string[]>([]);

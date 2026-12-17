@@ -5,6 +5,7 @@ import { editPlaces } from "./placesStore";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { BookEntry } from "./books";
 import { waitForScans } from "./refresh";
+import { settingsChanged } from "../sync/signals";
 
 export interface Folder {
   id: number;
@@ -130,29 +131,37 @@ export const setSeries = (
   series: string | null,
   index: number | null,
 ): Promise<void> => invoke("set_series", { hash, series, index });
+/** Calls a command that changes groups or tags, then tells sync. */
+function organize<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
+  return invoke<T>(cmd, args).then((r) => {
+    settingsChanged();
+    return r;
+  });
+}
+
 export const setTags = (hash: string, tags: string[]): Promise<void> =>
-  invoke("set_tags", { hash, tags });
+  organize("set_tags", { hash, tags });
 export const listShelves = (): Promise<Shelf[]> => invoke("list_shelves");
 export const createShelf = (name: string): Promise<Shelf> =>
-  invoke("create_shelf", { name });
+  organize("create_shelf", { name });
 /** Renames a group and every group below it: "Fiction" to "Books/Fiction". */
 export async function renameGroup(from: string, to: string): Promise<void> {
-  await invoke("rename_group", { from, to });
+  await organize("rename_group", { from, to });
   // Places list groups by path: they follow the group.
   editPlaces((all) => renameGroupInPlaces(all, from, to, Date.now()));
 }
 /** Places one level's groups in the order given, first to last. */
 export const orderGroups = (ids: number[]): Promise<void> =>
-  invoke("order_groups", { ids });
+  organize("order_groups", { ids });
 /** Deletes a group; `subgroups` false moves its subgroups up a level. */
 export const deleteGroup = (path: string, subgroups: boolean): Promise<void> =>
-  invoke("delete_group", { path, subgroups });
+  organize("delete_group", { path, subgroups });
 /** Adds the books to `add`, takes them off `remove`, or both: a move. */
 export const changeShelves = (
   hashes: string[],
   add: number | null,
   remove: number | null,
-): Promise<void> => invoke("change_shelves", { hashes, add, remove });
+): Promise<void> => organize("change_shelves", { hashes, add, remove });
 export interface CoverDirs {
   cached: string;
   custom: string;

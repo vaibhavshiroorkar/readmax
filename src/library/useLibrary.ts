@@ -19,6 +19,7 @@ import {
 import { renderCovers } from "./renderCovers";
 import { logFailure } from "../util/log";
 import { onLibraryChanged } from "../sync/books/bookSync";
+import { onSettingsSynced, touches } from "../sync/signals";
 
 export interface LibraryState {
   books: BookEntry[] | null;
@@ -99,6 +100,11 @@ export function useLibrary(): LibraryState {
     void reload();
     const unlisten = [
       onScanProgress(setProgress),
+      Promise.resolve(
+        onSettingsSynced((keys) => {
+          if (touches(keys, "group.", "member.", "tag.")) void reload();
+        }),
+      ),
       onScanned((r) => {
         setProgress(null);
         setScanFailure(scanError(r));

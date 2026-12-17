@@ -1,0 +1,143 @@
+// Settings, groups, tags and book order in the user's Drive: each device
+// writes `settings-<device>.json`, its whole register map (registers.ts).
+// A sync reads the other devices' files that changed, keeps the newest value
+// per key, applies what differs here, and writes this device's file if it
+// changed. Only its device writes a file, as with positions (engine.ts).
+import type { DeviceKind } from "./deviceFile";
+import type { DriveFile } from "./drive";
+import { digest } from "./engine";
+import {
+  changes,
+  merge,
+  parseRegisters,
+  stamp,
+  type Changes,
+  type Known,
+  type Snapshot,
+} from "./registers";
+import {
+  buildSettingsFile,
+  parseSettingsFile,
+  settingsDeviceOf,
+  settingsFileName,
+  SETTINGS_PREFIX,
+  type SettingsFile,
+} from "./settingsFile";
+
+/** Where settings live on this device: prefs.ts and organization.ts. */
+export interface SettingsDeps {
+  snapshot(): Promise<{ snap: Snapshot; known: Known }>;
+  apply(c: Changes): Promise<void>;
+}
+
+export interface SettingsDrive {
+  listFiles(token: string, prefix: string): Promise<DriveFile[]>;
+  download(token: string, id: string): Promise<string>;
+  create(token: string, name: string, body: string): Promise<string>;
+  update(token: string, id: string, body: string): Promise<void>;
+}
+
+export interface SettingsSyncDeps {
+  token: string;
+  drive: SettingsDrive;
+  device: string;
+  kind: DeviceKind;
+  storage: Pick<Storage, "getItem" | "setItem">;
+  settings: SettingsDeps;
+  now?: () => number;
+}
+
+const CACHE_KEY = "readmax.sync.settingsFiles";
+const REGISTERS_KEY = "readmax.sync.registers";
+/** What this device held right after the last sync (registers.ts, stamp). */
+const SEEN_KEY = "readmax.sync.seen";
+const PUSHED_KEY = "readmax.sync.settingsPushed";
+
+function loadJson(storage: SettingsSyncDeps["storage"], key: string): unknown {
+  try {
+    return JSON.parse(storage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+/** Downloads the other devices' files that changed since last time. */
+async function pull(
+  deps: SettingsSyncDeps,
+  listed: DriveFile[],
+): Promise<SettingsFile[]> {
+  const { token, drive, storage, device } = deps;
+  const raw = loadJson(storage, CACHE_KEY);
+  const before = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    { modifiedTime: string; file: SettingsFile }
+  >;
+  const cache: typeof before = {};
+  for (const f of listed) {
+    const owner = settingsDeviceOf(f.name);
+    if (!owner || owner === device) continue;
+    const seen = before[f.id];
+    if (seen && seen.modifiedTime === f.modifiedTime) {
+      cache[f.id] = seen;
+      continue;
+    }
+    try {
+      const file = parseSettingsFile(await drive.download(token, f.id));
+      cache[f.id] = { modifiedTime: f.modifiedTime, file };
+    } catch (e) {
+      // A file a newer Readmax wrote; the other devices still sync.
+      console.warn(`SYNC skipped ${f.name}:`, e);
+    }
+  }
+  storage.setItem(CACHE_KEY, JSON.stringify(cache));
+  return Object.values(cache).map((c) => c.file);
+}
+
+function diffKeys(a: Snapshot, b: Snapshot): string[] {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].filter(
+    (k) => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null),
+  );
+}
+
+/** One settings sync. Returns the keys another device changed here. */
+export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
+  const { token, drive, storage, device, settings } = deps;
+  const listed = await drive.listFiles(token, SETTINGS_PREFIX);
+  const others = await pull(deps, listed);
+
+  const before = await settings.snapshot();
+  const prevRaw = loadJson(storage, REGISTERS_KEY);
+  const prev = prevRaw ? parseRegisters(prevRaw) : null;
+  const seen = loadJson(storage, SEEN_KEY) as Snapshot | null;
+  const now = (deps.now ?? Date.now)();
+  // The first device to sync settings sets them; later ones join it.
+  const firstAt = others.length ? 0 : now;
+  const own = stamp(prev, seen, before.snap, now, before.known, firstAt);
+  const merged = merge(
+    own,
+    others.map((f) => f.registers),
+  );
+  const c = changes(merged, before.snap, before.known);
+  let after = before;
+  if (Object.keys(c.set).length || c.remove.length) {
+    await settings.apply(c);
+    after = await settings.snapshot();
+  }
+  storage.setItem(REGISTERS_KEY, JSON.stringify(merged));
+  storage.setItem(SEEN_KEY, JSON.stringify(after.snap));
+
+  const mine = settingsFileName(device);
+  const ownFile = listed.find((f) => f.name === mine);
+  const text = buildSettingsFile(device, deps.kind, merged);
+  const sum = digest(text);
+  if (ownFile && storage.getItem(PUSHED_KEY) === sum) {
+    // Unchanged since the last push.
+  } else if (ownFile) {
+    await drive.update(token, ownFile.id, text);
+  } else if (Object.keys(merged).length > 0) {
+    await drive.create(token, mine, text);
+  }
+  storage.setItem(PUSHED_KEY, sum);
+  return diffKeys(before.snap, after.snap);
+}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { bookSections, SECTION_LABELS, type SectionBy } from "../grouping";
 import {
   booksIn,
@@ -22,11 +22,12 @@ import type { LibraryState } from "../useLibrary";
 import { livePlaces, placeBooks, placeGroups, type Place } from "../places";
 import { usePlaces } from "../placesStore";
 import { categoryLabel } from "../../settings/categories";
+import { onSettingsSynced, settingsChanged, touches } from "../../sync/signals";
 
-const SORT_KEY = "readmax.librarySort.v2";
-const SECTION_KEY = "readmax.sectionBy";
+export const SORT_KEY = "readmax.librarySort.v2";
+export const SECTION_KEY = "readmax.sectionBy";
 const LEGACY_GROUP_KEY = "readmax.groupBy";
-const ORDER_KEY = "readmax.libraryOrder";
+export const ORDER_KEY = "readmax.libraryOrder";
 
 function loadSort(): SortKey {
   const saved = localStorage.getItem(SORT_KEY);
@@ -86,6 +87,16 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
   const [sort, setSortState] = useState<SortKey>(loadSort);
   const [sectionBy, setSectionState] = useState<SectionBy>(loadSection);
   const [orders, setOrders] = useState(loadOrder);
+  useEffect(
+    () =>
+      onSettingsSynced((keys) => {
+        if (!touches(keys, "library.")) return;
+        setSortState(loadSort());
+        setSectionState(loadSection());
+        setOrders(loadOrder());
+      }),
+    [],
+  );
 
   const books = useMemo(() => lib.books ?? [], [lib.books]);
   const tree = useMemo(() => groupTree(lib.shelves), [lib.shelves]);
@@ -198,11 +209,13 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
   function setSectionBy(next: SectionBy) {
     localStorage.setItem(SECTION_KEY, next);
     setSectionState(next);
+    settingsChanged();
   }
 
   function setSort(next: SortKey) {
     localStorage.setItem(SORT_KEY, next);
     setSortState(next);
+    settingsChanged();
   }
 
   function reorder(hash: string, target: string, after: boolean) {
@@ -213,6 +226,7 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     const updated = { ...orders, [scope]: next };
     localStorage.setItem(ORDER_KEY, JSON.stringify(updated));
     setOrders(updated);
+    settingsChanged();
   }
 
   return {

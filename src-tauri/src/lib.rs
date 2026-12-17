@@ -109,6 +109,8 @@ pub fn run() {
             book_sync::commands::book_sync_download,
             book_sync::commands::book_sync_delete,
             book_sync::commands::book_sync_device,
+            sync::sync_library_state,
+            sync::sync_apply_library,
             library::commands::library_books,
             library::commands::library_files,
             library::commands::library_folders,

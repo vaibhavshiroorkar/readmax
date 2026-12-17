@@ -1,13 +1,14 @@
 // The app's own look: light, dark, or the system's. Books have their own
 // themes (reader/settings/themes.ts); this is the library, Settings and sheets. The
-// choice is per device, like the reader settings, so it lives in
-// localStorage. CSS reads `data-look` on <html>.
+// choice lives in localStorage and sync carries it to the other devices
+// (src/sync/prefs.ts). CSS reads `data-look` on <html>.
 import { useSyncExternalStore } from "react";
+import { settingsChanged } from "../sync/signals";
 
 export type Look = "system" | "light" | "dark";
 export const LOOKS: readonly Look[] = ["system", "light", "dark"];
 
-const STORAGE_KEY = "readmax.look";
+export const LOOK_KEY = "readmax.look";
 const SYSTEM_DARK = "(prefers-color-scheme: dark)";
 
 export function parseLook(value: unknown): Look {
@@ -35,15 +36,21 @@ function update(look: Look) {
 
 /** Once, before the first paint, so the page never flashes the other look. */
 export function initLook(): void {
-  update(parseLook(localStorage.getItem(STORAGE_KEY)));
+  update(parseLook(localStorage.getItem(LOOK_KEY)));
   window
     .matchMedia(SYSTEM_DARK)
     .addEventListener("change", () => update(state.look));
 }
 
 export function setLook(look: Look): void {
-  localStorage.setItem(STORAGE_KEY, look);
+  localStorage.setItem(LOOK_KEY, look);
   update(look);
+  settingsChanged();
+}
+
+/** After sync wrote another device's choice. */
+export function reloadLook(): void {
+  update(parseLook(localStorage.getItem(LOOK_KEY)));
 }
 
 export function useLook(): State {

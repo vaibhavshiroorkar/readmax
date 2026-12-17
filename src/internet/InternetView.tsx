@@ -8,6 +8,7 @@ import { SiteList } from "./SiteList";
 import { loadSites, type Site } from "./sites";
 import "../catalog/catalog.css";
 import "./internet.css";
+import { onSettingsSynced, touches } from "../sync/signals";
 
 let lastOpen: Site | null = null;
 
@@ -19,6 +20,13 @@ export function InternetView({
   covered: boolean;
 }) {
   const [sites, setSites] = useState(() => loadSites());
+  useEffect(
+    () =>
+      onSettingsSynced((keys) => {
+        if (touches(keys, "site.")) setSites(loadSites());
+      }),
+    [],
+  );
   const [open, setOpen] = useState<Site | null>(lastOpen);
   const { target } = useSaveFolder(folders);
 

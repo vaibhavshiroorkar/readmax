@@ -16,12 +16,25 @@ import {
   replacePlaces,
 } from "../library/placesStore";
 import { syncPlaces } from "./placesSync";
+import { syncSettings, type SettingsDeps } from "./settingsSync";
+import {
+  organizationChanges,
+  organizationKnown,
+  organizationSnapshot,
+  type OrganizationState,
+} from "./organization";
+import { applyPrefs, prefsSnapshot } from "./prefs";
+import { announceSynced, onSettingsChanged, touches } from "./signals";
+import { reloadLook } from "../ui/look";
 
 const DEVICE_KEY = "readmax.sync.device";
 const OFF_KEY = "readmax.sync.off";
 const LAST_KEY = "readmax.sync.lastSynced";
 /** After a page turn, wait for the reader to settle before pushing. */
 const PUSH_DELAY_MS = 30_000;
+/** After a settings or group change: soon, but after a burst of them (a
+ *  slider dragged, several books moved) settles. */
+const SETTINGS_DELAY_MS = 5_000;
 
 export const SELF_KIND: DeviceKind = isAndroid ? "android" : "windows";
 
@@ -132,6 +145,38 @@ async function syncOwnPlaces() {
   });
 }
 
+/** Settings, groups, tags and book order (settingsSync.ts). */
+const settings: SettingsDeps = {
+  async snapshot() {
+    const state = await invoke<OrganizationState>("sync_library_state");
+    return {
+      snap: { ...prefsSnapshot(localStorage), ...organizationSnapshot(state) },
+      known: organizationKnown(state),
+    };
+  },
+  async apply(c) {
+    applyPrefs(localStorage, c);
+    const changes = organizationChanges(c);
+    if (changes) await invoke("sync_apply_library", { changes });
+  },
+};
+
+async function syncOwnSettings() {
+  const token = await deps.token();
+  if (!token) return;
+  const changed = await syncSettings({
+    token,
+    drive,
+    device: deviceId(),
+    kind: SELF_KIND,
+    storage: localStorage,
+    settings,
+  });
+  if (!changed.length) return;
+  if (touches(changed, "look")) reloadLook();
+  announceSynced(changed);
+}
+
 let running: Promise<void> | null = null;
 let again = false;
 
@@ -147,6 +192,8 @@ async function runOnce() {
     // Places after page turns: a place that fails to sync must not hold
     // back the reading positions, already in.
     await syncOwnPlaces();
+    // Settings, groups and tags last: the same rule as places.
+    await syncOwnSettings();
   } catch (e) {
     setStatus({ error: errorText(e) });
   } finally {
@@ -206,3 +253,7 @@ export function flushSync() {
   pushTimer = undefined;
   void syncNow();
 }
+
+onSettingsChanged(() => {
+  if (status.on) syncSoon(SETTINGS_DELAY_MS);
+});

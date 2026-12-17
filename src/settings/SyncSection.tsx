@@ -1,5 +1,5 @@
-// Account, signed in: one Sync switch for books and reading progress, with
-// each part, mobile data and Sync now under Advanced.
+// Account, signed in: one Sync switch for books, reading progress and
+// settings, with each part, mobile data and Sync now under Advanced.
 import { useEffect, useState } from "react";
 import { signIn } from "../account/google";
 import {
@@ -34,13 +34,13 @@ export function switchState(progress: boolean, books: boolean): SwitchState {
 export function switchNote(progress: boolean, books: boolean): string {
   switch (switchState(progress, books)) {
     case "on":
-      return "Your books and your place in each book, on all your devices.";
+      return "Your books, your place in each book, groups, tags and settings, on all your devices.";
     case "off":
       return "Books and places stay on this device.";
     case "mixed":
       return progress
-        ? "Only your place in each book syncs. Books are off under Advanced."
-        : "Only books sync. Reading progress is off under Advanced.";
+        ? "Only your place in each book, groups, tags and settings sync. Books are off under Advanced."
+        : "Only books sync. Progress and settings are off under Advanced.";
   }
 }
 
@@ -198,13 +198,15 @@ export function SyncSection() {
             {books.on && info && ` ${summaryText(info)}`}
           </p>
           <OnOff
-            label="Reading progress"
+            label="Progress and settings"
             value={places.on}
             onChange={setSyncOn}
           />
           <p className="settings-note">
-            Your place in each book, kept in a hidden folder in your Drive that
-            only Readmax can read.
+            Your place in each book, places, groups, tags, book order, reading
+            style, look, catalogs and sites. Text size, margins and tap zones
+            stay per device. Kept in a hidden folder in your Drive that only
+            Readmax can read.
           </p>
           {isAndroid && books.on && (
             <OnOff

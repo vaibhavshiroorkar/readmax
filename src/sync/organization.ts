@@ -1,0 +1,110 @@
+// Groups, their books and tags as registers (registers.ts). Rust reads and
+// writes the tables (src-tauri/src/store/sync_library.rs); the key format
+// lives only here. Group names match ignoring case, as on one device.
+import type { Changes, Known, Snapshot } from "./registers";
+
+export interface SyncGroup {
+  name: string;
+  position: number | null;
+}
+export interface SyncMember {
+  group: string;
+  hash: string;
+}
+export interface SyncTag {
+  hash: string;
+  tag: string;
+}
+
+export interface OrganizationState {
+  hashes: string[];
+  groups: SyncGroup[];
+  members: SyncMember[];
+  tags: SyncTag[];
+}
+
+export interface OrganizationChanges {
+  groups: SyncGroup[];
+  removeGroups: string[];
+  addMembers: SyncMember[];
+  removeMembers: SyncMember[];
+  addTags: SyncTag[];
+  removeTags: SyncTag[];
+}
+
+const GROUP = "group.";
+const MEMBER = "member.";
+const TAG = "tag.";
+
+/** A book hash is hex, so `|` can split a key safely. */
+const memberKey = (group: string, hash: string) =>
+  `${MEMBER}${group.toLowerCase()}|${hash}`;
+const tagKey = (hash: string, tag: string) => `${TAG}${hash}|${tag}`;
+
+function splitMember(key: string): SyncMember {
+  const rest = key.slice(MEMBER.length);
+  const cut = rest.lastIndexOf("|");
+  return { group: rest.slice(0, cut), hash: rest.slice(cut + 1) };
+}
+
+function splitTag(key: string): SyncTag {
+  const rest = key.slice(TAG.length);
+  const cut = rest.indexOf("|");
+  return { hash: rest.slice(0, cut), tag: rest.slice(cut + 1) };
+}
+
+export function isOrganizationKey(key: string): boolean {
+  return key.startsWith(GROUP) || key.startsWith(MEMBER) || key.startsWith(TAG);
+}
+
+export function organizationSnapshot(state: OrganizationState): Snapshot {
+  const snap: Snapshot = {};
+  for (const g of state.groups)
+    snap[GROUP + g.name.toLowerCase()] = { name: g.name, position: g.position };
+  for (const m of state.members) snap[memberKey(m.group, m.hash)] = true;
+  for (const t of state.tags) snap[tagKey(t.hash, t.tag)] = true;
+  return snap;
+}
+
+/** A book's group or tag can only be held while the book is here. */
+export function organizationKnown(state: OrganizationState): Known {
+  const here = new Set(state.hashes);
+  return (key) => {
+    if (key.startsWith(MEMBER)) return here.has(splitMember(key).hash);
+    if (key.startsWith(TAG)) return here.has(splitTag(key).hash);
+    return true;
+  };
+}
+
+function isGroup(v: unknown): v is SyncGroup {
+  if (!v || typeof v !== "object") return false;
+  const g = v as Record<string, unknown>;
+  return (
+    typeof g.name === "string" &&
+    (g.position === null || typeof g.position === "number")
+  );
+}
+
+/** The library's share of `c`, in the shape Rust takes. */
+export function organizationChanges(c: Changes): OrganizationChanges | null {
+  const out: OrganizationChanges = {
+    groups: [],
+    removeGroups: [],
+    addMembers: [],
+    removeMembers: [],
+    addTags: [],
+    removeTags: [],
+  };
+  for (const [key, v] of Object.entries(c.set)) {
+    if (key.startsWith(GROUP) && isGroup(v)) out.groups.push(v);
+    else if (key.startsWith(MEMBER)) out.addMembers.push(splitMember(key));
+    else if (key.startsWith(TAG)) out.addTags.push(splitTag(key));
+  }
+  for (const key of c.remove) {
+    if (key.startsWith(GROUP)) out.removeGroups.push(key.slice(GROUP.length));
+    else if (key.startsWith(MEMBER)) out.removeMembers.push(splitMember(key));
+    else if (key.startsWith(TAG)) out.removeTags.push(splitTag(key));
+  }
+  const empty = Object.values(out).every((list) => list.length === 0);
+  return empty ? null : out;
+}

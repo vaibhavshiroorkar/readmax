@@ -1,8 +1,9 @@
 // The catalogs the Catalogs view lists: two legal built-ins and any feed the
-// user adds (DECISIONS.md, "online catalogs"). Kept per device, like the
-// reader settings.
+// user adds (DECISIONS.md, "online catalogs"). Sync carries the list to the
+// other devices (src/sync/prefs.ts).
 import { logFailure } from "../util/log";
 import { webLink } from "../util/webLink";
+import { settingsChanged } from "../sync/signals";
 
 export interface Source {
   id: string;
@@ -32,12 +33,12 @@ export const BUILT_IN: readonly Source[] = [
 
 const KEY = "readmax.catalogs.v1";
 
-interface Saved {
+export interface Saved {
   added: Source[];
   hidden: string[];
 }
 
-function read(store: Storage): Saved {
+export function readCatalogs(store: Storage): Saved {
   const text = store.getItem(KEY);
   if (!text) return { added: [], hidden: [] };
   try {
@@ -49,11 +50,13 @@ function read(store: Storage): Saved {
   }
 }
 
-const write = (store: Storage, saved: Saved) =>
+export const writeCatalogs = (store: Storage, saved: Saved) => {
   store.setItem(KEY, JSON.stringify(saved));
+  settingsChanged();
+};
 
 export function loadSources(store: Storage = localStorage): Source[] {
-  const { added, hidden } = read(store);
+  const { added, hidden } = readCatalogs(store);
   return [...BUILT_IN.filter((s) => !hidden.includes(s.id)), ...added];
 }
 
@@ -61,30 +64,36 @@ export function addSource(store: Storage, link: string, title: string): Source {
   const url = webLink(link);
   if (loadSources(store).some((s) => s.url === url.href))
     throw new Error("That catalog is already in the list.");
-  const saved = read(store);
+  const saved = readCatalogs(store);
   const source: Source = {
     id: `user-${Date.now().toString(36)}`,
     title: title.trim() || url.host,
     url: url.href,
   };
-  write(store, { ...saved, added: [...saved.added, source] });
+  writeCatalogs(store, { ...saved, added: [...saved.added, source] });
   return source;
 }
 
 export function removeSource(store: Storage, id: string) {
-  const saved = read(store);
+  const saved = readCatalogs(store);
   if (BUILT_IN.some((s) => s.id === id))
-    write(store, { ...saved, hidden: [...new Set([...saved.hidden, id])] });
+    writeCatalogs(store, {
+      ...saved,
+      hidden: [...new Set([...saved.hidden, id])],
+    });
   else
-    write(store, { ...saved, added: saved.added.filter((s) => s.id !== id) });
+    writeCatalogs(store, {
+      ...saved,
+      added: saved.added.filter((s) => s.id !== id),
+    });
 }
 
 /** Built-in catalogs the user removed, so the list can offer them back. */
 export function hiddenBuiltIns(store: Storage = localStorage): Source[] {
-  const { hidden } = read(store);
+  const { hidden } = readCatalogs(store);
   return BUILT_IN.filter((s) => hidden.includes(s.id));
 }
 
 export function restoreBuiltIns(store: Storage) {
-  write(store, { ...read(store), hidden: [] });
+  writeCatalogs(store, { ...readCatalogs(store), hidden: [] });
 }

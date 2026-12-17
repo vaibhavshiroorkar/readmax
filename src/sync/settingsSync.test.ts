@@ -1,0 +1,129 @@
+import { describe, expect, it, vi } from "vitest";
+import type { DriveFile } from "./drive";
+import type { Snapshot } from "./registers";
+import { syncSettings, type SettingsSyncDeps } from "./settingsSync";
+
+/** A Drive app-data folder in memory, listing by name prefix. */
+function fakeDrive() {
+  const files: Record<string, { name: string; body: string; time: string }> =
+    {};
+  let clock = 0;
+  return {
+    files,
+    listFiles: vi.fn(async (_t: string, prefix: string): Promise<DriveFile[]> =>
+      Object.entries(files)
+        .filter(([, f]) => f.name.startsWith(prefix))
+        .map(([id, f]) => ({ id, name: f.name, modifiedTime: f.time })),
+    ),
+    download: vi.fn(async (_t: string, id: string) => files[id].body),
+    create: vi.fn(async (_t: string, name: string, body: string) => {
+      const id = `id-${name}`;
+      files[id] = { name, body, time: `t${++clock}` };
+      return id;
+    }),
+    update: vi.fn(async (_t: string, id: string, body: string) => {
+      files[id] = { ...files[id], body, time: `t${++clock}` };
+    }),
+  };
+}
+
+function memoryStorage() {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+  };
+}
+
+/** A device whose settings live in memory, applied as prefs.ts does. */
+function device(
+  drive: ReturnType<typeof fakeDrive>,
+  name: string,
+  initial: Snapshot,
+  tick: () => number,
+) {
+  const state: Snapshot = { ...initial };
+  const deps: SettingsSyncDeps = {
+    token: "token",
+    drive,
+    device: name,
+    kind: name === "pc" ? "windows" : "android",
+    storage: memoryStorage(),
+    now: tick,
+    settings: {
+      snapshot: async () => ({ snap: { ...state }, known: () => true }),
+      apply: async (c) => {
+        Object.assign(state, c.set);
+        for (const k of c.remove) delete state[k];
+      },
+    },
+  };
+  return { state, sync: () => syncSettings(deps) };
+}
+
+function pair() {
+  const drive = fakeDrive();
+  let clock = 1000;
+  const tick = () => ++clock;
+  const pc = device(
+    drive,
+    "pc",
+    { look: "dark", "group.fiction": { name: "Fiction", position: null } },
+    tick,
+  );
+  const phone = device(drive, "phone", { look: "light" }, tick);
+  return { drive, pc, phone };
+}
+
+describe("syncSettings", () => {
+  it("a new device takes the other's settings, not its own defaults", async () => {
+    const { pc, phone } = pair();
+    await pc.sync();
+    const changed = await phone.sync();
+    expect(phone.state).toEqual(pc.state);
+    expect(changed.sort()).toEqual(["group.fiction", "look"]);
+  });
+
+  it("a change and a delete on one device reach the other", async () => {
+    const { pc, phone } = pair();
+    await pc.sync();
+    await phone.sync();
+    phone.state.look = "light";
+    delete phone.state["group.fiction"];
+    await phone.sync();
+    await pc.sync();
+    expect(pc.state).toEqual({ look: "light" });
+  });
+
+  it("changes made on both devices both survive", async () => {
+    const { pc, phone } = pair();
+    await pc.sync();
+    await phone.sync();
+    pc.state["reader.font"] = "sans";
+    phone.state.look = "light";
+    await pc.sync();
+    await phone.sync();
+    await pc.sync();
+    expect(pc.state).toEqual(phone.state);
+    expect(pc.state).toMatchObject({ look: "light", "reader.font": "sans" });
+  });
+
+  it("writes settings- files and pushes only on change", async () => {
+    const { drive, pc } = pair();
+    await pc.sync();
+    await pc.sync();
+    expect(Object.values(drive.files).map((f) => f.name)).toEqual([
+      "settings-pc.json",
+    ]);
+    expect(drive.create).toHaveBeenCalledTimes(1);
+    expect(drive.update).not.toHaveBeenCalled();
+  });
+
+  it("downloads another device's file again only after it changed", async () => {
+    const { drive, pc, phone } = pair();
+    await phone.sync();
+    await pc.sync();
+    await pc.sync();
+    expect(drive.download).toHaveBeenCalledTimes(1);
+  });
+});

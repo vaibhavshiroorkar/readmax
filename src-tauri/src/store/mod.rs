@@ -8,10 +8,12 @@ mod library;
 #[cfg(desktop)]
 mod share;
 mod sync;
+mod sync_library;
 
 pub use book_sync::{SyncLibrary, name_from_path};
 pub use library::{FileState, ImportedMeta};
 pub use sync::{OwnPosition, SyncedPosition};
+pub use sync_library::{LibraryChanges, LibraryState};
 
 use rusqlite::Connection;
 use std::path::Path;

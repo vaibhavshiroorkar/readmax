@@ -37,6 +37,7 @@ import { useBookFile, useUserFonts } from "./useBookFile";
 import { useSyncNotice } from "./SyncNotice";
 import { useSavedPlace } from "./useSavedPlace";
 import "./ReaderScreen.css";
+import { onSettingsSynced, touches } from "../../sync/signals";
 
 /** Relocations the reader did not cause: re-layout and text selection. */
 const NOT_USER_MOVES: readonly RelocateReason[] = ["anchor", "selection"];
@@ -53,6 +54,13 @@ export function ReaderScreen({
 }) {
   const [load, setLoad] = useBookFile(entry);
   const [settings, setSettings] = useState(() => loadSettings());
+  useEffect(
+    () =>
+      onSettingsSynced((keys) => {
+        if (touches(keys, "reader.")) setSettings(loadSettings());
+      }),
+    [],
+  );
   const [view, setView] = useState<FoliateView | null>(null);
   const [userFonts, setUserFonts] = useUserFonts();
 

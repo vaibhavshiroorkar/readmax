@@ -30,6 +30,7 @@ import {
   TextCategory,
 } from "./ReadingCategories";
 import "./settings.css";
+import { onSettingsSynced, touches } from "../sync/signals";
 
 export function SettingsView({
   updates,
@@ -45,6 +46,13 @@ export function SettingsView({
 }) {
   const version = updates.version;
   const [reader, setReader] = useState<ReaderSettings>(() => loadSettings());
+  useEffect(
+    () =>
+      onSettingsSynced((keys) => {
+        if (touches(keys, "reader.")) setReader(loadSettings());
+      }),
+    [],
+  );
   const [userFonts, setUserFonts] = useState<readonly FontFile[]>([]);
   const [app, setApp] = useState<AppSettings | null>(null);
   const [error, setError] = useState<string | null>(null);

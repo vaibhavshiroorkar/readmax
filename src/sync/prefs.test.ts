@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from "vitest";
+import { readCatalogs } from "../catalog/sources";
+import { loadSites } from "../internet/sites";
+import { loadSettings, saveSettings } from "../reader/settings/settings";
+import { applyPrefs, isPrefKey, prefsSnapshot } from "./prefs";
+
+beforeEach(() => localStorage.clear());
+
+describe("prefsSnapshot", () => {
+  it("carries reader taste but not text size or tap zones", () => {
+    saveSettings({ ...loadSettings(), font: "sans", fontSize: 140 });
+    const snap = prefsSnapshot(localStorage);
+    expect(snap["reader.font"]).toBe("sans");
+    expect(snap).not.toHaveProperty("reader.fontSize");
+    expect(snap).not.toHaveProperty("reader.tapZones");
+    expect(snap).not.toHaveProperty("reader.margin");
+  });
+
+  it("carries look, library view, order, catalogs and sites", () => {
+    localStorage.setItem("readmax.look", "dark");
+    localStorage.setItem("readmax.librarySort.v2", "manual");
+    localStorage.setItem(
+      "readmax.libraryOrder",
+      JSON.stringify({ all: ["h1", "h2"] }),
+    );
+    localStorage.setItem(
+      "readmax.catalogs.v1",
+      JSON.stringify({
+        added: [{ id: "user-1", title: "F", url: "https://f/" }],
+        hidden: ["archive"],
+      }),
+    );
+    localStorage.setItem(
+      "readmax.internet.sites.v1",
+      JSON.stringify([{ id: "site-1", title: "S", url: "https://s/" }]),
+    );
+    const snap = prefsSnapshot(localStorage);
+    expect(snap.look).toBe("dark");
+    expect(snap["library.sort"]).toBe("manual");
+    expect(snap["library.order.all"]).toEqual(["h1", "h2"]);
+    expect(snap["catalog.added.user-1"]).toMatchObject({ title: "F" });
+    expect(snap["catalog.hidden.archive"]).toBe(true);
+    expect(snap["site.site-1"]).toMatchObject({ url: "https://s/" });
+  });
+});
+
+describe("applyPrefs", () => {
+  it("changes reader taste and keeps this device's text size", () => {
+    saveSettings({ ...loadSettings(), fontSize: 140, font: "garamond" });
+    applyPrefs(localStorage, { set: { "reader.font": "sans" }, remove: [] });
+    const s = loadSettings();
+    expect(s.font).toBe("sans");
+    expect(s.fontSize).toBe(140);
+  });
+
+  it("ignores a reader value this version does not allow", () => {
+    applyPrefs(localStorage, { set: { "reader.theme": "neon" }, remove: [] });
+    expect(loadSettings().theme).toBe("light");
+  });
+
+  it("adds, updates and removes sites, keeping the local order", () => {
+    localStorage.setItem(
+      "readmax.internet.sites.v1",
+      JSON.stringify([
+        { id: "site-a", title: "A", url: "https://a/" },
+        { id: "site-b", title: "B", url: "https://b/" },
+        { id: "site-c", title: "C", url: "https://c/" },
+      ]),
+    );
+    applyPrefs(localStorage, {
+      set: {
+        "site.site-b": { id: "site-b", title: "B2", url: "https://b/" },
+        "site.site-d": { id: "site-d", title: "D", url: "https://d/" },
+      },
+      remove: ["site.site-a"],
+    });
+    expect(loadSites().map((s) => s.title)).toEqual(["B2", "C", "D"]);
+  });
+
+  it("hides and restores built-in catalogs", () => {
+    applyPrefs(localStorage, {
+      set: { "catalog.hidden.archive": true },
+      remove: [],
+    });
+    expect(readCatalogs(localStorage).hidden).toEqual(["archive"]);
+    applyPrefs(localStorage, { set: {}, remove: ["catalog.hidden.archive"] });
+    expect(readCatalogs(localStorage).hidden).toEqual([]);
+  });
+
+  it("round-trips: applying a snapshot to a fresh device reproduces it", () => {
+    localStorage.setItem("readmax.look", "dark");
+    localStorage.setItem("readmax.libraryOrder", JSON.stringify({ g: ["x"] }));
+    saveSettings({ ...loadSettings(), theme: "sepia" });
+    const snap = prefsSnapshot(localStorage);
+    localStorage.clear();
+    applyPrefs(localStorage, { set: snap, remove: [] });
+    expect(prefsSnapshot(localStorage)).toEqual(snap);
+  });
+
+  it("returns only the keys it owns", () => {
+    expect(isPrefKey("group.fiction")).toBe(false);
+    expect(
+      applyPrefs(localStorage, {
+        set: { look: "dark", "group.x": {} },
+        remove: [],
+      }),
+    ).toEqual(["look"]);
+  });
+});

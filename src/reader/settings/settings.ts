@@ -2,6 +2,7 @@
 // margins), so they live in localStorage and are not synced.
 
 import { REFRESH_CHOICES, type RefreshEvery } from "../engine/eink";
+import { settingsChanged } from "../../sync/signals";
 
 export type Flow = "paginated" | "scrolled";
 export type ThemeName = "light" | "sepia" | "dark" | "black" | "contrast";
@@ -223,5 +224,8 @@ export function saveSettings(
   settings: ReaderSettings,
   storage: Storage = localStorage,
 ): void {
-  storage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  const text = JSON.stringify(settings);
+  if (storage.getItem(STORAGE_KEY) === text) return;
+  storage.setItem(STORAGE_KEY, text);
+  settingsChanged();
 }

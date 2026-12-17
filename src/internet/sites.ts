@@ -1,8 +1,9 @@
 // Sites the Internet tab lists. The list starts empty: the user adds any
 // site they choose, and Readmax ships none (DECISIONS.md, "online
-// catalogs"). Kept per device, like the catalogs.
+// catalogs"). Sync carries the list to the other devices (src/sync/prefs.ts).
 import { logFailure } from "../util/log";
 import { webLink } from "../util/webLink";
+import { settingsChanged } from "../sync/signals";
 
 export interface Site {
   id: string;
@@ -24,8 +25,10 @@ export function loadSites(store: Storage = localStorage): Site[] {
   }
 }
 
-const write = (store: Storage, sites: Site[]) =>
+export const saveSites = (store: Storage, sites: Site[]) => {
   store.setItem(KEY, JSON.stringify(sites));
+  settingsChanged();
+};
 
 export function addSite(store: Storage, link: string, title: string): Site {
   const url = webLink(link, true);
@@ -37,12 +40,12 @@ export function addSite(store: Storage, link: string, title: string): Site {
     title: title.trim() || url.host,
     url: url.href,
   };
-  write(store, [...sites, site]);
+  saveSites(store, [...sites, site]);
   return site;
 }
 
 export function removeSite(store: Storage, id: string) {
-  write(
+  saveSites(
     store,
     loadSites(store).filter((s) => s.id !== id),
   );
