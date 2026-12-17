@@ -1,0 +1,51 @@
+:root {
+  color-scheme: light dark;
+  --text: #1d1b19;
+  --muted: #5f5a54;
+  --bg: #faf8f5;
+  --accent: #8a4b2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #ece7e1;
+    --muted: #a9a199;
+    --bg: #1b1a19;
+    --accent: #e0a27e;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    17px/1.6 Georgia,
+    "Iowan Old Style",
+    "Palatino Linotype",
+    serif;
+}
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+h1 {
+  font-size: 2.2rem;
+  margin: 0 0 0.25rem;
+}
+h2 {
+  font-size: 1.25rem;
+  margin-top: 2.25rem;
+}
+.lead {
+  color: var(--muted);
+  font-size: 1.15rem;
+  margin-top: 0;
+}
+a {
+  color: var(--accent);
+}
+footer {
+  margin-top: 3rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

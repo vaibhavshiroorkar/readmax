@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Readmax privacy policy</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Privacy policy</h1>
+      <p class="lead">
+        Readmax, for Windows and Android. Last updated 17 December 2026.
+      </p>
+
+      <p>
+        Readmax is an ebook reader. It has no server of its own, no ads, no
+        analytics and no tracking. The developer does not receive your books,
+        your reading data or your Google account data.
+      </p>
+
+      <h2>What stays on your device</h2>
+      <p>
+        Your library lives on your device: the list of books in the folders you
+        choose, covers, reading positions, groups and settings. Readmax reads
+        only the folders and files you pick, and keeps this data in its own app
+        folder on your device.
+      </p>
+
+      <h2>Google sign-in and Drive</h2>
+      <p>
+        Signing in with Google is optional. If you sign in, Readmax asks for
+        access to its own hidden app-data folder in your Google Drive (the
+        <code>drive.appdata</code> scope). If you also turn on Sync books,
+        Readmax asks for a second permission: the files it creates in your Drive
+        (the <code>drive.file</code> scope). Readmax cannot see or change any
+        other file in your Drive, including files you add yourself.
+      </p>
+      <ul>
+        <li>
+          Readmax uses that folder to sync your place in each book. Each device
+          writes one file there listing, for every book it has read: the book's
+          fingerprint (a hash of part of the file, not its title or name), the
+          page or position (for EPUB books, also the first words of the page,
+          about 120 characters, to find the same place again), when that page
+          was turned, a random ID for the device, and whether the device is a
+          phone or a PC. This data goes from your device straight to Google,
+          never to the developer.
+        </li>
+        <li>
+          If you turn on Sync books (Settings, Account), Readmax copies your
+          book files to a folder named Readmax in your Drive, where you can see
+          them, and each device writes one more file to the hidden folder: the
+          list of its books (title, author, format, size and fingerprint) and of
+          the books deleted on it, with when. Your other devices use these to
+          get the same books. Deleting a book in Readmax moves its copy to your
+          Drive's trash. Book files count against your Google storage. Readmax
+          does not put notes or settings in your Drive.
+        </li>
+        <li>
+          You can turn sync off in Settings, Account, and stop syncing books
+          there too. Your place and your books then stay on that device only.
+        </li>
+        <li>
+          On Windows, the sign-in is kept in Windows Credential Manager on your
+          computer. On Android, Google's own account service keeps it.
+        </li>
+        <li>
+          Readmax does not share, sell or transfer this data, and does not use
+          it for ads or for anything other than syncing your own devices.
+        </li>
+        <li>
+          To remove it, sign out in Settings, Account. To delete the Drive data
+          as well, remove Readmax under "Third-party apps and services" in your
+          Google Account; Google then deletes the hidden app-data folder. The
+          Readmax folder of book copies is yours and stays until you delete it
+          in Drive.
+        </li>
+      </ul>
+      <p>
+        Readmax's use and transfer of information received from Google APIs
+        adheres to the
+        <a
+          href="https://developers.google.com/terms/api-services-user-data-policy"
+          >Google API Services User Data Policy</a
+        >, including the Limited Use requirements.
+      </p>
+
+      <h2>Other connections</h2>
+      <ul>
+        <li>
+          <strong>Updates:</strong> Readmax checks GitHub for a newer version
+          when it starts, and downloads updates from GitHub.
+        </li>
+        <li>
+          <strong>Online library:</strong> when you browse or search a catalog
+          (Project Gutenberg, the Internet Archive, or one you add), Readmax
+          contacts that catalog, and it sees your searches and downloads.
+        </li>
+        <li>
+          <strong>Search selected text:</strong> when you tap Search, the
+          selected text opens as a Google search in your browser.
+        </li>
+      </ul>
+      <p>
+        Each of these services has its own privacy policy. Word meanings come
+        from a dictionary built into the app and need no connection.
+      </p>
+
+      <h2>Children</h2>
+      <p>
+        Readmax does not knowingly collect any personal data, from children or
+        anyone else.
+      </p>
+
+      <h2>Changes and contact</h2>
+      <p>
+        Changes to this policy are posted on this page with a new date. For
+        questions,
+        <a href="https://github.com/vaibhavshiroorkar/readmax/issues"
+          >open an issue on GitHub</a
+        >.
+      </p>
+
+      <footer><a href="index.html">Readmax home</a></footer>
+    </main>
+  </body>
+</html>
