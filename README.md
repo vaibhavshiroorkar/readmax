@@ -11,7 +11,7 @@ Download from the [latest release](https://github.com/vaibhavshiroorkar/readmax/
 - **Windows:** run `Readmax_<version>_x64-setup.exe`. SmartScreen may warn about an unknown publisher, because the installer is not code-signed: choose "More info", then "Run anyway". Readmax updates itself after that.
 - **Android:** install `Readmax_<version>_arm64.apk`. Readmax offers each new version from inside the app (Settings, About, Check for updates). With [Obtainium](https://github.com/ImranR98/Obtainium), add `https://github.com/vaibhavshiroorkar/readmax`.
 
-Older releases live in the [readmax-releases](https://github.com/vaibhavshiroorkar/readmax-releases) repo, from the time this source was private. The bridge release, the first one published in both repos, moves installed copies here. If Obtainium watches readmax-releases, point it at this repo instead.
+Every release since 0.4.0 is here. Until 0.4.36 they were published in a separate repo, readmax-releases, which is deleted. A copy older than 0.4.36 never learned the new address, so it finds no updates: install the latest release from this repo by hand once. If Obtainium watched readmax-releases, point it at this repo instead.
 
 To make a release: `npm run release:prepare -- X.Y.Z "title"`, then push main and the tag. The Release workflow builds, signs and publishes the GitHub Release here, with the update files. Signing keys live in `%USERPROFILE%\\.readmax-keys` (see its README.txt); CLAUDE.md, Releasing, has the full steps.
 

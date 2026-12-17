@@ -143,9 +143,6 @@
 6. The publish job makes the GitHub Release in readmax itself, with the
    built-in `GITHUB_TOKEN`. Check `latest.json` and `android.json` under
    `https://github.com/vaibhavshiroorkar/readmax/releases/latest/download/`.
-   Only for the bridge release (DECISIONS.md, 2026-12-17): also run
-   `npm run release:bridge -- vX.Y.Z`, which copies it into readmax-releases
-   with update files that link there.
 7. Update Readmax on this PC, without asking:
    `powershell -File scripts/release/install-local.ps1 X.Y.Z`. It downloads
    the setup, installs it silently, checks the exe version, and restarts

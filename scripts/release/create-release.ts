@@ -1,6 +1,6 @@
 // Creates a GitHub Release with the installer, the APK and the two update
-// files the app reads. Shared by publish.ts (CI) and bridge.ts (once, by
-// hand). gh takes its login from GH_TOKEN in CI, the local login otherwise.
+// files the app reads. Used by publish.ts in the Release workflow, where gh
+// takes its login from GH_TOKEN.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

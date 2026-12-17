@@ -245,11 +245,7 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 
 ## Release follow-ups (suggestions)
 
-- [ ] **Move releases into readmax** (DECISIONS.md, 2026-12-17). Code and docs done on 2026-12-17. Your steps, in order:
-  1. Settings, Pages, Source: "GitHub Actions". Then run the Pages workflow (Actions, Pages, Run workflow) and open `https://vaibhavshiroorkar.github.io/readmax/` and `.../privacy.html`.
-  2. Google Cloud Console, Google Auth Platform, Branding: Application home page `https://vaibhavshiroorkar.github.io/readmax/`, privacy policy link `https://vaibhavshiroorkar.github.io/readmax/privacy.html`. Authorised domains stay `vaibhavshiroorkar.github.io`.
-  3. The bridge release: 0.4.36, released as usual, plus `npm run release:bridge -- vX.Y.Z` after the Release run publishes it (CLAUDE.md, Releasing, step 6). Check both repos' `latest.json` and `android.json`.
-  4. Archive readmax-releases (never delete it) once your Windows and Android copies run the bridge version and then find the next release from readmax. Before archiving, change its README and site to point at readmax.
+- [x] **Move releases into readmax** (DECISIONS.md, 2026-12-17). Pages and the Google Branding URLs switched; 0.4.36 was the bridge release; the older releases were copied into readmax and readmax-releases was deleted, all on 2026-12-17.
 - [ ] Move the release builds to GitHub-hosted runners, now free for a public repo, so a release no longer needs this PC online. Needs the Google client values and the signing keys as secrets.
 - [ ] The homepage (`site/index.html`) still says sync is "on the way"; sync shipped in 0.4.32.
 

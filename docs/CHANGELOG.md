@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The old readmax-releases repo is gone; every release, back to 0.4.0, is on [Readmax's Releases page](https://github.com/vaibhavshiroorkar/readmax/releases). A copy older than 0.4.36 finds no more updates: install the latest from there once, by hand.
+
 ## 0.4.36 (2026-12-17)
 
 - Sync now carries everything that means the same on every device: groups and the books in them, tags, the order you put books in, your reading style (theme, font, spacing, status bar), the app's look, library sort, Online library catalogs and Internet sites. Text size, margins, tap zones and other settings that fit the screen stay per device. The newest change to each setting wins, so changes made on two devices both stay. Places from other devices now show their groups too.

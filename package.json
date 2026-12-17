@@ -19,8 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "release:prepare": "node scripts/release/prepare.ts",
-    "release:bridge": "node scripts/release/bridge.ts"
+    "release:prepare": "node scripts/release/prepare.ts"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "5.3.1",

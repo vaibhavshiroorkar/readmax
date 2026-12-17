@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseApkRelease } from "../../src/update/apk.ts";
 import {
-  OLD_RELEASE_REPO,
   assetUrl,
   buildApkManifest,
   buildManifest,
@@ -60,20 +59,5 @@ describe("release manifest", () => {
       notes: "- New.",
       url,
     });
-  });
-
-  it("links the bridge copy to readmax-releases, which the app now refuses", () => {
-    const url = assetUrl(
-      "v0.4.36",
-      "Readmax_0.4.36_arm64.apk",
-      OLD_RELEASE_REPO,
-    );
-    expect(url).toBe(
-      "https://github.com/vaibhavshiroorkar/readmax-releases/releases/download/v0.4.36/Readmax_0.4.36_arm64.apk",
-    );
-    const text = JSON.stringify(
-      buildApkManifest({ version: "0.4.36", notes: "", url }),
-    );
-    expect(() => parseApkRelease(text)).toThrow(/not a Readmax release/);
   });
 });

@@ -4,11 +4,6 @@
  *  from this repo's latest release (tauri.conf.json, ApkUpdater.kt). */
 export const RELEASE_REPO = "vaibhavshiroorkar/readmax";
 
-/** The public repo that held releases while the source was private. Only
- *  the bridge release goes there, so that copies installed before it find
- *  the version that moves them to RELEASE_REPO. */
-export const OLD_RELEASE_REPO = "vaibhavshiroorkar/readmax-releases";
-
 export function parseTag(tag: string): string {
   const match = /^v(\d+\.\d+\.\d+)$/.exec(tag);
   if (!match) throw new Error(`Expected a tag like v1.2.3, got "${tag}"`);
