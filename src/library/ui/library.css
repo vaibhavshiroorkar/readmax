@@ -472,7 +472,9 @@
   border: 0;
   border-radius: 8px;
   background: none;
-  transition: translate 0.14s ease-out;
+  transition:
+    translate 0.14s ease-out,
+    scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   -webkit-touch-callout: none;
   user-select: none;
 }
@@ -487,6 +489,7 @@
 .lib .book-cover:active {
   background: none;
   translate: 0 -1px;
+  scale: 0.98;
 }
 
 .lib .book-details-btn {

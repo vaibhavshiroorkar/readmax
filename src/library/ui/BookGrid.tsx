@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import type { BookEntry } from "../books";
 import type { CoverDirs } from "../library";
 import { displayTitle } from "../query";
 import { Icon } from "../../ui/Icon";
 import { isAndroid } from "../../ui/platform";
 import { Cover } from "./Cover";
+import { useGridMotion } from "./gridMotion";
 
 function Progress({ value }: { value: number | null }) {
   if (value === null || value <= 0) return null;
@@ -56,6 +57,8 @@ export function BookGrid({
   onSelect?: (b: BookEntry, range: string[] | null) => void;
 }) {
   const selecting = selected.size > 0;
+  const grid = useRef<HTMLUListElement>(null);
+  useGridMotion(grid);
   /** True when the click selected rather than opened. On the PC, Ctrl or
    *  Shift starts selecting; once started, any tap toggles. */
   const select = (b: BookEntry, e: Modifiers): boolean => {
@@ -65,7 +68,7 @@ export function BookGrid({
     return true;
   };
   return (
-    <ul className="grid">
+    <ul className="grid" ref={grid}>
       {lead}
       {books.map((b) => (
         <li

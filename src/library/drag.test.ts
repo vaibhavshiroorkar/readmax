@@ -75,6 +75,17 @@ describe("press, hold and drag", () => {
     ).toEqual({ phase: "done", effects: ["end", "none"] });
   });
 
+  it("drags a mouse press at once when it moves, as File Explorer does", () => {
+    expect(
+      run(false, [
+        { type: "move", x: 3, y: 3 },
+        { type: "move", x: far, y: 0 },
+        { type: "move", x: 50, y: 50 },
+        { type: "up" },
+      ]),
+    ).toEqual({ phase: "done", effects: ["none", "drag", "none", "drop"] });
+  });
+
   it("waits the whole hold before lifting", () => {
     expect(run(false, [{ type: "tick", t: HOLD_MS - 1 }]).effects).toEqual([
       "none",

@@ -17,6 +17,7 @@ import {
   type Target,
 } from "../drag";
 import type { GroupNode } from "../groupTree";
+import { reducedMotion } from "../../ui/presence";
 import { swallowNextClick } from "../../ui/swallowClick";
 import { dropBooks, dropTile, orderTile } from "./dropActions";
 import type { RunChange } from "./GroupMenu";
@@ -156,11 +157,47 @@ export function useBookDrag(options: Options): BookDrag {
       frame = requestAnimationFrame(scrollEdges);
     }
 
-    function finish() {
+    /** The copy under the pointer lands: into the target after a drop,
+     *  back to its book after a miss. */
+    function settle(dropped: boolean) {
+      const copy = ghost;
+      ghost = null;
+      if (!copy) return;
+      const to = dropped ? over?.el : source;
+      const box = to
+        ?.querySelector(".group-mosaic, .book-cover")
+        ?.getBoundingClientRect();
+      if (!box || reducedMotion()) return copy.remove();
+      const w = copy.offsetWidth;
+      const h = copy.offsetHeight;
+      // Into the target small, as if put inside; back at full size.
+      const scale = dropped ? 0.35 : box.width / w;
+      copy
+        .animate(
+          [
+            {
+              translate: `${box.left + box.width / 2 - w / 2}px ${box.top + box.height / 2 - h / 2}px`,
+              scale: String(scale),
+              rotate: "0deg",
+              opacity: dropped ? 0 : 0.6,
+            },
+          ],
+          {
+            duration: dropped ? 180 : 220,
+            easing: "cubic-bezier(0.3, 0, 0.2, 1)",
+            fill: "forwards",
+          },
+        )
+        .finished.then(
+          () => copy.remove(),
+          () => copy.remove(),
+        );
+    }
+
+    function finish(dropped = false) {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
-      ghost?.remove();
-      ghost = null;
+      settle(dropped);
       if (over) delete over.el.dataset.dropOver;
       over = null;
       if (source) delete source.dataset.lifted;
@@ -182,6 +219,8 @@ export function useBookDrag(options: Options): BookDrag {
           break;
         case "drag":
           clearTimeout(timer);
+          // A mouse drags straight from the press, with no lift first.
+          if (source) source.dataset.lifted = "";
           document.documentElement.classList.add("book-dragging");
           setDragging(tile() === undefined ? "book" : "tile");
           showGhost();
@@ -200,7 +239,7 @@ export function useBookDrag(options: Options): BookDrag {
           if (over) drop(over, o);
           break;
       }
-      if (g.phase === "done") finish();
+      if (g.phase === "done") finish(effect === "drop" && over !== null);
     }
 
     function drop(spot: NonNullable<typeof over>, o: Options) {

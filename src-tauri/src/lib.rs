@@ -48,6 +48,8 @@ pub fn run() {
             #[cfg(desktop)]
             tray::setup(app)?;
             #[cfg(desktop)]
+            books::drop::setup(app);
+            #[cfg(desktop)]
             tauri::Manager::manage(app, account::Account::new()?);
             #[cfg(desktop)]
             tauri::Manager::manage(app, catalog::Http::new()?);

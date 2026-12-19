@@ -21,6 +21,7 @@ import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
 import { useNotice } from "../../ui/useNotice";
 import { isAndroid } from "../../ui/platform";
+import { droppedText, hoverText, useFileDrop } from "./useFileDrop";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
 import { AddBooksSheet } from "./AddBooksSheet";
 import { BookDetails } from "./BookDetails";
@@ -145,6 +146,21 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       setNotice(`Added ${displayTitle(entry)}.`);
     });
 
+  const hovering = hoverText(
+    useFileDrop(
+      (d) =>
+        void attempt("DROP_FAILED", async () => {
+          if (d.added.length) {
+            await lib.reload();
+            setView({ kind: view.kind === "files" ? "files" : "all" });
+          }
+          const said = droppedText(d);
+          setNotice(said.notice);
+          setError(said.error);
+        }),
+    ),
+  );
+
   /** Applies a change to the groups, reloads, ends selecting, says `done`. */
   const run: RunChange = (change, done, after) =>
     void attempt("CHANGE_GROUPS_FAILED", async () => {
@@ -191,6 +207,11 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
 
   return (
     <div className="lib" data-selecting={selecting || undefined}>
+      {hovering && (
+        <div className="file-drop" role="status">
+          <p>{hovering}</p>
+        </div>
+      )}
       <Sidebar
         books={books}
         view={view}

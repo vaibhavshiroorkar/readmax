@@ -8,6 +8,15 @@ import { book, shelf } from "../testing";
 import { BookViews } from "./BookViews";
 import type { LibraryView } from "./useLibraryView";
 
+// jsdom has no ResizeObserver (the grid's motion watches its size).
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    disconnect() {}
+  },
+);
+
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;

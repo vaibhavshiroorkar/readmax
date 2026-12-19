@@ -86,18 +86,24 @@ async fn add_single(app: AppHandle, path: String) -> Result<BookEntry> {
     .await
 }
 
+/// Adds a file the user opened or dropped, and copies it into the main
+/// folder. The book opens from where it is; the copy is for the library and
+/// sync.
+pub(crate) async fn add_opened(app: AppHandle, path: String) -> Result<BookEntry> {
+    let book = add_single(app.clone(), path).await?;
+    if let Err(e) = crate::book_sync::commands::copy_opened_book(app, book.hash.clone()).await {
+        log::error!("OPEN_FILE_COPY_FAILED {}: {e}", book.hash);
+    }
+    Ok(book)
+}
+
 /// Shows the system file dialog. Returns None when the user cancels.
 #[tauri::command]
 pub async fn pick_book(app: AppHandle) -> Result<Option<BookEntry>> {
     let Some(path) = pick_book_path(app.clone()).await? else {
         return Ok(None);
     };
-    let book = add_single(app.clone(), path).await?;
-    // The book opens from where it is; the copy is for the library and sync.
-    if let Err(e) = crate::book_sync::commands::copy_opened_book(app, book.hash.clone()).await {
-        log::error!("OPEN_FILE_COPY_FAILED {}: {e}", book.hash);
-    }
-    Ok(Some(book))
+    add_opened(app, path).await.map(Some)
 }
 
 #[cfg(desktop)]

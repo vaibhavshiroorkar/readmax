@@ -2,7 +2,8 @@
 // and what a drop does. Pure; `ui/useBookDrag.ts` feeds it pointer events.
 import { findGroup, parentPath, type GroupNode } from "./groupTree";
 
-/** Held still this long, a book lifts and can be dragged. */
+/** Held still this long, a book lifts and can be dragged. A mouse need not
+ *  wait: it drags as soon as it moves. */
 export const HOLD_MS = 500;
 /** On a touch screen, a lifted book still for this much longer selects. */
 export const SELECT_MS = 500;
@@ -50,8 +51,14 @@ export function step(
   if (e.type === "cancel") return to("done", "end");
   switch (g.phase) {
     case "pressing":
+      // A mouse drags as soon as it moves, as File Explorer does. A finger
+      // that moves first is scrolling, so the phone waits for the hold.
       if (e.type === "move")
-        return moved(g, e.x, e.y) ? to("done", "end") : stay;
+        return !moved(g, e.x, e.y)
+          ? stay
+          : g.touch
+            ? to("done", "end")
+            : to("dragging", "drag");
       if (e.type === "tick")
         return e.t - g.t0 >= HOLD_MS ? to("lifted", "lift", e.t) : stay;
       return to("done", "end");

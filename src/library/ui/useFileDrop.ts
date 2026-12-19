@@ -1,0 +1,67 @@
+// Book files dragged in from File Explorer (src-tauri/src/books/drop.rs).
+// Rust adds them; the page shows where to drop and says what arrived.
+import { listen } from "@tauri-apps/api/event";
+import { useEffect, useRef, useState } from "react";
+import type { BookEntry } from "../books";
+import { displayTitle } from "../query";
+import { logFailure } from "../../util/log";
+
+export interface Dropped {
+  added: BookEntry[];
+  /** Folders and files Readmax does not open. */
+  skipped: string[];
+  failed: string[];
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** The overlay's line while files hover: null when nothing hovers. */
+export function hoverText(books: number | null): string | null {
+  if (books === null) return null;
+  if (books === 0) return "Readmax adds EPUB, PDF and CBZ files.";
+  return `Drop to add ${plural(books, "book")}`;
+}
+
+/** What the library says after a drop. */
+export function droppedText(d: Dropped): {
+  notice: string | null;
+  error: string | null;
+} {
+  const parts: string[] = [];
+  if (d.added.length === 1) parts.push(`Added ${displayTitle(d.added[0])}.`);
+  else if (d.added.length > 1)
+    parts.push(`Added ${plural(d.added.length, "book")}.`);
+  if (d.skipped.length)
+    parts.push(
+      `Left out ${d.skipped.length === 1 ? d.skipped[0] : plural(d.skipped.length, "item")}: Readmax adds EPUB, PDF and CBZ files, and folders through Add books.`,
+    );
+  const error = d.failed.length
+    ? `Could not add ${d.failed.length === 1 ? d.failed[0] : plural(d.failed.length, "file")}.`
+    : null;
+  return { notice: parts.length ? parts.join(" ") : null, error };
+}
+
+/** Listens for drops. Returns how many books hover, or null. */
+export function useFileDrop(onDropped: (d: Dropped) => void): number | null {
+  const [hover, setHover] = useState<number | null>(null);
+  const latest = useRef(onDropped);
+  useEffect(() => {
+    latest.current = onDropped;
+  });
+  useEffect(() => {
+    const stops = [
+      listen<{ books: number | null }>("files:hover", (e) =>
+        setHover(e.payload.books),
+      ),
+      listen<Dropped>("files:dropped", (e) => latest.current(e.payload)),
+    ];
+    return () => {
+      for (const stop of stops)
+        stop.then(
+          (f) => f(),
+          (e: unknown) => logFailure("DROP listen", e),
+        );
+    };
+  }, []);
+  return hover;
+}

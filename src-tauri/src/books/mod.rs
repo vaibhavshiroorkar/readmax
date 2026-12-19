@@ -1,6 +1,8 @@
 //! Opening books and remembering where the reader is in them.
 
 pub mod commands;
+#[cfg(desktop)]
+pub mod drop;
 pub(crate) mod hash;
 pub(crate) mod models;
 
