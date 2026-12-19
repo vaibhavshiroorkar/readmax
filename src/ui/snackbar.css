@@ -1,0 +1,102 @@
+/* The snackbar floats over the page: position fixed, so it takes no room
+   and nothing moves when it shows. A screen sets --snack-bottom to keep it
+   clear of its own bottom controls, and --snack-bg/--snack-fg for colors
+   that stand out from its page. */
+.snackbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(
+    --snack-bottom,
+    calc(max(1.25rem, env(safe-area-inset-bottom, 0px)) + 4.25rem)
+  );
+  z-index: var(--snack-z, 18);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: min(34rem, calc(100vw - 2rem));
+  min-height: 3rem;
+  margin: 0 auto;
+  padding: 0.35rem 0.35rem 0.35rem 1rem;
+  border-radius: 0.9rem;
+  background: var(--snack-bg, #2d2e32);
+  color: var(--snack-fg, #f2f2f0);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+  animation: snack-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root[data-look="dark"] .snackbar {
+  background: var(--snack-bg, #e6e5e2);
+  color: var(--snack-fg, #1b1b1d);
+}
+
+/* Errors are red on every page, turned over like the rest in dark. */
+:root .snackbar.snackbar-error {
+  background: #2b1512;
+  color: #ffd9d2;
+}
+
+:root[data-look="dark"] .snackbar.snackbar-error {
+  background: #f2b8b5;
+  color: #3a0b07;
+}
+
+.snackbar-text {
+  flex: 1 1 auto;
+  margin: 0 0.5rem 0 0;
+  padding: 0.4rem 0;
+}
+
+/* :root lifts these above the library's own button rules. */
+:root .snackbar button {
+  flex: none;
+  min-height: 2.5rem;
+  margin: 0;
+  border: 0;
+  border-radius: 1.25rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  scale: none;
+}
+
+:root .snackbar .snackbar-action {
+  padding: 0.45rem 0.9rem;
+  font-weight: 650;
+}
+
+:root .snackbar .snackbar-close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  padding: 0;
+  opacity: 0.8;
+}
+
+@media (hover: hover) {
+  :root .snackbar button:hover {
+    background: rgb(127 127 127 / 0.2);
+  }
+}
+
+:root .snackbar button:active {
+  background: rgb(127 127 127 / 0.3);
+}
+
+@keyframes snack-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snackbar {
+    animation: none;
+  }
+}

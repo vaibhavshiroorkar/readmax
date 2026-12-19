@@ -12,14 +12,14 @@ import {
 } from "../library";
 import { useLibrary } from "../useLibrary";
 import { useRescanOnResume } from "../resumeRescan";
-import { UpdateBanner } from "../../update/UpdateBanner";
+import { updateSnack } from "../../update/updateSnack";
 import { useUpdate } from "../../update/useUpdate";
 import { logFailure } from "../../util/log";
 import { usePresence } from "../../ui/presence";
 import { useLook } from "../../ui/look";
 import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
-import { useNotice } from "../../ui/useNotice";
+import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
 import { isAndroid } from "../../ui/platform";
 import { droppedText, hoverText, useFileDrop } from "./useFileDrop";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
@@ -72,12 +72,31 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     [books, sel.picked],
   );
   const selecting = chosen.length > 0;
-  const [notice, setNotice] = useNotice();
+  // Notices and errors show in one snackbar at the bottom, over the page.
+  const snack = useSnackbar();
+  const setNotice = (text: string | null) => {
+    if (text) snack.show({ text });
+  };
+  const setError = (text: string | null) => {
+    if (text) snack.show({ key: "error", text, tone: "error" });
+    else snack.dismiss("error");
+  };
+  useSnackFor(
+    snack,
+    "library-error",
+    lib.error ? { text: lib.error, tone: "error" } : null,
+  );
+  useSnackFor(
+    snack,
+    "update",
+    update.hidden
+      ? null
+      : updateSnack(update.state, () => void update.install(), update.dismiss),
+  );
   const [requestedDetails, setRequestedDetails] = useState<{
     hash: string;
   } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   // Android has no folder watcher: a pull from the top rescans every folder.
   const pull = usePullToRefresh(
@@ -125,7 +144,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
 
   async function attempt(tag: string, action: () => Promise<void>) {
     setError(null);
-    setNotice(null);
     try {
       await action();
     } catch (e) {
@@ -264,25 +282,12 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             }
           />
         )}
-        {!update.hidden && (
-          <UpdateBanner
-            state={update.state}
-            onInstall={() => void update.install()}
-            onDismiss={update.dismiss}
-          />
-        )}
         {showFind && (
           <LibraryToolbar
             key={view.kind}
             lv={lv}
             showOptions={view.kind !== "files"}
           />
-        )}
-        {(error ?? lib.error) && <p className="error">{error ?? lib.error}</p>}
-        {notice && (
-          <p className="notice" role="status">
-            {notice}
-          </p>
         )}
         <LibraryPage
           lv={lv}
@@ -372,6 +377,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         />
       )}
       <FolderSetup onAdded={lib.reload} />
+      {active && snack.element}
     </div>
   );
 }

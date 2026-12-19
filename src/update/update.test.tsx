@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { UpdateBanner } from "./UpdateBanner";
+import { updateSnack } from "./updateSnack";
 import { UpdateCheck } from "./UpdateCheck";
 import { hiddenFor, type UpdateState } from "./useUpdate";
 
@@ -27,35 +27,39 @@ const available: UpdateState = {
   install: () => Promise.resolve(),
 };
 
-describe("UpdateBanner", () => {
-  it("can be dismissed", () => {
+describe("updateSnack", () => {
+  it("offers the install and can be dismissed", () => {
+    const onInstall = vi.fn();
     const onDismiss = vi.fn();
-    const host = render(
-      <UpdateBanner
-        state={available}
-        onInstall={vi.fn()}
-        onDismiss={onDismiss}
-      />,
-    );
-    const close = host.querySelector<HTMLButtonElement>(
-      'button[aria-label="Dismiss"]',
-    );
-    expect(close).not.toBeNull();
-    act(() => close!.click());
+    const snack = updateSnack(available, onInstall, onDismiss);
+    expect(snack?.text).toBe("Readmax 9.9.9 is available.");
+    expect(snack?.sticky).toBe(true);
+    snack?.action?.run();
+    expect(onInstall).toHaveBeenCalledOnce();
+    snack?.onClose?.();
     expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it("says a failure as an error", () => {
+    const snack = updateSnack(
+      { kind: "failed", message: "offline" },
+      vi.fn(),
+      vi.fn(),
+    );
+    expect(snack).toMatchObject({
+      text: "Update failed: offline",
+      tone: "error",
+    });
   });
 
   it("stays out of the library while checking or up to date", () => {
     for (const state of [
+      { kind: "idle" },
       { kind: "checking" },
       { kind: "current" },
       { kind: "off" },
-    ] as UpdateState[]) {
-      const host = render(
-        <UpdateBanner state={state} onInstall={vi.fn()} onDismiss={vi.fn()} />,
-      );
-      expect(host.textContent).toBe("");
-    }
+    ] as UpdateState[])
+      expect(updateSnack(state, vi.fn(), vi.fn())).toBeNull();
   });
 });
 

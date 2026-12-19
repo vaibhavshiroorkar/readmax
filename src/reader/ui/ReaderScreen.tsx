@@ -35,6 +35,7 @@ import { ReaderStage } from "./ReaderStage";
 import { applySettings, themeStyle } from "./readerStyle";
 import { useBookFile, useUserFonts } from "./useBookFile";
 import { useSyncNotice } from "./SyncNotice";
+import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
 import { useSavedPlace } from "./useSavedPlace";
 import "./ReaderScreen.css";
 import { onSettingsSynced, touches } from "../../sync/signals";
@@ -91,6 +92,18 @@ export function ReaderScreen({
     location?.fraction ?? null,
     jump,
     stay,
+  );
+  // One snackbar, as in the library: the sync notice and any error.
+  const snack = useSnackbar();
+  useSnackFor(snack, "sync", syncNotice.snack);
+  const error =
+    navError ?? (saveError && `Could not save your place: ${saveError}`);
+  useSnackFor(
+    snack,
+    "error",
+    error
+      ? { text: error, tone: "error", onClose: () => setNavError(null) }
+      : null,
   );
 
   useEffect(() => {
@@ -263,8 +276,6 @@ export function ReaderScreen({
 
   const fixed = !!view?.isFixedLayout;
   const close = () => setPanel(null);
-  const error =
-    navError ?? (saveError && `Could not save your place: ${saveError}`);
 
   const room = statusRoom(settings, fixed);
   return (
@@ -296,12 +307,7 @@ export function ReaderScreen({
           settings={settings}
         />
       </div>
-      {syncNotice.element}
-      {error && (
-        <p className="reader-toast" role="alert">
-          {error}
-        </p>
-      )}
+      {snack.element}
 
       <ReaderBars
         shown={chrome}

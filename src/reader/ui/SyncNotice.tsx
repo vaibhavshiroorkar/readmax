@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { getPosition } from "../../library/books";
 import { deviceLabel, isLargeJump } from "../../sync/deviceFile";
 import { kindOf, onPlacesMoved, SELF_KIND } from "../../sync/sync";
-import { Icon } from "../../ui/Icon";
+import type { SnackInput } from "../../ui/snackStack";
 import { logFailure } from "../../util/log";
 import type { FoliateView } from "../engine/foliate";
 import { toInitTarget, type Locator } from "../engine/locator";
@@ -71,32 +71,25 @@ export function useSyncNotice(
     if (view) onJump(view.goTo(toInitTarget(to)));
   };
 
-  const element = notice && (
-    <div className="reader-sync" role="status">
-      <p>
-        {notice.kind === "opened"
-          ? `Opened where you are on ${label(notice.device)} (${percent(notice.to)}).`
-          : `You are at ${percent(notice.to)} on ${label(notice.device)}.`}
-      </p>
-      <button
-        onClick={() => go(notice.kind === "opened" ? notice.from : notice.to)}
-      >
-        {notice.kind === "opened"
+  // The reader's snackbar shows it; closing a move made elsewhere stays put.
+  const snack: SnackInput | null = notice && {
+    text:
+      notice.kind === "opened"
+        ? `Opened where you are on ${label(notice.device)} (${percent(notice.to)}).`
+        : `You are at ${percent(notice.to)} on ${label(notice.device)}.`,
+    sticky: true,
+    action: {
+      label:
+        notice.kind === "opened"
           ? `Back to ${percent(notice.from)}`
-          : "Go there"}
-      </button>
-      <button
-        className="reader-sync-close"
-        aria-label="Dismiss"
-        onClick={() => {
-          if (notice.kind === "moved") onStay();
-          close();
-        }}
-      >
-        <Icon name="close" size={18} />
-      </button>
-    </div>
-  );
+          : "Go there",
+      run: () => go(notice.kind === "opened" ? notice.from : notice.to),
+    },
+    onClose: () => {
+      if (notice.kind === "moved") onStay();
+      close();
+    },
+  };
 
-  return { element, dismiss: () => notice && close() };
+  return { snack, dismiss: () => notice && close() };
 }

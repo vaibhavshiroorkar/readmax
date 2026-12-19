@@ -88,7 +88,7 @@ function versionOf(state: UpdateState): string | null {
   return "version" in state ? state.version : null;
 }
 
-/** A version the user dismissed stays out of the banner; a newer one shows. */
+/** A version the user dismissed stays out of the snackbar; a newer one shows. */
 export function hiddenFor(state: UpdateState, dismissed: string | null) {
   const version = versionOf(state);
   return version !== null && version === dismissed;
@@ -123,7 +123,7 @@ export function useUpdate() {
       .catch((e: unknown) => logFailure("UPDATE_CHECK_FAILED", e));
   }, []);
 
-  /** The user asked, so the answer shows, in About and in the banner. */
+  /** The user asked, so the answer shows, in About and in the snackbar. */
   async function check() {
     if (state.kind === "installing") return;
     setState({ kind: "checking" });
