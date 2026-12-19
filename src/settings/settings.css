@@ -241,6 +241,12 @@
   gap: 0.25rem;
 }
 
+/* The seg sizes to its labels here (justify-items: start), and its equal
+   flex shares wrapped "Receive only" onto two lines. */
+.settings-sync .seg button {
+  white-space: nowrap;
+}
+
 .settings-advanced > summary {
   padding: 0.5rem 0;
   font-weight: 600;
