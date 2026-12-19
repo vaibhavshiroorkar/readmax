@@ -173,6 +173,10 @@ The user: "during setup ask for main folder or if possible create a main folder 
 
 - [x] **Simple setup and one Sync switch**: [the design note](superpowers/specs/2026-12-16-simple-setup-and-sync-design.md), approved 2026-12-16 with the recommended answers. Windows makes Documents\Readmax on first launch; Android asks once, with the picker opened inside a Documents/Readmax it made. Account has one Sync switch, books and progress, with Advanced; signing in turns both on. Autosync (asked 2026-12-17): sync also runs every 5 minutes while the app stays open. Checked on Windows and the emulator (first launch, the picker, the switch states). Released in 0.4.34.
 
+## Requested 2026-12-19: bottom snackbar
+
+- [ ] **Messages at the bottom.** "Remove text from top in mobile view, it shifts everything." The library's notice and error lines and the update banner move into one snackbar at the bottom that floats over the page; the reader's sync notice and errors use it too.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
