@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- On Windows, a book drags as soon as you press and move the mouse, as in File Explorer; no more holding it still first. A click still opens it.
+- Drop EPUB, PDF and CBZ files from File Explorer onto Readmax to add them. They are copied into your main folder, as Open a file does. Other files and folders are left out, and Readmax says so.
+- The library moves more smoothly: books and groups glide to their new places after a drop, a sort or a delete, a book you pick up lifts and settles under the pointer, a drop shrinks into its group, and a drag that lands nowhere flies back.
+
 ## 0.4.37 (2026-12-19)
 
 - Sync has a direction under Account, Advanced: Both ways (as before), Send only or Receive only, chosen per device. Send only shares this device's books, places and settings, and nothing from your other devices changes it. Receive only takes your other devices' changes and sends nothing back.
