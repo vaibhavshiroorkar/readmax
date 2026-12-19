@@ -1,4 +1,4 @@
-// Groups, their books and tags as registers (registers.ts). Rust reads and
+// Groups, their books, tags and renamed titles as registers (registers.ts). Rust reads and
 // writes the tables (src-tauri/src/store/sync_library.rs); the key format
 // lives only here. Group names match ignoring case, as on one device.
 import type { Changes, Known, Snapshot } from "./registers";
@@ -15,12 +15,18 @@ export interface SyncTag {
   hash: string;
   tag: string;
 }
+/** A book's title set by Rename. */
+export interface SyncTitle {
+  hash: string;
+  title: string;
+}
 
 export interface OrganizationState {
   hashes: string[];
   groups: SyncGroup[];
   members: SyncMember[];
   tags: SyncTag[];
+  titles: SyncTitle[];
 }
 
 export interface OrganizationChanges {
@@ -30,11 +36,16 @@ export interface OrganizationChanges {
   removeMembers: SyncMember[];
   addTags: SyncTag[];
   removeTags: SyncTag[];
+  setTitles: SyncTitle[];
+  /** Hashes that go back to their own title. */
+  removeTitles: string[];
 }
 
 const GROUP = "group.";
 const MEMBER = "member.";
 const TAG = "tag.";
+/** `title.<hash>`: the book's title set by Rename. */
+const TITLE = "title.";
 
 /** A book hash is hex, so `|` can split a key safely. */
 const memberKey = (group: string, hash: string) =>
@@ -54,7 +65,7 @@ function splitTag(key: string): SyncTag {
 }
 
 export function isOrganizationKey(key: string): boolean {
-  return key.startsWith(GROUP) || key.startsWith(MEMBER) || key.startsWith(TAG);
+  return [GROUP, MEMBER, TAG, TITLE].some((p) => key.startsWith(p));
 }
 
 export function organizationSnapshot(state: OrganizationState): Snapshot {
@@ -63,6 +74,7 @@ export function organizationSnapshot(state: OrganizationState): Snapshot {
     snap[GROUP + g.name.toLowerCase()] = { name: g.name, position: g.position };
   for (const m of state.members) snap[memberKey(m.group, m.hash)] = true;
   for (const t of state.tags) snap[tagKey(t.hash, t.tag)] = true;
+  for (const t of state.titles) snap[TITLE + t.hash] = t.title;
   return snap;
 }
 
@@ -72,6 +84,7 @@ export function organizationKnown(state: OrganizationState): Known {
   return (key) => {
     if (key.startsWith(MEMBER)) return here.has(splitMember(key).hash);
     if (key.startsWith(TAG)) return here.has(splitTag(key).hash);
+    if (key.startsWith(TITLE)) return here.has(key.slice(TITLE.length));
     return true;
   };
 }
@@ -94,16 +107,22 @@ export function organizationChanges(c: Changes): OrganizationChanges | null {
     removeMembers: [],
     addTags: [],
     removeTags: [],
+    setTitles: [],
+    removeTitles: [],
   };
   for (const [key, v] of Object.entries(c.set)) {
     if (key.startsWith(GROUP) && isGroup(v)) out.groups.push(v);
     else if (key.startsWith(MEMBER)) out.addMembers.push(splitMember(key));
     else if (key.startsWith(TAG)) out.addTags.push(splitTag(key));
+    else if (key.startsWith(TITLE) && typeof v === "string" && v)
+      out.setTitles.push({ hash: key.slice(TITLE.length), title: v });
   }
   for (const key of c.remove) {
     if (key.startsWith(GROUP)) out.removeGroups.push(key.slice(GROUP.length));
     else if (key.startsWith(MEMBER)) out.removeMembers.push(splitMember(key));
     else if (key.startsWith(TAG)) out.removeTags.push(splitTag(key));
+    else if (key.startsWith(TITLE))
+      out.removeTitles.push(key.slice(TITLE.length));
   }
   const empty = Object.values(out).every((list) => list.length === 0);
   return empty ? null : out;

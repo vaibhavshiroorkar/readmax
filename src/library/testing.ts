@@ -13,6 +13,7 @@ export function book(over: Partial<BookEntry>): BookEntry {
     path: "C:/b/x.epub",
     fileName: "x.epub",
     title: null,
+    customTitle: null,
     author: null,
     format: "epub",
     series: null,

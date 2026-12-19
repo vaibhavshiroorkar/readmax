@@ -4,6 +4,7 @@ import {
   bookFiles,
   deleteBook,
   displayPath,
+  renameBook,
   resetCustomCover,
   saveCover,
   setSeries,
@@ -43,6 +44,8 @@ export function BookDetails({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [changingCover, setChangingCover] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
   const coverPicker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -88,6 +91,17 @@ export function BookDetails({
     setChangingCover(false);
   }
 
+  async function rename(title: string | null) {
+    await run("RENAME_BOOK_FAILED", () => renameBook(book.hash, title));
+    setRenaming(false);
+  }
+
+  function startRename() {
+    setNewTitle(displayTitle(book));
+    setRenaming(true);
+  }
+
+  const ownTitle = displayTitle({ ...book, customTitle: null });
   const n = Number.parseFloat(index);
   const seriesChanged =
     series.trim() !== (book.series ?? "") ||
@@ -107,7 +121,47 @@ export function BookDetails({
       <div className="details-cover">
         <Cover book={book} dir={dir} />
       </div>
-      <h2 className="details-title">{displayTitle(book)}</h2>
+      {renaming ? (
+        <form
+          className="details-rename"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void rename(newTitle);
+          }}
+        >
+          <input
+            autoFocus
+            value={newTitle}
+            aria-label="Title"
+            placeholder={ownTitle}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => setNewTitle(e.target.value)}
+            onKeyDown={(e) => {
+              // Escape leaves the rename, not the panel.
+              if (e.key !== "Escape") return;
+              e.stopPropagation();
+              setRenaming(false);
+            }}
+          />
+          <div className="details-actions">
+            <button type="button" onClick={() => setRenaming(false)}>
+              Cancel
+            </button>
+            <button type="submit">Save</button>
+          </div>
+          {book.customTitle !== null && (
+            <button
+              type="button"
+              className="details-link"
+              onClick={() => void rename(null)}
+            >
+              Use the book's own title: {ownTitle}
+            </button>
+          )}
+        </form>
+      ) : (
+        <h2 className="details-title">{displayTitle(book)}</h2>
+      )}
       {book.author && <p className="details-author">{book.author}</p>}
       <p className="details-meta">{meta.join(", ")}</p>
       {confirmDelete ? (
@@ -135,6 +189,7 @@ export function BookDetails({
         </div>
       ) : (
         <div className="details-actions">
+          {!renaming && <button onClick={startRename}>Rename</button>}
           <input
             ref={coverPicker}
             type="file"

@@ -8,7 +8,10 @@ export interface BookEntry {
   /** The best known path: a present copy if there is one. */
   path: string;
   fileName: string;
+  /** The book's own title, from its file. */
   title: string | null;
+  /** The title the user gave it (Rename); shown in place of `title`. */
+  customTitle: string | null;
   author: string | null;
   /** epub, pdf or cbz. */
   format: string;

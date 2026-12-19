@@ -741,6 +741,27 @@
   margin: 0.3rem 0 0;
 }
 
+.details-rename {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.details-rename input {
+  font-size: 1.1rem;
+}
+
+.lib .details-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  text-align: left;
+  text-decoration: underline;
+}
+
 .details-meta,
 .details-note {
   color: var(--ink-soft);

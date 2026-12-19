@@ -1,4 +1,4 @@
-//! Groups, their books and tags as sync sees them. The page turns these into
+//! Groups, their books, tags and renamed titles as sync sees them. The page turns these into
 //! registers and merges them with other devices' (src/sync/library.ts); this
 //! side only reads the tables and applies what the merge decided. Groups are
 //! matched by name ignoring case, as `create_shelf` does, never by row id:
@@ -27,6 +27,13 @@ pub struct SyncTag {
     pub tag: String,
 }
 
+/// A book's title set by Rename.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SyncTitle {
+    pub hash: String,
+    pub title: String,
+}
+
 /// What this device holds now. `hashes` lists every book in the library,
 /// so the page can tell a removed tag from one on a book not here yet.
 #[derive(Debug, Default, PartialEq, Serialize)]
@@ -35,6 +42,7 @@ pub struct LibraryState {
     pub groups: Vec<SyncGroup>,
     pub members: Vec<SyncMember>,
     pub tags: Vec<SyncTag>,
+    pub titles: Vec<SyncTitle>,
 }
 
 /// What to change. Removals run last, so a group renamed elsewhere (old name
@@ -48,6 +56,9 @@ pub struct LibraryChanges {
     pub remove_members: Vec<SyncMember>,
     pub add_tags: Vec<SyncTag>,
     pub remove_tags: Vec<SyncTag>,
+    pub set_titles: Vec<SyncTitle>,
+    /// Books that go back to their own title.
+    pub remove_titles: Vec<String>,
 }
 
 fn key(name: &str) -> String {
@@ -95,11 +106,23 @@ impl Store {
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;
+        let mut titles = self.conn.prepare(
+            "SELECT hash, custom_title FROM books WHERE custom_title IS NOT NULL ORDER BY hash",
+        )?;
+        let titles = titles
+            .query_map([], |r| {
+                Ok(SyncTitle {
+                    hash: r.get(0)?,
+                    title: r.get(1)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
         Ok(LibraryState {
             hashes: strings("SELECT hash FROM books ORDER BY hash")?,
             groups,
             members,
             tags,
+            titles,
         })
     }
 
@@ -155,6 +178,19 @@ impl Store {
             tx.execute(
                 "DELETE FROM book_tags WHERE hash = ?1 AND tag = ?2",
                 params![t.hash, t.tag],
+            )?;
+        }
+        // A book not here changes no row; the page offers it again later.
+        for t in &c.set_titles {
+            tx.execute(
+                "UPDATE books SET custom_title = ?2 WHERE hash = ?1",
+                params![t.hash, t.title],
+            )?;
+        }
+        for hash in &c.remove_titles {
+            tx.execute(
+                "UPDATE books SET custom_title = NULL WHERE hash = ?1",
+                [hash],
             )?;
         }
         for name in &c.remove_groups {
@@ -292,6 +328,32 @@ mod tests {
         let st = s.library_state().unwrap();
         assert_eq!(st.groups, [group("New", None)]);
         assert_eq!(st.members, [member("New", "a")]);
+    }
+
+    fn title(hash: &str, title: &str) -> SyncTitle {
+        SyncTitle {
+            hash: hash.into(),
+            title: title.into(),
+        }
+    }
+
+    #[test]
+    fn titles_travel_and_reset() {
+        let mut s = store_with(&["a", "b"]);
+        s.set_custom_title("a", Some("Mine")).unwrap();
+        assert_eq!(s.library_state().unwrap().titles, [title("a", "Mine")]);
+
+        s.apply_library(
+            &LibraryChanges {
+                set_titles: vec![title("b", "Theirs"), title("zz", "Not here")],
+                remove_titles: vec!["a".into()],
+                ..Default::default()
+            },
+            5,
+        )
+        .unwrap();
+        assert_eq!(s.library_state().unwrap().titles, [title("b", "Theirs")]);
+        assert_eq!(s.book("a").unwrap().unwrap().custom_title, None);
     }
 
     #[test]

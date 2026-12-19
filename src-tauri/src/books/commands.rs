@@ -224,6 +224,17 @@ pub fn set_book_meta(
     Ok(lock(&store)?.set_book_meta(&hash, title.as_deref(), author.as_deref())?)
 }
 
+/// Rename: shows the book under `title` without touching its file. None
+/// or blank goes back to the book's own title.
+#[tauri::command]
+pub fn set_book_title(
+    hash: String,
+    title: Option<String>,
+    store: State<'_, SharedStore>,
+) -> Result<()> {
+    Ok(lock(&store)?.set_custom_title(&hash, title.as_deref())?)
+}
+
 #[tauri::command]
 pub fn get_position(hash: String, store: State<'_, SharedStore>) -> Result<Option<Position>> {
     Ok(lock(&store)?.position(&hash)?)

@@ -9,7 +9,10 @@ pub struct BookEntry {
     /// The best known path: a present file if there is one.
     pub path: String,
     pub file_name: String,
+    /// The book's own title, from its file.
     pub title: Option<String>,
+    /// The title the user gave it (Rename), shown in place of `title`.
+    pub custom_title: Option<String>,
     pub author: Option<String>,
     /// File extension, lower case: epub, pdf or cbz.
     pub format: String,

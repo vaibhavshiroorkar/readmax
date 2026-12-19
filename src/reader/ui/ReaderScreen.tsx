@@ -111,7 +111,8 @@ export function ReaderScreen({
     const author =
       formatAuthors(metadata?.author as Parameters<typeof formatAuthors>[0]) ||
       null;
-    if (bookTitle) setTitle(bookTitle);
+    // A book the user renamed keeps that name; the file's title is still saved.
+    if (bookTitle && !entry.customTitle) setTitle(bookTitle);
     if (bookTitle !== entry.title || author !== entry.author)
       setBookMeta(entry.hash, bookTitle, author).catch((e: unknown) =>
         logFailure("META_FAILED", e),

@@ -141,6 +141,10 @@ function organize<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
 
 export const setTags = (hash: string, tags: string[]): Promise<void> =>
   organize("set_tags", { hash, tags });
+/** Shows the book under `title` everywhere, without touching its file.
+ *  Null or blank goes back to the book's own title. Syncs like tags do. */
+export const renameBook = (hash: string, title: string | null): Promise<void> =>
+  organize("set_book_title", { hash, title: title?.trim() || null });
 export const listShelves = (): Promise<Shelf[]> => invoke("list_shelves");
 export const createShelf = (name: string): Promise<Shelf> =>
   organize("create_shelf", { name });

@@ -12,6 +12,7 @@ const state: OrganizationState = {
   groups: [{ name: "Fiction/Fantasy", position: 2 }],
   members: [{ group: "Fiction/Fantasy", hash: "aa" }],
   tags: [{ hash: "bb", tag: "to|read" }],
+  titles: [{ hash: "aa", title: "Mine" }],
 };
 
 describe("library registers", () => {
@@ -24,6 +25,8 @@ describe("library registers", () => {
       removeMembers: [],
       addTags: [{ hash: "bb", tag: "to|read" }],
       removeTags: [],
+      setTitles: [{ hash: "aa", title: "Mine" }],
+      removeTitles: [],
     });
   });
 
@@ -33,6 +36,8 @@ describe("library registers", () => {
     expect(known("tag.cc|x")).toBe(false);
     expect(known("member.g|cc")).toBe(false);
     expect(known("group.anything")).toBe(true);
+    expect(known("title.aa")).toBe(true);
+    expect(known("title.cc")).toBe(false);
   });
 
   it("a book removed from a group on the phone leaves it on the PC", () => {
@@ -53,6 +58,43 @@ describe("library registers", () => {
     expect(c?.removeMembers).toEqual([
       { group: "fiction/fantasy", hash: "aa" },
     ]);
+  });
+
+  it("the newest rename wins, and a reset travels", () => {
+    const pcSnap = organizationSnapshot(state);
+    const known = organizationKnown(state);
+    const pc = stamp(null, null, pcSnap, 0, known);
+    // The phone renames at 100, then the PC resets at 200.
+    const phoneState = { ...state, titles: [{ hash: "aa", title: "Phone" }] };
+    const phone = stamp(
+      pc,
+      pcSnap,
+      organizationSnapshot(phoneState),
+      100,
+      organizationKnown(phoneState),
+    );
+    expect(
+      organizationChanges(changes(merge(pc, [phone]), pcSnap, known))
+        ?.setTitles,
+    ).toEqual([{ hash: "aa", title: "Phone" }]);
+
+    const resetState = { ...state, titles: [] };
+    const pcReset = stamp(
+      pc,
+      pcSnap,
+      organizationSnapshot(resetState),
+      200,
+      organizationKnown(resetState),
+    );
+    const phoneSnap = organizationSnapshot(phoneState);
+    const c = organizationChanges(
+      changes(
+        merge(phone, [pcReset]),
+        phoneSnap,
+        organizationKnown(phoneState),
+      ),
+    );
+    expect(c?.removeTitles).toEqual(["aa"]);
   });
 
   it("says nothing when nothing changed", () => {

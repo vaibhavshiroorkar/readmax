@@ -15,7 +15,7 @@ const BOOK_SELECT: &str = "
         (SELECT group_concat(shelf_id) FROM shelf_books WHERE hash = b.hash),
         (SELECT group_concat(tag, char(31)) FROM book_tags WHERE hash = b.hash),
         (SELECT name FROM files WHERE hash = b.hash ORDER BY missing, seen_at DESC LIMIT 1),
-        b.custom_cover_version
+        b.custom_cover_version, b.custom_title
     FROM books b LEFT JOIN positions p ON p.hash = b.hash";
 
 impl Store {
@@ -109,6 +109,20 @@ impl Store {
         Ok(())
     }
 
+    /// Shows the book under `title` in place of its own. None or blank goes
+    /// back to the book's own title. Fails for a book not in the library.
+    pub fn set_custom_title(&self, hash: &str, title: Option<&str>) -> rusqlite::Result<()> {
+        let title = title.map(str::trim).filter(|t| !t.is_empty());
+        let changed = self.conn.execute(
+            "UPDATE books SET custom_title = ?2 WHERE hash = ?1",
+            params![hash, title],
+        )?;
+        if changed == 0 {
+            return Err(rusqlite::Error::QueryReturnedNoRows);
+        }
+        Ok(())
+    }
+
     pub fn save_position(&self, hash: &str, locator: &Locator, now: i64) -> rusqlite::Result<()> {
         let json = locator_to_json(locator)?;
         self.conn.execute(
@@ -171,6 +185,7 @@ fn row_to_book(row: &Row) -> rusqlite::Result<BookEntry> {
         path,
         file_name,
         title: row.get(2)?,
+        custom_title: row.get(18)?,
         author: row.get(3)?,
         format: row.get(4)?,
         series: row.get(5)?,
@@ -225,6 +240,52 @@ mod tests {
             s.position("h1").unwrap().unwrap().locator,
             cfi("epubcfi(/6/4)")
         );
+    }
+
+    #[test]
+    fn a_renamed_book_shows_its_new_title_until_reset() {
+        let s = Store::in_memory().unwrap();
+        s.upsert_book("h", "C:/a/book.epub", "epub", 1, 1, 1)
+            .unwrap();
+        s.set_book_meta("h", Some("Own"), None).unwrap();
+
+        s.set_custom_title("h", Some("  Mine  ")).unwrap();
+        let b = s.book("h").unwrap().unwrap();
+        assert_eq!(b.custom_title.as_deref(), Some("Mine"));
+        assert_eq!(b.title.as_deref(), Some("Own"));
+
+        // The reader and a rescan write the book's own title, never the
+        // shown one; a moved file keeps it, since the key is the hash.
+        s.set_book_meta("h", Some("Own 2"), None).unwrap();
+        s.apply_meta(
+            "h",
+            &crate::store::ImportedMeta {
+                title: Some("Own 3".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let moved = s
+            .upsert_book("h", "D:/b/moved.epub", "epub", 1, 1, 2)
+            .unwrap();
+        assert_eq!(moved.custom_title.as_deref(), Some("Mine"));
+        assert_eq!(moved.title.as_deref(), Some("Own 3"));
+
+        // Blank goes back to the book's own title, as does None.
+        s.set_custom_title("h", Some("   ")).unwrap();
+        assert_eq!(s.book("h").unwrap().unwrap().custom_title, None);
+        s.set_custom_title("h", Some("Again")).unwrap();
+        s.set_custom_title("h", None).unwrap();
+        assert_eq!(s.book("h").unwrap().unwrap().custom_title, None);
+    }
+
+    #[test]
+    fn renaming_a_book_not_in_the_library_fails() {
+        let s = Store::in_memory().unwrap();
+        assert!(matches!(
+            s.set_custom_title("nope", Some("X")),
+            Err(rusqlite::Error::QueryReturnedNoRows)
+        ));
     }
 
     #[test]

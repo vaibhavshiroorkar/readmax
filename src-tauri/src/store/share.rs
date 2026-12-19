@@ -9,7 +9,7 @@ impl Store {
     /// Books with a present file in `folder_id`, by title.
     pub fn shared_books(&self, folder_id: i64) -> rusqlite::Result<Vec<Book>> {
         let mut q = self.conn.prepare(
-            "SELECT b.hash, COALESCE(b.title, COALESCE(f.name, f.path)), b.author,
+            "SELECT b.hash, COALESCE(b.custom_title, b.title, f.name, f.path), b.author,
                     COALESCE(f.name, f.path)
              FROM books b JOIN files f ON f.hash = b.hash
              WHERE f.folder_id = ?1 AND f.missing = 0
@@ -77,6 +77,14 @@ mod tests {
         assert_eq!(books[0].hash, "h1");
         assert_eq!(books[0].title, "Dune.epub");
         assert_eq!(books[0].file_name, "Dune.epub");
+    }
+
+    #[test]
+    fn a_renamed_book_is_shared_by_its_new_title() {
+        let (s, shared, _) = store();
+        s.set_book_meta("h1", Some("Dune"), None).unwrap();
+        s.set_custom_title("h1", Some("Dune (my copy)")).unwrap();
+        assert_eq!(s.shared_books(shared).unwrap()[0].title, "Dune (my copy)");
     }
 
     #[test]

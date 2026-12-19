@@ -41,9 +41,10 @@ export const SORT_LABELS: Record<SortKey, string> = {
   progress: "Progress",
 };
 
-/** The title to show: the book's own, or its file name without extension. */
+/** The title to show: the user's own name for the book, else the book's
+ *  title, else its file name without extension. */
 export function displayTitle(b: BookEntry): string {
-  return b.title ?? b.fileName.replace(/\.[^.]+$/, "");
+  return b.customTitle ?? b.title ?? b.fileName.replace(/\.[^.]+$/, "");
 }
 
 export function inView(b: BookEntry, view: View): boolean {
@@ -63,11 +64,19 @@ export function inView(b: BookEntry, view: View): boolean {
   }
 }
 
-/** Every word must appear in the title, author, series, tags or file name. */
+/** Every word must appear in the title, author, series, tags or file name.
+ *  A renamed book is found by its new title and by its own. */
 export function matches(b: BookEntry, search: string): boolean {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const hay = [displayTitle(b), b.author, b.series, b.fileName, ...b.tags]
+  const hay = [
+    displayTitle(b),
+    b.title,
+    b.author,
+    b.series,
+    b.fileName,
+    ...b.tags,
+  ]
     .filter(Boolean)
     .join("\n")
     .toLowerCase();

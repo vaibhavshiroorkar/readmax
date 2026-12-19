@@ -16,6 +16,24 @@ describe("library query", () => {
     expect(displayTitle(book({ title: "Dune" }))).toBe("Dune");
   });
 
+  it("shows a renamed book by its new title, and finds it by both", () => {
+    const b = book({ title: "Dune", customTitle: "Dune (my copy)" });
+    expect(displayTitle(b)).toBe("Dune (my copy)");
+    expect(matches(b, "copy")).toBe(true);
+    // The book's own title still finds it.
+    expect(matches(book({ title: "Dune", customTitle: "Zz" }), "dune")).toBe(
+      true,
+    );
+    const bs = [
+      book({ title: "Aaa", customTitle: "Zed" }),
+      book({ title: "Bee" }),
+    ];
+    expect(titles(booksFor(bs, { kind: "all" }, "", "title"))).toEqual([
+      "Bee",
+      "Zed",
+    ]);
+  });
+
   it("sorts titles naturally and ignores leading articles", () => {
     const bs = [
       book({ title: "Vol 10" }),

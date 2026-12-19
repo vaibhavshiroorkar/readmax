@@ -135,6 +135,9 @@ const MIGRATIONS: &[&str] = &[
          hash      TEXT PRIMARY KEY,
          folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE
      )",
+    // 12: Rename. The title the user gave a book, shown in place of its own;
+    // NULL shows the book's own. Scans and the reader write `title` only.
+    "ALTER TABLE books ADD COLUMN custom_title TEXT",
 ];
 
 pub struct Store {
@@ -335,6 +338,23 @@ mod tests {
         assert_eq!(title("b").as_deref(), Some("Dune"));
         // Only the book's own format counts.
         assert_eq!(title("c").as_deref(), Some("notes.pdf"));
+    }
+
+    #[test]
+    fn v12_gives_existing_books_no_custom_title() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        migrate_to(&conn, 11).unwrap();
+        conn.execute_batch(
+            "INSERT INTO books (hash, title, last_opened, format) VALUES ('a', 'Dune', 1, 'epub');
+             INSERT INTO files (path, hash, size, mtime, seen_at) VALUES ('C:/d.epub', 'a', 1, 1, 1);",
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+        let store = Store { conn };
+        let b = store.book("a").unwrap().unwrap();
+        assert_eq!(b.title.as_deref(), Some("Dune"));
+        assert_eq!(b.custom_title, None);
     }
 
     #[test]
