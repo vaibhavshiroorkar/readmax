@@ -82,6 +82,19 @@
   missing file (seen 2026-12-16). With several sessions running, give the
   worktree its own target folder: one full build, about 10 minutes.
 
+## When builds run out of memory
+
+- rustc or cl.exe crashing with `STATUS_STACK_BUFFER_OVERRUN`
+  (0xc0000409) or "LLVM ERROR: out of memory" means the PC's committed
+  memory is nearly used up, not a code error. Check it with
+  `(Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory`; under about
+  5 GB free, build with `CARGO_BUILD_JOBS=2` (seen 2026-12-19, about 120 of
+  131 GB committed with no process to account for it; a restart frees it).
+- A crash like that can leave a crate marked fresh with its file missing:
+  "crate `hyper` required to be available in rlib format, but was not
+  found". Run `cargo clean -p <crate>` for each crate named, then build
+  again.
+
 ## Before pushing Rust
 
 - The pre-push CI also runs clippy for Android (arm64), where
