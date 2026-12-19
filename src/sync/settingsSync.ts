@@ -4,6 +4,7 @@
 // per key, applies what differs here, and writes this device's file if it
 // changed. Only its device writes a file, as with positions (engine.ts).
 import type { DeviceKind } from "./deviceFile";
+import { receives, sends, type Direction } from "./direction";
 import type { DriveFile } from "./drive";
 import { digest } from "./engine";
 import {
@@ -13,6 +14,7 @@ import {
   stamp,
   type Changes,
   type Known,
+  type Registers,
   type Snapshot,
 } from "./registers";
 import {
@@ -45,6 +47,8 @@ export interface SettingsSyncDeps {
   storage: Pick<Storage, "getItem" | "setItem">;
   settings: SettingsDeps;
   now?: () => number;
+  /** Both ways when left out (direction.ts). */
+  direction?: Direction;
 }
 
 const CACHE_KEY = "readmax.sync.settingsFiles";
@@ -102,9 +106,9 @@ function diffKeys(a: Snapshot, b: Snapshot): string[] {
 
 /** One settings sync. Returns the keys another device changed here. */
 export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
-  const { token, drive, storage, device, settings } = deps;
+  const { token, drive, storage, settings } = deps;
   const listed = await drive.listFiles(token, SETTINGS_PREFIX);
-  const others = await pull(deps, listed);
+  const others = receives(deps.direction) ? await pull(deps, listed) : [];
 
   const before = await settings.snapshot();
   const prevRaw = loadJson(storage, REGISTERS_KEY);
@@ -126,7 +130,17 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   }
   storage.setItem(REGISTERS_KEY, JSON.stringify(merged));
   storage.setItem(SEEN_KEY, JSON.stringify(after.snap));
+  if (sends(deps.direction)) await push(deps, listed, merged);
+  return diffKeys(before.snap, after.snap);
+}
 
+/** This device's register map, when it changed. */
+async function push(
+  deps: SettingsSyncDeps,
+  listed: DriveFile[],
+  merged: Registers,
+) {
+  const { token, drive, storage, device } = deps;
   const mine = settingsFileName(device);
   const ownFile = listed.find((f) => f.name === mine);
   const text = buildSettingsFile(device, deps.kind, merged);
@@ -139,5 +153,4 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
     await drive.create(token, mine, text);
   }
   storage.setItem(PUSHED_KEY, sum);
-  return diffKeys(before.snap, after.snap);
 }

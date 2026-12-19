@@ -4,6 +4,7 @@
 // wins, src/library/places.ts), and writes this device's list if it
 // changed. Only its device writes a file, as with positions (engine.ts).
 import { parsePlaces, type Place } from "../library/places";
+import { receives, sends, type Direction } from "./direction";
 import type { DriveFile } from "./drive";
 import { digest } from "./engine";
 
@@ -22,6 +23,8 @@ export interface PlacesSyncDeps {
   /** Merges the other devices' lists into this device's places; returns
    *  this device's places after that. */
   apply(remote: Place[][]): Place[];
+  /** Both ways when left out (direction.ts). */
+  direction?: Direction;
 }
 
 const PREFIX = "places-";
@@ -55,12 +58,24 @@ export function parsePlacesFile(text: string): Place[] {
 }
 
 export async function syncPlaces(deps: PlacesSyncDeps): Promise<void> {
-  const { token, drive, device, storage } = deps;
+  const { token, drive, device } = deps;
   const listed = (await drive.listFiles(token, PREFIX)).filter(
     (f) => f.name.startsWith(PREFIX) && f.name.endsWith(".json"),
   );
   const mine = placesFileName(device);
+  const remote = receives(deps.direction) ? await pull(deps, listed, mine) : [];
+  // Run even with nothing to take: it returns this device's own list.
+  const own = deps.apply(remote);
+  if (sends(deps.direction)) await push(deps, listed, mine, own);
+}
 
+/** The other devices' lists that changed since last time. */
+async function pull(
+  deps: PlacesSyncDeps,
+  listed: DriveFile[],
+  mine: string,
+): Promise<Place[][]> {
+  const { token, drive, storage } = deps;
   const before = loadCache(storage);
   const cache: Record<string, Cached> = {};
   for (const f of listed) {
@@ -78,8 +93,17 @@ export async function syncPlaces(deps: PlacesSyncDeps): Promise<void> {
     }
   }
   storage.setItem(CACHE_KEY, JSON.stringify(cache));
-  const own = deps.apply(Object.values(cache).map((c) => c.places));
+  return Object.values(cache).map((c) => c.places);
+}
 
+/** This device's list, when it changed. */
+async function push(
+  deps: PlacesSyncDeps,
+  listed: DriveFile[],
+  mine: string,
+  own: Place[],
+) {
+  const { token, drive, device, storage } = deps;
   const ownFile = listed.find((f) => f.name === mine);
   const text = JSON.stringify({ version: 1, device, places: own });
   const sum = digest(text);

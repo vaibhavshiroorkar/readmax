@@ -167,7 +167,17 @@ How it works (`src/sync/settingsSync.ts`, `registers.ts`):
 - Runs in the same sync as places and positions, after them, and 5 s after a change here. Screens that hold a copy (the reader, Settings, the library, Online library, Internet) read it again when a sync changed it.
 - Its own file, not the book list: an older Readmax, which reads only the files it knows, keeps syncing the rest.
 
-Sync direction (the user, 2026-12-17): "by default we should keep two way, additions are allowed on either sides but deletion will apply to both". That is how it works. A direction choice under Advanced (two-way, send only, receive only) is noted in `docs/PENDING.md`, not built.
+Sync direction (the user, 2026-12-17): "by default we should keep two way, additions are allowed on either sides but deletion will apply to both". That is how it works.
+
+### Direction (addition, 2026-12-19)
+
+One choice per device under Advanced, kept on that device only (`readmax.sync.direction`, `src/sync/direction.ts`). It covers everything that syncs: books, places in books, places, settings.
+
+- **Both ways** (default): as above.
+- **Send only**: this device writes its files; nothing from the others changes it. No downloads, no deletes from elsewhere, no positions or settings applied. A book deleted on another device stays here and is not uploaded again; a copy deleted in Drive's web page comes back from this device.
+- **Receive only**: this device takes the others' changes and writes nothing to Drive. No uploads, no list, positions or settings file written, no copies moved to Drive's trash. The one exception: the empty Readmax folder is made if it is missing. A change made here stays here. Files it wrote before stay in Drive with their old times, so newer changes still win over them.
+
+Switching back to both ways sends what changed here meanwhile; the newest change still wins.
 
 Answers (2026-12-17): reader settings split as above (the user's choice; the note had proposed all 1:1); settings and organization before book files (book files had already shipped in 0.4.32 from another session, so L1 came next); the Google project is In production and has `drive.file`.
 

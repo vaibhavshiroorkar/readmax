@@ -26,6 +26,7 @@ import {
 import { applyPrefs, prefsSnapshot } from "./prefs";
 import { announceSynced, onSettingsChanged, touches } from "./signals";
 import { reloadLook } from "../ui/look";
+import { readDirection, writeDirection, type Direction } from "./direction";
 
 const DEVICE_KEY = "readmax.sync.device";
 const OFF_KEY = "readmax.sync.off";
@@ -102,6 +103,17 @@ export function setSyncOn(on: boolean) {
   if (on) void syncNow();
 }
 
+export function syncDirection(): Direction {
+  return readDirection(localStorage);
+}
+
+/** Changes which way this device syncs; the next run follows it. */
+export function setSyncDirection(d: Direction) {
+  writeDirection(localStorage, d);
+  setStatus({});
+  void syncNow();
+}
+
 /** What the Account page says when a sync fails. */
 export function errorText(e: unknown): string {
   if (e instanceof DriveError) {
@@ -124,6 +136,9 @@ const deps = {
     invoke<string[]>("sync_apply_positions", { positions }),
   kind: SELF_KIND,
   storage: localStorage,
+  get direction() {
+    return readDirection(localStorage);
+  },
 };
 
 /** The side menu's places, after page turns: the same Drive, one run. */
@@ -135,6 +150,7 @@ async function syncOwnPlaces() {
     drive,
     device: deviceId(),
     storage: localStorage,
+    direction: readDirection(localStorage),
     apply: (remote) => {
       const before = getPlaces();
       const merged = mergePlaces(before, ...remote);
@@ -171,6 +187,7 @@ async function syncOwnSettings() {
     kind: SELF_KIND,
     storage: localStorage,
     settings,
+    direction: readDirection(localStorage),
   });
   if (!changed.length) return;
   if (touches(changed, "look")) reloadLook();

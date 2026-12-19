@@ -1,6 +1,7 @@
 // Decides what one book sync does, from this device's library, the other
 // devices' lists and the Readmax folder in Drive. Pure, so the tests cover
 // every rule (plan.test.ts); bookSync.ts carries the plan out.
+import { receives, sends, type Direction } from "../direction";
 import { newestEntries, type LibraryEntry } from "./libraryFile";
 
 /** A book this device has a present file for (Rust: SyncBook). */
@@ -43,6 +44,8 @@ export interface PlanInput {
    *  made elsewhere while it was on its way. */
   origins: Record<string, number>;
   now: number;
+  /** Both ways when left out (direction.ts). */
+  direction?: Direction;
 }
 
 export interface Plan {
@@ -82,11 +85,16 @@ export function planBookSync(input: PlanInput): Plan {
   // A copy this device saw alive that is now trashed or gone, with no other
   // copy left and no delete in Readmax: the user deleted it in Drive.
   const aliveIds = new Set(alive.map((f) => f.id));
+  // Send only: a delete made elsewhere, in Drive's web page too, does not
+  // reach this device.
   const webDeleted = new Set<string>();
-  for (const [id, hash] of Object.entries(input.seen)) {
-    if (aliveIds.has(id) || aliveByHash.has(hash)) continue;
-    if (!deletedSomewhere.has(hash)) webDeleted.add(hash);
-  }
+  const take = receives(input.direction);
+  const give = sends(input.direction);
+  if (take)
+    for (const [id, hash] of Object.entries(input.seen)) {
+      if (aliveIds.has(id) || aliveByHash.has(hash)) continue;
+      if (!deletedSomewhere.has(hash)) webDeleted.add(hash);
+    }
 
   const ownBefore: LibraryEntry[] = [
     ...input.books.map((b) => presentEntry(b, input.origins)),
@@ -110,16 +118,16 @@ export function planBookSync(input: PlanInput): Plan {
     const here = local.get(hash);
     const copies = aliveByHash.get(hash) ?? [];
     if (entry.deleted) {
-      if (here && entry.at > presentAt(here, input.origins))
+      if (take && here && entry.at > presentAt(here, input.origins))
         plan.deletes.push({ hash, at: entry.at });
-      plan.trash.push(...copies.map((c) => c.id));
+      if (give) plan.trash.push(...copies.map((c) => c.id));
       continue;
     }
     // Two devices uploaded the same book at once: keep the oldest copy.
-    plan.trash.push(...copies.slice(1).map((c) => c.id));
+    if (give) plan.trash.push(...copies.slice(1).map((c) => c.id));
     if (here) {
-      if (copies.length === 0) plan.uploads.push(here);
-    } else if (copies.length > 0) {
+      if (give && copies.length === 0) plan.uploads.push(here);
+    } else if (take && copies.length > 0) {
       plan.downloads.push({ ...copies[0], at: entry.at });
     }
   }

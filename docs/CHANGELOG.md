@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sync has a direction under Account, Advanced: Both ways (as before), Send only or Receive only, chosen per device. Send only shares this device's books, places and settings, and nothing from your other devices changes it. Receive only takes your other devices' changes and sends nothing back.
 - The old readmax-releases repo is gone; every release, back to 0.4.0, is on [Readmax's Releases page](https://github.com/vaibhavshiroorkar/readmax/releases). A copy older than 0.4.36 finds no more updates: install the latest from there once, by hand.
 
 ## 0.4.36 (2026-12-17)

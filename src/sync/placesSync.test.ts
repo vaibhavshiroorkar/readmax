@@ -5,6 +5,7 @@ import {
   renamePlace,
   type Place,
 } from "../library/places";
+import type { Direction } from "./direction";
 import type { DriveFile } from "./drive";
 import { placesFileName, syncPlaces, type PlacesDrive } from "./placesSync";
 
@@ -33,7 +34,7 @@ function fakeDrive() {
 }
 
 /** One device: its places and its sync state. */
-function device(name: string, drive: PlacesDrive) {
+function device(name: string, drive: PlacesDrive, direction?: Direction) {
   const store = new Map<string, string>();
   const state = { places: [] as Place[] };
   return {
@@ -43,6 +44,7 @@ function device(name: string, drive: PlacesDrive) {
         token: "t",
         drive,
         device: name,
+        direction,
         storage: {
           getItem: (k) => store.get(k) ?? null,
           setItem: (k, v) => void store.set(k, v),
@@ -84,5 +86,40 @@ describe("syncPlaces", () => {
     const [file] = files.values();
     await pc.sync();
     expect([...files.values()][0].modifiedTime).toBe(file.modifiedTime);
+  });
+});
+
+describe("syncPlaces, one direction", () => {
+  it("send only: shares its places, takes none", async () => {
+    const { drive } = fakeDrive();
+    const pc = device("pc", drive);
+    const phone = device("phone", drive, "send");
+    pc.state.places = addPlace([], "Anime", 1);
+    phone.state.places = addPlace([], "Comics", 2);
+    await pc.sync();
+    await phone.sync();
+    await pc.sync();
+    expect(phone.state.places.map((p) => p.name)).toEqual(["Comics"]);
+    expect(pc.state.places.map((p) => p.name).sort()).toEqual([
+      "Anime",
+      "Comics",
+    ]);
+  });
+
+  it("receive only: takes the places, writes no file", async () => {
+    const { drive, files } = fakeDrive();
+    const pc = device("pc", drive);
+    const phone = device("phone", drive, "receive");
+    pc.state.places = addPlace([], "Anime", 1);
+    phone.state.places = addPlace([], "Comics", 2);
+    await pc.sync();
+    await phone.sync();
+    expect(phone.state.places.map((p) => p.name).sort()).toEqual([
+      "Anime",
+      "Comics",
+    ]);
+    expect([...files.values()].map((f) => f.name)).toEqual([
+      placesFileName("pc"),
+    ]);
   });
 });

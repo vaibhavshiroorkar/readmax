@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { Direction } from "./direction";
 import type { DriveFile } from "./drive";
 import type { Snapshot } from "./registers";
 import { syncSettings, type SettingsSyncDeps } from "./settingsSync";
@@ -41,6 +42,7 @@ function device(
   name: string,
   initial: Snapshot,
   tick: () => number,
+  direction?: Direction,
 ) {
   const state: Snapshot = { ...initial };
   const deps: SettingsSyncDeps = {
@@ -50,6 +52,7 @@ function device(
     kind: name === "pc" ? "windows" : "android",
     storage: memoryStorage(),
     now: tick,
+    direction,
     settings: {
       snapshot: async () => ({ snap: { ...state }, known: () => true }),
       apply: async (c) => {
@@ -125,5 +128,36 @@ describe("syncSettings", () => {
     await pc.sync();
     await pc.sync();
     expect(drive.download).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("syncSettings, one direction", () => {
+  it("send only: its settings go out, the others' do not come in", async () => {
+    const drive = fakeDrive();
+    let clock = 1000;
+    const tick = () => ++clock;
+    const pc = device(drive, "pc", { look: "dark" }, tick);
+    const phone = device(drive, "phone", { look: "light" }, tick, "send");
+    await pc.sync();
+    await phone.sync();
+    expect(phone.state.look).toBe("light");
+    await pc.sync();
+    expect(pc.state.look).toBe("light");
+  });
+
+  it("receive only: takes the others' settings, writes no file", async () => {
+    const drive = fakeDrive();
+    let clock = 1000;
+    const tick = () => ++clock;
+    const pc = device(drive, "pc", { look: "dark" }, tick);
+    const phone = device(drive, "phone", { look: "light" }, tick, "receive");
+    await pc.sync();
+    await phone.sync();
+    expect(phone.state.look).toBe("dark");
+    phone.state["reader.font"] = "sans";
+    await phone.sync();
+    expect(Object.values(drive.files).map((f) => f.name)).toEqual([
+      "settings-pc.json",
+    ]);
   });
 });

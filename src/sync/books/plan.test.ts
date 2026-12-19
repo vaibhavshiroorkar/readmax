@@ -182,3 +182,47 @@ describe("planBookSync", () => {
     ]);
   });
 });
+
+describe("planBookSync, one direction", () => {
+  it("send only: uploads, but takes no book and no delete from elsewhere", () => {
+    const plan = planBookSync(
+      input({
+        direction: "send",
+        books: [book("a", 100), book("w", 100), book("n", 100)],
+        remote: [[present("c", 200), deleted("a", 300)]],
+        drive: [copy("1", "c"), copy("2", "a")],
+        seen: { "9": "w" },
+      }),
+    );
+    expect(plan.downloads).toEqual([]);
+    expect(plan.deletes).toEqual([]);
+    // Gone from Drive's web page: this device brings it back.
+    expect(plan.uploads.map((b) => b.hash).sort()).toEqual(["n", "w"]);
+    expect(plan.own.map((e) => [e.hash, e.deleted])).toEqual([
+      ["a", false],
+      ["n", false],
+      ["w", false],
+    ]);
+  });
+
+  it("receive only: takes books and deletes, sends and trashes nothing", () => {
+    const plan = planBookSync(
+      input({
+        direction: "receive",
+        books: [book("a", 100), book("n", 100)],
+        deleted: [{ hash: "x", deletedAt: 500 }],
+        remote: [[present("c", 200), deleted("a", 300), present("x", 50)]],
+        drive: [
+          copy("1", "c"),
+          copy("2", "c", { createdTime: "2026-12-17T00:00:00Z" }),
+          copy("3", "a"),
+          copy("4", "x"),
+        ],
+      }),
+    );
+    expect(plan.downloads.map((d) => d.id)).toEqual(["1"]);
+    expect(plan.deletes).toEqual([{ hash: "a", at: 300 }]);
+    expect(plan.uploads).toEqual([]);
+    expect(plan.trash).toEqual([]);
+  });
+});

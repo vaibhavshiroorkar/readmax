@@ -8,7 +8,13 @@ import {
   setBookSyncOn,
   setUseMobileData,
 } from "../sync/books/bookSync";
-import { setSyncOn, syncNow } from "../sync/sync";
+import type { Direction } from "../sync/direction";
+import {
+  setSyncDirection,
+  setSyncOn,
+  syncDirection,
+  syncNow,
+} from "../sync/sync";
 import { useSyncStatus } from "../sync/useSync";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
@@ -41,6 +47,24 @@ export function switchNote(progress: boolean, books: boolean): string {
       return progress
         ? "Only your place in each book, groups, tags and settings sync. Books are off under Advanced."
         : "Only books sync. Progress and settings are off under Advanced.";
+  }
+}
+
+export const DIRECTIONS: [Direction, string][] = [
+  ["both", "Both ways"],
+  ["send", "Send only"],
+  ["receive", "Receive only"],
+];
+
+/** The line under the direction buttons. */
+export function directionNote(d: Direction): string {
+  switch (d) {
+    case "both":
+      return "Changes and deletes on any device reach all of them.";
+    case "send":
+      return "This device sends its changes. Nothing from your other devices changes it: no new books, no deletes, no places or settings.";
+    case "receive":
+      return "This device takes your other devices' changes and sends none. What you change here stays here.";
   }
 }
 
@@ -96,9 +120,13 @@ export function SyncSection() {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mobileData, setMobileData] = useState(mobileDataAllowed);
+  const [direction, setDirection] = useState(syncDirection);
   const state = switchState(places.on, books.on);
-  // Open from the start when the parts differ; after that, the user's.
-  const [advanced, setAdvanced] = useState(state === "mixed");
+  // Open from the start when the parts differ or sync runs one way only;
+  // after that, the user's.
+  const [advanced, setAdvanced] = useState(
+    state === "mixed" || direction !== "both",
+  );
 
   useEffect(() => {
     let live = true;
@@ -208,6 +236,27 @@ export function SyncSection() {
             stay per device. Kept in a hidden folder in your Drive that only
             Readmax can read.
           </p>
+          {state !== "off" && (
+            <>
+              <p className="sheet-label">Direction</p>
+              <div className="seg" role="group" aria-label="Direction">
+                {DIRECTIONS.map(([d, text]) => (
+                  <button
+                    key={d}
+                    aria-pressed={direction === d}
+                    onClick={() => {
+                      setDirection(d);
+                      setSyncDirection(d);
+                      if (books.on) void bookSyncNow();
+                    }}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              <p className="settings-note">{directionNote(direction)}</p>
+            </>
+          )}
           {isAndroid && books.on && (
             <OnOff
               label="Use mobile data for books"

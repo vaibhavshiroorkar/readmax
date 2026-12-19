@@ -9,6 +9,7 @@ import { isAndroid } from "../../ui/platform";
 import { logFailure } from "../../util/log";
 import * as drive from "../drive";
 import { DriveError } from "../drive";
+import { readDirection, sends } from "../direction";
 import { digest } from "../engine";
 import { deviceId } from "../sync";
 import { ensureFolder, freeSpace, listBooks, trash } from "./driveBooks";
@@ -215,6 +216,7 @@ async function runOnce() {
     const copies = await listBooks(token, folder);
     const lib = await invoke<SyncLibrary>("book_sync_library");
     const origins = readJson<Record<string, number>>(ORIGINS_KEY, {});
+    const direction = readDirection(localStorage);
     const plan = planBookSync({
       books: lib.books,
       deleted: lib.deleted,
@@ -223,6 +225,7 @@ async function runOnce() {
       seen: readJson<Record<string, string>>(SEEN_KEY, {}),
       origins,
       now: Date.now(),
+      direction,
     });
 
     let changed = false;
@@ -230,7 +233,7 @@ async function runOnce() {
       changed = (await invoke<boolean>("book_sync_delete", d)) || changed;
     if (changed) changedListeners.forEach((l) => l());
     for (const id of plan.trash) await trash(token, id);
-    await writeOwnList(token, self, plan.own);
+    if (sends(direction)) await writeOwnList(token, self, plan.own);
     localStorage.setItem(SEEN_KEY, JSON.stringify(plan.seen));
 
     const device = await invoke<DeviceState>("book_sync_device");

@@ -12,6 +12,7 @@ import {
   type OwnPosition,
   type SyncedPosition,
 } from "./deviceFile";
+import { receives, sends, type Direction } from "./direction";
 import type { DriveFile } from "./drive";
 
 export interface Drive {
@@ -30,6 +31,8 @@ export interface SyncDeps {
   device: string;
   kind: DeviceKind;
   storage: Pick<Storage, "getItem" | "setItem">;
+  /** Both ways when left out (direction.ts). */
+  direction?: Direction;
 }
 
 interface Cached {
@@ -83,11 +86,25 @@ export function digest(text: string): string {
 export async function syncOnce(deps: SyncDeps): Promise<SyncResult> {
   const token = await deps.token();
   if (!token) return { kind: "signedOut" };
-  const { drive, device, storage } = deps;
-  const listed = await drive.listFiles(token);
-  const mine = fileName(device);
+  const listed = await deps.drive.listFiles(token);
+  const mine = fileName(deps.device);
+  const moved = receives(deps.direction)
+    ? await pull(deps, token, listed, mine)
+    : [];
+  if (sends(deps.direction)) await push(deps, token, listed, mine);
+  return { kind: "done", moved };
+}
 
-  // Pull: download only the files that changed since the last sync. Books
+/** The other devices' files that changed, applied here. Returns the
+ *  hashes of the books whose place moved. */
+async function pull(
+  deps: SyncDeps,
+  token: string,
+  listed: DriveFile[],
+  mine: string,
+): Promise<string[]> {
+  const { drive, device, storage } = deps;
+  // Download only the files that changed since the last sync. Books
   // added later still get their place from the cache on the next sync.
   const before = loadCache(storage);
   const cache: Record<string, Cached> = {};
@@ -114,9 +131,17 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncResult> {
   const kinds = { ...deviceKinds(storage) };
   for (const f of files) kinds[f.device] = f.kind;
   storage.setItem(KINDS_KEY, JSON.stringify(kinds));
-  const moved = await deps.apply(newestPositions(files, device));
+  return deps.apply(newestPositions(files, device));
+}
 
-  // Push: this device's own page turns, when they changed.
+/** This device's own page turns, when they changed. */
+async function push(
+  deps: SyncDeps,
+  token: string,
+  listed: DriveFile[],
+  mine: string,
+) {
+  const { drive, device, storage } = deps;
   const own = await deps.ownPositions();
   const ownFile = listed.find((f) => f.name === mine);
   const text = buildDeviceFile(device, deps.kind, own);
@@ -129,6 +154,4 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncResult> {
     await drive.create(token, mine, text);
   }
   if (ownFile || own.length > 0) storage.setItem(PUSHED_KEY, sum);
-
-  return { kind: "done", moved };
 }

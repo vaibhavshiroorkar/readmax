@@ -149,3 +149,27 @@ describe("syncOnce", () => {
     expect(drive.download).not.toHaveBeenCalled();
   });
 });
+
+describe("syncOnce, one direction", () => {
+  it("send only: moves nothing here, still writes its file", async () => {
+    const drive = fakeDrive({ p: phoneFile([at("a", 0.6, 50)]) });
+    const apply = vi.fn(async () => ["a"]);
+    const result = await syncOnce(
+      deps(drive, [at("b", 0.2, 3)], { apply, direction: "send" }),
+    );
+    expect(apply).not.toHaveBeenCalled();
+    expect(drive.download).not.toHaveBeenCalled();
+    expect(result).toEqual({ kind: "done", moved: [] });
+    expect(drive.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("receive only: moves places here, writes nothing", async () => {
+    const drive = fakeDrive({ p: phoneFile([at("a", 0.6, 50)]) });
+    const result = await syncOnce(
+      deps(drive, [at("b", 0.2, 3)], { direction: "receive" }),
+    );
+    expect(result).toEqual({ kind: "done", moved: ["a"] });
+    expect(drive.create).not.toHaveBeenCalled();
+    expect(drive.update).not.toHaveBeenCalled();
+  });
+});
