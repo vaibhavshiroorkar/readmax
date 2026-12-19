@@ -67,6 +67,34 @@ and visible, like a PC window: the other device's changes waited for a
 switch away and back. Now sync also runs every 5 minutes while the app is
 on screen. Sync now stays under Advanced for the impatient.
 
+### Addition, 2026-12-19: sync on its own, within seconds
+
+The user: "autosync instantly and seamless, why do I have to click Sync every
+time?" Five minutes between pulls was the gap: a change on the phone reached
+a PC window left open only after up to 5 minutes, and a page turn waited 30 s
+before it even left the phone.
+
+- A check, not a full sync, keeps up: one list of the app-data folder
+  (`src/sync/watch.ts`). Every device writes only its own files, named by its
+  id, so the other devices' names and modified times say whether anything
+  changed. The full sync runs only when something did.
+- When: a full sync at launch, when the connection returns (`online`), and
+  every 5 minutes as a fallback. A check every 20 s while the app is in
+  front, every 60 s while a PC window is open behind others, at once on
+  return or window focus (not twice within 10 s), never while hidden.
+- Pushes: page turns 10 s after the last (was 30 s), settings 3 s (was 5 s),
+  places and books 3 s. A slower push no longer delays a quicker one queued
+  before it.
+- Cost (Drive API quotas page, read 2026-12-19): a list is 100 quota units,
+  an edit 50, a download 200. A device in front spends 300 units a minute on
+  checks, plus about 700 per full sync. The free Standard tier allows
+  325,000 units a minute per user and 1,000,000 per project, with no daily
+  cap and no charges. The project limit is the one to watch: it fits about
+  3,000 devices in front at once on checks alone.
+- Status stays quiet: the Account page's "Syncing..." and "synced N minutes
+  ago" lines, and its error line. A failed check is logged, not shown; the
+  next full sync shows any error.
+
 ## Not in this change
 
 - Choosing which folders sync (PENDING item stays).

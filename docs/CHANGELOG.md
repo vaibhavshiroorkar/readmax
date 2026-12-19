@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sync keeps up on its own, so Sync now is rarely needed. While Readmax is in front it asks Drive every 20 seconds whether another device changed anything, and syncs only when one did; a change on one device shows on the other within about half a minute. It also syncs at start, when you come back to it, when a PC window gets focus, and when the connection returns. Your own changes go out sooner: settings, groups and places after 3 seconds, your place in a book 10 seconds after the last page turn.
+
 ## 0.4.38 (2026-12-19)
 
 - On Windows, a book drags as soon as you press and move the mouse, as in File Explorer; no more holding it still first. A click still opens it.
