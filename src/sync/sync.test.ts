@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const syncOnce = vi.fn(async () => ({ kind: "done" as const, moved: [] }));
 vi.mock("./engine", () => ({ syncOnce, deviceKinds: () => [] }));
@@ -35,5 +35,47 @@ describe("syncBeforeOpen", () => {
     const { syncBeforeOpen } = await import("./sync");
     await syncBeforeOpen();
     expect(syncOnce).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("syncSoon", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    syncOnce.mockClear();
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("sends page turns 10 s after the last one", async () => {
+    const { syncSoon } = await import("./sync");
+    syncSoon();
+    await vi.advanceTimersByTimeAsync(5_000);
+    syncSoon();
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(syncOnce).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(syncOnce).toHaveBeenCalledTimes(1);
+  });
+
+  it("a page turn does not hold back a place edited just before", async () => {
+    // One timer served both: the turn's 30 s pushed the place's 3 s back.
+    const { syncSoon } = await import("./sync");
+    syncSoon(3_000);
+    syncSoon();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(syncOnce).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a changed setting after 3 s", async () => {
+    const { settingsChanged } = await import("./signals");
+    await import("./sync");
+    settingsChanged();
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(syncOnce).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    // Earlier tests' copies of sync.ts listen too (resetModules), so the
+    // count is theirs as well: the time is what this test checks.
+    expect(syncOnce).toHaveBeenCalled();
   });
 });

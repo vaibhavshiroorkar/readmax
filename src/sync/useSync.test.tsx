@@ -1,25 +1,34 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OPEN_SYNC_MS, useSyncTriggers } from "./useSync";
+import {
+  CHECK_MS,
+  IDLE_CHECK_MS,
+  OPEN_SYNC_MS,
+  useSyncTriggers,
+} from "./useSync";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-const calls = vi.hoisted(() => ({ places: 0 }));
+/** Each automatic round: true when forced (a full sync), false for a check. */
+const rounds = vi.hoisted(() => ({ list: [] as boolean[], flushed: 0 }));
 
-vi.mock("./sync", () => ({
-  syncNow: async () => {
-    calls.places += 1;
+vi.mock("./autoSync", () => ({
+  autoSyncNow: async (force: boolean) => {
+    rounds.list.push(force);
   },
-  flushSync: () => undefined,
+}));
+vi.mock("./sync", () => ({
+  flushSync: () => {
+    rounds.flushed += 1;
+  },
   onSyncStatus: () => () => undefined,
   syncStatus: () => ({}),
 }));
 vi.mock("./books/bookSync", () => ({
-  bookSyncNow: async () => undefined,
   bookSyncSoon: () => undefined,
 }));
 vi.mock("../library/library", () => ({
@@ -31,23 +40,96 @@ function Triggers() {
   return null;
 }
 
-describe("sync on its own", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    calls.places = 0;
-  });
-  afterEach(() => vi.useRealTimers());
+let visibility: DocumentVisibilityState = "visible";
+let focused = true;
+let root: Root;
 
-  it("runs at launch and again while the app stays open", async () => {
-    const root = createRoot(document.createElement("div"));
+function setVisible(v: DocumentVisibilityState) {
+  visibility = v;
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
+const forced = () => rounds.list.filter((f) => f).length;
+const checks = () => rounds.list.filter((f) => !f).length;
+const wait = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
+
+describe("sync on its own", () => {
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    rounds.list = [];
+    rounds.flushed = 0;
+    visibility = "visible";
+    focused = true;
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(
+      () => visibility,
+    );
+    vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
+    root = createRoot(document.createElement("div"));
     await act(async () => root.render(createElement(Triggers)));
-    expect(calls.places).toBe(1);
-    await act(async () => vi.advanceTimersByTime(OPEN_SYNC_MS - 60_000));
-    expect(calls.places).toBe(1);
-    await act(async () => vi.advanceTimersByTime(60_000));
-    expect(calls.places).toBe(2);
-    await act(async () => vi.advanceTimersByTime(OPEN_SYNC_MS));
-    expect(calls.places).toBe(3);
+  });
+  afterEach(() => {
     act(() => root.unmount());
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("runs a full sync at launch", () => {
+    expect(rounds.list).toEqual([true]);
+  });
+
+  it("checks Drive every 20 s while the app is in front", async () => {
+    await wait(CHECK_MS - 1000);
+    expect(checks()).toBe(0);
+    await wait(1000);
+    expect(checks()).toBe(1);
+    await wait(CHECK_MS);
+    expect(checks()).toBe(2);
+  });
+
+  it("checks once a minute while the window is open behind others", async () => {
+    focused = false;
+    await wait(CHECK_MS * 2);
+    expect(checks()).toBe(0);
+    await wait(IDLE_CHECK_MS - CHECK_MS * 2);
+    expect(checks()).toBe(1);
+  });
+
+  it("does not check while hidden, and sends pending changes as it hides", async () => {
+    setVisible("hidden");
+    expect(rounds.flushed).toBe(1);
+    await wait(OPEN_SYNC_MS * 2);
+    expect(rounds.list).toEqual([true]);
+  });
+
+  it("checks at once on return, and when the window gets focus", async () => {
+    setVisible("hidden");
+    await wait(30_000);
+    setVisible("visible");
+    await act(async () => undefined);
+    expect(checks()).toBe(1);
+    await wait(15_000);
+    focused = true;
+    window.dispatchEvent(new Event("focus"));
+    await act(async () => undefined);
+    expect(checks()).toBe(2);
+  });
+
+  it("does not check twice for a quick switch away and back", async () => {
+    setVisible("hidden");
+    setVisible("visible");
+    window.dispatchEvent(new Event("focus"));
+    await act(async () => undefined);
+    expect(checks()).toBe(0);
+  });
+
+  it("runs a full sync when the network comes back", async () => {
+    window.dispatchEvent(new Event("online"));
+    await act(async () => undefined);
+    expect(forced()).toBe(2);
+  });
+
+  it("runs a full sync every 5 minutes as a fallback", async () => {
+    await wait(OPEN_SYNC_MS);
+    expect(forced()).toBe(2);
   });
 });

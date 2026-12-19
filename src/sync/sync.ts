@@ -31,11 +31,12 @@ import { readDirection, writeDirection, type Direction } from "./direction";
 const DEVICE_KEY = "readmax.sync.device";
 const OFF_KEY = "readmax.sync.off";
 const LAST_KEY = "readmax.sync.lastSynced";
-/** After a page turn, wait for the reader to settle before pushing. */
-const PUSH_DELAY_MS = 30_000;
+/** After a page turn, wait for the reader to settle before pushing: turns
+ *  come every few seconds, and each push is about four Drive calls. */
+const PUSH_DELAY_MS = 10_000;
 /** After a settings or group change: soon, but after a burst of them (a
  *  slider dragged, several books moved) settles. */
-const SETTINGS_DELAY_MS = 5_000;
+const SETTINGS_DELAY_MS = 3_000;
 
 export const SELF_KIND: DeviceKind = isAndroid ? "android" : "windows";
 
@@ -252,15 +253,25 @@ export function syncBeforeOpen(ms = 3000, now = Date.now()): Promise<void> {
 }
 
 let pushTimer: number | undefined;
+/** How long the pending push was set to wait. */
+let pushDelay = 0;
 
 /** A place added, renamed or filled reaches the other devices soon. */
 const PLACES_PUSH_MS = 3000;
 onPlacesEdited(() => syncSoon(PLACES_PUSH_MS));
 
-/** After a page turn: push once the reader has settled. */
+/** After a page turn: push once the reader has settled. A request that
+ *  waits less (a place edited, a setting changed) keeps its own time. */
 export function syncSoon(delay = PUSH_DELAY_MS) {
+  // The sync reads everything when it runs, so the quicker push carries
+  // the page turn too. A burst of one kind still settles: each resets it.
+  if (pushTimer !== undefined && pushDelay < delay) return;
   window.clearTimeout(pushTimer);
-  pushTimer = window.setTimeout(() => void syncNow(), delay);
+  pushDelay = delay;
+  pushTimer = window.setTimeout(() => {
+    pushTimer = undefined;
+    void syncNow();
+  }, delay);
 }
 
 /** Pending page turns go out now, as the book closes or the app hides. */

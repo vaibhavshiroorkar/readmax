@@ -58,6 +58,18 @@ export async function listFiles(
   return ((await r.json()) as { files?: DriveFile[] }).files ?? [];
 }
 
+/** Every file in the app-data folder, all kinds and devices: the one call
+ *  behind the check for other devices' changes (watch.ts). */
+export async function listAll(token: string): Promise<DriveFile[]> {
+  const query = new URLSearchParams({
+    spaces: "appDataFolder",
+    fields: "files(id,name,modifiedTime)",
+    pageSize: "1000",
+  });
+  const r = await call(token, `${FILES}?${query}`);
+  return ((await r.json()) as { files?: DriveFile[] }).files ?? [];
+}
+
 export async function download(token: string, id: string): Promise<string> {
   const r = await call(token, `${FILES}/${encodeURIComponent(id)}?alt=media`);
   return r.text();
