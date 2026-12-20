@@ -70,13 +70,15 @@ export function DeleteSheet({
   onDelete: () => void;
   onClose: () => void;
 }) {
-  const what = count === 1 ? "this item" : `these ${count} items`;
+  const one = count === 1;
+  const what = one ? "this item" : `these ${count} items`;
+  const fate = isAndroid
+    ? `${one ? "It is" : "They are"} deleted from this phone for good.`
+    : `${one ? "It goes" : "They go"} to the Recycle Bin.`;
   return (
     <Sheet title={`Delete ${what}?`} onClose={onClose} leaving={leaving}>
       <p className="hint">
-        {isAndroid
-          ? "They are deleted from this phone for good."
-          : "They go to the Recycle Bin."}
+        {fate}
         {books &&
           " A book whose last copy this is leaves your library on every device."}
       </p>

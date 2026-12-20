@@ -172,7 +172,7 @@ describe("My files", () => {
     expect(text()).toContain("1 selected");
     answers.files_delete = () => ({ done: 1, skipped: [], gone: ["dune"] });
     await click(button("Delete"));
-    expect(text()).toContain("Recycle Bin");
+    expect(text()).toContain("It goes to the Recycle Bin.");
     expect(text()).toContain("every device");
     const sheet = document.querySelector(".sheet")!;
     await click(
