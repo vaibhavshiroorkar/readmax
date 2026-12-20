@@ -32,17 +32,14 @@ export function updateSnack(
         `Downloading update${state.percent === null ? "..." : `: ${state.percent}%`}`,
       );
     case "permission":
-      return say(
-        `Android asks first: turn on "Allow from this source" for Readmax, then come back.`,
-        `Install ${state.version}`,
-      );
+      return say("Allow installs from Readmax, then tap Install.", "Install");
     case "handedOff":
       return say(
         `Readmax ${state.version} downloaded. Tap Update in Android's prompt.`,
       );
     case "failed":
       return {
-        text: `Update failed: ${state.message}`,
+        text: `${state.during === "check" ? "Could not check for updates" : "Update failed"}: ${state.message}`,
         tone: "error",
         onClose: onDismiss,
       };

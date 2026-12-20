@@ -86,8 +86,7 @@ export function AccountCategory() {
     <>
       {state.kind !== "signedIn" && (
         <p className="settings-note">
-          Sign in to have the same books on all your devices, and pick up where
-          you stopped.
+          Sync your books and reading places across devices.
         </p>
       )}
       <div className="settings-account">{body()}</div>

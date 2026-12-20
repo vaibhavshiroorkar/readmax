@@ -1,7 +1,7 @@
-// The Settings page, from the menu drawer: a list of categories, each
-// opening its own page. Account has its own drawer entry, so the list
-// leaves it out. Reading settings are the ones the reader's sheets
-// change too; they apply to the next book opened on this device.
+// The Settings page, from the menu drawer: a list of categories in two
+// groups, each opening its own page. Account has its own drawer entry, so
+// the list leaves it out. Reading settings are the ones the reader's sheets
+// change too.
 import { useEffect, useState, type ReactNode } from "react";
 import {
   DEFAULT_SETTINGS,
@@ -20,13 +20,12 @@ import {
 } from "./appSettings";
 import { ShareCategory } from "../share/ShareCategory";
 import { AccountCategory } from "./AccountCategory";
-import { CATEGORIES, type SettingsCategory } from "./categories";
-import { UpdateCheck } from "../update/UpdateCheck";
+import { listedCategories, type SettingsCategory } from "./categories";
+import { aboutHint, UpdateCheck } from "../update/UpdateCheck";
 import type { Updates } from "../update/useUpdate";
 import {
   ColoursCategory,
   PagesCategory,
-  ScreenCategory,
   TextCategory,
 } from "./ReadingCategories";
 import "./settings.css";
@@ -44,7 +43,6 @@ export function SettingsView({
   /** Folders and rules needs the library's state, which the caller holds. */
   foldersPage: ReactNode;
 }) {
-  const version = updates.version;
   const [reader, setReader] = useState<ReaderSettings>(() => loadSettings());
   useEffect(
     () =>
@@ -101,8 +99,6 @@ export function SettingsView({
         return <ColoursCategory {...controls} />;
       case "pages":
         return <PagesCategory {...controls} />;
-      case "screen":
-        return <ScreenCategory {...controls} />;
       case "window":
         return app && <WindowCategory app={app} onChange={changeApp} />;
       case "share":
@@ -112,6 +108,7 @@ export function SettingsView({
       case undefined:
         return (
           <CategoryList
+            aboutHint={aboutHint(updates.state, updates.version)}
             onCategory={onCategory}
             onReset={() => changeReader(DEFAULT_SETTINGS)}
           />
@@ -127,42 +124,46 @@ export function SettingsView({
         </p>
       )}
       <div className="settings-page">{page()}</div>
-      {category === undefined && version && (
-        <p className="settings-note settings-version">Version {version}</p>
-      )}
     </div>
   );
 }
 
 function CategoryList({
+  aboutHint,
   onCategory,
   onReset,
 }: {
+  aboutHint: string;
   onCategory: (category: SettingsCategory) => void;
   onReset: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [reset, setReset] = useState(false);
-  const shown = CATEGORIES.filter(
-    (c) => c.id !== "account" && !(c.desktopOnly && isAndroid),
-  );
+  const shown = listedCategories(isAndroid);
+  const groups = [
+    ["reading", "Reading"],
+    ["app", "Library and app"],
+  ] as const;
   return (
     <>
-      <p className="settings-note settings-intro">
-        For this device. The Text, Theme and Layout buttons in a book change the
-        same reading settings.
-      </p>
-      <nav className="settings-list" aria-label="Settings">
-        {shown.map((c) => (
-          <Row
-            key={c.id}
-            icon={c.icon}
-            label={c.label}
-            hint={c.hint}
-            onClick={() => onCategory(c.id)}
-          />
-        ))}
-      </nav>
+      {groups.map(([group, title]) => (
+        <section key={group} className="settings-group">
+          <h2 className="sheet-label">{title}</h2>
+          <nav className="settings-list" aria-label={title}>
+            {shown
+              .filter((c) => c.group === group)
+              .map((c) => (
+                <Row
+                  key={c.id}
+                  icon={c.icon}
+                  label={c.label}
+                  hint={c.id === "about" ? aboutHint : c.hint}
+                  onClick={() => onCategory(c.id)}
+                />
+              ))}
+          </nav>
+        </section>
+      ))}
       <div className="settings-reset">
         {reset ? (
           <p className="settings-note" role="status">
@@ -182,10 +183,8 @@ function CategoryList({
               : "Reset reading settings"}
           </button>
         )}
-        {!reset && (
-          <p className="settings-note">
-            Fonts you added, your library and your place in each book stay.
-          </p>
+        {confirming && !reset && (
+          <p className="settings-note">Your fonts, books and places stay.</p>
         )}
       </div>
     </>
@@ -242,25 +241,20 @@ function WindowCategory({
         ))}
       </div>
       <p className="settings-note">
-        Hidden, Readmax keeps watching your folders for new books. Quit is also
-        in the tray icon's menu.
+        Hidden, Readmax still adds new books from your folders. Quit is in the
+        tray icon's menu.
       </p>
     </>
   );
 }
 
 function About({ updates }: { updates: Updates }) {
-  const { version } = updates;
   return (
     <>
-      <p className="settings-about-name">
-        Readmax{version ? ` ${version}` : ""}
-      </p>
-      <p className="settings-note">
-        A reader for EPUB, PDF and comic books, on Android and Windows.
-      </p>
       <UpdateCheck
         state={updates.state}
+        version={updates.version}
+        checkedAt={updates.checkedAt}
         onCheck={() => void updates.check()}
         onInstall={() => void updates.install()}
       />

@@ -1,6 +1,7 @@
-// The reading categories of the Settings page: Text, Colours, Pages and
-// taps, Reading screen. They reuse the reader sheets' controls and add the
-// options that only Settings shows.
+// The reading categories of the Settings page: Text, Colours, Pages. They
+// reuse the reader sheets' controls and add the options that only Settings
+// shows. Rare options sit under More, closed at first.
+import type { ReactNode } from "react";
 import {
   Choices,
   FlowControls,
@@ -19,6 +20,22 @@ import { THEMES } from "../reader/settings/themes";
 import { cssFamily, type FontFile } from "../reader/settings/userFonts";
 import { LOOKS, setLook, useLook, type Look } from "../ui/look";
 import { isAndroid } from "../ui/platform";
+
+/** A closed section for the options few people change. */
+export function More({
+  title = "More",
+  children,
+}: {
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="settings-advanced settings-more">
+      <summary>{title}</summary>
+      <div className="settings-more-body">{children}</div>
+    </details>
+  );
+}
 
 type BooleanKey = {
   [K in keyof ReaderSettings]: ReaderSettings[K] extends boolean ? K : never;
@@ -90,53 +107,55 @@ export function TextCategory({
         label="Hyphenation"
         note="Break long words at the end of a line"
       />
-      <p className="sheet-label">Text weight</p>
-      <Choices
-        {...controls}
-        setting="fontWeight"
-        options={[
-          [400, "Normal"],
-          [500, "Medium"],
-          [600, "Bold"],
-        ]}
-      />
-      <p className="sheet-label">First line of a paragraph</p>
-      <Choices
-        {...controls}
-        setting="indent"
-        options={[
-          ["book", "Book's own"],
-          ["none", "No indent"],
-          ["indent", "Indent"],
-        ]}
-      />
-      <p className="sheet-label">Space between paragraphs</p>
-      <Choices
-        {...controls}
-        setting="paragraphSpacing"
-        options={[
-          ["book", "Book's own"],
-          ["none", "None"],
-          ["small", "Small"],
-          ["large", "Large"],
-        ]}
-      />
-      <Slider
-        label="Word spacing"
-        value={settings.wordSpacing}
-        range={RANGES.wordSpacing}
-        shown={settings.wordSpacing ? `+${settings.wordSpacing}%` : "Book's"}
-        onChange={(v) => controls.onChange({ ...settings, wordSpacing: v })}
-      />
-      <Slider
-        label="Letter spacing"
-        value={settings.letterSpacing}
-        range={RANGES.letterSpacing}
-        shown={
-          settings.letterSpacing ? `+${settings.letterSpacing}%` : "Book's"
-        }
-        onChange={(v) => controls.onChange({ ...settings, letterSpacing: v })}
-      />
+      <More>
+        <p className="sheet-label">Text weight</p>
+        <Choices
+          {...controls}
+          setting="fontWeight"
+          options={[
+            [400, "Normal"],
+            [500, "Medium"],
+            [600, "Bold"],
+          ]}
+        />
+        <p className="sheet-label">First line indent</p>
+        <Choices
+          {...controls}
+          setting="indent"
+          options={[
+            ["book", "Book's own"],
+            ["none", "No indent"],
+            ["indent", "Indent"],
+          ]}
+        />
+        <p className="sheet-label">Paragraph space</p>
+        <Choices
+          {...controls}
+          setting="paragraphSpacing"
+          options={[
+            ["book", "Book's own"],
+            ["none", "None"],
+            ["small", "Small"],
+            ["large", "Large"],
+          ]}
+        />
+        <Slider
+          label="Word spacing"
+          value={settings.wordSpacing}
+          range={RANGES.wordSpacing}
+          shown={settings.wordSpacing ? `+${settings.wordSpacing}%` : "Book's"}
+          onChange={(v) => controls.onChange({ ...settings, wordSpacing: v })}
+        />
+        <Slider
+          label="Letter spacing"
+          value={settings.letterSpacing}
+          range={RANGES.letterSpacing}
+          shown={
+            settings.letterSpacing ? `+${settings.letterSpacing}%` : "Book's"
+          }
+          onChange={(v) => controls.onChange({ ...settings, letterSpacing: v })}
+        />
+      </More>
     </>
   );
 }
@@ -196,7 +215,7 @@ function TextPreview({
 }
 
 const LOOK_LABELS: Record<Look, string> = {
-  system: "Like the system",
+  system: "System",
   light: "Light",
   dark: "Dark",
 };
@@ -207,7 +226,7 @@ export function ColoursCategory(controls: ControlProps) {
     <>
       <p className="sheet-label">Book theme</p>
       <ThemeControls {...controls} />
-      <p className="sheet-label">The app's look</p>
+      <p className="sheet-label">App theme</p>
       <div className="seg">
         {LOOKS.map((l) => (
           <button key={l} aria-pressed={look === l} onClick={() => setLook(l)}>
@@ -215,9 +234,7 @@ export function ColoursCategory(controls: ControlProps) {
           </button>
         ))}
       </div>
-      <p className="settings-note">
-        The library and Settings. Books keep their own theme.
-      </p>
+      <p className="settings-note">Books keep their own theme.</p>
     </>
   );
 }
@@ -225,40 +242,31 @@ export function ColoursCategory(controls: ControlProps) {
 export function PagesCategory(controls: ControlProps) {
   return (
     <>
-      <p className="sheet-label">EPUB books</p>
+      <p className="sheet-label">EPUB layout</p>
       <FlowControls {...controls} />
       <SettingToggle
         {...controls}
         setting="animate"
         label="Page turn animation"
-        note="Pages slide. Always off on an e-ink screen"
+        note="Off on e-ink screens"
       />
       <p className="sheet-label">Taps on the page</p>
       <Choices
         {...controls}
         setting="tapZones"
         options={[
-          ["sides", "Left back"],
+          ["sides", "Left goes back"],
           ["forward", "Both forward"],
-          ["off", "Bars only"],
+          ["off", "Swipe only"],
         ]}
       />
       <p className="settings-note">
-        The left and right thirds of the page turn it; the middle shows the
-        bars. Left back: the left third goes back. Both forward suits reading
-        with one hand. Bars only: turn pages by swiping.
+        Side thirds turn the page; the middle shows the bars.
       </p>
       <p className="sheet-label">PDF and comic pages</p>
       <PageFitControls {...controls} />
       <VolumeKeyControls {...controls} />
-    </>
-  );
-}
-
-export function ScreenCategory(controls: ControlProps) {
-  return (
-    <>
-      <p className="sheet-label">Status line under the page</p>
+      <p className="sheet-label">Status line</p>
       <SettingToggle {...controls} setting="statusChapter" label="Chapter" />
       <SettingToggle
         {...controls}
@@ -269,7 +277,7 @@ export function ScreenCategory(controls: ControlProps) {
         {...controls}
         setting="statusProgress"
         label="Progress"
-        note="Percent read, or the page number in a PDF"
+        note="Percent read, or the page in a PDF"
       />
       <SettingToggle {...controls} setting="statusClock" label="Clock" />
       {isAndroid && (
@@ -278,8 +286,7 @@ export function ScreenCategory(controls: ControlProps) {
           <SettingToggle
             {...controls}
             setting="keepAwake"
-            label="Keep the screen on"
-            note="While a book is open"
+            label="Keep the screen on while reading"
           />
         </>
       )}

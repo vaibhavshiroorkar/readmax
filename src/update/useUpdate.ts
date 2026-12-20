@@ -13,16 +13,17 @@ export type UpdateState =
   | { kind: "idle" }
   /** A check the user asked for, from About. */
   | { kind: "checking" }
+  /** The newest release is this one. */
   | { kind: "current" }
   /** Dev builds do not update themselves. */
   | { kind: "off" }
   | { kind: "available"; version: string; install: Installer }
-  | { kind: "installing"; percent: number | null }
+  | { kind: "installing"; version: string; percent: number | null }
   /** Android: allow "Install unknown apps" for Readmax, then try again. */
   | { kind: "permission"; version: string; install: Installer }
   /** Android: the system installer has the update now. */
   | { kind: "handedOff"; version: string }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; during: "check" | "install"; message: string };
 
 type Installer = (setState: (s: UpdateState) => void) => Promise<void>;
 
@@ -47,7 +48,8 @@ async function findDesktop(): Promise<UpdateState | null> {
     install: async (setState) => {
       let total = 0;
       let done = 0;
-      setState({ kind: "installing", percent: null });
+      const version = update.version;
+      setState({ kind: "installing", version, percent: null });
       await update.downloadAndInstall((event) => {
         if (event.event === "Started") total = event.data.contentLength ?? 0;
         if (event.event === "Progress") {
@@ -55,6 +57,7 @@ async function findDesktop(): Promise<UpdateState | null> {
           if (total > 0)
             setState({
               kind: "installing",
+              version,
               percent: Math.round((done / total) * 100),
             });
         }
@@ -69,9 +72,10 @@ async function findAndroid(current: string): Promise<UpdateState | null> {
   const release = await checkApk(current);
   if (!release) return null;
   const install: Installer = async (setState) => {
-    setState({ kind: "installing", percent: null });
+    const { version } = release;
+    setState({ kind: "installing", version, percent: null });
     const status = await installApk(release.url, (percent) =>
-      setState({ kind: "installing", percent }),
+      setState({ kind: "installing", version, percent }),
     );
     setState(
       status === "needsPermission"
@@ -83,6 +87,19 @@ async function findAndroid(current: string): Promise<UpdateState | null> {
 }
 
 const DISMISSED_KEY = "readmax.update.dismissed";
+const CHECKED_KEY = "readmax.update.checkedAt";
+
+/** When a check last got an answer, start-up checks included. */
+export function loadCheckedAt(): number | null {
+  const n = Number(localStorage.getItem(CHECKED_KEY));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function saveCheckedAt(): number {
+  const now = Date.now();
+  localStorage.setItem(CHECKED_KEY, String(now));
+  return now;
+}
 
 function versionOf(state: UpdateState): string | null {
   return "version" in state ? state.version : null;
@@ -94,33 +111,38 @@ export function hiddenFor(state: UpdateState, dismissed: string | null) {
   return version !== null && version === dismissed;
 }
 
-async function find(): Promise<{
-  version: string;
-  found: UpdateState | null;
-}> {
+/** The newest release's state; "current" when this is it. */
+async function find(): Promise<{ version: string; found: UpdateState }> {
   const channel = updateChannel();
   const current = await getVersion();
   if (!channel) return { version: current, found: { kind: "off" } };
   const found =
     channel === "android" ? await findAndroid(current) : await findDesktop();
-  return { version: current, found };
+  return { version: current, found: found ?? { kind: "current" } };
 }
 
 export function useUpdate() {
   const [state, setState] = useState<UpdateState>({ kind: "idle" });
   const [version, setVersion] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
+  const [checkedAt, setCheckedAt] = useState(loadCheckedAt);
 
   useEffect(() => {
     find()
       .then(({ version, found }) => {
         setVersion(version);
-        if (!found || found.kind === "off") return;
+        if (found.kind !== "off") setCheckedAt(saveCheckedAt());
         setHidden(hiddenFor(found, localStorage.getItem(DISMISSED_KEY)));
         setState(found);
       })
       // Offline is normal for a reader: a failed check is logged, not shown.
-      .catch((e: unknown) => logFailure("UPDATE_CHECK_FAILED", e));
+      // About still needs the version.
+      .catch((e: unknown) => {
+        logFailure("UPDATE_CHECK_FAILED", e);
+        getVersion().then(setVersion, (v: unknown) =>
+          logFailure("VERSION read failed", v),
+        );
+      });
   }, []);
 
   /** The user asked, so the answer shows, in About and in the snackbar. */
@@ -131,10 +153,12 @@ export function useUpdate() {
     try {
       const { version, found } = await find();
       setVersion(version);
-      setState(found ?? { kind: "current" });
+      if (found.kind !== "off") setCheckedAt(saveCheckedAt());
+      setState(found);
     } catch (e) {
       setState({
         kind: "failed",
+        during: "check",
         message: logFailure("UPDATE_CHECK_FAILED", e),
       });
     }
@@ -146,7 +170,11 @@ export function useUpdate() {
     try {
       await state.install(setState);
     } catch (e) {
-      setState({ kind: "failed", message: logFailure("UPDATE_FAILED", e) });
+      setState({
+        kind: "failed",
+        during: "install",
+        message: logFailure("UPDATE_FAILED", e),
+      });
     }
   }
 
@@ -157,7 +185,7 @@ export function useUpdate() {
     if (v) localStorage.setItem(DISMISSED_KEY, v);
   }
 
-  return { state, version, hidden, check, install, dismiss };
+  return { state, version, checkedAt, hidden, check, install, dismiss };
 }
 
 export type Updates = ReturnType<typeof useUpdate>;

@@ -1,13 +1,13 @@
-// The Settings page's categories, in the order the list shows them.
+// The Settings page's categories, in the order the list shows them: the
+// reading pages first, then the library and the app.
 import type { IconName } from "../ui/Icon";
 
 export type SettingsCategory =
   | "account"
-  | "folders"
   | "text"
   | "colours"
   | "pages"
-  | "screen"
+  | "folders"
   | "window"
   | "share"
   | "about";
@@ -17,6 +17,7 @@ export interface CategoryInfo {
   label: string;
   hint: string;
   icon: IconName;
+  group: "reading" | "app";
   /** Shown only on a PC. */
   desktopOnly?: boolean;
 }
@@ -27,53 +28,67 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     label: "Account",
     hint: "Sign in with Google for sync",
     icon: "person",
-  },
-  {
-    id: "folders",
-    label: "Folders and rules",
-    hint: "Watched folders, what to leave out",
-    icon: "folder",
+    group: "app",
   },
   {
     id: "text",
     label: "Text",
-    hint: "Font, size, spacing, paragraphs",
+    hint: "Font, size, spacing",
     icon: "text",
+    group: "reading",
   },
   {
     id: "colours",
     label: "Colours",
-    hint: "Book themes, e-ink, the app's look",
+    hint: "Themes, e-ink, app look",
     icon: "theme",
+    group: "reading",
   },
   {
     id: "pages",
-    label: "Pages and taps",
-    hint: "Page turns, tap zones, PDF fit",
+    label: "Pages",
+    hint: "Turns, taps, status line",
     icon: "layout",
+    group: "reading",
   },
   {
-    id: "screen",
-    label: "Reading screen",
-    hint: "Status line, clock, screen on",
-    icon: "screen",
+    id: "folders",
+    label: "Folders",
+    hint: "Watched folders, what to skip",
+    icon: "folder",
+    group: "app",
   },
   {
     id: "window",
     label: "Window",
-    hint: "What the close button does",
+    hint: "Close button",
     icon: "window",
+    group: "app",
     desktopOnly: true,
   },
   {
     id: "share",
     label: "Share my library",
-    hint: "Read your PC's books on your phone",
+    hint: "Read PC books on your phone",
     icon: "globe",
+    group: "app",
     desktopOnly: true,
   },
-  { id: "about", label: "About", hint: "Version and licences", icon: "info" },
+  {
+    id: "about",
+    label: "About",
+    hint: "Version and licences",
+    icon: "info",
+    group: "app",
+  },
 ];
+
+/** The list's rows: Account has its own entry in the side menu. */
+export function listedCategories(android: boolean): CategoryInfo[] {
+  return CATEGORIES.filter(
+    (c) => c.id !== "account" && !(c.desktopOnly && android),
+  );
+}
 
 export function categoryLabel(id: SettingsCategory): string {
   return CATEGORIES.find((c) => c.id === id)?.label ?? "Settings";

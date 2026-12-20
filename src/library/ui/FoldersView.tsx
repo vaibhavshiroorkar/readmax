@@ -13,9 +13,11 @@ import {
 } from "../library";
 import { logFailure } from "../../util/log";
 import { currentMainFolder, setMainFolder } from "../mainFolder";
+import { More } from "../../settings/ReadingCategories";
+import { sinceText, useNow } from "../../settings/SyncControls";
 
-function when(ms: number | null): string {
-  return ms ? new Date(ms).toLocaleString() : "not yet";
+export function scannedText(ms: number | null, now: number): string {
+  return ms ? `scanned ${sinceText(ms, now)}` : "not scanned yet";
 }
 
 export function FoldersView({
@@ -32,6 +34,7 @@ export function FoldersView({
   const [confirm, setConfirm] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mainId, setMainId] = useState<number | null>(null);
+  const now = useNow();
 
   useEffect(() => {
     currentMainFolder()
@@ -64,10 +67,9 @@ export function FoldersView({
     <div className="folders">
       {folders.length > 0 && mainId !== null && (
         <section>
-          <h2>Main folder</h2>
+          <p className="sheet-label">Main folder</p>
           <p className="folders-note">
-            Downloads, books from your other devices and books you open on their
-            own are saved here. Changing it leaves books where they are.
+            Downloads and synced books go here. Changing it moves no books.
           </p>
           <select
             aria-label="Main folder"
@@ -89,7 +91,7 @@ export function FoldersView({
         </section>
       )}
       <section>
-        <h2>Watched folders</h2>
+        <p className="sheet-label">Watched folders</p>
         {folders.length === 0 && (
           <p className="folders-note">Use + to add a folder.</p>
         )}
@@ -100,7 +102,7 @@ export function FoldersView({
               <div>
                 <p className="folders-path">{displayPath(f.path)}</p>
                 <p className="folders-meta">
-                  {f.books} books, scanned {when(f.lastScanAt)}
+                  {f.books} books, {scannedText(f.lastScanAt, now)}
                   {lastReport?.folderId === f.id &&
                     `. Last scan: ${describeReport(lastReport)}`}
                 </p>
@@ -149,77 +151,78 @@ export function FoldersView({
 
       {rules && (
         <section className="rules">
-          <h2>What to leave out</h2>
-          <p className="folders-note">
-            One pattern per line, in the same syntax as a .gitignore file. A
-            name ending in / is a folder. A line starting with ! takes something
-            back. A .readmaxignore file inside a folder adds rules for that
-            folder only.
-          </p>
-          <textarea
-            aria-label="Patterns to leave out"
-            rows={Math.max(6, rules.exclude.length + 1)}
-            value={rules.exclude.join("\n")}
-            onChange={(e) =>
-              setDraft({ ...rules, exclude: e.target.value.split("\n") })
-            }
-          />
-          <div className="rules-numbers">
-            <label>
-              Leave out PDFs under
-              <input
-                type="number"
-                min={0}
-                value={rules.minPdfKb}
-                onChange={(e) =>
-                  setDraft({ ...rules, minPdfKb: Number(e.target.value) })
-                }
-              />
-              KB
-            </label>
-            <label>
-              or under
-              <input
-                type="number"
-                min={0}
-                value={rules.minPdfPages}
-                onChange={(e) =>
-                  setDraft({ ...rules, minPdfPages: Number(e.target.value) })
-                }
-              />
-              pages
-            </label>
-          </div>
-          <div className="rules-actions">
-            <button
-              className="primary"
-              disabled={!dirty}
-              onClick={() =>
-                void run("SET_RULES_FAILED", async () => {
-                  const clean = {
-                    ...rules,
-                    exclude: rules.exclude.map((l) => l.trim()).filter(Boolean),
-                  };
-                  await setRules(clean);
-                  setDraft(clean);
-                  setSaved(clean);
-                })
+          <More title="What to leave out">
+            <p className="folders-note">
+              One pattern per line, as in .gitignore. A .readmaxignore file in a
+              folder adds rules for that folder.
+            </p>
+            <textarea
+              aria-label="Patterns to leave out"
+              rows={Math.max(6, rules.exclude.length + 1)}
+              value={rules.exclude.join("\n")}
+              onChange={(e) =>
+                setDraft({ ...rules, exclude: e.target.value.split("\n") })
               }
-            >
-              Save and rescan
-            </button>
-            <button
-              onClick={() =>
-                void defaultRules()
-                  .then(setDraft)
-                  .catch((e: unknown) =>
-                    setError(logFailure("DEFAULT_RULES_FAILED", e)),
-                  )
-              }
-            >
-              Use the defaults
-            </button>
-          </div>
+            />
+            <div className="rules-numbers">
+              <label>
+                Leave out PDFs under
+                <input
+                  type="number"
+                  min={0}
+                  value={rules.minPdfKb}
+                  onChange={(e) =>
+                    setDraft({ ...rules, minPdfKb: Number(e.target.value) })
+                  }
+                />
+                KB
+              </label>
+              <label>
+                or under
+                <input
+                  type="number"
+                  min={0}
+                  value={rules.minPdfPages}
+                  onChange={(e) =>
+                    setDraft({ ...rules, minPdfPages: Number(e.target.value) })
+                  }
+                />
+                pages
+              </label>
+            </div>
+            <div className="rules-actions">
+              <button
+                className="primary"
+                disabled={!dirty}
+                onClick={() =>
+                  void run("SET_RULES_FAILED", async () => {
+                    const clean = {
+                      ...rules,
+                      exclude: rules.exclude
+                        .map((l) => l.trim())
+                        .filter(Boolean),
+                    };
+                    await setRules(clean);
+                    setDraft(clean);
+                    setSaved(clean);
+                  })
+                }
+              >
+                Save and rescan
+              </button>
+              <button
+                onClick={() =>
+                  void defaultRules()
+                    .then(setDraft)
+                    .catch((e: unknown) =>
+                      setError(logFailure("DEFAULT_RULES_FAILED", e)),
+                    )
+                }
+              >
+                Use the defaults
+              </button>
+            </div>
+          </More>
         </section>
       )}
     </div>

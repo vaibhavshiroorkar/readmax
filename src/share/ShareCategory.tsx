@@ -51,8 +51,8 @@ export function ShareCategory() {
   return (
     <>
       <p className="settings-note">
-        Read the books in these folders on your phone, over your home Wi-Fi.
-        Only the folders you tick are shared, and only while this is on.
+        Read these folders' books on your phone over home Wi-Fi, only while
+        sharing is on.
       </p>
       <p className="sheet-label">Folders to share</p>
       {folders.length === 0 && (
@@ -106,8 +106,7 @@ export function ShareCategory() {
             else, another device answered: turn sharing off.
           </p>
           <p className="settings-note">
-            Windows may ask to let Readmax use the network. Allow it on private
-            networks, or the phone can't connect.
+            If Windows asks, allow Readmax on private networks.
           </p>
         </>
       )}

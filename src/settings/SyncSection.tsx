@@ -42,12 +42,12 @@ export function switchState(progress: boolean, books: boolean): SwitchState {
 export function switchNote(progress: boolean, books: boolean): string {
   switch (switchState(progress, books)) {
     case "on":
-      return "Your books, your place in each book, groups, tags and settings, on all your devices.";
+      return "Books, places, groups, tags and settings sync across your devices.";
     case "off":
-      return "Books and places stay on this device.";
+      return "Nothing leaves this device.";
     case "mixed":
       return progress
-        ? "Only your place in each book, groups, tags and settings sync. Books are off under Advanced."
+        ? "Only your places, groups, tags and settings sync. Books are off under Advanced."
         : "Only books sync. Progress and settings are off under Advanced.";
   }
 }
@@ -235,7 +235,7 @@ export function SyncSection() {
             onChange={(on) => (on ? void turnBooksOn() : setBookSyncOn(false))}
           />
           <p className="settings-note">
-            Copies of your books in a Readmax folder in your Google Drive.
+            Copies in a Readmax folder in your Google Drive.
             {books.on && info && ` ${summaryText(info)}`}
           </p>
           <OnOff
@@ -244,10 +244,9 @@ export function SyncSection() {
             onChange={setSyncOn}
           />
           <p className="settings-note">
-            Your place in each book, places, groups, tags, book order, reading
-            style, look, catalogs and sites. Text size, margins and tap zones
-            stay per device. Kept in a hidden folder in your Drive that only
-            Readmax can read.
+            Your place in each book, groups, tags, order, themes, catalogs and
+            sites. Text size, margins and tap zones stay per device. Kept in a
+            hidden Drive folder only Readmax can read.
           </p>
           {state !== "off" && (
             <>
