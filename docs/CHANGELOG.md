@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.39 (2026-12-20)
+
 - Choose one sync direction for your account under Account > Advanced. Both ways is the default. Choose a main device to send changes from that device alone. Update all devices to use this rule.
 - Readmax checks for changes every 20 seconds while in front. It also checks when you return and syncs when the connection comes back. Books and settings start syncing after three seconds. Reading progress syncs ten seconds after the last page turn.
 - Book sync now checks again if a phone lists a book before its upload finishes. Account shows how many books are waiting.
