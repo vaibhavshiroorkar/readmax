@@ -44,11 +44,18 @@ export function bumpCargo(text: string, version: string): string {
   );
 }
 
-/** Replace every mention of the old version on README's Status line. */
+/** Replace every mention of the old version on README's Status line.
+ *  The README since 449ed9e has no Status line and names no version, so
+ *  there is nothing to bump; a Status line with another version is a
+ *  mistake and stops the release. */
 export function bumpReadme(text: string, from: string, to: string): string {
   const lines = text.split("\n");
   const i = lines.findIndex((l) => l.startsWith("Status: "));
-  if (i < 0 || !lines[i].includes(from))
+  if (i < 0) {
+    console.log("README has no Status line: no version to bump there.");
+    return text;
+  }
+  if (!lines[i].includes(from))
     throw new Error(`README Status line does not mention ${from}`);
   lines[i] = lines[i].split(from).join(to);
   return lines.join("\n");

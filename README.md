@@ -16,7 +16,7 @@ The Android build is still in testing. See [pending phone checks](docs/PENDING.m
 Download from the [latest release](https://github.com/vaibhavshiroorkar/readmax/releases/latest):
 
 - **Windows:** run `Readmax_<version>_x64-setup.exe`. SmartScreen may warn about an unknown publisher, because the installer is not code-signed: choose "More info", then "Run anyway". Readmax updates itself after that.
-- **Android:** install `Readmax_<version>_arm64.apk`. Readmax offers each new version from inside the app (Settings, About, Check for updates). With [Obtainium](https://github.com/ImranR98/Obtainium), add `https://github.com/vaibhavshiroorkar/readmax`.
+- **Android:** install `Readmax_<version>_arm64.apk`. Readmax offers each new version from inside the app (Settings, About). With [Obtainium](https://github.com/ImranR98/Obtainium), add `https://github.com/vaibhavshiroorkar/readmax`.
 
 Every release since 0.4.0 is here. Until 0.4.36 they were published in a separate repo, readmax-releases, which is deleted. A copy older than 0.4.36 never learned the new address, so it finds no updates: install the latest release from this repo by hand once. If Obtainium watched readmax-releases, point it at this repo instead.
 

@@ -45,4 +45,15 @@ describe("version edits", () => {
       "See 0.4.14 notes\nStatus: v0.4.15. On Android, 0.4.15 is a test build.\n",
     );
   });
+
+  it("leaves a README with no Status line alone", () => {
+    const md = "# Readmax\nInstall Readmax_<version>_x64-setup.exe.\n";
+    expect(bumpReadme(md, "0.4.39", "0.4.40")).toBe(md);
+  });
+
+  it("still refuses a Status line with another version", () => {
+    expect(() => bumpReadme("Status: v0.4.38.\n", "0.4.39", "0.4.40")).toThrow(
+      /does not mention 0.4.39/,
+    );
+  });
 });
