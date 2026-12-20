@@ -6,7 +6,7 @@
 import type { DeviceKind } from "./deviceFile";
 import { receives, sends, type Direction } from "./direction";
 import type { DriveFile } from "./drive";
-import { digest } from "./engine";
+import { deviceKinds, digest, KINDS_KEY } from "./engine";
 import {
   changes,
   merge,
@@ -109,6 +109,12 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   const { token, drive, storage, settings } = deps;
   const listed = await drive.listFiles(token, SETTINGS_PREFIX);
   const others = receives(deps.direction) ? await pull(deps, listed) : [];
+
+  if (others.length) {
+    const kinds = deviceKinds(storage);
+    for (const f of others) kinds[f.device] = f.kind;
+    storage.setItem(KINDS_KEY, JSON.stringify(kinds));
+  }
 
   const before = await settings.snapshot();
   const prevRaw = loadJson(storage, REGISTERS_KEY);

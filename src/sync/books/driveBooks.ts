@@ -28,8 +28,9 @@ interface Listed {
 /** The Readmax folder's id, made the first time. */
 export async function ensureFolder(
   token: string,
+  allowCreate: boolean,
   storage: Pick<Storage, "getItem" | "setItem"> = localStorage,
-): Promise<string> {
+): Promise<string | null> {
   const known = storage.getItem(FOLDER_KEY);
   if (known) {
     try {
@@ -40,7 +41,7 @@ export async function ensureFolder(
       const f = (await r.json()) as { trashed?: boolean };
       if (!f.trashed) return known;
     } catch (e) {
-      // Deleted for good, or not ours any more: find or make it again.
+      if (!(e instanceof DriveError && e.status === 404)) throw e;
       console.warn("BOOKSYNC the Readmax folder is gone:", e);
     }
   }
@@ -52,6 +53,7 @@ export async function ensureFolder(
     files?: { id: string }[];
   };
   let id = found.files?.[0]?.id;
+  if (!id && !allowCreate) return null;
   if (!id) {
     const r = await call(token, `${FILES}?fields=id`, {
       method: "POST",

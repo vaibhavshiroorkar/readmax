@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import {
-  DIRECTIONS,
-  directionNote,
-  switchNote,
-  switchState,
-} from "./SyncSection";
+import { directionNote, switchNote, switchState } from "./SyncSection";
 
 describe("the Sync switch", () => {
   it("is On only when books and reading progress both sync", () => {
@@ -21,10 +16,10 @@ describe("the Sync switch", () => {
   });
 });
 
-describe("the direction buttons", () => {
-  it("offer both ways first, each with its own note", () => {
-    expect(DIRECTIONS.map(([d]) => d)).toEqual(["both", "send", "receive"]);
-    const notes = DIRECTIONS.map(([d]) => directionNote(d));
-    expect(new Set(notes).size).toBe(3);
+describe("the account direction", () => {
+  it("explains the role of this device", () => {
+    expect(directionNote(null, "pc")).toMatch(/both ways/);
+    expect(directionNote("pc", "pc")).toMatch(/Only this device/);
+    expect(directionNote("phone", "pc")).toMatch(/stay on this device/);
   });
 });

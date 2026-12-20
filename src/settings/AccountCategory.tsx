@@ -8,6 +8,7 @@ import {
   whoAmI,
 } from "../account/google";
 import { syncNow } from "../sync/sync";
+import { clearAccountChoice } from "../sync/accountDirection";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import { setBookSyncOn } from "../sync/books/bookSync";
@@ -66,6 +67,7 @@ export function AccountCategory() {
       const revoked = await signOut();
       // Book sync needs the account; the books here stay.
       setBookSyncOn(false);
+      clearAccountChoice();
       setState({
         kind: "signedOut",
         note: revoked

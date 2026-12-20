@@ -9,6 +9,7 @@ const idle: BookSyncStatus = {
   action: null,
   done: 0,
   total: 0,
+  waitingForUpload: 0,
   waitingForWifi: 0,
   waitingForSpace: 0,
   driveFull: 0,
@@ -39,5 +40,8 @@ describe("book sync texts", () => {
       "5 books not copied: your Google Drive is almost full.",
     ]);
     expect(waitingText(idle)).toEqual([]);
+    expect(waitingText({ ...idle, waitingForUpload: 2 })).toEqual([
+      "2 books waiting for another device to upload.",
+    ]);
   });
 });

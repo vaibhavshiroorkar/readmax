@@ -1,20 +1,15 @@
-// The cheap check behind sync on its own. Every device keeps its own files in
-// the app-data folder (positions-, places-, settings-, library-<device>), so
-// one list of that folder says whether another device wrote since the last
-// full sync here: 100 Drive quota units, against about 700 for a full sync
-// of progress, settings and books. The full sync runs only when one did.
+// The app-data listing covers the account rule and all device files.
 import type { DriveFile } from "./drive";
 
 const SEEN_KEY = "readmax.sync.remoteSeen";
 
 type Store = Pick<Storage, "getItem" | "setItem">;
 
-/** The other devices' files and when each last changed. Every file name
- *  carries its device's id, so this device's own writes leave it alone. */
+/** Include the shared rule even when this device last changed it. */
 export function remoteMark(files: DriveFile[], self: string): string {
   return files
-    .filter((f) => !f.name.includes(self))
-    .map((f) => `${f.name}@${f.modifiedTime}`)
+    .filter((f) => !f.name.endsWith(`-${self}.json`))
+    .map((f) => `${f.id}:${f.name}@${f.modifiedTime}`)
     .sort()
     .join("|");
 }

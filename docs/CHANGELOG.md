@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- Sync keeps up on its own, so Sync now is rarely needed. While Readmax is in front it asks Drive every 20 seconds whether another device changed anything, and syncs only when one did; a change on one device shows on the other within about half a minute. It also syncs at start, when you come back to it, when a PC window gets focus, and when the connection returns. Your own changes go out sooner: settings, groups and places after 3 seconds, your place in a book 10 seconds after the last page turn.
-- Messages no longer push the library down. What Readmax says after an add, a drop, a delete or a sync, its errors and the offer of an update now show in a bar at the bottom of the screen, over the books and above +. Notes go after five seconds; errors and the update offer stay until you close them. The reader's messages use the same bar.
+- Choose one sync direction for your account under Account > Advanced. Both ways is the default. Choose a main device to send changes from that device alone. Update all devices to use this rule.
+- Readmax checks for changes every 20 seconds while in front. It also checks when you return and syncs when the connection comes back. Books and settings start syncing after three seconds. Reading progress syncs ten seconds after the last page turn.
+- Book sync now checks again if a phone lists a book before its upload finishes. Account shows how many books are waiting.
+- Rename a book in Book details. Its new title syncs with your settings. The file name stays the same. You can search by either title or restore the original.
+- Messages appear at the bottom of the library and reader without moving the page. Notices disappear after five seconds. Errors and update offers stay until you dismiss them.
 
 ## 0.4.38 (2026-12-19)
 

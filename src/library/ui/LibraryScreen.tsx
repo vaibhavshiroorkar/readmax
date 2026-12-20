@@ -1,6 +1,7 @@
 // The start screen: the library, with folders, shelves, tags and series.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pickBook, type BookEntry } from "../books";
+import { bookSyncSoon } from "../../sync/books/bookSync";
 import { displayTitle, isPageView } from "../query";
 import { Icon } from "../../ui/Icon";
 import {
@@ -159,6 +160,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     attempt("PICK_FAILED", async () => {
       const entry = await pickBook();
       if (!entry) return;
+      bookSyncSoon();
       await lib.reload();
       setView({ kind: view.kind === "files" ? "files" : "all" });
       setNotice(`Added ${displayTitle(entry)}.`);
@@ -169,6 +171,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       (d) =>
         void attempt("DROP_FAILED", async () => {
           if (d.added.length) {
+            bookSyncSoon();
             await lib.reload();
             setView({ kind: view.kind === "files" ? "files" : "all" });
           }

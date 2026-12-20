@@ -7,6 +7,7 @@ import { deviceId, syncNow, syncStatus } from "./sync";
 import { autoSync } from "./watch";
 
 let running: Promise<void> | null = null;
+let retries = 0;
 
 /** One automatic round; a round asked for during another is dropped, since
  *  that one already reads Drive. Never rejects. */
@@ -21,7 +22,18 @@ export function autoSyncNow(force: boolean): Promise<void> {
       enabled: () => syncStatus().on || bookSyncStatus().on,
       // Places first: they are small and the reader may be waiting on one.
       sync: () => syncNow().then(bookSyncNow),
-      failed: () => !!(syncStatus().error || bookSyncStatus().error),
+      failed: () => {
+        const books = bookSyncStatus();
+        if (syncStatus().error || books.error) return true;
+        // Older senders publish before uploading. Retry briefly, then let the
+        // five minute fallback handle a sender waiting for Wi-Fi.
+        if (books.on && books.waitingForUpload && retries < 3) {
+          retries++;
+          return true;
+        }
+        retries = 0;
+        return false;
+      },
     },
     force,
   ).finally(() => {

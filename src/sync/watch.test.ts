@@ -65,6 +65,7 @@ describe("remoteChange", () => {
     const phone = watcher(drive, "phone");
     markSeen(phone.storage, (await remoteChange(phone))!);
     for (const name of [
+      "direction.json",
       "places-pc.json",
       "settings-pc.json",
       "library-pc.json",

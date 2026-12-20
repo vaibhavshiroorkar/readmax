@@ -14,7 +14,16 @@ import {
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** Each automatic round: true when forced (a full sync), false for a check. */
-const rounds = vi.hoisted(() => ({ list: [] as boolean[], flushed: 0 }));
+const rounds = vi.hoisted(() => ({
+  list: [] as boolean[],
+  flushed: 0,
+  books: vi.fn(),
+  settings: vi.fn(),
+  flushBooks: vi.fn(),
+  scanned: undefined as
+    | undefined
+    | ((event: { report: { added: number; updated: number } }) => void),
+}));
 
 vi.mock("./autoSync", () => ({
   autoSyncNow: async (force: boolean) => {
@@ -22,6 +31,7 @@ vi.mock("./autoSync", () => ({
   },
 }));
 vi.mock("./sync", () => ({
+  syncSoon: rounds.settings,
   flushSync: () => {
     rounds.flushed += 1;
   },
@@ -29,10 +39,13 @@ vi.mock("./sync", () => ({
   syncStatus: () => ({}),
 }));
 vi.mock("./books/bookSync", () => ({
-  bookSyncSoon: () => undefined,
+  bookSyncSoon: Object.assign(rounds.books, { flush: rounds.flushBooks }),
 }));
 vi.mock("../library/library", () => ({
-  onScanned: async () => () => undefined,
+  onScanned: async (callback: typeof rounds.scanned) => {
+    rounds.scanned = callback;
+    return () => undefined;
+  },
 }));
 
 function Triggers() {
@@ -57,6 +70,7 @@ describe("sync on its own", () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     rounds.list = [];
+    vi.clearAllMocks();
     rounds.flushed = 0;
     visibility = "visible";
     focused = true;
@@ -97,6 +111,7 @@ describe("sync on its own", () => {
   it("does not check while hidden, and sends pending changes as it hides", async () => {
     setVisible("hidden");
     expect(rounds.flushed).toBe(1);
+    expect(rounds.flushBooks).toHaveBeenCalledOnce();
     await wait(OPEN_SYNC_MS * 2);
     expect(rounds.list).toEqual([true]);
   });
@@ -120,6 +135,15 @@ describe("sync on its own", () => {
     window.dispatchEvent(new Event("focus"));
     await act(async () => undefined);
     expect(checks()).toBe(0);
+  });
+
+  it("syncs books and their settings after a scan changes the library", () => {
+    rounds.scanned!({ report: { added: 0, updated: 0 } });
+    expect(rounds.books).not.toHaveBeenCalled();
+    rounds.scanned!({ report: { added: 1, updated: 0 } });
+    rounds.scanned!({ report: { added: 0, updated: 1 } });
+    expect(rounds.books).toHaveBeenCalledTimes(2);
+    expect(rounds.settings).toHaveBeenCalledTimes(2);
   });
 
   it("runs a full sync when the network comes back", async () => {

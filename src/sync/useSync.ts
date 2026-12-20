@@ -9,15 +9,17 @@
 // Pushes: sync.ts sends page turns 10 s after the last, places and settings
 // after 3 s, and anything pending as the app hides; bookSync.ts sends added
 // or deleted books after 3 s.
-//
-// Drive cost per device in front: 3 checks a minute at 100 quota units, so
-// 300 units a minute, plus about 700 per full sync. Google's free Standard
-// tier allows 325,000 units a minute per user (Drive API quotas page).
 import { useEffect, useState } from "react";
 import { onScanned } from "../library/library";
 import { autoSyncNow } from "./autoSync";
 import { bookSyncSoon } from "./books/bookSync";
-import { flushSync, onSyncStatus, syncStatus, type SyncStatus } from "./sync";
+import {
+  flushSync,
+  onSyncStatus,
+  syncSoon,
+  syncStatus,
+  type SyncStatus,
+} from "./sync";
 
 /** The full sync's fallback, for changes no check sees (a book copy
  *  deleted in Drive's web page). */
@@ -46,7 +48,11 @@ export function useSyncTriggers(): void {
     round(true);
 
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") return flushSync();
+      if (document.visibilityState === "hidden") {
+        flushSync();
+        bookSyncSoon.flush();
+        return;
+      }
       checkIfDue(RETURN_GAP_MS);
     };
     const onFocus = () => checkIfDue(RETURN_GAP_MS);
@@ -59,9 +65,13 @@ export function useSyncTriggers(): void {
       if (Date.now() - lastFull >= OPEN_SYNC_MS) return round(true);
       checkIfDue(document.hasFocus() ? CHECK_MS : IDLE_CHECK_MS);
     }, TICK_MS);
-    // New books (a folder scan, a download, Open a file) go up soon after.
+    // A scan also picks up downloads and files added outside Readmax.
     const unlisten = onScanned((r) => {
-      if (r.report && r.report.added > 0) bookSyncSoon();
+      if (r.report && (r.report.added > 0 || r.report.updated > 0)) {
+        bookSyncSoon();
+        // A downloaded book can now accept its title, tags and reading place.
+        syncSoon(3000);
+      }
     });
     return () => {
       window.clearInterval(timer);

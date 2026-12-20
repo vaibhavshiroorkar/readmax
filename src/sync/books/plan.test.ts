@@ -75,6 +75,12 @@ describe("planBookSync", () => {
   it("waits for a book whose copy is not in Drive yet", () => {
     const plan = planBookSync(input({ remote: [[present("a", 50)]] }));
     expect(plan.downloads).toEqual([]);
+    expect(plan.waitingForUpload).toBe(1);
+    const ready = planBookSync(
+      input({ remote: [[present("a", 50)]], drive: [copy("f1", "a")] }),
+    );
+    expect(ready.waitingForUpload).toBe(0);
+    expect(ready.downloads).toHaveLength(1);
   });
 
   it("applies a newer delete from another device and trashes the copy", () => {
@@ -197,12 +203,25 @@ describe("planBookSync, one direction", () => {
     expect(plan.downloads).toEqual([]);
     expect(plan.deletes).toEqual([]);
     // Gone from Drive's web page: this device brings it back.
+    expect(plan.trash).toEqual([]);
     expect(plan.uploads.map((b) => b.hash).sort()).toEqual(["n", "w"]);
     expect(plan.own.map((e) => [e.hash, e.deleted])).toEqual([
       ["a", false],
       ["n", false],
       ["w", false],
     ]);
+  });
+
+  it("keeps a receiver's book if the Drive copy disappears without a main device delete", () => {
+    const plan = planBookSync(
+      input({
+        direction: "receive",
+        books: [book("a")],
+        remote: [[present("a", 100)]],
+        seen: { f1: "a" },
+      }),
+    );
+    expect(plan.deletes).toEqual([]);
   });
 
   it("receive only: takes books and deletes, sends and trashes nothing", () => {

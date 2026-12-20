@@ -64,6 +64,10 @@ export function waitingText(s: BookSyncStatus): string[] {
   const verb = (count: number, one: string, many: string) =>
     count === 1 ? one : many;
   const lines: string[] = [];
+  if (s.waitingForUpload)
+    lines.push(
+      `${n(s.waitingForUpload)} waiting for another device to upload.`,
+    );
   if (s.waitingForWifi)
     lines.push(
       `${n(s.waitingForWifi)} ${verb(s.waitingForWifi, "waits", "wait")} for Wi-Fi.`,

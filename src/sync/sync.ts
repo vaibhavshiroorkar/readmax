@@ -6,7 +6,7 @@ import { accessToken } from "../account/google";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import type { DeviceKind, OwnPosition, SyncedPosition } from "./deviceFile";
-import * as drive from "./drive";
+import { openAccount, type Account } from "./accountDirection";
 import { DriveError } from "./drive";
 import { deviceKinds, syncOnce } from "./engine";
 import { mergePlaces } from "../library/places";
@@ -26,7 +26,6 @@ import {
 import { applyPrefs, prefsSnapshot } from "./prefs";
 import { announceSynced, onSettingsChanged, touches } from "./signals";
 import { reloadLook } from "../ui/look";
-import { readDirection, writeDirection, type Direction } from "./direction";
 
 const DEVICE_KEY = "readmax.sync.device";
 const OFF_KEY = "readmax.sync.off";
@@ -104,17 +103,6 @@ export function setSyncOn(on: boolean) {
   if (on) void syncNow();
 }
 
-export function syncDirection(): Direction {
-  return readDirection(localStorage);
-}
-
-/** Changes which way this device syncs; the next run follows it. */
-export function setSyncDirection(d: Direction) {
-  writeDirection(localStorage, d);
-  setStatus({});
-  void syncNow();
-}
-
 /** What the Account page says when a sync fails. */
 export function errorText(e: unknown): string {
   if (e instanceof DriveError) {
@@ -130,28 +118,20 @@ export function errorText(e: unknown): string {
 }
 
 const deps = {
-  token: accessToken,
-  drive,
   ownPositions: () => invoke<OwnPosition[]>("sync_own_positions"),
   apply: (positions: SyncedPosition[]) =>
     invoke<string[]>("sync_apply_positions", { positions }),
   kind: SELF_KIND,
   storage: localStorage,
-  get direction() {
-    return readDirection(localStorage);
-  },
 };
 
 /** The side menu's places, after page turns: the same Drive, one run. */
-async function syncOwnPlaces() {
-  const token = await deps.token();
-  if (!token) return;
+async function syncOwnPlaces(token: string, account: Account) {
   await syncPlaces({
     token,
-    drive,
+    ...account,
     device: deviceId(),
     storage: localStorage,
-    direction: readDirection(localStorage),
     apply: (remote) => {
       const before = getPlaces();
       const merged = mergePlaces(before, ...remote);
@@ -178,17 +158,14 @@ const settings: SettingsDeps = {
   },
 };
 
-async function syncOwnSettings() {
-  const token = await deps.token();
-  if (!token) return;
+async function syncOwnSettings(token: string, account: Account) {
   const changed = await syncSettings({
     token,
-    drive,
+    ...account,
     device: deviceId(),
     kind: SELF_KIND,
     storage: localStorage,
     settings,
-    direction: readDirection(localStorage),
   });
   if (!changed.length) return;
   if (touches(changed, "look")) reloadLook();
@@ -201,7 +178,16 @@ let again = false;
 async function runOnce() {
   setStatus({ running: true });
   try {
-    const result = await syncOnce({ ...deps, device: deviceId() });
+    const token = await accessToken();
+    if (!token) return setStatus({ error: null });
+    const account = await openAccount(token, deviceId());
+    if (!status.on) return;
+    const result = await syncOnce({
+      ...deps,
+      ...account,
+      token: async () => token,
+      device: deviceId(),
+    });
     if (result.kind === "signedOut") return setStatus({ error: null });
     const now = Date.now();
     localStorage.setItem(LAST_KEY, String(now));
@@ -209,9 +195,9 @@ async function runOnce() {
     if (result.moved.length) movedListeners.forEach((l) => l(result.moved));
     // Places after page turns: a place that fails to sync must not hold
     // back the reading positions, already in.
-    await syncOwnPlaces();
+    await syncOwnPlaces(token, account);
     // Settings, groups and tags last: the same rule as places.
-    await syncOwnSettings();
+    await syncOwnSettings(token, account);
   } catch (e) {
     setStatus({ error: errorText(e) });
   } finally {
@@ -236,9 +222,7 @@ export function syncNow(): Promise<void> {
   return running;
 }
 
-/** A pull this recent makes another before a book opens redundant: the
- *  other device pushes only 30 s after its last page turn anyway. */
-const FRESH_PULL_MS = 30_000;
+const FRESH_PULL_MS = 10_000;
 
 /** Before a book opens: sync, but wait at most `ms` so a slow network
  *  never holds the book back, and not at all right after a pull. */

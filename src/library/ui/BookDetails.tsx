@@ -67,8 +67,10 @@ export function BookDetails({
     try {
       await action();
       await onChanged();
+      return true;
     } catch (e) {
       setError(logFailure(tag, e));
+      return false;
     }
   }
 
@@ -92,8 +94,8 @@ export function BookDetails({
   }
 
   async function rename(title: string | null) {
-    await run("RENAME_BOOK_FAILED", () => renameBook(book.hash, title));
-    setRenaming(false);
+    if (await run("RENAME_BOOK_FAILED", () => renameBook(book.hash, title)))
+      setRenaming(false);
   }
 
   function startRename() {

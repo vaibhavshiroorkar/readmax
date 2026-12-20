@@ -169,15 +169,22 @@ How it works (`src/sync/settingsSync.ts`, `registers.ts`):
 
 Sync direction (the user, 2026-12-17): "by default we should keep two way, additions are allowed on either sides but deletion will apply to both". That is how it works.
 
-### Direction (addition, 2026-12-19)
+### Direction
 
-One choice per device under Advanced, kept on that device only (`readmax.sync.direction`, `src/sync/direction.ts`). It covers everything that syncs: books, places in books, places, settings.
+Account > Advanced sets the direction for all updated devices signed in to the same Google account.
+The Sync, Books and Progress switches still control what each device syncs.
 
-- **Both ways** (default): as above.
-- **Send only**: this device writes its files; nothing from the others changes it. No downloads, no deletes from elsewhere, no positions or settings applied. A book deleted on another device stays here and is not uploaded again; a copy deleted in Drive's web page comes back from this device.
-- **Receive only**: this device takes the others' changes and writes nothing to Drive. No uploads, no list, positions or settings file written, no copies moved to Drive's trash. The one exception: the empty Readmax folder is made if it is missing. A change made here stays here. Files it wrote before stay in Drive with their old times, so newer changes still win over them.
+- **Both ways** is the default. Changes and deletes travel in both directions.
+- **Main device** sends changes and deletes from one device. The other devices only read that device's lists. Local edits stay local until both ways resumes or the user picks a new main device.
 
-Switching back to both ways sends what changed here meanwhile; the newest change still wins.
+Each round reads `direction.json` in Drive's app-data folder before moving any data.
+This file is separate from settings so a receiver can change the rule even with progress sync off.
+Only an explicit change writes this file. If two devices create it together, the newest Drive modification time wins.
+An unreadable rule stops the round. A missing rule means both ways. Updated devices ignore the old local direction.
+Older versions continue using their local setting until updated.
+
+A sender publishes its list after uploading the files. A receiver retries if an older sender lists a book early.
+The Account page shows how many books are waiting. New titles sync as `title.<hash>` with the other library settings.
 
 Answers (2026-12-17): reader settings split as above (the user's choice; the note had proposed all 1:1); settings and organization before book files (book files had already shipped in 0.4.32 from another session, so L1 came next); the Google project is In production and has `drive.file`.
 

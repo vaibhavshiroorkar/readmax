@@ -53,6 +53,8 @@ export interface Plan {
   downloads: (DriveBook & { at: number })[];
   /** Books Drive has no copy of. */
   uploads: LocalBook[];
+  /** Another device listed these books before their copies arrived. */
+  waitingForUpload: number;
   /** Deletes to apply here: newer than this device's add. */
   deletes: { hash: string; at: number }[];
   /** Drive copies to move to Drive's trash: deleted books and duplicates. */
@@ -90,7 +92,8 @@ export function planBookSync(input: PlanInput): Plan {
   const webDeleted = new Set<string>();
   const take = receives(input.direction);
   const give = sends(input.direction);
-  if (take)
+  // Only a delete from the main device should reach a receiver.
+  if (take && give)
     for (const [id, hash] of Object.entries(input.seen)) {
       if (aliveIds.has(id) || aliveByHash.has(hash)) continue;
       if (!deletedSomewhere.has(hash)) webDeleted.add(hash);
@@ -102,12 +105,15 @@ export function planBookSync(input: PlanInput): Plan {
     ...[...webDeleted].map((hash) => deletedEntry(hash, input.now)),
   ];
   // Own entries first: on a tie the local state stays.
-  const merged = newestEntries([ownBefore, ...input.remote]);
+  const merged = newestEntries(
+    take ? [ownBefore, ...input.remote] : [ownBefore],
+  );
   const local = new Map(input.books.map((b) => [b.hash, b]));
 
   const plan: Plan = {
     downloads: [],
     uploads: [],
+    waitingForUpload: 0,
     deletes: [],
     trash: [],
     own: [],
@@ -129,6 +135,8 @@ export function planBookSync(input: PlanInput): Plan {
       if (give && copies.length === 0) plan.uploads.push(here);
     } else if (take && copies.length > 0) {
       plan.downloads.push({ ...copies[0], at: entry.at });
+    } else if (take) {
+      plan.waitingForUpload++;
     }
   }
 

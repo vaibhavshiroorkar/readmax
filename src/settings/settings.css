@@ -241,8 +241,16 @@
   gap: 0.25rem;
 }
 
-/* The seg sizes to its labels here (justify-items: start), and its equal
-   flex shares wrapped "Receive only" onto two lines. */
+.settings-direction {
+  max-width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--sheet-bg);
+  font: inherit;
+  color: inherit;
+}
+
 .settings-sync .seg button {
   white-space: nowrap;
 }

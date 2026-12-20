@@ -1,18 +1,20 @@
 // Account, signed in: one Sync switch for books, reading progress and
 // settings, with each part, mobile data and Sync now under Advanced.
 import { useEffect, useState } from "react";
-import { signIn } from "../account/google";
+import { accessToken, signIn } from "../account/google";
 import {
   bookSyncNow,
   mobileDataAllowed,
   setBookSyncOn,
   setUseMobileData,
 } from "../sync/books/bookSync";
-import type { Direction } from "../sync/direction";
+import { accountChoice, saveMainDevice } from "../sync/accountDirection";
 import {
-  setSyncDirection,
+  deviceId,
+  errorText,
+  kindOf,
+  SELF_KIND,
   setSyncOn,
-  syncDirection,
   syncNow,
 } from "../sync/sync";
 import { useSyncStatus } from "../sync/useSync";
@@ -50,22 +52,19 @@ export function switchNote(progress: boolean, books: boolean): string {
   }
 }
 
-export const DIRECTIONS: [Direction, string][] = [
-  ["both", "Both ways"],
-  ["send", "Send only"],
-  ["receive", "Receive only"],
-];
+function deviceLabel(id: string, self: string) {
+  const kind = id === self ? SELF_KIND : kindOf(id);
+  const name =
+    kind === "android" ? "Android" : kind === "windows" ? "Windows" : "Device";
+  return `${name} ${id.slice(0, 4)}${id === self ? " (this device)" : ""}`;
+}
 
-/** The line under the direction buttons. */
-export function directionNote(d: Direction): string {
-  switch (d) {
-    case "both":
-      return "Changes and deletes on any device reach all of them.";
-    case "send":
-      return "This device sends its changes. Nothing from your other devices changes it: no new books, no deletes, no places or settings.";
-    case "receive":
-      return "This device takes your other devices' changes and sends none. What you change here stays here.";
-  }
+export function directionNote(main: string | null, self: string): string {
+  if (main === null)
+    return "Changes and deletes sync both ways across this account.";
+  if (main === self)
+    return "Only this device sends changes and deletes. Other devices receive them.";
+  return "Only the main device sends changes and deletes. Changes here stay on this device.";
 }
 
 /** "13 books, 590 KB. You have 14 GB free; ..." */
@@ -120,13 +119,27 @@ export function SyncSection() {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mobileData, setMobileData] = useState(mobileDataAllowed);
-  const [direction, setDirection] = useState(syncDirection);
+  const choice = accountChoice();
+  const self = deviceId();
+  const [saving, setSaving] = useState(false);
+  async function changeDirection(main: string | null) {
+    setSaving(true);
+    setError(null);
+    try {
+      const token = await accessToken();
+      if (!token) throw new Error("Sign in to change sync direction.");
+      await saveMainDevice(token, main);
+      syncAllNow();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setSaving(false);
+    }
+  }
   const state = switchState(places.on, books.on);
   // Open from the start when the parts differ or sync runs one way only;
   // after that, the user's.
-  const [advanced, setAdvanced] = useState(
-    state === "mixed" || direction !== "both",
-  );
+  const [advanced, setAdvanced] = useState(state === "mixed" || !!choice?.main);
 
   useEffect(() => {
     let live = true;
@@ -238,23 +251,38 @@ export function SyncSection() {
           </p>
           {state !== "off" && (
             <>
-              <p className="sheet-label">Direction</p>
-              <div className="seg" role="group" aria-label="Direction">
-                {DIRECTIONS.map(([d, text]) => (
-                  <button
-                    key={d}
-                    aria-pressed={direction === d}
-                    onClick={() => {
-                      setDirection(d);
-                      setSyncDirection(d);
-                      if (books.on) void bookSyncNow();
-                    }}
+              <label className="sheet-label" htmlFor="sync-direction">
+                Direction for this account
+              </label>
+              {choice ? (
+                <>
+                  <select
+                    className="settings-direction"
+                    id="sync-direction"
+                    value={choice.main ?? ""}
+                    disabled={saving || places.running || books.running}
+                    onChange={(e) =>
+                      void changeDirection(e.currentTarget.value || null)
+                    }
                   >
-                    {text}
-                  </button>
-                ))}
-              </div>
-              <p className="settings-note">{directionNote(direction)}</p>
+                    <option value="">Both ways</option>
+                    {choice.devices.map((id) => (
+                      <option key={id} value={id}>
+                        Main device: {deviceLabel(id, self)}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="settings-note" role="status">
+                    {saving
+                      ? "Saving direction..."
+                      : directionNote(choice.main, self)}
+                  </p>
+                </>
+              ) : (
+                <p className="settings-note">
+                  Waiting for the account's sync direction.
+                </p>
+              )}
             </>
           )}
           {isAndroid && books.on && (
@@ -270,13 +298,13 @@ export function SyncSection() {
           {state !== "off" && (
             <button
               className="settings-link"
-              disabled={places.running || books.running}
+              disabled={saving || places.running || books.running}
               onClick={syncAllNow}
             >
               Sync now
             </button>
           )}
-          {books.on && (
+          {books.on && choice && !choice.main && (
             <p className="settings-note">
               Delete a book in Readmax to delete it on all your devices. Its
               copy goes to Drive's trash for 30 days.

@@ -1,15 +1,13 @@
 // Book sync for the whole app: whether it is on, one run at a time, and what
-// the Account page shows. A run reads the lists and the Drive folder, plans
-// (plan.ts), applies deletes, publishes this device's list, then moves books
-// one at a time. It runs apart from position sync, so a long upload never
-// holds a page turn back.
+// the Account page shows. Book transfers run apart from position sync so a
+// long upload never holds a page turn back.
 import { invoke } from "@tauri-apps/api/core";
 import { accessToken } from "../../account/google";
 import { isAndroid } from "../../ui/platform";
 import { logFailure } from "../../util/log";
-import * as drive from "../drive";
 import { DriveError } from "../drive";
-import { readDirection, sends } from "../direction";
+import { openAccount, type Account } from "../accountDirection";
+import { receives, sends } from "../direction";
 import { digest } from "../engine";
 import { deviceId } from "../sync";
 import { ensureFolder, freeSpace, listBooks, trash } from "./driveBooks";
@@ -26,6 +24,7 @@ import { coalesce } from "./soon";
 const ON_KEY = "readmax.books.on";
 const DATA_KEY = "readmax.books.mobileData";
 const SEEN_KEY = "readmax.books.seen";
+const SEEN_FOLDER_KEY = "readmax.books.seenFolder";
 const ORIGINS_KEY = "readmax.books.origins";
 const PUSHED_KEY = "readmax.books.pushed";
 const LISTS_KEY = "readmax.books.lists";
@@ -44,6 +43,7 @@ export interface BookSyncStatus {
   done: number;
   total: number;
   /** Books left for later, and why. */
+  waitingForUpload: number;
   waitingForWifi: number;
   waitingForSpace: number;
   driveFull: number;
@@ -68,6 +68,7 @@ let status: BookSyncStatus = {
   action: null,
   done: 0,
   total: 0,
+  waitingForUpload: 0,
   waitingForWifi: 0,
   waitingForSpace: 0,
   driveFull: 0,
@@ -155,6 +156,7 @@ export function bookErrorText(e: unknown): string {
 
 /** The other devices' lists: only the files that changed are downloaded. */
 async function readLists(
+  drive: Account["drive"],
   token: string,
   self: string,
 ): Promise<LibraryEntry[][]> {
@@ -172,19 +174,21 @@ async function readLists(
       cache[f.id] = seen;
       continue;
     }
-    try {
-      const file = parseLibraryFile(await drive.download(token, f.id));
-      cache[f.id] = { t: f.modifiedTime, books: file.books };
-    } catch (e) {
-      console.warn(`BOOKSYNC skipped ${f.name}:`, e);
-    }
+    // A partial view could mistake a missing file for a delete.
+    const file = parseLibraryFile(await drive.download(token, f.id));
+    cache[f.id] = { t: f.modifiedTime, books: file.books };
   }
   localStorage.setItem(LISTS_KEY, JSON.stringify(cache));
   return Object.values(cache).map((c) => c.books);
 }
 
 /** Publishes this device's list, when it changed. */
-async function writeOwnList(token: string, self: string, own: LibraryEntry[]) {
+async function writeOwnList(
+  drive: Account["drive"],
+  token: string,
+  self: string,
+  own: LibraryEntry[],
+) {
   const name = libraryFileName(self);
   const text = buildLibraryFile(self, own);
   const sum = digest(text);
@@ -211,41 +215,54 @@ async function runOnce() {
   try {
     const self = deviceId();
     let token = await booksToken();
-    const folder = await ensureFolder(token);
-    const remote = await readLists(token, self);
-    const copies = await listBooks(token, folder);
+    const { drive, direction } = await openAccount(token, self);
+    if (!status.on) return;
+    const folder = await ensureFolder(token, sends(direction));
+    const remote = receives(direction)
+      ? await readLists(drive, token, self)
+      : [];
+    const copies = folder ? await listBooks(token, folder) : [];
     const lib = await invoke<SyncLibrary>("book_sync_library");
     const origins = readJson<Record<string, number>>(ORIGINS_KEY, {});
-    const direction = readDirection(localStorage);
     const plan = planBookSync({
       books: lib.books,
       deleted: lib.deleted,
       remote,
       drive: copies,
-      seen: readJson<Record<string, string>>(SEEN_KEY, {}),
+      // A new folder has no old copies. Its empty listing is not a delete.
+      seen:
+        folder && localStorage.getItem(SEEN_FOLDER_KEY) === folder
+          ? readJson<Record<string, string>>(SEEN_KEY, {})
+          : {},
       origins,
       now: Date.now(),
       direction,
     });
 
+    if (!status.on) return;
     let changed = false;
     for (const d of plan.deletes)
       changed = (await invoke<boolean>("book_sync_delete", d)) || changed;
     if (changed) changedListeners.forEach((l) => l());
-    for (const id of plan.trash) await trash(token, id);
-    if (sends(direction)) await writeOwnList(token, self, plan.own);
     localStorage.setItem(SEEN_KEY, JSON.stringify(plan.seen));
+    if (folder) localStorage.setItem(SEEN_FOLDER_KEY, folder);
 
     const device = await invoke<DeviceState>("book_sync_device");
     const wifiOnly = isAndroid && device.metered && !mobileDataAllowed();
     let phoneFree = device.freeBytes;
     let driveFree = await freeSpace(token);
-    const waiting = { waitingForWifi: 0, waitingForSpace: 0, driveFull: 0 };
+    const waiting = {
+      waitingForUpload: plan.waitingForUpload,
+      waitingForWifi: 0,
+      waitingForSpace: 0,
+      driveFull: 0,
+    };
     const downloads = [...plan.downloads].sort((a, b) => a.size - b.size);
     const uploads = [...plan.uploads].sort((a, b) => a.size - b.size);
 
     setStatus({ action: "downloading", total: downloads.length, done: 0 });
     for (const d of downloads) {
+      if (!status.on) return;
       if (wifiOnly) {
         waiting.waitingForWifi++;
         continue;
@@ -273,6 +290,7 @@ async function runOnce() {
 
     setStatus({ action: "uploading", total: uploads.length, done: 0 });
     for (const u of uploads) {
+      if (!status.on || !folder) return;
       if (wifiOnly) {
         waiting.waitingForWifi++;
         continue;
@@ -282,9 +300,18 @@ async function runOnce() {
         continue;
       }
       token = await booksToken();
+      // A previous attempt may have listed the book before the bytes arrived.
+      // Invalidate the digest so receivers see a change after upload.
+      localStorage.removeItem(PUSHED_KEY);
       await invoke("book_sync_upload", { token, hash: u.hash, parent: folder });
       if (driveFree !== null) driveFree -= u.size;
       setStatus({ done: status.done + 1 });
+    }
+
+    if (status.on && sends(direction)) {
+      await writeOwnList(drive, token, self, plan.own);
+      // Others must see the original delete time before the copy disappears.
+      for (const id of plan.trash) await trash(token, id);
     }
 
     const now = Date.now();

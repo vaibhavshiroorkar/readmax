@@ -42,32 +42,27 @@ export async function call(token: string, url: string, init: RequestInit = {}) {
   throw new DriveError(r.status, reason, message);
 }
 
-/** Every device's file, with the time Drive last changed it. `prefix`
- *  picks the kind: positions, or book sync's library lists. */
-export async function listFiles(
-  token: string,
-  prefix = "positions-",
-): Promise<DriveFile[]> {
-  const query = new URLSearchParams({
-    spaces: "appDataFolder",
-    q: `name contains '${prefix}'`,
-    fields: "files(id,name,modifiedTime)",
-    pageSize: "1000",
-  });
-  const r = await call(token, `${FILES}?${query}`);
-  return ((await r.json()) as { files?: DriveFile[] }).files ?? [];
-}
-
 /** Every file in the app-data folder, all kinds and devices: the one call
  *  behind the check for other devices' changes (watch.ts). */
 export async function listAll(token: string): Promise<DriveFile[]> {
   const query = new URLSearchParams({
     spaces: "appDataFolder",
-    fields: "files(id,name,modifiedTime)",
+    fields: "nextPageToken,files(id,name,modifiedTime)",
     pageSize: "1000",
   });
-  const r = await call(token, `${FILES}?${query}`);
-  return ((await r.json()) as { files?: DriveFile[] }).files ?? [];
+  const files: DriveFile[] = [];
+  let page: string | undefined;
+  do {
+    if (page) query.set("pageToken", page);
+    const r = await call(token, `${FILES}?${query}`);
+    const data = (await r.json()) as {
+      files?: DriveFile[];
+      nextPageToken?: string;
+    };
+    files.push(...(data.files ?? []));
+    page = data.nextPageToken;
+  } while (page);
+  return files;
 }
 
 export async function download(token: string, id: string): Promise<string> {
