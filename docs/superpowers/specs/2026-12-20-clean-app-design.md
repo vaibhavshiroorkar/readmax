@@ -13,16 +13,16 @@ only after a tap, and the start-up check never says when it ran.
 
 After: one card at the top of About.
 
-| State | Title | Line under it | Button |
-| --- | --- | --- | --- |
-| Checked | Readmax 0.4.39 | Up to date. Checked 5 minutes ago. | Check |
-| Never checked | Readmax 0.4.39 | Not checked yet. | Check |
-| Checking | Readmax 0.4.39 | Checking... | (disabled) |
-| Found | Version 0.4.40 available | You have 0.4.39. | Install and restart (PC), Download and install (Android) |
-| Downloading | Downloading 0.4.40 | 42% | none |
-| Android permission | Version 0.4.40 available | Allow installs from Readmax, then tap Install. | Install |
-| Handed to Android | 0.4.40 downloaded | Tap Update in Android's prompt. | none |
-| Dev build | Readmax 0.4.39 (dev) | Dev build: updates are off. | none |
+| State              | Title                    | Line under it                                  | Button                                                   |
+| ------------------ | ------------------------ | ---------------------------------------------- | -------------------------------------------------------- |
+| Checked            | Readmax 0.4.39           | Up to date. Checked 5 minutes ago.             | Check                                                    |
+| Never checked      | Readmax 0.4.39           | Not checked yet.                               | Check                                                    |
+| Checking           | Readmax 0.4.39           | Checking...                                    | (disabled)                                               |
+| Found              | Version 0.4.40 available | You have 0.4.39.                               | Install and restart (PC), Download and install (Android) |
+| Downloading        | Downloading 0.4.40       | 42%                                            | none                                                     |
+| Android permission | Version 0.4.40 available | Allow installs from Readmax, then tap Install. | Install                                                  |
+| Handed to Android  | 0.4.40 downloaded        | Tap Update in Android's prompt.                | none                                                     |
+| Dev build          | Readmax 0.4.39 (dev)     | Dev build: updates are off.                    | none                                                     |
 
 - A failed check goes to the bottom snackbar ("Could not check for updates:
   ..."); the card goes back to its last good line.
