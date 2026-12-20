@@ -41,6 +41,43 @@ class UriArgs {
 }
 
 @InvokeArg
+class CreateFolderArgs {
+    lateinit var tree: String
+    lateinit var dir: String
+    lateinit var name: String
+}
+
+@InvokeArg
+class RenameDocumentArgs {
+    lateinit var tree: String
+    lateinit var uri: String
+    lateinit var name: String
+}
+
+@InvokeArg
+class MoveDocumentArgs {
+    lateinit var tree: String
+    lateinit var uri: String
+    lateinit var from: String
+    lateinit var toTree: String
+    lateinit var to: String
+}
+
+@InvokeArg
+class InTreeArgs {
+    lateinit var tree: String
+    lateinit var uri: String
+}
+
+@InvokeArg
+class CopyIntoArgs {
+    lateinit var from: String
+    lateinit var tree: String
+    lateinit var dir: String
+    lateinit var name: String
+}
+
+@InvokeArg
 class StartInArgs {
     lateinit var startIn: String
 }
@@ -173,6 +210,80 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         runOn(transfers, invoke) {
             JSObject().apply { put("name", DriveTransfer.copyIntoTree(activity, args.from, args.tree, args.name)) }
         }
+    }
+
+    // My files (TreeFiles.kt). Copies run with the transfers, the rest on
+    // the worker, so neither waits behind a long download.
+
+    @Command
+    fun createFolder(invoke: Invoke) {
+        val a = invoke.parseArgs(CreateFolderArgs::class.java)
+        runOn(worker, invoke) {
+            JSObject().apply { put("uri", TreeFiles.createFolder(activity, a.tree, a.dir, a.name)) }
+        }
+    }
+
+    @Command
+    fun renameDocument(invoke: Invoke) {
+        val a = invoke.parseArgs(RenameDocumentArgs::class.java)
+        runOn(worker, invoke) {
+            JSObject().apply { put("uri", TreeFiles.rename(activity, a.tree, a.uri, a.name)) }
+        }
+    }
+
+    @Command
+    fun moveDocument(invoke: Invoke) {
+        val a = invoke.parseArgs(MoveDocumentArgs::class.java)
+        runOn(transfers, invoke) {
+            JSObject().apply {
+                put("uri", TreeFiles.move(activity, a.tree, a.uri, a.from, a.toTree, a.to))
+            }
+        }
+    }
+
+    @Command
+    fun deleteInTree(invoke: Invoke) {
+        val a = invoke.parseArgs(InTreeArgs::class.java)
+        runOn(worker, invoke) {
+            TreeFiles.delete(activity, a.tree, a.uri)
+            JSObject()
+        }
+    }
+
+    @Command
+    fun copyInto(invoke: Invoke) {
+        val a = invoke.parseArgs(CopyIntoArgs::class.java)
+        runOn(transfers, invoke) {
+            JSObject().apply { put("uri", TreeFiles.copyInto(activity, a.from, a.tree, a.dir, a.name)) }
+        }
+    }
+
+    /** Several books to copy into a folder. Readmax copies them at once, so
+     *  no lasting grant is taken: Android caps how many an app may hold. */
+    @Command
+    fun pickFiles(invoke: Invoke) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, BOOK_TYPES)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        startActivityForResult(invoke, intent, "onFilesPicked")
+    }
+
+    @ActivityCallback
+    fun onFilesPicked(invoke: Invoke, result: ActivityResult) {
+        val uris = JSArray()
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            val clip = data.clipData
+            if (clip != null) {
+                for (i in 0 until clip.itemCount) uris.put(clip.getItemAt(i).uri.toString())
+            } else {
+                data.data?.let { uris.put(it.toString()) }
+            }
+        }
+        invoke.resolve(JSObject().apply { put("uris", uris) })
     }
 
     @Command

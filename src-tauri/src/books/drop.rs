@@ -52,8 +52,39 @@ struct Hover {
 #[derive(Serialize, Clone, Default)]
 struct Dropped {
     added: Vec<BookEntry>,
+    /// Copied into the folder open in My files; the rescan adds the books.
+    copied: Vec<String>,
+    /// Names of books already in the library, so not copied.
+    already: Vec<String>,
     skipped: Vec<String>,
     failed: Vec<String>,
+}
+
+/// The folder open in My files, if a drop should go there.
+fn drop_target(app: &AppHandle) -> Option<(i64, String)> {
+    let target = app.try_state::<crate::library::my_files::DropTarget>()?;
+    target.0.lock().ok()?.clone()
+}
+
+/// A drop on My files: copy the books into the open folder.
+async fn copy_all(
+    app: &AppHandle,
+    (folder_id, dir): (i64, String),
+    books: Vec<PathBuf>,
+    out: &mut Dropped,
+) {
+    let sources = books.iter().map(|p| p.display().to_string()).collect();
+    match crate::library::my_files::commands::copy_in(app.clone(), folder_id, dir, sources).await {
+        Ok(added) => {
+            out.copied = added.added;
+            out.already = added.already.into_iter().map(|(name, _)| name).collect();
+            out.failed.extend(added.skipped);
+        }
+        Err(e) => {
+            log::error!("DROP_COPY_FAILED: {e}");
+            out.failed.extend(books.iter().map(|p| name_of(p)));
+        }
+    }
 }
 
 fn hover(app: &AppHandle, books: Option<usize>) {
@@ -68,6 +99,11 @@ async fn add_all(app: AppHandle, paths: Vec<PathBuf>) {
         skipped: sorted.skipped,
         ..Dropped::default()
     };
+    if let Some(target) = drop_target(&app) {
+        copy_all(&app, target, sorted.books, &mut out).await;
+        emit_dropped(&app, out);
+        return;
+    }
     for path in sorted.books {
         match add_opened(app.clone(), path.display().to_string()).await {
             Ok(book) => out.added.push(book),
@@ -77,9 +113,15 @@ async fn add_all(app: AppHandle, paths: Vec<PathBuf>) {
             }
         }
     }
+    emit_dropped(&app, out);
+}
+
+fn emit_dropped(app: &AppHandle, out: Dropped) {
     log::info!(
-        "DROP added {}, skipped {}, failed {}",
+        "DROP added {}, copied {}, already {}, skipped {}, failed {}",
         out.added.len(),
+        out.copied.len(),
+        out.already.len(),
         out.skipped.len(),
         out.failed.len()
     );

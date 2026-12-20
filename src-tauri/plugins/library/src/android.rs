@@ -12,6 +12,11 @@ use crate::{
     TreeListing, TreeSaved, UriArgs, WebArgs,
 };
 
+use crate::{
+    CopyIntoArgs, CreateFolderArgs, DocUri, InTreeArgs, MoveDocumentArgs, PickedMany,
+    RenameDocumentArgs,
+};
+
 const PLUGIN_IDENTIFIER: &str = "com.readmax.library";
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -165,6 +170,35 @@ impl<R: Runtime> Library<R> {
     /// Copies a file or a document into a tree; returns the name it got.
     pub fn copy_into_tree(&self, args: CopyIntoTreeArgs) -> Result<TreeSaved> {
         Ok(self.0.run_mobile_plugin("copyIntoTree", args)?)
+    }
+
+    // My files. Each blocks on the provider; run them off the main thread.
+
+    pub fn create_folder(&self, args: CreateFolderArgs) -> Result<DocUri> {
+        Ok(self.0.run_mobile_plugin("createFolder", args)?)
+    }
+
+    pub fn rename_document(&self, args: RenameDocumentArgs) -> Result<DocUri> {
+        Ok(self.0.run_mobile_plugin("renameDocument", args)?)
+    }
+
+    pub fn move_document(&self, args: MoveDocumentArgs) -> Result<DocUri> {
+        Ok(self.0.run_mobile_plugin("moveDocument", args)?)
+    }
+
+    pub fn delete_in_tree(&self, args: InTreeArgs) -> Result<()> {
+        let _: Released = self.0.run_mobile_plugin("deleteInTree", args)?;
+        Ok(())
+    }
+
+    pub fn copy_into(&self, args: CopyIntoArgs) -> Result<DocUri> {
+        Ok(self.0.run_mobile_plugin("copyInto", args)?)
+    }
+
+    /// Several files, read once: Readmax copies them at once, so no lasting
+    /// access is kept.
+    pub fn pick_files(&self) -> Result<PickedMany> {
+        Ok(self.0.run_mobile_plugin("pickFiles", ())?)
     }
 
     pub fn delete_document(&self, args: UriArgs) -> Result<()> {

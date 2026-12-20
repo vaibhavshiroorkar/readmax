@@ -31,6 +31,10 @@ pub use models::{
     SharePairArgs, SharePaired, SiteArgs, SiteBounds, SiteVisible, StartInArgs, TokenArgs,
     TreeDownloadArgs, TreeListing, TreeSaved, UriArgs, WebArgs,
 };
+pub use models::{
+    CopyIntoArgs, CreateFolderArgs, DocUri, InTreeArgs, MoveDocumentArgs, PickedMany,
+    RenameDocumentArgs,
+};
 
 /// Access the plugin from any Tauri manager (app, window, webview).
 pub trait LibraryExt<R: Runtime> {

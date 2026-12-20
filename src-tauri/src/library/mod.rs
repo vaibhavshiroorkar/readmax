@@ -7,6 +7,7 @@ pub mod commands;
 pub mod covers;
 pub mod meta;
 pub mod models;
+pub mod my_files;
 pub mod rules;
 pub mod scan;
 pub mod series;

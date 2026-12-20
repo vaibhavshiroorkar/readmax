@@ -55,6 +55,7 @@ pub fn run() {
             tauri::Manager::manage(app, catalog::Http::new()?);
             #[cfg(desktop)]
             tauri::Manager::manage(app, internet::Internet::default());
+            tauri::Manager::manage(app, library::my_files::DropTarget::default());
             #[cfg(desktop)]
             tauri::Manager::manage(app, share::commands::ShareState::default());
             library::setup(app)
@@ -116,6 +117,14 @@ pub fn run() {
             sync::sync_apply_library,
             library::commands::library_books,
             library::commands::library_files,
+            library::my_files::commands::files_locations,
+            library::my_files::commands::files_list,
+            library::my_files::commands::files_new_folder,
+            library::my_files::commands::files_rename,
+            library::my_files::commands::files_move,
+            library::my_files::commands::files_delete,
+            library::my_files::commands::files_add,
+            library::my_files::commands::files_drop_target,
             library::commands::library_folders,
             library::commands::pick_library_folder,
             library::commands::add_picked_folder,

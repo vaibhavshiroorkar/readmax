@@ -5,6 +5,7 @@ mod book_sync;
 mod books;
 mod groups;
 mod library;
+mod my_files;
 #[cfg(desktop)]
 mod share;
 mod sync;

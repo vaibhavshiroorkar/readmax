@@ -256,3 +256,60 @@ pub struct DeviceState {
     pub metered: bool,
     pub free_bytes: u64,
 }
+
+// My files: changes inside a folder tree. `tree` is the library folder's
+// tree URI, on which Kotlin checks the write grant; `dir` and `uri` are
+// documents under it.
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CreateFolderArgs {
+    pub tree: String,
+    pub dir: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RenameDocumentArgs {
+    pub tree: String,
+    pub uri: String,
+    pub name: String,
+}
+
+/// Moves `uri` from the folder `from` into `to`, which may be in another
+/// tree (`to_tree`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MoveDocumentArgs {
+    pub tree: String,
+    pub uri: String,
+    pub from: String,
+    pub to_tree: String,
+    pub to: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct InTreeArgs {
+    pub tree: String,
+    pub uri: String,
+}
+
+/// A file to copy into the folder `dir` of a tree.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CopyIntoArgs {
+    pub from: String,
+    pub tree: String,
+    pub dir: String,
+    pub name: String,
+}
+
+/// The document a change made or moved.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DocUri {
+    pub uri: String,
+}
+
+/// Files picked in the system picker; empty when the user cancelled.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PickedMany {
+    pub uris: Vec<String>,
+}

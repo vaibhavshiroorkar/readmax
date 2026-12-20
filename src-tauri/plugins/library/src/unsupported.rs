@@ -10,6 +10,10 @@ use crate::{
     GoogleToken, HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
     TokenArgs, TreeDownloadArgs, TreeListing, TreeSaved, UriArgs,
 };
+use crate::{
+    CopyIntoArgs, CreateFolderArgs, DocUri, InTreeArgs, MoveDocumentArgs, PickedMany,
+    RenameDocumentArgs,
+};
 use crate::{CopyIntoTreeArgs, DeviceState, DriveDownloadArgs, DriveUploadArgs, DriveUploaded};
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
@@ -98,6 +102,30 @@ impl<R: Runtime> Library<R> {
 
     pub fn copy_into_tree(&self, _args: CopyIntoTreeArgs) -> Result<TreeSaved> {
         Err(Error::Unsupported("Folder trees"))
+    }
+
+    pub fn create_folder(&self, _args: CreateFolderArgs) -> Result<DocUri> {
+        Err(Error::Unsupported("Folder trees"))
+    }
+
+    pub fn rename_document(&self, _args: RenameDocumentArgs) -> Result<DocUri> {
+        Err(Error::Unsupported("Folder trees"))
+    }
+
+    pub fn move_document(&self, _args: MoveDocumentArgs) -> Result<DocUri> {
+        Err(Error::Unsupported("Folder trees"))
+    }
+
+    pub fn delete_in_tree(&self, _args: InTreeArgs) -> Result<()> {
+        Err(Error::Unsupported("Folder trees"))
+    }
+
+    pub fn copy_into(&self, _args: CopyIntoArgs) -> Result<DocUri> {
+        Err(Error::Unsupported("Folder trees"))
+    }
+
+    pub fn pick_files(&self) -> Result<PickedMany> {
+        Err(Error::Unsupported("Picking several files"))
     }
 
     pub fn delete_document(&self, _args: UriArgs) -> Result<()> {
