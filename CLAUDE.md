@@ -22,6 +22,15 @@
 - `cargo test --lib serve_for_emulator -- --ignored --nocapture` serves a
   test book for Share my library on port 41751 for ten minutes.
 
+- A throwaway debug APK needs its own applicationId (for example
+  `com.readmax.myfiles`), or `adb install` replaces the installed Readmax.
+  Check the id before installing: `aapt2 dump packagename <apk>` (in the
+  SDK's `build-tools`). A hand edit of `gen/android/app/build.gradle.kts`
+  was undone before one build and the APK replaced `com.readmax.app` (seen
+  2026-12-20). Edit, build and `git checkout` that file in one script, or
+  pass `--config '{"identifier":"..."}'` as for Windows (not yet tried on
+  Android).
+
 - To run JavaScript in the app on the emulator (debug APK), forward the
   WebView's DevTools socket and send `Runtime.evaluate` over its WebSocket:
   `adb shell cat /proc/net/unix` names `webview_devtools_remote_<pid>`, then
