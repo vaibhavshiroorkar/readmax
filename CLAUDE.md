@@ -156,6 +156,11 @@
    the local tag, rebase, run `release:prepare` again, and push with
    `+refs/tags/vX.Y.Z`. When other sessions are pushing, ask them to hold
    main first.
+   A push that ends with exit 141 after "All CI steps passed" pushed
+   nothing: git opens the SSH connection before the hook, and GitHub drops
+   it while a slow CI runs (seen on 0.4.40 after 7 minutes). Check with
+   `git ls-remote origin refs/heads/main` and push again; the second CI is
+   faster from its caches.
 5. Watch the Release run by the FULL commit SHA:
    `gh run list --workflow release.yml --commit <full sha>`. A short SHA
    finds nothing. If the Android job fails with "os error 183" under
