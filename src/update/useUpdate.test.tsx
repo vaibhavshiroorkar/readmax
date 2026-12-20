@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { updateSnack } from "./updateSnack";
@@ -19,9 +19,12 @@ vi.mock("../util/log", () => ({
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-let updates: Updates;
+const latest: { current?: Updates } = {};
 function Probe() {
-  updates = useUpdate();
+  const u = useUpdate();
+  useEffect(() => {
+    latest.current = u;
+  });
   return null;
 }
 
@@ -46,28 +49,28 @@ describe("useUpdate", () => {
   it("records when the start-up check answered", async () => {
     check.mockResolvedValue(null);
     await mount();
-    expect(updates.state.kind).toBe("current");
-    expect(updates.version).toBe("0.4.39");
-    expect(updates.checkedAt).not.toBeNull();
-    expect(loadCheckedAt()).toBe(updates.checkedAt);
+    expect(latest.current!.state.kind).toBe("current");
+    expect(latest.current!.version).toBe("0.4.39");
+    expect(latest.current!.checkedAt).not.toBeNull();
+    expect(loadCheckedAt()).toBe(latest.current!.checkedAt);
   });
 
   it("says a dev build is off from the start", async () => {
     vi.stubEnv("DEV", true);
     await mount();
-    expect(updates.state.kind).toBe("off");
-    expect(updates.checkedAt).toBeNull();
+    expect(latest.current!.state.kind).toBe("off");
+    expect(latest.current!.checkedAt).toBeNull();
     expect(check).not.toHaveBeenCalled();
   });
 
   it("puts a failed check in the snackbar and keeps the last time", async () => {
     check.mockResolvedValue(null);
     await mount();
-    const before = updates.checkedAt;
+    const before = latest.current!.checkedAt;
     check.mockRejectedValue(new Error("offline"));
-    await act(() => updates.check());
-    expect(updates.checkedAt).toBe(before);
-    expect(updateSnack(updates.state, vi.fn(), vi.fn())).toMatchObject({
+    await act(() => latest.current!.check());
+    expect(latest.current!.checkedAt).toBe(before);
+    expect(updateSnack(latest.current!.state, vi.fn(), vi.fn())).toMatchObject({
       text: "Could not check for updates: Error: offline",
       tone: "error",
     });
