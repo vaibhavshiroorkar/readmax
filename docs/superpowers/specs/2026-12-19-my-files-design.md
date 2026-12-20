@@ -1,4 +1,4 @@
-# My files as a file manager (design note, 2026-12-19, waiting for approval)
+# My files as a file manager (design note, 2026-12-19, approved 2026-12-20)
 
 The user, 2026-12-19: "My files seems redundant this way. It is supposed to
 emulate PC/mobile files, so you can add to the Readmax folder, with a more
@@ -147,3 +147,21 @@ book, its place in the text, its groups or its places.
   file, new folder, rename, move, delete, and the read-only folder prompt.
 - Windows debug build (`com.readmax.shots`, not the signed-in data folder):
   the same actions, Recycle Bin, a drop onto an open folder.
+
+## Answers (2026-12-20)
+
+Both recommended: deleting the last copy of a book deletes it from the
+library, so sync deletes it on every device; the top level shows the
+library folders only, on PC and phone alike.
+
+## Built differently
+
+- Hold or right-click selects the row instead of opening a menu. One bar
+  then offers Rename, Move, Delete and Details for one row, Move and Delete
+  for several. It stays one line at phone width, so selecting never pushes
+  the list down.
+- Search below the open folder finds books only (through the library's
+  records), not other files: reading every subfolder from disk on each key
+  would be slow on Android.
+- A folder's own size is not shown: it would mean reading every folder
+  under it.

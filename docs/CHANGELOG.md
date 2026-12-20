@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- My files is now a file manager for your library folders. It starts at your folders, the main folder first, with their sizes. Open a folder to see its files and folders with type, size, date and how far you have read. Sort by any column.
+- In My files, + adds book files into the open folder or makes a new folder. Hold a row (right-click on a PC) to rename, move or delete files and folders on disk. A renamed or moved book keeps its place, groups and places. Deleting the last copy of a book removes it from your library on every device. On a PC, deletes go to the Recycle Bin.
+- On a PC, books dropped on Readmax while My files shows a folder are copied into that folder.
+
 ## 0.4.40 (2026-12-20)
 
 - Settings > About has one update card. It shows your version, whether it is up to date and when Readmax last checked, with one button: Check, or Install when a new version is out. A failed check shows at the bottom. A dev build says it does not update.
