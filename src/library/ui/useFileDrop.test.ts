@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { book } from "../testing";
-import { droppedText, hoverText } from "./useFileDrop";
+import { droppedText, hoverText, type Dropped } from "./useFileDrop";
+
+const dropped = (over: Partial<Dropped>): Dropped => ({
+  added: [],
+  copied: [],
+  already: [],
+  skipped: [],
+  failed: [],
+  ...over,
+});
 
 describe("dropping files from File Explorer", () => {
   it("says how many books will be added, or what Readmax takes", () => {
@@ -12,18 +21,33 @@ describe("dropping files from File Explorer", () => {
 
   it("names one added book, counts several, and says what was left out", () => {
     const one = book({ hash: "a", title: "Dune" });
-    expect(droppedText({ added: [one], skipped: [], failed: [] })).toEqual({
+    expect(droppedText(dropped({ added: [one] }))).toEqual({
       notice: "Added Dune.",
       error: null,
     });
-    const said = droppedText({
-      added: [one, book({ hash: "b" })],
-      skipped: ["notes.txt"],
-      failed: ["broken.epub"],
-    });
+    const said = droppedText(
+      dropped({
+        added: [one, book({ hash: "b" })],
+        skipped: ["notes.txt"],
+        failed: ["broken.epub"],
+      }),
+    );
     expect(said.notice).toBe(
       "Added 2 books. Left out notes.txt: Readmax adds EPUB, PDF and CBZ files, and folders through Add books.",
     );
     expect(said.error).toBe("Could not add broken.epub.");
+  });
+
+  it("says what a drop on a folder open in My files copied", () => {
+    expect(
+      droppedText(dropped({ copied: ["Dune.epub"], already: ["Emma.epub"] })),
+    ).toEqual({
+      notice:
+        "Added Dune.epub to the open folder. Emma.epub is already in your library.",
+      error: null,
+    });
+    expect(droppedText(dropped({ copied: ["a.epub", "b.epub"] })).notice).toBe(
+      "Added 2 books to the open folder.",
+    );
   });
 });

@@ -2,12 +2,13 @@ import type { ComponentProps } from "react";
 import { CatalogsView } from "../../catalog/CatalogsView";
 import { InternetView } from "../../internet/InternetView";
 import { SettingsView } from "../../settings/SettingsView";
+import type { Snackbar } from "../../ui/Snackbar";
 import type { Updates } from "../../update/useUpdate";
+import { MyFiles } from "../files/MyFiles";
 import type { LibraryState } from "../useLibrary";
 import { BookViews } from "./BookViews";
 import { FoldersView } from "./FoldersView";
 import { useGroupMotion } from "./groupMotion";
-import { MyFiles } from "./MyFiles";
 import type { LibraryView } from "./useLibraryView";
 
 type BookProps = ComponentProps<typeof BookViews>;
@@ -18,6 +19,8 @@ export function LibraryPage({
   updates,
   noLibrary,
   covered,
+  onAddFolder,
+  snack,
   ...actions
 }: Omit<BookProps, "dir"> & {
   lv: LibraryView;
@@ -26,6 +29,8 @@ export function LibraryPage({
   noLibrary: boolean;
   /** The side menu is open over the page. */
   covered: boolean;
+  onAddFolder: () => void;
+  snack: Pick<Snackbar, "show" | "dismiss">;
 }) {
   const { view, setView } = lv;
   const path = lv.node?.path ?? null;
@@ -53,11 +58,13 @@ export function LibraryPage({
     case "files":
       return (
         <MyFiles
-          books={lv.books}
-          folders={lib.folders}
+          books={lib.books ?? []}
           search={lv.search}
           onOpen={actions.onOpen}
           onDetails={actions.onDetails}
+          onAddFolder={onAddFolder}
+          onChanged={lib.reload}
+          snack={snack}
         />
       );
     default:

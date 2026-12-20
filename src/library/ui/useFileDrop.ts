@@ -8,6 +8,10 @@ import { logFailure } from "../../util/log";
 
 export interface Dropped {
   added: BookEntry[];
+  /** Copied into the folder open in My files; a rescan adds the books. */
+  copied: string[];
+  /** Already in the library, so not copied. */
+  already: string[];
   /** Folders and files Readmax does not open. */
   skipped: string[];
   failed: string[];
@@ -31,6 +35,12 @@ export function droppedText(d: Dropped): {
   if (d.added.length === 1) parts.push(`Added ${displayTitle(d.added[0])}.`);
   else if (d.added.length > 1)
     parts.push(`Added ${plural(d.added.length, "book")}.`);
+  if (d.copied.length === 1)
+    parts.push(`Added ${d.copied[0]} to the open folder.`);
+  else if (d.copied.length > 1)
+    parts.push(`Added ${plural(d.copied.length, "book")} to the open folder.`);
+  for (const name of d.already)
+    parts.push(`${name} is already in your library.`);
   if (d.skipped.length)
     parts.push(
       `Left out ${d.skipped.length === 1 ? d.skipped[0] : plural(d.skipped.length, "item")}: Readmax adds EPUB, PDF and CBZ files, and folders through Add books.`,

@@ -170,7 +170,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     useFileDrop(
       (d) =>
         void attempt("DROP_FAILED", async () => {
-          if (d.added.length) {
+          if (d.added.length || d.copied.length) {
             bookSyncSoon();
             await lib.reload();
             setView({ kind: view.kind === "files" ? "files" : "all" });
@@ -223,6 +223,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const showAdd =
     (view.kind !== "settings" || inFolders) &&
     view.kind !== "internet" &&
+    // My files has its own +: add files or a folder where it is.
+    view.kind !== "files" &&
     !selecting &&
     !drawer;
 
@@ -304,6 +306,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onGroupMenu={groupMenu.show}
           run={run}
           covered={drawer}
+          onAddFolder={() => void addFolder()}
+          snack={snack}
         />
       </main>
       {showAdd && (
