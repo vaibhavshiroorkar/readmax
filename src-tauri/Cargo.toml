@@ -1,6 +1,6 @@
 [package]
 name = "readmax"
-version = "0.4.40"
+version = "0.4.41"
 description = "A cross-platform ebook, PDF and comic reader"
 authors = ["Readmax contributors"]
 edition = "2024"
