@@ -1,7 +1,7 @@
 # Library redesign: a flat All books, a Shelf for groups
 
-Requested 2026-12-19 from the phone. Status: waiting for the user's approval
-(open questions at the end).
+Requested 2026-12-19 from the phone. Status: on hold (the user, 2026-12-20),
+not approved; the open questions at the end are unanswered.
 
 ## Why
 
