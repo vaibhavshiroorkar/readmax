@@ -179,6 +179,10 @@ The user: "during setup ask for main folder or if possible create a main folder 
 
 - [x] **Messages at the bottom.** "Remove text from top in mobile view, it shifts everything." The library's notice and error lines and the update banner move into one snackbar at the bottom that floats over the page; the reader's sync notice and errors use it too. Released in 0.4.39.
 
+## Requested 2026-12-20: a clean app
+
+- [ ] **Clean app.** "Improve Check for updates button, clean up redundant text, improve settings section, and basically make the app clean." [Design note](superpowers/specs/2026-12-20-clean-app-design.md), approved 2026-12-20. Built: one update card in About (last checked time, dev builds say so, failures in the snackbar); Settings in two groups with Pages and taps and Reading screen merged; rare Text and Folders options under More; shorter text in Settings, Account, Online library, Internet and empty places.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
