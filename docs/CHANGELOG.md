@@ -10,6 +10,8 @@
 
 ## 0.4.40 (2026-12-20)
 
+Not published on its own: its release run failed on the build PC. These changes reached you in 0.4.41.
+
 - Settings > About has one update card. It shows your version, whether it is up to date and when Readmax last checked, with one button: Check, or Install when a new version is out. A failed check shows at the bottom. A dev build says it does not update.
 - Settings is shorter. Reading pages come first (Text, Colours, Pages), then Folders, the PC pages and About. Pages and taps and Reading screen are now one Pages page. Rare options sit under More: text weight, indents, paragraph, word and letter spacing on Text, and what to leave out on Folders. Every option is still there.
 - Shorter notes and labels across Settings, Account, Online library and Internet. Folders shows "scanned 10 minutes ago" instead of a full date.
