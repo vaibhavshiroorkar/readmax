@@ -217,7 +217,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const place = lv.place;
   // Inside a place, the path starts at the place's own group.
   const root = place && lv.node ? placeRoot(place, lv.node.path) : null;
-  // Folders and rules says "Use + to add a folder", so + stays on that page.
+  // Folders says "Use + to add a folder", so + stays on that page.
   const inFolders = view.kind === "settings" && view.category === "folders";
   // The Internet tab's site would cover +.
   const showAdd =

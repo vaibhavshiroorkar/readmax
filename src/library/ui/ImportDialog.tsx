@@ -68,7 +68,7 @@ export function ImportDialog({
         </p>
       )}
       <p className="import-note">
-        Change what is left out in Settings, Folders and rules.
+        Change what is left out in Settings, Folders.
       </p>
 
       <div className="import-actions">

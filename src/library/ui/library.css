@@ -59,7 +59,7 @@
 }
 
 /* Controls. The Settings page shows the reader sheets' own controls, so
-   these defaults stay out of it, except on Folders and rules, which is a
+   these defaults stay out of it, except on Folders, which is a
    library page shown as a settings category. :where keeps their weight
    unchanged. */
 .lib button:where(:not(.settings *), .folders *),
@@ -846,20 +846,15 @@
   margin-top: 1rem;
 }
 
-/* Folders and rules */
+/* Folders */
 .folders {
   display: grid;
-  gap: 2.5rem;
+  gap: 1.25rem;
   max-width: 46rem;
 }
 
-.folders h2 {
-  margin: 0;
-  font-size: 1.3rem;
-  font-weight: 600;
-}
-
 .folders-note {
+  margin: 0 0 0.75rem;
   color: var(--ink-soft);
   line-height: 1.5;
 }

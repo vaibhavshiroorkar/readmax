@@ -43,8 +43,7 @@ export function SaveTarget({ target }: { target: Folder | null }) {
     );
   return (
     <p className="catalog-target">
-      Saves to {displayPath(target.path)}, your main folder. Change it in
-      Settings, Folders and rules.
+      Saves to {displayPath(target.path)}. Change it in Settings, Folders.
     </p>
   );
 }

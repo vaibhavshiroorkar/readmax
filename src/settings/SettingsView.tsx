@@ -40,7 +40,7 @@ export function SettingsView({
   updates: Updates;
   category: SettingsCategory | undefined;
   onCategory: (category: SettingsCategory) => void;
-  /** Folders and rules needs the library's state, which the caller holds. */
+  /** Folders needs the library's state, which the caller holds. */
   foldersPage: ReactNode;
 }) {
   const [reader, setReader] = useState<ReaderSettings>(() => loadSettings());

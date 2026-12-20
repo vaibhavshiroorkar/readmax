@@ -43,10 +43,10 @@ function show(view: View, onView = vi.fn()) {
 }
 
 describe("Sidebar", () => {
-  it("puts Settings directly above Account, and Folders and rules in neither", () => {
+  it("puts Settings directly above Account, and Folders in neither", () => {
     const { labels } = show({ kind: "all" });
     expect(labels.slice(-2)).toEqual(["Settings", "Account"]);
-    expect(labels).not.toContain("Folders and rules");
+    expect(labels).not.toContain("Folders");
   });
 
   it("opens the settings list and the account page", () => {

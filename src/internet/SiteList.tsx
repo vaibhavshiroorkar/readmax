@@ -37,8 +37,7 @@ export function SiteList({
   return (
     <div className="catalog">
       <p className="catalog-intro">
-        Sites you get books from, opened inside Readmax. Books you download go
-        into your library.
+        Sites you get books from, opened inside Readmax.
       </p>
       {sites.length > 0 && (
         <ul className="catalog-list">
@@ -90,7 +89,7 @@ export function SiteList({
             {error}
           </p>
         )}
-        <button type="submit">Add site</button>
+        <button type="submit">Add</button>
       </form>
     </div>
   );

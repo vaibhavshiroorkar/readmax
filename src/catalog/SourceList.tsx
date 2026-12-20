@@ -40,8 +40,8 @@ export function SourceList({
   return (
     <div className="catalog">
       <p className="catalog-intro">
-        Free books from OPDS catalogs, including your own Calibre, Kavita or
-        Komga server.
+        Free books from OPDS catalogs, such as your own Calibre, Kavita or
+        Komga.
       </p>
       <ul className="catalog-list">
         {sources.map((s) => (
@@ -107,7 +107,7 @@ export function SourceList({
             {error}
           </p>
         )}
-        <button type="submit">Add catalog</button>
+        <button type="submit">Add</button>
       </form>
       {isAndroid && <PairForm onPaired={onChange} />}
     </div>
