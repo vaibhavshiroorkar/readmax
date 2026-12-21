@@ -61,7 +61,9 @@ pub fn auth_url(
         // A refresh token, so the PC stays signed in across restarts.
         .append_pair("access_type", "offline")
         // Google sends a refresh token only with consent; ask every time.
-        .append_pair("prompt", "consent");
+        // The account list too: a switch must not reuse the browser's
+        // signed-in account.
+        .append_pair("prompt", "select_account consent");
     url.into()
 }
 
@@ -134,6 +136,8 @@ mod tests {
         assert_eq!(q["redirect_uri"], "http://127.0.0.1:5000");
         assert_eq!(q["state"], "st");
         assert_eq!(q["access_type"], "offline");
+        // The account list every time, so a switch can pick another one.
+        assert_eq!(q["prompt"], "select_account consent");
     }
 
     #[test]

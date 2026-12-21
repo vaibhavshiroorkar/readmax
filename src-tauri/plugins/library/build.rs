@@ -9,6 +9,7 @@ const COMMANDS: &[&str] = &[
     "install_apk",
     "google_authorize",
     "google_clear_token",
+    "google_choose_account",
     "register_listener",
     "remove_listener",
 ];

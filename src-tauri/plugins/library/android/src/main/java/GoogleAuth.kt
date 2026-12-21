@@ -1,6 +1,9 @@
 package com.readmax.library
 
+import android.accounts.Account
+import android.accounts.AccountManager
 import android.app.Activity
+import android.content.Intent
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
@@ -21,13 +24,26 @@ object GoogleAuth {
 
     fun client(activity: Activity) = Identity.getAuthorizationClient(activity)
 
-    fun request(books: Boolean): AuthorizationRequest =
+    /** `account`: the Google account by email; null lets Play services
+     *  choose, as at first sign-in. */
+    fun request(books: Boolean, account: String?): AuthorizationRequest =
         AuthorizationRequest.builder()
             .setRequestedScopes(
                 if (books) listOf(Scope(DRIVE_APPDATA), Scope(DRIVE_FILE))
                 else listOf(Scope(DRIVE_APPDATA)),
             )
+            .apply { if (account != null) setAccount(Account(account, GOOGLE)) }
             .build()
+
+    const val GOOGLE = "com.google"
+
+    /** Android's own account list, Google accounts only, shown even when
+     *  there is one: a switch must let the user pick, or add, another.
+     *  Choosing needs no permission (AccountManager docs). */
+    fun chooseIntent(): Intent =
+        AccountManager.newChooseAccountIntent(
+            null, null, arrayOf(GOOGLE), null, null, null, null,
+        )
 
     /** The consent screen lets people untick the scope; sync needs it. */
     fun hasDriveScope(result: AuthorizationResult): Boolean =

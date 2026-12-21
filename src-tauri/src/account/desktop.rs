@@ -24,10 +24,20 @@ struct Cached {
     expires: Instant,
 }
 
+/// A sign-in that is not in use yet: the account a switch is moving to.
+struct Held {
+    refresh: String,
+    access: String,
+    expires_in: u64,
+}
+
 pub struct Account {
     store: TokenStore,
     http: reqwest::Client,
     cache: Mutex<Option<Cached>>,
+    /// A switch keeps the chosen account here until the user goes on; the
+    /// account in Credential Manager stays the one in use until then.
+    held: Mutex<Option<Held>>,
     cancel: Arc<AtomicBool>,
 }
 
@@ -50,12 +60,17 @@ impl Account {
             .timeout(Duration::from_secs(30))
             .build()
             .map_err(|e| internal("HTTP client", e))?;
-        Ok(Self {
-            store: TokenStore::new(store),
+        Ok(Self::with_store(TokenStore::new(store), http))
+    }
+
+    fn with_store(store: TokenStore, http: reqwest::Client) -> Self {
+        Self {
+            store,
             http,
             cache: Mutex::new(None),
+            held: Mutex::new(None),
             cancel: Arc::new(AtomicBool::new(false)),
-        })
+        }
     }
 
     pub fn signed_in(&self) -> Result<bool> {
@@ -72,6 +87,77 @@ impl Account {
 
     /// `books`: also ask for the Readmax folder in My Drive (book sync).
     pub async fn sign_in(&self, books: bool) -> Result<()> {
+        let held = self.authorize(books).await?;
+        self.store
+            .set(&held.refresh)
+            .map_err(|e| internal("saving to Credential Manager", e))?;
+        self.remember(held.access, held.expires_in);
+        log::info!("ACCOUNT signed in on this PC");
+        Ok(())
+    }
+
+    /// A switch, step one: the browser sign-in, for an account the user
+    /// picks, kept apart. Returns its access token; the account in use
+    /// stays as it is until `switch_commit`.
+    pub async fn switch_begin(&self) -> Result<String> {
+        let held = self.authorize(true).await?;
+        let access = held.access.clone();
+        *self.held.lock().expect("held lock") = Some(held);
+        log::info!("ACCOUNT switch: a second account signed in, not in use yet");
+        Ok(access)
+    }
+
+    /// A switch, step two: the held account becomes the one in use and the
+    /// old one's access is cancelled at Google. Returns whether Google
+    /// confirmed that.
+    pub async fn switch_commit(&self) -> Result<bool> {
+        let old = self.take_over()?;
+        let revoked = match old {
+            Some(old) => self.revoke(&old).await,
+            None => true,
+        };
+        log::info!("ACCOUNT switched account on this PC (old revoked: {revoked})");
+        Ok(revoked)
+    }
+
+    /// Drops the held account and cancels its access; nothing else changes.
+    pub async fn switch_cancel(&self) -> Result<()> {
+        if let Some(refresh) = self.drop_held() {
+            self.revoke(&refresh).await;
+            log::info!("ACCOUNT switch cancelled; the account in use is unchanged");
+        }
+        Ok(())
+    }
+
+    /// Forgets the held account; returns its refresh token, for revoking.
+    fn drop_held(&self) -> Option<String> {
+        self.held
+            .lock()
+            .expect("held lock")
+            .take()
+            .map(|h| h.refresh)
+    }
+
+    /// Saves the held account as the one in use; returns the old refresh
+    /// token, for revoking.
+    fn take_over(&self) -> Result<Option<String>> {
+        let held =
+            self.held.lock().expect("held lock").take().ok_or_else(|| {
+                Error::Internal("No account is waiting to be switched to.".into())
+            })?;
+        let old = self
+            .store
+            .get()
+            .map_err(|e| internal("Credential Manager", e))?;
+        self.store
+            .set(&held.refresh)
+            .map_err(|e| internal("saving to Credential Manager", e))?;
+        self.remember(held.access, held.expires_in);
+        Ok(old)
+    }
+
+    /// The browser sign-in and the code exchange; stores nothing.
+    async fn authorize(&self, books: bool) -> Result<Held> {
         let client = client()?;
         let pkce = Pkce::new().map_err(|e| internal("random numbers", e))?;
         let state = pkce::random_token().map_err(|e| internal("random numbers", e))?;
@@ -117,12 +203,11 @@ impl Account {
                 "Google sent no refresh token, so the sign-in would not last. Try again.".into(),
             )
         })?;
-        self.store
-            .set(&refresh)
-            .map_err(|e| internal("saving to Credential Manager", e))?;
-        self.remember(tokens.access_token, tokens.expires_in);
-        log::info!("ACCOUNT signed in on this PC");
-        Ok(())
+        Ok(Held {
+            refresh,
+            access: tokens.access_token,
+            expires_in: tokens.expires_in,
+        })
     }
 
     /// A valid access token, or None when not signed in. A refresh token that
@@ -175,10 +260,17 @@ impl Account {
         let Some(refresh) = refresh else {
             return Ok(true);
         };
-        let revoked = match self
+        let revoked = self.revoke(&refresh).await;
+        log::info!("ACCOUNT signed out on this PC (revoked at Google: {revoked})");
+        Ok(revoked)
+    }
+
+    /// Asks Google to cancel a token. False when Google did not confirm.
+    async fn revoke(&self, token: &str) -> bool {
+        match self
             .http
             .post(google::REVOKE_URL)
-            .form(&[("token", refresh.as_str())])
+            .form(&[("token", token)])
             .send()
             .await
         {
@@ -194,9 +286,7 @@ impl Account {
                 log::warn!("ACCOUNT could not reach Google to revoke the token: {e}");
                 false
             }
-        };
-        log::info!("ACCOUNT signed out on this PC (revoked at Google: {revoked})");
-        Ok(revoked)
+        }
     }
 
     fn forget(&self) -> Result<()> {
@@ -282,4 +372,53 @@ fn answer(mut stream: TcpStream, state: &str) -> Result<Redirect> {
     };
     stream.write_all(reply.as_bytes())?;
     Ok(redirect)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn account() -> Account {
+        let store = TokenStore::new(keyring_core::mock::Store::new().unwrap());
+        Account::with_store(store, reqwest::Client::new())
+    }
+
+    fn hold(a: &Account, refresh: &str) {
+        *a.held.lock().unwrap() = Some(Held {
+            refresh: refresh.into(),
+            access: format!("access-{refresh}"),
+            expires_in: 3600,
+        });
+    }
+
+    #[test]
+    fn a_held_account_is_not_in_use_until_taken_over() {
+        let a = account();
+        a.store.set("old").unwrap();
+        hold(&a, "new");
+        assert_eq!(a.store.get().unwrap().as_deref(), Some("old"));
+        assert_eq!(a.take_over().unwrap().as_deref(), Some("old"));
+        assert_eq!(a.store.get().unwrap().as_deref(), Some("new"));
+        let cached = a.cache.lock().unwrap();
+        assert_eq!(cached.as_ref().unwrap().token, "access-new");
+    }
+
+    #[test]
+    fn taking_over_without_a_held_account_changes_nothing() {
+        let a = account();
+        a.store.set("old").unwrap();
+        assert!(a.take_over().is_err());
+        assert_eq!(a.store.get().unwrap().as_deref(), Some("old"));
+    }
+
+    #[test]
+    fn cancel_drops_the_held_account_and_keeps_the_old() {
+        let a = account();
+        a.store.set("old").unwrap();
+        assert_eq!(a.drop_held(), None);
+        hold(&a, "new");
+        assert_eq!(a.drop_held().as_deref(), Some("new"));
+        assert!(a.take_over().is_err());
+        assert_eq!(a.store.get().unwrap().as_deref(), Some("old"));
+    }
 }

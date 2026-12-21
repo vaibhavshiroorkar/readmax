@@ -11,6 +11,7 @@ permissions = [
   "allow-install-apk",
   "allow-google-authorize",
   "allow-google-clear-token",
+  "allow-google-choose-account",
   "allow-register-listener",
   "allow-remove-listener",
 ]

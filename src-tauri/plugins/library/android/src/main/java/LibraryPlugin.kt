@@ -147,6 +147,8 @@ class AuthorizeArgs {
     var interactive: Boolean = false
     /** Also ask for the Readmax folder in My Drive (book sync). */
     var books: Boolean = false
+    /** The Google account, by email; null lets Play services choose. */
+    var account: String? = null
 }
 
 @InvokeArg
@@ -418,7 +420,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun googleAuthorize(invoke: Invoke) {
         val args = invoke.parseArgs(AuthorizeArgs::class.java)
-        GoogleAuth.client(activity).authorize(GoogleAuth.request(args.books))
+        GoogleAuth.client(activity).authorize(GoogleAuth.request(args.books, args.account))
             .addOnSuccessListener { result ->
                 val pending = result.pendingIntent
                 when {
@@ -454,6 +456,23 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
             !GoogleAuth.hasDriveScope(auth) -> invoke.reject(GoogleAuth.SCOPE_MISSING)
             else -> resolveToken(invoke, auth.accessToken)
         }
+    }
+
+    /** Android's account picker, for a switch: the chosen email, or null
+     *  when the user backs out. */
+    @Command
+    fun googleChooseAccount(invoke: Invoke) {
+        startActivityForResult(invoke, GoogleAuth.chooseIntent(), "onAccountChosen")
+    }
+
+    @ActivityCallback
+    fun onAccountChosen(invoke: Invoke, result: ActivityResult) {
+        val name = if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME)
+        } else {
+            null
+        }
+        invoke.resolve(JSObject().apply { put("account", name ?: JSONObject.NULL) })
     }
 
     private fun resolveToken(invoke: Invoke, token: String?) {
