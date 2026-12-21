@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  addPlace,
+  addToPlace,
+  mergePlaces,
+  orderInPlace,
+  orderPlaceGroups,
+  type Place,
+} from "../library/places";
 import type { DriveFile } from "./drive";
+import { syncPlaces } from "./placesSync";
 import {
   ACCOUNT_CACHE_KEYS,
   carryFiles,
@@ -375,5 +384,57 @@ describe("switching", () => {
     });
     await expect(switchAccount(d)).rejects.toThrow("no");
     expect(accounts.old.body("moved.json")).toBe(before);
+  });
+
+  it("brings places to the new account with their order", async () => {
+    /** A place with two groups and its books, all put in a hand order. */
+    const ordered = (name: string) => {
+      let places = addPlace([], name, 1);
+      const id = places[0].id;
+      const folders = ["A", "B"].map((path) => ({ path, books: ["x", "y"] }));
+      places = addToPlace(places, id, { books: ["1", "2"], folders }, 2);
+      places = orderPlaceGroups(places, id, ["B", "A"], 3);
+      places = orderInPlace(places, id, null, ["2", "1"], 4);
+      return orderInPlace(places, id, "A", ["y", "x"], 5);
+    };
+    const accounts = twoAccounts({});
+    const sync = (
+      token: string,
+      device: string,
+      own: Place[],
+      storage = memoryStorage(),
+    ) => {
+      let after = own;
+      return syncPlaces({
+        token,
+        device,
+        storage,
+        drive: {
+          ...accounts.store,
+          listFiles: async (t, prefix) =>
+            (await accounts.store.listAll(t)).filter((f) =>
+              f.name.startsWith(prefix),
+            ),
+        },
+        apply: (remote) => (after = mergePlaces(own, ...remote)),
+      }).then(() => after);
+    };
+    const pc = ordered("Pc place");
+    const phone = ordered("Phone place");
+    const storage = memoryStorage();
+    await sync("old-token", "phone", phone);
+    const both = await sync("old-token", "pc", pc, storage);
+
+    await switchAccount(deps(accounts, { storage }));
+    // The phone has not switched: its place comes from the copied file.
+    const carried = await sync("new-token", "tablet", []);
+    expect(carried).toEqual(phone);
+    await sync("new-token", "pc", both, storage);
+    const byName = (places: Place[]) =>
+      [...places].sort((a, b) => a.name.localeCompare(b.name));
+    const onNew = byName(await sync("new-token", "laptop", []));
+    expect(onNew).toEqual([...pc, ...phone]);
+    expect(onNew[0].order).toEqual({ "": ["2", "1"], a: ["y", "x"] });
+    expect(onNew[0].folders.map((f) => f.path)).toEqual(["B", "A"]);
   });
 });

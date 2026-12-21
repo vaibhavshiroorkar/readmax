@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DriveBook, LocalBook } from "./plan";
 import type { DriveFile } from "../drive";
-import { buildLibraryFile } from "./libraryFile";
+import { buildLibraryFile, parseLibraryFile } from "./libraryFile";
 
 const network = vi.hoisted(() => ({
   files: new Map<string, DriveFile & { body: string }>(),
@@ -35,12 +35,15 @@ vi.mock("./driveBooks", () => ({
   trash: network.trash,
 }));
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: async (cmd: string) => {
+  invoke: async (cmd: string, args?: { hash?: string }) => {
     if (cmd === "book_sync_library")
       return { books: network.local, deleted: [] };
     if (cmd === "book_sync_device") return { metered: false, freeBytes: null };
     network.moves.push(cmd);
-    if (cmd === "book_sync_upload") network.books.push(copy);
+    if (cmd === "book_sync_upload") {
+      const sent = network.local.find((b) => b.hash === args?.hash)!;
+      network.books.push({ ...copy, hash: sent.hash, name: sent.name });
+    }
     if (cmd === "book_sync_download") network.local.push(book);
   },
 }));
@@ -135,6 +138,32 @@ describe("book sync with progress sync off", () => {
       "book_sync_upload",
       "create library-pc.json",
     ]);
+    expect(network.trash).not.toHaveBeenCalled();
+  });
+
+  it("sends Kindle and FictionBook books to a new account too", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    const { forgetAccountCaches } = await import("../switchAccount");
+    const formats = ["mobi", "azw", "azw3", "fb2", "fbz"];
+    network.local = formats.map((format) => ({
+      ...book,
+      hash: `hash-${format}`,
+      name: `book.${format}`,
+      format,
+    }));
+    await bookSyncNow();
+    forgetAccountCaches(localStorage);
+    network.files.clear();
+    network.books = [];
+    network.moves = [];
+    await bookSyncNow();
+    await bookSyncNow();
+    expect(network.books.map((b) => b.name).sort()).toEqual(
+      formats.map((f) => `book.${f}`).sort(),
+    );
+    const list = parseLibraryFile(network.files.get("library-pc.json")!.body);
+    expect(list.books.map((b) => b.format).sort()).toEqual([...formats].sort());
+    expect(list.books.every((b) => !b.deleted)).toBe(true);
     expect(network.trash).not.toHaveBeenCalled();
   });
 
