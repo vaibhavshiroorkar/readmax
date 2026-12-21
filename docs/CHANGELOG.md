@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.49 (2026-12-22)
+
 - Swipe to turn PDF and comic pages, as in other books. The page follows your finger when page turn animation is on.
 - Page turns in long chapters end sooner: Readmax no longer measures the whole chapter after each turn to find where you are.
 - The first-launch folder sheet on Android says what to do with books loose in Download: move them into a folder inside it, then choose that folder. Android does not let apps use Download itself.
