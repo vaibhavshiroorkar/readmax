@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Readmax on the web: open an EPUB, PDF or CBZ in your browser at https://readmax.shiroorkar.com/app/, with nothing to install. It keeps your place and settings in that browser.
+
 ## 0.4.41 (2026-12-20)
 
 - My files is now a file manager for your library folders. It starts at your folders, the main folder first, with their sizes. Open a folder to see its files and folders with type, size, date and how far you have read. Sort by any column.
