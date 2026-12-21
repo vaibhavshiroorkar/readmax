@@ -210,6 +210,10 @@ The user: "during setup ask for main folder or if possible create a main folder 
 - [x] **Device names.** Each device writes `device-<id>.json` (model from the WebView's user agent on Android, the PC name on Windows, "test build" for debug builds or another app id). Account lists devices by name with last seen and "This device"; tap to rename (`names.json`) or remove (deletes that device's files; it comes back if it syncs again; this device and the main device cannot be removed). Devices not seen for 30 days sit under Older devices. Direction uses the same names. Released in 0.4.46.
 - Verified for all five: unit tests (`devices.test.ts` against a fake Drive for naming, old devices, removal and publishing; `SyncSection.test.ts` for the status line; each failed first) and all 517 page tests; the browser at phone width, dark and light, with a mocked backend (chips take the theme ink, rows 56px or 62px with a help line, Account layout, rename, Older devices, removing an old device deleted exactly its two files, this device published "Pixel 8" from the user agent); a debug APK on the emulator as `com.readmax.quickfix` (chips readable in dark and light, even Pages rows, `device_info` says test build, the user agent carries the model). Not checked on the emulator: the signed-in Account page (the emulator has no Google sign-in).
 
+## Requested 2026-12-19: feature gaps, F1
+
+- [ ] **Open with Readmax.** A book from Telegram, Gmail, a browser download or File Explorer opens straight in Readmax. Built: Rust takes the sources itself (`src-tauri/src/books/incoming.rs`): the Windows command line and the single-instance hand-over, or Android VIEW and SEND intents caught in `LibraryPlugin.kt`; only `content://` URIs from other apps, only book names. The book opens in the reader, which offers Add to library (a copy into the main folder) when it is in no library folder. The installer adds Readmax to Open with for EPUB, PDF and CBZ without taking the default (`src-tauri/windows/open-with.nsh`).
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.

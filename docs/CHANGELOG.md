@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open with Readmax. On Windows, right-click a book in File Explorer and choose Open with, Readmax; your default app for EPUB and PDF stays as it is. On Android, tap a book in Files or a download, or share it from Telegram, Gmail and other apps. The book opens straight in the reader, and Add to library keeps a copy in your main folder.
+
 ## 0.4.46 (2026-12-21)
 
 - Every Settings and Account page has the same look: rounded cards with thin dividers, one row height, one heading style, and a readable column on a PC.
