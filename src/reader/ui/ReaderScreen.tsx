@@ -12,6 +12,7 @@ import type {
 import { formatAuthors, fromLanguageMap, realTitle } from "../engine/metadata";
 import { FLASH_MS, refreshDue, setEinkScreen } from "../engine/eink";
 import { openErrorText } from "../engine/openError";
+import { listenForFootnotes } from "../engine/footnotes";
 import {
   clientXInWindow,
   isTapForReader,
@@ -69,6 +70,10 @@ export function ReaderScreen({
   const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
   const sheet = usePresence(panel);
+  useEffect(() => {
+    if (!view || leaving || panel) return;
+    return listenForFootnotes(view, (footnote) => setPanel({ footnote }), jump);
+  }, [view, leaving, panel]);
   // Text selected in the book, offered by the selection bar, and the word
   // the definition sheet shows.
   const [selected, setSelected] = useState<BookSelection | null>(null);
@@ -173,6 +178,7 @@ export function ReaderScreen({
 
   function handleKey(event: KeyboardEvent) {
     if (event.key === "Escape") return setPanel(null);
+    if (panel) return;
     const target = event.target as Element | null;
     if (target?.closest?.("button, input, select, textarea")) return;
     const action = keyAction(event);
@@ -196,7 +202,7 @@ export function ReaderScreen({
 
   // Volume down reads on, volume up goes back, in the book's own direction.
   useReaderMode(!leaving, settings, (next) => {
-    if (!view) return;
+    if (!view || panel) return;
     setChrome(false);
     turn(next ? view.next() : view.prev());
   });

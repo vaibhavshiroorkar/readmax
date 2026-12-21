@@ -212,6 +212,7 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 
 ## M6: Annotations (v0.7.0)
 
+- [x] EPUB footnote popups. Released in 0.4.42.
 - [ ] EPUB highlights and notes, per-book annotation list.
 - [ ] Annotation sync, merged as a set by ID.
 

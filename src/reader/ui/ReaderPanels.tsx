@@ -1,5 +1,4 @@
-// The reader's bottom sheets, one at a time: Define, Contents, Text, Theme
-// and Layout.
+import { Sheet } from "../../ui/Sheet";
 import type { FoliateView, RelocateDetail } from "../engine/foliate";
 import { jumpTo } from "../engine/navigate";
 import type { ReaderSettings } from "../settings/settings";
@@ -38,6 +37,21 @@ export function ReaderPanels({
   const fixed = !!view?.isFixedLayout;
   return (
     <>
+      {sheet.shown && typeof sheet.shown === "object" && (
+        <Sheet title="Footnote" leaving={sheet.leaving} onClose={close}>
+          <div
+            dir="auto"
+            style={{
+              whiteSpace: "pre-line",
+              overflowWrap: "anywhere",
+              fontSize: `${settings.fontSize}%`,
+              lineHeight: settings.lineHeight,
+            }}
+          >
+            {sheet.shown.footnote}
+          </div>
+        </Sheet>
+      )}
       {sheet.shown === "define" && defining && (
         <DefinitionSheet
           word={defining}

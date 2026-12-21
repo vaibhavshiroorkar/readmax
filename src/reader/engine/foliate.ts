@@ -30,6 +30,13 @@ export type RelocateReason =
   "page" | "scroll" | "snap" | "navigation" | "selection" | "anchor";
 
 export interface FoliateBook extends OpeningBook {
+  sections: (OpeningBook["sections"][number] & {
+    createDocument?(): Promise<Document>;
+  })[];
+  resolveHref?(href: string): {
+    index: number;
+    anchor(doc: Document): Element | null;
+  } | null;
   metadata?: { title?: unknown; author?: unknown };
   toc?: TocItem[];
   dir?: string;

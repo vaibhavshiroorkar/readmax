@@ -4,7 +4,8 @@ import type { FoliateView, RelocateDetail } from "../engine/foliate";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Scrubber } from "./ReaderStatus";
 
-export type Panel = "toc" | "text" | "theme" | "layout" | "define" | null;
+export type Panel =
+  "toc" | "text" | "theme" | "layout" | "define" | { footnote: string } | null;
 
 export function ReaderBars({
   shown,
@@ -26,7 +27,7 @@ export function ReaderBars({
   onJump: (move: Promise<unknown>) => void;
 }) {
   const fixed = !!view?.isFixedLayout;
-  const tools: [Exclude<Panel, null>, IconName, string][] = fixed
+  const tools: [Extract<Panel, string>, IconName, string][] = fixed
     ? [
         ["toc", "toc", "Contents"],
         ["theme", "theme", "Theme"],
