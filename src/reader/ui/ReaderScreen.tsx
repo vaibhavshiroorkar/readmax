@@ -13,6 +13,7 @@ import { formatAuthors, fromLanguageMap, realTitle } from "../engine/metadata";
 import { FLASH_MS, refreshDue, setEinkScreen } from "../engine/eink";
 import { openErrorText } from "../engine/openError";
 import { listenForFootnotes } from "../engine/footnotes";
+import { fxlSwipe, type SwipeTurn } from "../engine/fxlSwipe";
 import {
   clientXInWindow,
   isTapForReader,
@@ -24,7 +25,7 @@ import {
 import { loadSettings, saveSettings } from "../settings/settings";
 import { THEMES } from "../settings/themes";
 import { textToSearch, wordToDefine } from "../text/selection";
-import { usePresence } from "../../ui/presence";
+import { reducedMotion, usePresence } from "../../ui/presence";
 import { useReaderMode } from "../../ui/readerMode";
 import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
@@ -91,6 +92,9 @@ export function ReaderScreen({
   const [flash, setFlash] = useState(false);
   const turns = useRef(0);
   const lastPlace = useRef<RelocateDetail | null>(null);
+  // PDF and comic pages: foliate's fixed-layout view has no swipe of its own.
+  const swipe = useRef<ReturnType<typeof fxlSwipe> | null>(null);
+  useEffect(() => () => swipe.current?.destroy(), []);
   // Positions are saved only after the book has opened at its start point.
   const ready = useRef(false);
   useBackLayer(!leaving, onExit);
@@ -127,6 +131,14 @@ export function ReaderScreen({
   function handleOpen(opened: FoliateView) {
     applySettings(opened, settings, userFonts);
     setView(opened);
+    swipe.current?.destroy();
+    swipe.current = opened.isFixedLayout
+      ? fxlSwipe(opened.renderer, {
+          animated: () => actions.current.animated(),
+          turn: (side) => actions.current.swipe(side),
+          onError: (e) => setNavError(logFailure("TURN_FAILED", e)),
+        })
+      : null;
     const metadata = opened.book.metadata;
     const bookTitle = realTitle(
       fromLanguageMap(metadata?.title as string),
@@ -182,6 +194,13 @@ export function ReaderScreen({
     else turn(view.next());
   }
 
+  /** A swipe on a PDF or comic page, which slides like a text page. */
+  function handleSwipe(side: SwipeTurn): Promise<void> {
+    if (!view) return Promise.resolve();
+    setChrome(false);
+    return side === "left" ? view.goLeft() : view.goRight();
+  }
+
   function handleKey(event: KeyboardEvent) {
     if (event.key === "Escape") return setPanel(null);
     if (panel) return;
@@ -215,16 +234,21 @@ export function ReaderScreen({
 
   // Listeners inside book iframes are added once per document, so they call
   // through a ref that always holds the current handlers.
+  const animated = () => settings.animate && !reducedMotion();
   const actions = useRef({
     tap: handleTap,
     key: handleKey,
     select: handleSelection,
+    swipe: handleSwipe,
+    animated,
   });
   useLayoutEffect(() => {
     actions.current = {
       tap: handleTap,
       key: handleKey,
       select: handleSelection,
+      swipe: handleSwipe,
+      animated,
     };
   });
 
@@ -267,6 +291,7 @@ export function ReaderScreen({
     });
     doc.addEventListener("keydown", (e) => actions.current.key(e));
     doc.addEventListener("selectionchange", () => actions.current.select(doc));
+    swipe.current?.listen(doc);
   }
 
   const theme = THEMES[settings.theme];
