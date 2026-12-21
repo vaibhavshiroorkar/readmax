@@ -1,7 +1,6 @@
 // The reading categories of the Settings page: Text, Colours, Pages. They
 // reuse the reader sheets' controls and add the options that only Settings
 // shows. Rare options sit under More, closed at first.
-import type { ReactNode } from "react";
 import {
   Choices,
   FlowControls,
@@ -20,22 +19,7 @@ import { THEMES } from "../reader/settings/themes";
 import { cssFamily, type FontFile } from "../reader/settings/userFonts";
 import { LOOKS, setLook, useLook, type Look } from "../ui/look";
 import { isAndroid } from "../ui/platform";
-
-/** A closed section for the options few people change. */
-export function More({
-  title = "More",
-  children,
-}: {
-  title?: string;
-  children: ReactNode;
-}) {
-  return (
-    <details className="settings-advanced settings-more">
-      <summary>{title}</summary>
-      <div className="settings-more-body">{children}</div>
-    </details>
-  );
-}
+import { More, Section } from "./Section";
 
 type BooleanKey = {
   [K in keyof ReaderSettings]: ReaderSettings[K] extends boolean ? K : never;
@@ -47,17 +31,20 @@ export function Toggle({
   note,
   on,
   onChange,
+  disabled,
 }: {
   label: string;
   note?: string;
   on: boolean;
   onChange: (on: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       className="settings-toggle"
       role="switch"
       aria-checked={on}
+      disabled={disabled}
       onClick={() => onChange(!on)}
     >
       <span>
@@ -96,17 +83,19 @@ export function TextCategory({
   return (
     <>
       <TextPreview settings={settings} userFonts={userFonts} />
-      <TextControls
-        {...controls}
-        userFonts={userFonts}
-        onFontsChange={onFontsChange}
-      />
-      <SettingToggle
-        {...controls}
-        setting="hyphenate"
-        label="Hyphenation"
-        note="Break long words at the end of a line"
-      />
+      <Section>
+        <TextControls
+          {...controls}
+          userFonts={userFonts}
+          onFontsChange={onFontsChange}
+        />
+        <SettingToggle
+          {...controls}
+          setting="hyphenate"
+          label="Hyphenation"
+          note="Break long words at the end of a line"
+        />
+      </Section>
       <More>
         <p className="sheet-label">Text weight</p>
         <Choices
@@ -224,17 +213,24 @@ export function ColoursCategory(controls: ControlProps) {
   const { look } = useLook();
   return (
     <>
-      <p className="sheet-label">Book theme</p>
-      <ThemeControls {...controls} />
-      <p className="sheet-label">App theme</p>
-      <div className="seg">
-        {LOOKS.map((l) => (
-          <button key={l} aria-pressed={look === l} onClick={() => setLook(l)}>
-            {LOOK_LABELS[l]}
-          </button>
-        ))}
-      </div>
-      <p className="settings-note">Books keep their own theme.</p>
+      <Section title="Books">
+        <p className="sheet-label">Theme</p>
+        <ThemeControls {...controls} />
+      </Section>
+      <Section title="Library and menus">
+        <p className="sheet-label">Theme</p>
+        <div className="seg">
+          {LOOKS.map((l) => (
+            <button
+              key={l}
+              aria-pressed={look === l}
+              onClick={() => setLook(l)}
+            >
+              {LOOK_LABELS[l]}
+            </button>
+          ))}
+        </div>
+      </Section>
     </>
   );
 }
@@ -242,53 +238,55 @@ export function ColoursCategory(controls: ControlProps) {
 export function PagesCategory(controls: ControlProps) {
   return (
     <>
-      <p className="sheet-label">EPUB layout</p>
-      <FlowControls {...controls} />
-      <SettingToggle
-        {...controls}
-        setting="animate"
-        label="Page turn animation"
-        note="Off on e-ink screens"
-      />
-      <p className="sheet-label">Taps on the page</p>
-      <Choices
-        {...controls}
-        setting="tapZones"
-        options={[
-          ["sides", "Left goes back"],
-          ["forward", "Both forward"],
-          ["off", "Swipe only"],
-        ]}
-      />
-      <p className="settings-note">
-        Side thirds turn the page; the middle shows the bars.
-      </p>
-      <p className="sheet-label">PDF and comic pages</p>
-      <PageFitControls {...controls} />
-      <VolumeKeyControls {...controls} />
-      <p className="sheet-label">Status line</p>
-      <SettingToggle {...controls} setting="statusChapter" label="Chapter" />
-      <SettingToggle
-        {...controls}
-        setting="statusTimeLeft"
-        label="Time left in the chapter"
-      />
-      <SettingToggle
-        {...controls}
-        setting="statusProgress"
-        label="Progress"
-        note="Percent read, or the page in a PDF"
-      />
-      <SettingToggle {...controls} setting="statusClock" label="Clock" />
+      <Section title="Turning pages">
+        <p className="sheet-label">EPUB layout</p>
+        <FlowControls {...controls} />
+        <p className="sheet-label">Taps on the page</p>
+        <Choices
+          {...controls}
+          setting="tapZones"
+          options={[
+            ["sides", "Left goes back"],
+            ["forward", "Both forward"],
+            ["off", "Swipe only"],
+          ]}
+        />
+        <p className="settings-note">The middle of the page shows the bars.</p>
+        <SettingToggle
+          {...controls}
+          setting="animate"
+          label="Page turn animation"
+          note="Off on e-ink screens"
+        />
+      </Section>
+      <Section title="PDF and comics">
+        <p className="sheet-label">Page fit</p>
+        <PageFitControls {...controls} />
+        <VolumeKeyControls {...controls} />
+      </Section>
+      <Section title="Status line">
+        <SettingToggle {...controls} setting="statusChapter" label="Chapter" />
+        <SettingToggle
+          {...controls}
+          setting="statusTimeLeft"
+          label="Time left in the chapter"
+        />
+        <SettingToggle
+          {...controls}
+          setting="statusProgress"
+          label="Progress"
+          note="Percent read, or the page in a PDF"
+        />
+        <SettingToggle {...controls} setting="statusClock" label="Clock" />
+      </Section>
       {isAndroid && (
-        <>
-          <p className="sheet-label">Screen</p>
+        <Section title="Screen">
           <SettingToggle
             {...controls}
             setting="keepAwake"
             label="Keep the screen on while reading"
           />
-        </>
+        </Section>
       )}
     </>
   );

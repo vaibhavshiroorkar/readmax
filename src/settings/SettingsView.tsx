@@ -28,6 +28,7 @@ import {
   PagesCategory,
   TextCategory,
 } from "./ReadingCategories";
+import { Section } from "./Section";
 import "./settings.css";
 import { onSettingsSynced, touches } from "../sync/signals";
 
@@ -147,8 +148,8 @@ function CategoryList({
   return (
     <>
       {groups.map(([group, title]) => (
-        <section key={group} className="settings-group">
-          <h2 className="sheet-label">{title}</h2>
+        <section key={group} className="settings-section">
+          <h2 className="settings-heading">{title}</h2>
           <nav className="settings-list" aria-label={title}>
             {shown
               .filter((c) => c.group === group)
@@ -164,7 +165,7 @@ function CategoryList({
           </nav>
         </section>
       ))}
-      <div className="settings-reset">
+      <div className="settings-reset settings-after">
         {reset ? (
           <p className="settings-note" role="status">
             Reading settings are back to their defaults.
@@ -222,7 +223,7 @@ function WindowCategory({
   onChange: (next: AppSettings) => Promise<void>;
 }) {
   return (
-    <>
+    <Section>
       <p className="sheet-label">Close button</p>
       <div className="seg">
         {(
@@ -241,10 +242,9 @@ function WindowCategory({
         ))}
       </div>
       <p className="settings-note">
-        Hidden, Readmax still adds new books from your folders. Quit is in the
-        tray icon's menu.
+        Hidden, Readmax still adds new books. Quit from the tray icon.
       </p>
-    </>
+    </Section>
   );
 }
 
@@ -258,15 +258,18 @@ function About({ updates }: { updates: Updates }) {
         onCheck={() => void updates.check()}
         onInstall={() => void updates.install()}
       />
-      <p className="sheet-label">Licences</p>
-      <p className="settings-note">
-        Reading fonts: EB Garamond and Literata, under the SIL Open Font
-        License. Books are drawn with foliate-js (MIT) and PDF.js (Apache 2.0).
-      </p>
-      <p className="settings-note">
-        Word meanings: Open English WordNet 2026 by the Open English Wordnet
-        team (CC BY 4.0), based on Princeton WordNet (WordNet License).
-      </p>
+      <Section title="Licences">
+        <p className="settings-item">
+          Fonts: EB Garamond and Literata (SIL Open Font License).
+        </p>
+        <p className="settings-item">
+          Book display: foliate-js (MIT) and PDF.js (Apache 2.0).
+        </p>
+        <p className="settings-item">
+          Word meanings: Open English WordNet 2026 by the Open English Wordnet
+          team (CC BY 4.0), based on Princeton WordNet (WordNet License).
+        </p>
+      </Section>
     </>
   );
 }

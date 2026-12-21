@@ -106,9 +106,9 @@
   align-items: center;
   gap: 1rem;
   width: 100%;
-  min-height: 3.25rem;
-  margin-top: 0.5rem;
-  padding: 0.4rem 0;
+  min-height: 3.5rem;
+  margin: 0;
+  padding: 0.6rem 0;
   border: 0;
   background: none;
   color: inherit;
@@ -173,16 +173,6 @@
   margin-top: 1.25rem;
 }
 
-/* The list's groups: a small label over each card. */
-.settings-group + .settings-group {
-  margin-top: 1.25rem;
-}
-
-.settings .settings-group > h2 {
-  margin: 0 0 0.5rem;
-  font-size: 0.8rem;
-}
-
 /* Account: the sign-in button is the page's one filled button. */
 .settings-account {
   display: grid;
@@ -220,7 +210,6 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.9rem;
-  margin-bottom: 1.5rem;
   padding: 0.9rem 1rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
@@ -302,4 +291,240 @@
 
 .settings-advanced[open] > summary {
   margin-bottom: 0.25rem;
+}
+
+/* One look for every Settings and Account page (Section.tsx): a small
+   heading over a rounded card, rows split by thin lines. Controls inside
+   are the reader sheets' own, so these rules set their spacing here. */
+.settings-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.settings-page > .settings-section:first-child,
+.settings-preview + .settings-section {
+  margin-top: 0;
+}
+
+.settings .settings-heading {
+  margin: 0;
+  padding-inline: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.settings-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
+.settings-more-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A field: its label opens a row, its control closes it. */
+:is(.settings-card, .settings-more-body) > .sheet-label {
+  margin: 0;
+  padding: 0.85rem 0 0.55rem;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* A line before each row but the first. */
+:is(.settings-card, .settings-more-body)
+  > :is(.sheet-label, .settings-toggle, .settings-item):not(:first-child) {
+  border-top: 1px solid var(--line);
+}
+
+:is(.settings-card, .settings-more-body)
+  > :is(
+    .seg,
+    .slider-row,
+    .font-cards,
+    .swatches,
+    select,
+    textarea,
+    .settings-direction
+  ) {
+  margin: 0 0 0.85rem;
+}
+
+/* Help under a control, or a row of plain text. */
+:is(.settings-card, .settings-more-body) > .settings-note {
+  margin: -0.35rem 0 0.85rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+:is(.settings-card, .settings-more-body) > :is(.font-added, .font-error) {
+  margin: -0.35rem 0 0.85rem;
+}
+
+/* A free row: text, a button, a list. */
+.settings-item {
+  display: grid;
+  gap: 0.25rem;
+  min-height: 3.5rem;
+  align-content: center;
+  margin: 0;
+  padding: 0.6rem 0;
+}
+
+.settings-item > p {
+  margin: 0;
+}
+
+.settings-item small,
+.settings-item .settings-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.settings-item .settings-link {
+  margin: 0;
+  justify-self: start;
+}
+
+/* More: the card's own header row. */
+.settings-more {
+  display: block;
+}
+
+.settings-more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  cursor: pointer;
+}
+
+.settings-more[open] > .settings-more-body {
+  border-top: 1px solid var(--line);
+}
+
+/* A small button under a card, like Sign out. */
+.settings-section + .settings-link,
+.settings-after {
+  justify-self: start;
+  margin-top: 1rem;
+}
+
+/* A part that does not sync here, a wait: said plainly, not muted. */
+.settings-card > .settings-warn {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.settings-card > .settings-note.settings-error {
+  color: var(--ink);
+}
+
+.settings-item .settings-primary {
+  justify-self: start;
+  margin: 0.4rem 0 0;
+}
+
+/* Account: a device row opens to rename or remove it. */
+.settings-device {
+  padding: 0;
+}
+
+.settings-device-row {
+  display: grid;
+  gap: 0.15rem;
+  min-height: 3.5rem;
+  align-content: center;
+  padding: 0.6rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.settings-device-row small:empty {
+  display: none;
+}
+
+.settings-device-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.85rem;
+}
+
+.settings-device-edit input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.settings-device-edit small {
+  flex-basis: 100%;
+}
+
+.settings-devices-older > summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.settings-devices-older > .settings-item {
+  border-top: 1px solid var(--line);
+}
+
+/* A card is narrower than a sheet: three choices must still fit a phone. */
+.settings-card .seg button {
+  padding-inline: 0.25rem;
+  white-space: nowrap;
+}
+
+/* Folders and Share my library in the same cards. */
+.settings-card > .folders-list > li:first-child {
+  border-top: 0;
+}
+
+.settings-more-body > .settings-note:first-child {
+  margin-top: 0.85rem;
+}
+
+.settings-more-body > :is(.rules-numbers, .rules-actions) {
+  margin: 0 0 0.85rem;
+}
+
+.settings-card > .share-folder {
+  min-height: 3rem;
+  padding: 0.4rem 0;
+}
+
+.settings-card > .share-code {
+  margin: 0 0 0.85rem;
+}
+
+.settings-card > .settings-link {
+  justify-self: start;
+  margin: 0 0 0.85rem;
+}
+
+/* Folders spaces its own sections. */
+.folders > .settings-section,
+.folders > .rules > .settings-section {
+  margin-top: 0;
 }

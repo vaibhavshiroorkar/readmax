@@ -263,6 +263,9 @@
   border: 1px solid var(--sheet-line);
   border-radius: 0.9rem;
   background: none;
+  /* A button's own colour is the system's near-black, which vanished on
+     the dark Settings page (the user, 2026-12-21: "fix color"). */
+  color: inherit;
   font-size: 0.72rem;
 }
 
@@ -339,6 +342,7 @@
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
   font-size: 0.8rem;
 }
 

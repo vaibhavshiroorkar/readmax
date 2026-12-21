@@ -13,7 +13,7 @@ import {
 } from "../library";
 import { logFailure } from "../../util/log";
 import { currentMainFolder, setMainFolder } from "../mainFolder";
-import { More } from "../../settings/ReadingCategories";
+import { More, Section } from "../../settings/Section";
 import { sinceText, useNow } from "../../settings/SyncControls";
 
 export function scannedText(ms: number | null, now: number): string {
@@ -66,13 +66,13 @@ export function FoldersView({
   return (
     <div className="folders">
       {folders.length > 0 && mainId !== null && (
-        <section>
-          <p className="sheet-label">Main folder</p>
-          <p className="folders-note">
-            Downloads and synced books go here. Changing it moves no books.
-          </p>
+        <Section title="Main folder">
+          <label className="sheet-label" htmlFor="main-folder">
+            Downloads and synced books go here
+          </label>
           <select
-            aria-label="Main folder"
+            id="main-folder"
+            className="settings-direction"
             value={mainId}
             onChange={(e) => {
               const id = Number(e.target.value);
@@ -88,14 +88,14 @@ export function FoldersView({
               </option>
             ))}
           </select>
-        </section>
+          <p className="settings-note">Changing it moves no books.</p>
+        </Section>
       )}
-      <section>
-        <p className="sheet-label">Watched folders</p>
+      <Section title="Watched folders">
         {folders.length === 0 && (
-          <p className="folders-note">Use + to add a folder.</p>
+          <p className="settings-item">Use + to add a folder.</p>
         )}
-        {error && <p className="error">{error}</p>}
+        {error && <p className="settings-item error">{error}</p>}
         <ul className="folders-list">
           {folders.map((f) => (
             <li key={f.id}>
@@ -147,12 +147,12 @@ export function FoldersView({
             </li>
           ))}
         </ul>
-      </section>
+      </Section>
 
       {rules && (
-        <section className="rules">
+        <div className="rules">
           <More title="What to leave out">
-            <p className="folders-note">
+            <p className="settings-note">
               One pattern per line, as in .gitignore. A .readmaxignore file in a
               folder adds rules for that folder.
             </p>
@@ -223,7 +223,7 @@ export function FoldersView({
               </button>
             </div>
           </More>
-        </section>
+        </div>
       )}
     </div>
   );
