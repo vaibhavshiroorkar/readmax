@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Account > Switch account moves your library to another Google account. Readmax finishes syncing, lets you pick the account, then sends your books, places in books, settings, groups, tags and places there. Books are matched, so none is copied twice. If the other account already has a Readmax library, Readmax asks before merging; Cancel leaves everything as it was. The old account's Drive is not deleted, so you can switch back.
-- Devices still on the old account say "Your library moved to ..." on the Account page, with a button to switch them too.
-- Windows sign-in always shows Google's account list, so you can pick a different account.
+- Account > Switch account moves your library to another Google account. Readmax finishes syncing, lets you pick the account, then sends your books, places in books, settings, groups, tags and places there. Books are matched, so none is copied twice. If the other account already has a Readmax library, Readmax asks before merging; Cancel leaves everything as it was. The old account's Drive is not deleted, so you can switch back. Readmax keeps its permission there; remove it at myaccount.google.com/permissions if you like.
+- Devices still on the old account say "Your library moved to ..." in the library and on the Account page, with a button there to switch them too.
+- Windows sign-in always shows Google's account list, so you can pick a different account. On Android, signing in again after Sign out shows the phone's account list.
 
 ## 0.4.50 (2026-12-22)
 

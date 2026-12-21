@@ -46,6 +46,10 @@
 
 ## Driving a debug build
 
+- A Windows debug build is signed in to the real Google account whatever its
+  identifier: Credential Manager has one fixed entry (`token_store.rs`).
+  Never sign out or switch accounts in one.
+
 - Windows: `npx tauri build --debug --no-bundle --config
 '{"identifier":"com.readmax.check"}'`, then start `readmax.exe` with
   `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`. The
