@@ -1,6 +1,7 @@
 # Switch Google account, and bring the library along
 
-Status: draft, waiting for the user's approval (2026-12-22).
+Status: approved 2026-12-22, with one change: ask before merging into an
+existing library (section "New account already has a library").
 
 ## What the user asked
 
@@ -50,18 +51,43 @@ sheet:
    signed-in account.
 4. Same account picked: "That is the account you already use." Nothing
    changes.
-5. New account signed in: Readmax clears its account caches (list below),
-   writes the old account's other-device files into the new app-data folder
-   where the new one has no file of that name, then syncs as usual. This
-   device's own files and all of its books upload through the normal path.
-   Progress shows in the existing Sync status line.
-6. Before the old token is let go, Readmax writes `moved.json`
-   (`{version:1, to:"new@gmail.com", at}`) into the OLD app-data folder,
-   then revokes the old token.
+5. The new account is held apart, not yet in use: Windows keeps its tokens
+   in memory and leaves the old refresh token in Credential Manager; Android
+   keeps using the old account by name (below). If the new account's
+   app-data folder already holds a library, Readmax asks first (next
+   section). Nothing is written anywhere until the user goes on.
+6. Readmax writes `moved.json` (`{version:1, to:"new@gmail.com", at}`) into
+   the OLD app-data folder, then makes the new account the one in use and
+   revokes the old token.
+7. Readmax clears its account caches (list below), writes the old account's
+   other-device files into the new app-data folder where the new one has no
+   file of that name, deletes a `moved.json` there if one exists, then
+   syncs as usual. This device's own files and all of its books upload
+   through the normal path. Progress shows in the existing Sync status line.
 
-If the new account already has a Readmax library, the two join: books by
-hash (no duplicates), settings and groups by newest change, positions by
-newest. The sheet says so in one line before syncing.
+### New account already has a library
+
+When the new app-data folder holds any device file (`library-`,
+`positions-`, `places-`, `settings-`), Readmax stops and asks: "new@gmail.com
+already has a Readmax library from 2 devices. Merge your library into it?
+Books are matched, so none is copied twice." **Merge** goes on with step 6.
+**Cancel** drops the new account's tokens (revoked at Google) and leaves
+this device on the old account with nothing changed, in either Drive. An
+empty new account gets no question.
+
+### Holding two accounts for a moment
+
+- Windows (src-tauri/src/account/desktop.rs): `account_switch_begin` runs
+  the same browser sign-in, with `prompt=select_account consent`, but keeps
+  the result in a pending slot and returns its access token.
+  `account_switch_commit` saves it to Credential Manager and revokes the
+  old one; `account_switch_cancel` revokes and drops it.
+- Android: Play services keeps a grant per Google account. Readmax picks the
+  account with Android's own chooser (`AccountManager.newChooseAccountIntent`,
+  always shown), then authorizes that account by name
+  (`AuthorizationRequest.setAccount`). Readmax remembers the account in use
+  by email and passes it on every token call, so "cancel" is simply going on
+  with the old name. Commit revokes and clears the old token.
 
 ### What is copied, and from where
 
@@ -69,7 +95,7 @@ newest. The sheet says so in one line before syncing.
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | Books on this device                                   | uploaded from this device (normal book sync)                                                 |
 | Books only in the old Drive                            | downloaded here first (step 2), or left behind if the user picks Move anyway                 |
-| Positions, places, settings, groups, tags, book titles | this device's merged state (normal sync), plus the other devices' files copied over (step 5) |
+| Positions, places, settings, groups, tags, book titles | this device's merged state (normal sync), plus the other devices' files copied over (step 7) |
 | Device names, main-device rule                         | `names.json` and `direction.json` copied if the new account has none                         |
 
 Kept on purpose: the settings registers and their change times, so the
@@ -129,9 +155,8 @@ never deletes the new account's data; the user can remove it from Drive's
 
 ## Open points (assumed, to check while building)
 
-- Android: whether Play services' AuthorizationClient shows the account
-  picker after the old token is cleared. Assumed yes from its behaviour at
-  first sign-in; if not, pass an account picked with Android's own chooser
-  (`setAccount`).
-- A real two-account test needs a second Google account signed in on the
-  emulator; without one, the Drive side is tested with the fake Drive only.
+- Android: that `newChooseAccountIntent` needs no GET_ACCOUNTS permission
+  and shows the picker even with one account. Assumed from the Android
+  docs; checked on the emulator while building.
+- The user has offered no second Google account, so the two-account Drive
+  path is tested against the fake Drive only.
