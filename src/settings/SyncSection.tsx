@@ -1,5 +1,8 @@
-// Account, signed in: one Sync switch for books, reading progress and
-// settings, with each part, mobile data and Sync now under Advanced.
+// Account, signed in: one Sync switch and one status line; Books, the
+// direction and mobile data under Advanced; then the account's devices.
+// Progress and settings have no switch of their own: they are small, and
+// the Sync switch covers them (the user, 2026-12-21: "remove junk text and
+// unnecessary bloat of options").
 import { useEffect, useState } from "react";
 import { accessToken, signIn } from "../account/google";
 import {
@@ -7,16 +10,10 @@ import {
   mobileDataAllowed,
   setBookSyncOn,
   setUseMobileData,
+  type BookSyncStatus,
 } from "../sync/books/bookSync";
 import { accountChoice, saveMainDevice } from "../sync/accountDirection";
-import {
-  deviceId,
-  errorText,
-  kindOf,
-  SELF_KIND,
-  setSyncOn,
-  syncNow,
-} from "../sync/sync";
+import { errorText, setSyncOn, syncNow } from "../sync/sync";
 import { useSyncStatus } from "../sync/useSync";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
@@ -28,87 +25,43 @@ import {
   waitingText,
   type Summary,
 } from "./BookSyncControls";
+import { DevicesSection, useDevices } from "./DevicesSection";
+import { Toggle } from "./ReadingCategories";
+import { More, Section } from "./Section";
 import { sinceText, useNow } from "./SyncControls";
 
-export type SwitchState = "on" | "off" | "mixed";
-
-export function switchState(progress: boolean, books: boolean): SwitchState {
-  if (progress && books) return "on";
-  if (!progress && !books) return "off";
-  return "mixed";
+export interface PlacesStatus {
+  on: boolean;
+  running: boolean;
+  lastSynced: number | null;
 }
 
-/** The line under the switch. */
-export function switchNote(progress: boolean, books: boolean): string {
-  switch (switchState(progress, books)) {
-    case "on":
-      return "Books, places, groups, tags and settings sync across your devices.";
-    case "off":
-      return "Nothing leaves this device.";
-    case "mixed":
-      return progress
-        ? "Only your places, groups, tags and settings sync. Books are off under Advanced."
-        : "Only books sync. Progress and settings are off under Advanced.";
+/** The status under the Sync switch: one line, plus one per part that
+ *  does not sync here. Empty when sync is off. */
+export function statusLines(
+  places: PlacesStatus,
+  books: BookSyncStatus,
+  info: Summary | null,
+  now: number,
+): string[] {
+  if (!places.on && !books.on) return [];
+  const lines: string[] = [];
+  if (books.on && books.running) lines.push(progressText(books, now));
+  else if (places.on && places.running) lines.push("Syncing...");
+  else {
+    const last = Math.max(
+      (places.on && places.lastSynced) || 0,
+      (books.on && books.lastSynced) || 0,
+    );
+    let line = last ? `Synced ${sinceText(last, now)}` : "Not synced yet";
+    if (books.on && info)
+      line += ` - ${info.books} book${info.books === 1 ? "" : "s"}, ${sizeText(info.bytes)} in Drive`;
+    lines.push(line);
   }
-}
-
-function deviceLabel(id: string, self: string) {
-  const kind = id === self ? SELF_KIND : kindOf(id);
-  const name =
-    kind === "android" ? "Android" : kind === "windows" ? "Windows" : "Device";
-  return `${name} ${id.slice(0, 4)}${id === self ? " (this device)" : ""}`;
-}
-
-export function directionNote(main: string | null, self: string): string {
-  if (main === null)
-    return "Changes and deletes sync both ways across this account.";
-  if (main === self)
-    return "Only this device sends changes and deletes. Other devices receive them.";
-  return "Only the main device sends changes and deletes. Changes here stay on this device.";
-}
-
-/** "13 books, 590 KB. You have 14 GB free; ..." */
-function summaryText(s: Summary): string {
-  const books = `${s.books} book${s.books === 1 ? "" : "s"}, ${sizeText(s.bytes)}.`;
-  return s.free === null
-    ? books
-    : `${books} You have ${sizeText(s.free)} free; Gmail and Photos use the same space.`;
-}
-
-/** On/Off buttons; neither is pressed when `value` is null. */
-function OnOff({
-  label,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  value: boolean | null;
-  disabled?: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <>
-      <p className="sheet-label">{label}</p>
-      <div className="seg" role="group" aria-label={label}>
-        {(
-          [
-            [true, "On"],
-            [false, "Off"],
-          ] as const
-        ).map(([on, text]) => (
-          <button
-            key={text}
-            aria-pressed={value === on}
-            disabled={disabled}
-            onClick={() => onChange(on)}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
-    </>
-  );
+  if (!books.on) lines.push("Books are not synced on this device.");
+  if (!places.on)
+    lines.push("Places and settings are not synced on this device.");
+  return lines;
 }
 
 export function SyncSection() {
@@ -119,9 +72,23 @@ export function SyncSection() {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mobileData, setMobileData] = useState(mobileDataAllowed);
-  const choice = accountChoice();
-  const self = deviceId();
   const [saving, setSaving] = useState(false);
+  const choice = accountChoice();
+  const devices = useDevices(places.lastSynced);
+  const anyOn = places.on || books.on;
+  const busy = saving || places.running || books.running;
+
+  useEffect(() => {
+    let live = true;
+    summary().then(
+      (s) => live && setInfo(s),
+      (e: unknown) => live && setError(logFailure("SYNC summary", e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [books.on]);
+
   async function changeDirection(main: string | null) {
     setSaving(true);
     setError(null);
@@ -136,21 +103,6 @@ export function SyncSection() {
       setSaving(false);
     }
   }
-  const state = switchState(places.on, books.on);
-  // Open from the start when the parts differ or sync runs one way only;
-  // after that, the user's.
-  const [advanced, setAdvanced] = useState(state === "mixed" || !!choice?.main);
-
-  useEffect(() => {
-    let live = true;
-    summary().then(
-      (s) => live && setInfo(s),
-      (e: unknown) => live && setError(logFailure("SYNC summary", e)),
-    );
-    return () => {
-      live = false;
-    };
-  }, [books.on]);
 
   /** Book sync needs the Readmax folder in Drive: Google asks once. */
   async function turnBooksOn() {
@@ -177,140 +129,88 @@ export function SyncSection() {
     if (books.on) void bookSyncNow();
   }
 
-  const placesLine = places.lastSynced
-    ? `Places synced ${sinceText(places.lastSynced, now)}.`
-    : "Places not synced yet.";
+  const [status, ...offParts] = asking
+    ? ["Asking Google..."]
+    : statusLines(places, books, info, now);
+  const errors = [error, books.on && books.error, places.on && places.error]
+    .filter((e): e is string => !!e)
+    .filter((e, i, all) => all.indexOf(e) === i);
 
   return (
-    <div className="settings-sync">
-      <OnOff
-        label="Sync"
-        value={state === "mixed" ? null : state === "on"}
-        disabled={asking}
-        onChange={(on) => void turnAll(on)}
-      />
-      <p className="settings-note">
-        {asking ? "Asking Google..." : switchNote(places.on, books.on)}
-      </p>
-      {!books.on && info && (
-        <p className="settings-note">
-          Books go to a Readmax folder in your Google Drive: {summaryText(info)}
-        </p>
-      )}
-      {books.on && (
-        <p className="settings-note" role="status">
-          {progressText(books, now)}
-        </p>
-      )}
-      {books.on &&
-        waitingText(books).map((line) => (
-          <p key={line} className="settings-note">
+    <>
+      <Section>
+        <Toggle
+          label="Sync"
+          note={status}
+          on={anyOn}
+          disabled={asking}
+          onChange={(on) => void turnAll(on)}
+        />
+        {[...offParts, ...(books.on ? waitingText(books) : [])].map((line) => (
+          <p key={line} className="settings-note settings-warn" role="status">
             {line}
           </p>
         ))}
-      {places.on && (
-        <p className="settings-note" role="status">
-          {places.running ? "Syncing..." : placesLine}
-        </p>
-      )}
-      {[error, books.on && books.error, places.on && places.error]
-        .filter((e): e is string => !!e)
-        .map((e) => (
-          <p key={e} className="settings-error" role="alert">
+        {errors.map((e) => (
+          <p key={e} className="settings-note settings-error" role="alert">
             {e}
           </p>
         ))}
-
-      <details
-        className="settings-advanced"
-        open={advanced}
-        onToggle={(e) => setAdvanced(e.currentTarget.open)}
-      >
-        <summary>Advanced</summary>
-        <div className="settings-advanced-body">
-          <OnOff
+      </Section>
+      {anyOn && (
+        <button
+          className="settings-link settings-after"
+          disabled={busy}
+          onClick={syncAllNow}
+        >
+          Sync now
+        </button>
+      )}
+      {anyOn && (
+        <More title="Advanced" open={!books.on || !!choice?.main}>
+          <Toggle
             label="Books"
-            value={books.on}
+            note="Kept in your Drive. A delete reaches every device."
+            on={books.on}
             disabled={asking}
             onChange={(on) => (on ? void turnBooksOn() : setBookSyncOn(false))}
           />
-          <p className="settings-note">
-            Copies in a Readmax folder in your Google Drive.
-            {books.on && info && ` ${summaryText(info)}`}
-          </p>
-          <OnOff
-            label="Progress and settings"
-            value={places.on}
-            onChange={setSyncOn}
-          />
-          <p className="settings-note">
-            Your place in each book, groups, tags, order, themes, catalogs and
-            sites. Text size, margins and tap zones stay per device. Kept in a
-            hidden Drive folder only Readmax can read.
-          </p>
-          {state !== "off" && (
-            <>
-              <label className="sheet-label" htmlFor="sync-direction">
-                Direction for this account
-              </label>
-              {choice ? (
-                <>
-                  <select
-                    className="settings-direction"
-                    id="sync-direction"
-                    value={choice.main ?? ""}
-                    disabled={saving || places.running || books.running}
-                    onChange={(e) =>
-                      void changeDirection(e.currentTarget.value || null)
-                    }
-                  >
-                    <option value="">Both ways</option>
-                    {choice.devices.map((id) => (
-                      <option key={id} value={id}>
-                        Main device: {deviceLabel(id, self)}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="settings-note" role="status">
-                    {saving
-                      ? "Saving direction..."
-                      : directionNote(choice.main, self)}
-                  </p>
-                </>
-              ) : (
-                <p className="settings-note">
-                  Waiting for the account's sync direction.
-                </p>
-              )}
-            </>
-          )}
           {isAndroid && books.on && (
-            <OnOff
+            <Toggle
               label="Use mobile data for books"
-              value={mobileData}
+              on={mobileData}
               onChange={(on) => {
                 setMobileData(on);
                 setUseMobileData(on);
               }}
             />
           )}
-          {state !== "off" && (
-            <button
-              className="settings-link"
-              disabled={saving || places.running || books.running}
-              onClick={syncAllNow}
+          <label className="sheet-label" htmlFor="sync-direction">
+            Direction
+          </label>
+          {choice ? (
+            <select
+              className="settings-direction"
+              id="sync-direction"
+              value={choice.main ?? ""}
+              disabled={busy}
+              onChange={(e) =>
+                void changeDirection(e.currentTarget.value || null)
+              }
             >
-              Sync now
-            </button>
+              <option value="">Both ways</option>
+              {choice.devices.map((id) => (
+                <option key={id} value={id}>
+                  Only from {devices.labelOf(id)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <p className="settings-note">Waiting for the first sync.</p>
           )}
-          {books.on && choice && !choice.main && (
-            <p className="settings-note">
-              Delete a book in Readmax to delete it on all your devices. Its
-              copy goes to Drive's trash for 30 days.
-            </p>
-          )}
-        </div>
-      </details>
-    </div>
+        </More>
+      )}
+      <DevicesSection devices={devices} main={choice?.main ?? null} />
+    </>
   );
 }

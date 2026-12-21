@@ -12,6 +12,7 @@ import { clearAccountChoice } from "../sync/accountDirection";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import { setBookSyncOn } from "../sync/books/bookSync";
+import { Section } from "./Section";
 import { SyncSection } from "./SyncSection";
 
 type State =
@@ -82,15 +83,26 @@ export function AccountCategory() {
     }
   }
 
-  return (
+  return state.kind === "signedIn" ? (
     <>
-      {state.kind !== "signedIn" && (
-        <p className="settings-note">
-          Sync your books and reading places across devices.
-        </p>
-      )}
-      <div className="settings-account">{body()}</div>
+      <Section title="Google account">
+        <p className="settings-item">{state.name ?? "Signed in"}</p>
+      </Section>
+      <SyncSection />
+      <button
+        className="settings-link settings-after"
+        onClick={() => void startSignOut()}
+      >
+        Sign out
+      </button>
     </>
+  ) : (
+    <Section title="Google account">
+      <div className="settings-item">
+        <small>Sync your books and reading places across devices.</small>
+        {body()}
+      </div>
+    </Section>
   );
 
   function body() {
@@ -136,22 +148,7 @@ export function AccountCategory() {
           </>
         );
       case "signedIn":
-        return (
-          <>
-            <p className="settings-account-name">
-              {state.name
-                ? `Signed in as ${state.name}`
-                : "Signed in to Google"}
-            </p>
-            <SyncSection />
-            <button
-              className="settings-link"
-              onClick={() => void startSignOut()}
-            >
-              Sign out
-            </button>
-          </>
-        );
+        return null;
       case "failed":
         return (
           <>
