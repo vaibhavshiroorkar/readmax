@@ -33,8 +33,8 @@ export function LibraryToolbar({
         {showOptions && (
           <button
             className="icon-btn view-options"
-            aria-label="Sort and sections"
-            title="Sort and sections"
+            aria-label="Library view"
+            title="Library view"
             onClick={() => setOptionsOpen(true)}
           >
             <Icon name="sort" size={22} />
@@ -43,7 +43,7 @@ export function LibraryToolbar({
       </div>
       {showOptions && options.shown && (
         <Sheet
-          title="Sort and sections"
+          title="Library view"
           leaving={options.leaving}
           onClose={() => setOptionsOpen(false)}
         >
