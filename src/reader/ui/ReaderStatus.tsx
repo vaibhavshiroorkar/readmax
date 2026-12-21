@@ -1,6 +1,7 @@
 // The position slider in the bottom bar, and the status line under the page.
 import { useEffect, useState } from "react";
 import type { FoliateView, RelocateDetail } from "../engine/foliate";
+import { fractionOf } from "../engine/locator";
 import { formatTimeLeft } from "../engine/timeLeft";
 import type { ReaderSettings } from "../settings/settings";
 
@@ -19,7 +20,7 @@ export function Scrubber({
   const max = fixed ? location.section!.total - 1 : 1000;
   const at = fixed
     ? location.section!.current
-    : Math.round((location.fraction ?? 0) * 1000);
+    : Math.round(fractionOf(location) * 1000);
   const [draft, setDraft] = useState<number | null>(null);
   const value = draft ?? at;
   const commit = () => {
@@ -83,7 +84,7 @@ export function ProgressText({
       </>
     );
   }
-  const percent = Math.round((location.fraction ?? 0) * 100);
+  const percent = Math.round(fractionOf(location) * 100);
   const left = s.statusTimeLeft && formatTimeLeft(location.time?.section);
   return (
     <>

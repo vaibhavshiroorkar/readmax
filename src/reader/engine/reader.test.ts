@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
 import { cssFamily, faceName, type FontFile } from "../settings/userFonts";
-import { snippetOf, toInitTarget, toLocator } from "./locator";
+import { fractionOf, snippetOf, toInitTarget, toLocator } from "./locator";
 import { formatAuthors, fromLanguageMap, realTitle } from "./metadata";
 import {
   DEFAULT_SETTINGS,
@@ -223,6 +223,19 @@ describe("tapZone", () => {
 });
 
 describe("locator", () => {
+  // foliate-js reported NaN on the first relocate of a MOBI book: React
+  // warned about the slider, and the saved place would hold no number.
+  it("reads a missing or NaN fraction as 0", () => {
+    expect(fractionOf({ cfi: "", fraction: Number.NaN })).toBe(0);
+    expect(fractionOf({ cfi: "" })).toBe(0);
+    expect(fractionOf({ cfi: "", fraction: 0.25 })).toBe(0.25);
+    const loc = toLocator(
+      { cfi: "epubcfi(/6/2!/4)", fraction: Number.NaN },
+      false,
+    );
+    expect(loc?.fraction).toBe(0);
+  });
+
   it("uses a CFI with a snippet for reflowable books", () => {
     const loc = toLocator(
       {

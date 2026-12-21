@@ -13,11 +13,18 @@ export function snippetOf(text: string | undefined): string | null {
   return s ? s : null;
 }
 
+/** How far through the book, 0 to 1. foliate-js can report NaN while a
+ *  MOBI book lays out its first page. */
+export function fractionOf(detail: RelocateDetail): number {
+  const f = detail.fraction;
+  return f !== undefined && Number.isFinite(f) ? f : 0;
+}
+
 export function toLocator(
   detail: RelocateDetail,
   fixedLayout: boolean,
 ): Locator | null {
-  const fraction = detail.fraction ?? 0;
+  const fraction = fractionOf(detail);
   if (fixedLayout) {
     const section = detail.section;
     if (!section) return null;
