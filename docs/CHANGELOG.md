@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.50 (2026-12-22)
+
 - Add books picks one or several files at once.
 - Inside a group, + offers From your library, to put books you already have in it.
 - Drag to order books and groups inside a place, or drop a book on another to group them there. The order syncs with the place.
