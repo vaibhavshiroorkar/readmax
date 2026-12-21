@@ -1,4 +1,4 @@
-import type { FoliateBook, FoliateView } from "./foliate";
+import type { FoliateBook, FoliateView, RelocateDetail } from "./foliate";
 
 const NOTE_TYPES = ["footnote", "endnote", "rearnote", "note"];
 const NOTE_LISTS = ["footnotes", "endnotes", "rearnotes"];
@@ -127,11 +127,17 @@ export function listenForFootnotes(
   jump: (move: Promise<unknown>) => void,
 ) {
   let request = 0;
+  let place: string | undefined;
   const cancel = () => {
     request++;
   };
+  // Android fires relocate on a tap even when the page stays put.
+  const onRelocate = (event: Event) => {
+    if ((event as CustomEvent<RelocateDetail>).detail.cfi !== place) cancel();
+  };
   function onLink(event: Event) {
     const id = ++request;
+    place = view.lastLocation?.cfi;
     const { a, href } = (event as CustomEvent<{ a: Element; href: string }>)
       .detail;
     if (!view.book.resolveHref || !/#.+/.test(href)) return;
@@ -148,10 +154,10 @@ export function listenForFootnotes(
     });
   }
   view.addEventListener("link", onLink);
-  view.addEventListener("relocate", cancel);
+  view.addEventListener("relocate", onRelocate);
   return () => {
     cancel();
     view.removeEventListener("link", onLink);
-    view.removeEventListener("relocate", cancel);
+    view.removeEventListener("relocate", onRelocate);
   };
 }

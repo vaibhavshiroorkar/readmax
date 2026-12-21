@@ -27,6 +27,7 @@ function fixture() {
   const createDocument = vi.fn(async () => doc);
   const view = Object.assign(document.createElement("div"), {
     goTo,
+    lastLocation: { cfi: "epubcfi(/6/2!/4/2)" },
     book: {
       sections: [{ id: "ch.xhtml" }, { id: "notes.xhtml", createDocument }],
       resolveHref: (href: string) => ({
@@ -100,12 +101,24 @@ it.each(["relocate", "close"])(
     const { click, show, goTo, stop, view } = fixture();
     click('<a role="doc-noteref">1</a>');
     if (reason === "close") stop();
-    else view.dispatchEvent(new Event("relocate"));
+    else relocate(view, "epubcfi(/6/4!/4/2)");
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(show).not.toHaveBeenCalled();
     expect(goTo).not.toHaveBeenCalled();
   },
 );
+
+function relocate(view: Element, cfi: string) {
+  view.dispatchEvent(new CustomEvent("relocate", { detail: { cfi } }));
+}
+
+// Android fires relocate on a tap with the page unchanged (seen 2026-12-22).
+it("keeps the note when relocate leaves the page where it was", async () => {
+  const { click, show, view } = fixture();
+  click('<a role="doc-noteref">1</a>');
+  relocate(view, "epubcfi(/6/2!/4/2)");
+  await vi.waitFor(() => expect(show).toHaveBeenCalled());
+});
 
 // EPUB 2 books rarely mark the link, so the note's own place decides.
 it.each([
