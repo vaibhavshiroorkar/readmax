@@ -190,10 +190,11 @@ The user: "during setup ask for main folder or if possible create a main folder 
 
 ## Requested 2026-12-21: quick fixes
 
-- [ ] **Percent read on covers.** "Show progress % (optionally disable)." A small tag with the percent on each started book's cover, over the existing ribbon; nothing for unread books. The library view sheet (renamed from Sort and sections) has Show percent read, on by default, synced as `library.showProgress`.
-- [ ] **+N on big group tiles.** "Show number of books instead of 4th preview, like Google tabs show +2." Over four books, the mosaic shows three covers and "+N" for the rest.
-- [ ] **E-ink keeps the theme.** "Changing from no ink to ink resets other settings, like turns dark to contrast." The cause: the E-ink On button also set the theme to Contrast, and Off never put it back. Now it changes only e-ink.
-- [ ] **Online library is Catalog.** Side menu, page title, Add books sheet, back button and the Share my library hint. Internal names (`catalogs`) stay.
+- [x] **Percent read on covers.** "Show progress % (optionally disable)." A small tag with the percent on each started book's cover, over the existing ribbon; nothing for unread books. The library view sheet (renamed from Sort and sections) has Show percent read, on by default, synced as `library.showProgress`.
+- [x] **+N on big group tiles.** "Show number of books instead of 4th preview, like Google tabs show +2." Over four books, the mosaic shows three covers and "+N" for the rest.
+- [x] **E-ink keeps the theme.** "Changing from no ink to ink resets other settings, like turns dark to contrast." The cause: the E-ink On button also set the theme to Contrast, and Off never put it back. Now it changes only e-ink.
+- [x] **Online library is Catalog.** Side menu, page title, Add books sheet, back button and the Share my library hint. Internal names (`catalogs`) stay.
+- Verified for all four: unit tests (each failed first: `ThemeControls.test.tsx`, `GroupTile.test.tsx`, `BookViews.test.tsx`, `prefs.test.ts`); the browser at phone width with a mocked backend (tags, +3, the switch on and off, Catalog title and menu, Dark kept through e-ink); a debug APK on the emulator as `com.readmax.quickfix` (+3 on a six-book group, 80% and 37% on started books, menu says Catalog, Sepia kept through e-ink On and Off). Released in 0.4.44.
 
 ## M5: Sync (v0.6.0)
 
