@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.46 (2026-12-21)
+
 - Every Settings and Account page has the same look: rounded cards with thin dividers, one row height, one heading style, and a readable column on a PC.
 - Font chips and colour swatches in Settings are readable in dark themes. Before, their labels drew near black on the dark card.
 - Account > Sync is shorter: one Sync switch with a status line, such as "Synced 2 min ago - 312 books, 1.2 GB in Drive". Advanced holds Books and Direction. When books are off, it says "Books are not synced on this device."
