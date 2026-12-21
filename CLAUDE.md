@@ -160,7 +160,10 @@
    nothing: git opens the SSH connection before the hook, and GitHub drops
    it while a slow CI runs (seen on 0.4.40 after 7 minutes). Check with
    `git ls-remote origin refs/heads/main` and push again; the second CI is
-   faster from its caches.
+   faster from its caches. If it fails again, push over HTTPS:
+   `git push https://github.com/vaibhavshiroorkar/readmax.git HEAD:main`.
+   HTTP holds no connection open during the hook. Seen 2026-12-21: two
+   SSH pushes got exit 141 and the HTTPS push went through.
 5. Watch the Release run by the FULL commit SHA:
    `gh run list --workflow release.yml --commit <full sha>`. A short SHA
    finds nothing. If the Android job fails with "os error 183" under
