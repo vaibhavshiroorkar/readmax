@@ -178,3 +178,10 @@
    the setup, installs it silently, checks the exe version, and restarts
    Readmax if it was open. The uninstall entry in the registry can show an
    old version; the exe's version is the true one.
+   Run it from the app's Terminal panel (`run_in_terminal`), not from the
+   Bash or PowerShell tool. Those tools run inside the Claude app, and
+   Windows gives that app its own copy of `%LOCALAPPDATA%\Readmax` and
+   `%APPDATA%\com.readmax.app` under `Packages\Claude_*\LocalCache`. An
+   install from there reports the new version but can leave the user's
+   Readmax old (seen 2026-12-22). A Readmax started from those tools also
+   uses that copy's own library, sync settings and device id.
