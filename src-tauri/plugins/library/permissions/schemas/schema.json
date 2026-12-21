@@ -319,6 +319,18 @@
           "markdownDescription": "Denies the google_authorize command without any pre-configured scope."
         },
         {
+          "description": "Enables the google_choose_account command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-google-choose-account",
+          "markdownDescription": "Enables the google_choose_account command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the google_choose_account command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-google-choose-account",
+          "markdownDescription": "Denies the google_choose_account command without any pre-configured scope."
+        },
+        {
           "description": "Enables the google_clear_token command without any pre-configured scope.",
           "type": "string",
           "const": "allow-google-clear-token",
@@ -415,10 +427,10 @@
           "markdownDescription": "Denies the set_reader_mode command without any pre-configured scope."
         },
         {
-          "description": "Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, install a newer Readmax APK from the releases repo, and get a Google access token for Readmax's Drive folder.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-check-apk-update`\n- `allow-install-apk`\n- `allow-google-authorize`\n- `allow-google-clear-token`\n- `allow-register-listener`\n- `allow-remove-listener`",
+          "description": "Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, install a newer Readmax APK from the releases repo, and get a Google access token for Readmax's Drive folder.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-check-apk-update`\n- `allow-install-apk`\n- `allow-google-authorize`\n- `allow-google-clear-token`\n- `allow-google-choose-account`\n- `allow-register-listener`\n- `allow-remove-listener`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, install a newer Readmax APK from the releases repo, and get a Google access token for Readmax's Drive folder.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-check-apk-update`\n- `allow-install-apk`\n- `allow-google-authorize`\n- `allow-google-clear-token`\n- `allow-register-listener`\n- `allow-remove-listener`"
+          "markdownDescription": "Lets the app pick a library folder, list its contents, color the system bars, while reading keep the screen on and take the volume keys, install a newer Readmax APK from the releases repo, and get a Google access token for Readmax's Drive folder.\n#### This default permission set includes:\n\n- `allow-pick-folder`\n- `allow-list-tree`\n- `allow-set-bars`\n- `allow-set-reader-mode`\n- `allow-check-apk-update`\n- `allow-install-apk`\n- `allow-google-authorize`\n- `allow-google-clear-token`\n- `allow-google-choose-account`\n- `allow-register-listener`\n- `allow-remove-listener`"
         }
       ]
     }

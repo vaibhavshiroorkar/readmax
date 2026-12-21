@@ -352,6 +352,7 @@ mod tests {
     use super::*;
 
     fn account() -> Account {
+        crate::net::install_crypto_provider();
         let store = TokenStore::new(keyring_core::mock::Store::new().unwrap());
         Account::with_store(store, reqwest::Client::new())
     }

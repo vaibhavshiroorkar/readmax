@@ -12,6 +12,7 @@ Lets the app pick a library folder, list its contents, color the system bars, wh
 - `allow-install-apk`
 - `allow-google-authorize`
 - `allow-google-clear-token`
+- `allow-google-choose-account`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -72,6 +73,32 @@ Enables the google_authorize command without any pre-configured scope.
 <td>
 
 Denies the google_authorize command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:allow-google-choose-account`
+
+</td>
+<td>
+
+Enables the google_choose_account command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`library:deny-google-choose-account`
+
+</td>
+<td>
+
+Denies the google_choose_account command without any pre-configured scope.
 
 </td>
 </tr>

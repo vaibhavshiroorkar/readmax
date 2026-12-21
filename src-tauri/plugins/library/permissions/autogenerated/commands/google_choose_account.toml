@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-google-choose-account"
+description = "Enables the google_choose_account command without any pre-configured scope."
+commands.allow = ["google_choose_account"]
+
+[[permission]]
+identifier = "deny-google-choose-account"
+description = "Denies the google_choose_account command without any pre-configured scope."
+commands.deny = ["google_choose_account"]
