@@ -25,8 +25,9 @@ You test by installing APKs on your phone, with no USB. Each step is checked on 
 Research still open for M4:
 
 - [ ] **Moon+ gap list.** The user's feature-by-feature comparison with Moon+ Reader: which Moon+ features they use daily. Ranked, it orders the work after the phone UI pass.
-- [ ] Research: platform design. Windows 11 Fluent (Mica, focus, scroll) against Material 3 on Android, and how far a WebView app can match each. Decides: keep one shared look (the 0.4.2 choice), or a native-feeling skin per platform?
-- [ ] Research: which e-ink devices to test on (Boox, Hisense, Meebook, Bigme), the Onyx SDK for refresh control, and WebView speed on them.
+- [x] Research: platform design. Done 2026-12-21: keep one shared look, plus Fluent overlay scrollbars on Windows, each platform's focus ring, and a check that Android's predictive Back runs. No Material or Fluent skin. See [the note](superpowers/specs/2026-12-21-platform-look.md).
+- [x] Research: e-ink devices. Done 2026-12-21: buy a Boox Go 7 (B&W, about $270) first, waiting on your OK. Keep the black flash; add the Onyx SDK only if the flash falls short. See [the note](superpowers/specs/2026-12-21-eink-devices.md).
+- [ ] Show a clear "WebView too old" message instead of a blank page. Some e-ink devices are stuck on WebView 83 to 86 (e-ink note above).
 - [ ] **Hands-on rival testing on the emulator** (started 2026-12-12). Moon+ Reader 10.8, ReadEra 26.12.04 and Lithium 0.26 are installed from Google Play; the same four sample books sit in `Documents/TestBooks`. Done for Moon+, ReadEra, Lithium and Readest (COMPETITORS.md, the "Hands-on" sections). Still to do: KOReader, which waits for the user to allow "All files access"; and page-turn frame timing for Readest, rerun when nothing else loads the PC.
 - [x] Page-turn smoothness: on the emulator Readmax had 13 to 16% late frames over 20 swipes (two runs), Moon+ 4% (`dumpsys gfxinfo`). Cause found and fixed in the smoothness pass (Requested 2026-12-14, item 2): the page was repainted on every frame of a turn. Released in 0.4.30.
 - [ ] Swipe to turn PDF and comic pages. foliate's fixed-layout view has no swipe; taps work (found in the smoothness pass, DECISIONS 2026-12-16).
