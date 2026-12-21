@@ -9,6 +9,7 @@ import { DriveError } from "../drive";
 import { openAccount, type Account } from "../accountDirection";
 import { receives, sends } from "../direction";
 import { digest } from "../engine";
+import { syncHeld } from "../hold";
 import { deviceId } from "../sync";
 import { ensureFolder, freeSpace, listBooks, trash } from "./driveBooks";
 import {
@@ -210,6 +211,26 @@ async function booksToken(): Promise<string> {
   return token;
 }
 
+/** Books in this account's Drive that this device neither has nor deleted:
+ *  waiting for Wi-Fi or space, or never fetched with book sync off. */
+export async function booksOnlyInDrive(): Promise<number> {
+  // Without the permission for books, none were ever put there.
+  const token = await accessToken({ books: true });
+  if (!token) return 0;
+  const folder = await ensureFolder(token, false).catch((e: unknown) => {
+    if (e instanceof DriveError && /insufficient/i.test(e.reason ?? ""))
+      return null;
+    throw e;
+  });
+  if (!folder) return 0;
+  const copies = await listBooks(token, folder);
+  const lib = await invoke<SyncLibrary>("book_sync_library");
+  const known = new Set([...lib.books, ...lib.deleted].map((b) => b.hash));
+  return new Set(
+    copies.filter((c) => !c.trashed && !known.has(c.hash)).map((c) => c.hash),
+  ).size;
+}
+
 async function runOnce() {
   setStatus({ running: true, error: null, action: null, done: 0, total: 0 });
   try {
@@ -330,6 +351,7 @@ let again = false;
 /** Runs book sync now, or once more after the current run. Never rejects. */
 export function bookSyncNow(): Promise<void> {
   if (!status.on) return Promise.resolve();
+  if (syncHeld()) return running ?? Promise.resolve();
   if (running) {
     again = true;
     return running;

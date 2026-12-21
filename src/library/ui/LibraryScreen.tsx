@@ -20,6 +20,7 @@ import { usePresence } from "../../ui/presence";
 import { useLook } from "../../ui/look";
 import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
+import { useSyncStatus } from "../../sync/useSync";
 import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
 import { isAndroid } from "../../ui/platform";
 import { droppedText, hoverText, useFileDrop } from "./useFileDrop";
@@ -104,6 +105,19 @@ export function LibraryScreen({
     update.hidden
       ? null
       : updateSnack(update.state, () => void update.install(), update.dismiss),
+  );
+  const { movedTo } = useSyncStatus();
+  const [movedClosed, setMovedClosed] = useState(false);
+  useSnackFor(
+    snack,
+    "moved",
+    movedTo && !movedClosed
+      ? {
+          text: `Your library moved to ${movedTo}. Switch this device in Account.`,
+          sticky: true,
+          onClose: () => setMovedClosed(true),
+        }
+      : null,
   );
   const [requestedDetails, setRequestedDetails] = useState<{
     hash: string;

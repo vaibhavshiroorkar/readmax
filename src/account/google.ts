@@ -10,17 +10,18 @@ const ABOUT_URL =
   "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)";
 const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 /** Android: the account in use, by email. Play services keeps a grant per
- *  Google account; naming it keeps every token call on this one while
- *  another is being signed in for a switch. Unset: Play services' choice. */
+ *  Google account, and more than one may stand after a switch, so calls name
+ *  theirs. Unset: never chosen here, Play services decides. Empty: signed
+ *  out, so another account's grant is not picked up by itself. */
 const ACCOUNT_KEY = "readmax.account.email";
+const SIGNED_OUT = "";
 
 function rememberedAccount(): string | null {
   return localStorage.getItem(ACCOUNT_KEY);
 }
 
-function rememberAccount(email: string | null) {
-  if (email) localStorage.setItem(ACCOUNT_KEY, email);
-  else localStorage.removeItem(ACCOUNT_KEY);
+function rememberAccount(email: string) {
+  localStorage.setItem(ACCOUNT_KEY, email);
 }
 
 interface AboutReply {
@@ -42,6 +43,7 @@ export interface TokenFor {
  *  Windows has one sign-in for both scopes; Android asks per call. */
 export async function accessToken(want: TokenFor = {}): Promise<string | null> {
   if (isAndroid) {
+    if (rememberedAccount() === SIGNED_OUT) return null;
     const { accessToken } = await invoke<{ accessToken: string | null }>(
       "plugin:library|google_authorize",
       {
@@ -57,13 +59,35 @@ export async function accessToken(want: TokenFor = {}): Promise<string | null> {
   return invoke<string | null>("account_access_token");
 }
 
+/** Android's account picker, then Google's consent screen if needed. */
+async function pickOnAndroid(books: boolean) {
+  const { account } = await invoke<{ account: string | null }>(
+    "plugin:library|google_choose_account",
+  );
+  if (!account) throw new Error("Sign-in cancelled.");
+  const { accessToken: token } = await invoke<{ accessToken: string | null }>(
+    "plugin:library|google_authorize",
+    { args: { interactive: true, books, account } },
+  );
+  if (!token) throw new Error("Google returned no access token. Try again.");
+  return { account, token };
+}
+
 /** Windows opens the browser and waits for it; Android shows Google's own
- *  account and consent screens. */
-export async function signIn(want: TokenFor = {}): Promise<void> {
+ *  account and consent screens. `pick`: a fresh sign-in, for any account;
+ *  without it, more permission for the one in use. */
+export async function signIn(
+  want: TokenFor & { pick?: boolean } = {},
+): Promise<void> {
   const books = want.books ?? false;
   if (isAndroid) {
+    const account = rememberedAccount();
+    if (account === SIGNED_OUT || (want.pick && account !== null)) {
+      rememberAccount((await pickOnAndroid(books)).account);
+      return;
+    }
     await invoke("plugin:library|google_authorize", {
-      args: { interactive: true, books },
+      args: { interactive: true, books, account },
     });
     return;
   }
@@ -99,52 +123,44 @@ async function revokeOnAndroid(token: string): Promise<boolean> {
 export async function signOut(): Promise<boolean> {
   if (!isAndroid) return invoke<boolean>("account_sign_out");
   const token = await accessToken();
-  rememberAccount(null);
+  rememberAccount(SIGNED_OUT);
   if (!token) return true;
   return revokeOnAndroid(token);
 }
 
 /** Android: the account being signed in for a switch, not yet in use. */
-let held: { account: string; token: string } | null = null;
+let held: string | null = null;
 
 /** Shows Google's account picker and signs the chosen account in, held
  *  apart: every other call keeps using the account in use (`current`, its
  *  email). Returns the chosen account's access token. Book sync's folder is
- *  asked for too, as at first sign-in. */
+ *  asked for too, as at first sign-in.
+ *
+ *  Neither commit nor cancel revokes anything: Google may end a revoked
+ *  account's access on every device, and the user's others can still be
+ *  syncing with it. */
 export async function beginSwitch(current: string | null): Promise<string> {
   if (!isAndroid) return invoke<string>("account_switch_begin");
+  if (!current) throw new Error("Google did not say which account is in use.");
   // Pin the account in use before another one is granted.
   if (!rememberedAccount()) rememberAccount(current);
-  const { account } = await invoke<{ account: string | null }>(
-    "plugin:library|google_choose_account",
-  );
-  if (!account) throw new Error("Sign-in cancelled.");
-  const { accessToken } = await invoke<{ accessToken: string | null }>(
-    "plugin:library|google_authorize",
-    { args: { interactive: true, books: true, account } },
-  );
-  if (!accessToken) throw new Error("Sign-in cancelled.");
-  held = { account, token: accessToken };
-  return accessToken;
+  const { account, token } = await pickOnAndroid(true);
+  held = account;
+  return token;
 }
 
-/** Makes the held account the one in use, and cancels the old one's access.
- *  Returns false when Google could not be reached to cancel it. */
-export async function commitSwitch(): Promise<boolean> {
-  if (!isAndroid) return invoke<boolean>("account_switch_commit");
+/** Makes the held account the one in use. */
+export async function commitSwitch(): Promise<void> {
+  if (!isAndroid) return invoke("account_switch_commit");
   if (!held) throw new Error("No account is waiting to be switched to.");
-  const old = await accessToken();
-  rememberAccount(held.account);
+  rememberAccount(held);
   held = null;
-  return old ? revokeOnAndroid(old) : true;
 }
 
 /** Drops the held account; the account in use stays as it was. */
 export async function cancelSwitch(): Promise<void> {
   if (!isAndroid) return invoke("account_switch_cancel");
-  const drop = held;
   held = null;
-  if (drop) await revokeOnAndroid(drop.token);
 }
 
 /** The signed-in account's email, or null if Drive does not say. */

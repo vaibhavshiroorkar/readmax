@@ -5,9 +5,11 @@
 // its normal sync afterwards; the other devices' small files are copied
 // here, so a device that never switches still has its places and settings
 // in the new account.
+import { parseMain } from "./accountDirection";
 import type { DriveFile } from "./drive";
 
 export const MOVED_FILE = "moved.json";
+const RULE_FILE = "direction.json";
 
 /** Files one device writes, holding its part of the library. */
 const LIBRARY_FILE = /^(?:library|positions|places|settings)-([\w-]+)\.json$/;
@@ -15,7 +17,7 @@ const LIBRARY_FILE = /^(?:library|positions|places|settings)-([\w-]+)\.json$/;
 const DEVICE_FILE =
   /^(?:library|positions|places|settings|device)-([\w-]+)\.json$/;
 /** Files the whole account shares: device names and the main-device rule. */
-const ACCOUNT_FILES = new Set(["names.json", "direction.json"]);
+const ACCOUNT_FILES = new Set(["names.json", RULE_FILE]);
 
 /** Caches that name files or folders in one account's Drive, or say what
  *  was last sent there. The settings registers and what this device last
@@ -98,21 +100,27 @@ export async function movedTo(
   return parseMoved(await store.download(token, marker.id))?.to ?? null;
 }
 
-async function writeMarker(
+async function put(
   token: string,
   files: DriveFile[],
-  moved: Moved,
+  name: string,
+  body: string,
   store: Store,
 ) {
-  const body = JSON.stringify({ version: 1, ...moved });
-  const current = files.find((f) => f.name === MOVED_FILE);
+  const current = files.find((f) => f.name === name);
   if (current) await store.update(token, current.id, body);
-  else await store.create(token, MOVED_FILE, body);
+  else await store.create(token, name, body);
 }
 
 async function removeMarkers(token: string, store: Store) {
   for (const f of await store.listAll(token))
     if (f.name === MOVED_FILE) await store.remove(token, f.id);
+}
+
+/** The main device an account's rule names; null: both ways. */
+async function mainDevice(token: string, files: DriveFile[], store: Store) {
+  const rule = files.find((f) => f.name === RULE_FILE);
+  return rule ? parseMain(await store.download(token, rule.id)) : null;
 }
 
 export interface SwitchDeps {
@@ -157,6 +165,12 @@ export async function switchAccount(deps: SwitchDeps): Promise<SwitchResult> {
     })),
   );
 
+  const oldMarker = oldFiles.find((f) => f.name === MOVED_FILE);
+  const markerBefore = oldMarker
+    ? await store.download(oldToken, oldMarker.id)
+    : null;
+  const oldMain = await mainDevice(oldToken, oldFiles, store);
+
   const newToken = await deps.begin(from);
   let marked = false;
   try {
@@ -167,16 +181,27 @@ export async function switchAccount(deps: SwitchDeps): Promise<SwitchResult> {
       return { kind: "same" };
     }
     const newFiles = await store.listAll(newToken);
-    const devices = libraryDevices(newFiles).filter((d) => d !== deps.device);
+    const newMain = await mainDevice(newToken, newFiles, store);
+    // Joining as a receiver would leave this library behind (direction.ts).
+    if (newMain !== null && newMain !== deps.device)
+      throw new Error(
+        `${to} only takes changes from its main device. On that device, set Direction to Both ways, then switch.`,
+      );
+    const devices = libraryDevices(newFiles);
     const merged = devices.length > 0;
     if (merged && !(await deps.confirmMerge(to, devices.length))) {
       await deps.cancel();
       return { kind: "cancelled" };
     }
 
-    await writeMarker(oldToken, oldFiles, { to, at: deps.now() }, store);
     marked = true;
+    const marker = JSON.stringify({ version: 1, to, at: deps.now() });
+    await put(oldToken, oldFiles, MOVED_FILE, marker, store);
     const taken = new Set(newFiles.map((f) => f.name));
+    // The old rule moves only to an empty account, and only when it lets
+    // this device send its library there.
+    if (merged || (oldMain !== null && oldMain !== deps.device))
+      taken.add(RULE_FILE);
     for (const f of carry)
       if (!taken.has(f.name)) await store.create(newToken, f.name, f.body);
     await removeMarkers(newToken, store);
@@ -187,8 +212,12 @@ export async function switchAccount(deps: SwitchDeps): Promise<SwitchResult> {
   } catch (e) {
     // The old account stays in use: take back the pointer away from it.
     if (marked) {
-      await removeMarkers(oldToken, store).catch((err: unknown) =>
-        console.warn("SWITCH could not remove the moved marker:", err),
+      const undo =
+        markerBefore === null
+          ? removeMarkers(oldToken, store)
+          : put(oldToken, oldFiles, MOVED_FILE, markerBefore, store);
+      await undo.catch((err: unknown) =>
+        console.warn("SWITCH could not undo the moved marker:", err),
       );
     }
     await deps

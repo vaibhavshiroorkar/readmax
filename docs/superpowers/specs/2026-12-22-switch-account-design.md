@@ -58,7 +58,8 @@ sheet:
    section). Nothing is written anywhere until the user goes on.
 6. Readmax writes `moved.json` (`{version:1, to:"new@gmail.com", at}`) into
    the OLD app-data folder, then makes the new account the one in use and
-   revokes the old token.
+   forgets the old one on this device. It revokes nothing (see "Built
+   differently").
 7. Readmax clears its account caches (list below), writes the old account's
    other-device files into the new app-data folder where the new one has no
    file of that name, deletes a `moved.json` there if one exists, then
@@ -71,7 +72,7 @@ When the new app-data folder holds any device file (`library-`,
 `positions-`, `places-`, `settings-`), Readmax stops and asks: "new@gmail.com
 already has a Readmax library from 2 devices. Merge your library into it?
 Books are matched, so none is copied twice." **Merge** goes on with step 6.
-**Cancel** drops the new account's tokens (revoked at Google) and leaves
+**Cancel** forgets the new account's tokens and leaves
 this device on the old account with nothing changed, in either Drive. An
 empty new account gets no question.
 
@@ -80,14 +81,14 @@ empty new account gets no question.
 - Windows (src-tauri/src/account/desktop.rs): `account_switch_begin` runs
   the same browser sign-in, with `prompt=select_account consent`, but keeps
   the result in a pending slot and returns its access token.
-  `account_switch_commit` saves it to Credential Manager and revokes the
-  old one; `account_switch_cancel` revokes and drops it.
+  `account_switch_commit` saves it to Credential Manager;
+  `account_switch_cancel` drops it.
 - Android: Play services keeps a grant per Google account. Readmax picks the
   account with Android's own chooser (`AccountManager.newChooseAccountIntent`,
   always shown), then authorizes that account by name
   (`AuthorizationRequest.setAccount`). Readmax remembers the account in use
   by email and passes it on every token call, so "cancel" is simply going on
-  with the old name. Commit revokes and clears the old token.
+  with the old name.
 
 ### What is copied, and from where
 
@@ -160,3 +161,25 @@ never deletes the new account's data; the user can remove it from Drive's
   docs; checked on the emulator while building.
 - The user has offered no second Google account, so the two-account Drive
   path is tested against the fake Drive only.
+
+## Built differently
+
+- **Nothing is revoked.** Android's docs say revoking removes every scope
+  granted to the app, and Google's OAuth pages do not say that another
+  device's sign-in survives. Revoking the old account could sign out the
+  devices still on it, and cancelling could sign out devices already on the
+  new one. The old grant can be removed at myaccount.google.com/permissions.
+- **Android remembers "signed out".** With two grants standing, sign-out
+  must not fall back to the other account by itself.
+- **The main-device rule** is copied only to an empty account, and only when
+  it is off or names this device. Otherwise this device would only receive
+  there, and its library would never arrive. An account whose own rule names
+  another device is refused before anything is written.
+- **Sync is held during the switch**, so a run that began with the old
+  account cannot write its caches afterwards. Leaving the page counts as
+  Cancel.
+- **Books only in the old Drive** are counted from the Drive folder itself,
+  so they show with book sync off too. After a switch both parts of sync are
+  on, as after a first sign-in.
+- The question also comes when only this device kept a library in the other
+  account, as when switching back.

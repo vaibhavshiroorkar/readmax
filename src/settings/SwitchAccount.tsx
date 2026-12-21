@@ -2,7 +2,7 @@
 // (docs/superpowers/specs/2026-12-22-switch-account-design.md). One card
 // walks through it: finish syncing here, pick the account, ask before
 // joining a library already there, then sync into the new account.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   accessToken,
   beginSwitch,
@@ -12,12 +12,14 @@ import {
   whoAmI,
 } from "../account/google";
 import * as drive from "../sync/drive";
+import { holdSync } from "../sync/hold";
 import {
   bookSyncNow,
+  booksOnlyInDrive,
   bookSyncStatus,
   setBookSyncOn,
 } from "../sync/books/bookSync";
-import { accountSwitched, deviceId, syncNow } from "../sync/sync";
+import { accountSwitched, deviceId, syncNow, syncStatus } from "../sync/sync";
 import { switchAccount, type SwitchResult } from "../sync/switchAccount";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
@@ -29,16 +31,9 @@ type Step =
   | { kind: "finishing" }
   | { kind: "waiting"; books: number }
   | { kind: "picking" }
+  | { kind: "moving" }
   | { kind: "merge"; email: string; devices: number }
   | { kind: "failed"; message: string };
-
-/** Books another device synced that are not here yet, and could be. */
-export function booksStillAway(s: {
-  waitingForWifi: number;
-  waitingForSpace: number;
-}): number {
-  return s.waitingForWifi + s.waitingForSpace;
-}
 
 export function mergeQuestion(email: string, devices: number): string {
   const from = devices === 1 ? "1 device" : `${devices} devices`;
@@ -72,13 +67,37 @@ export function SwitchAccount({
 }) {
   const [step, setStep] = useState<Step>({ kind: "closed" });
   const answer = useRef<((merge: boolean) => void) | null>(null);
+  const open = useRef(false);
+  const picking = useRef(false);
+
+  // Leaving the page is a Cancel: nobody is left to answer the question.
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      answer.current?.(false);
+      if (picking.current && !isAndroid)
+        cancelSignIn().catch((e: unknown) =>
+          logFailure("SWITCH cancel failed", e),
+        );
+    };
+  }, []);
 
   async function finishHere() {
     setStep({ kind: "finishing" });
     try {
       await syncNow();
       await bookSyncNow();
-      const away = booksStillAway(bookSyncStatus());
+      const failed = syncStatus().error ?? bookSyncStatus().error;
+      if (failed) {
+        setStep({
+          kind: "failed",
+          message: `Could not finish syncing first. ${failed}`,
+        });
+        return;
+      }
+      const away = await booksOnlyInDrive();
+      if (!open.current) return;
       if (away > 0) setStep({ kind: "waiting", books: away });
       else await move();
     } catch (e) {
@@ -88,7 +107,10 @@ export function SwitchAccount({
 
   async function move() {
     setStep({ kind: "picking" });
+    holdSync(true);
     try {
+      // Runs already under way end with the account they began with.
+      await Promise.all([syncNow(), bookSyncNow()]);
       const result = await switchAccount({
         store: drive,
         device: deviceId(),
@@ -96,19 +118,24 @@ export function SwitchAccount({
         now: Date.now,
         oldToken: () => accessToken(),
         whoAmI,
-        begin: beginSwitch,
-        async commit() {
-          const revoked = await commitSwitch();
-          if (!revoked)
-            console.warn("SWITCH Google did not confirm the old token's end");
+        async begin(from) {
+          picking.current = true;
+          try {
+            return await beginSwitch(from);
+          } finally {
+            picking.current = false;
+          }
         },
+        commit: commitSwitch,
         cancel: cancelSwitch,
         confirmMerge: (email, devices) =>
           new Promise<boolean>((resolve) => {
+            if (!open.current) return resolve(false);
             answer.current = resolve;
             setStep({ kind: "merge", email, devices });
           }),
       });
+      holdSync(false);
       if (result.kind === "switched") {
         // Books come along as at first sign-in: the new Drive gets them.
         setBookSyncOn(true);
@@ -118,13 +145,15 @@ export function SwitchAccount({
       setStep({ kind: "closed", note: resultNote(result) });
     } catch (e) {
       setStep({ kind: "failed", message: logFailure("SWITCH failed", e) });
+    } finally {
+      holdSync(false);
     }
   }
 
   function decide(merge: boolean) {
     answer.current?.(merge);
     answer.current = null;
-    setStep({ kind: "picking" });
+    setStep({ kind: merge ? "moving" : "closed" });
   }
 
   if (step.kind === "closed")
@@ -206,7 +235,7 @@ export function SwitchAccount({
               {step.books === 1
                 ? "1 book is still only in your old Drive."
                 : `${step.books} books are still only in your old Drive.`}{" "}
-              Wait for them to download here, or move without them.
+              Let them download here first, or move without them.
             </p>
             <button className="settings-primary" onClick={close}>
               Wait
@@ -237,6 +266,12 @@ export function SwitchAccount({
               Cancel
             </button>
           </>
+        );
+      case "moving":
+        return (
+          <p className="settings-note" role="status">
+            Switching...
+          </p>
         );
       case "merge":
         return (

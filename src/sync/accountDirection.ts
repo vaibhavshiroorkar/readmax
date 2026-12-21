@@ -15,7 +15,7 @@ function latest(files: drive.DriveFile[]) {
     )[0];
 }
 
-function parseMain(text: string): string | null {
+export function parseMain(text: string): string | null {
   const data = JSON.parse(text) as { version?: unknown; main?: unknown };
   if (
     data?.version === 1 &&

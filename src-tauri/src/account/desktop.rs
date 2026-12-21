@@ -107,53 +107,26 @@ impl Account {
         Ok(access)
     }
 
-    /// A switch, step two: the held account becomes the one in use and the
-    /// old one's access is cancelled at Google. Returns whether Google
-    /// confirmed that.
-    pub async fn switch_commit(&self) -> Result<bool> {
-        let old = self.take_over()?;
-        let revoked = match old {
-            Some(old) => self.revoke(&old).await,
-            None => true,
-        };
-        log::info!("ACCOUNT switched account on this PC (old revoked: {revoked})");
-        Ok(revoked)
-    }
-
-    /// Drops the held account and cancels its access; nothing else changes.
-    pub async fn switch_cancel(&self) -> Result<()> {
-        if let Some(refresh) = self.drop_held() {
-            self.revoke(&refresh).await;
-            log::info!("ACCOUNT switch cancelled; the account in use is unchanged");
-        }
-        Ok(())
-    }
-
-    /// Forgets the held account; returns its refresh token, for revoking.
-    fn drop_held(&self) -> Option<String> {
-        self.held
-            .lock()
-            .expect("held lock")
-            .take()
-            .map(|h| h.refresh)
-    }
-
-    /// Saves the held account as the one in use; returns the old refresh
-    /// token, for revoking.
-    fn take_over(&self) -> Result<Option<String>> {
-        let held =
-            self.held.lock().expect("held lock").take().ok_or_else(|| {
-                Error::Internal("No account is waiting to be switched to.".into())
-            })?;
-        let old = self
-            .store
-            .get()
-            .map_err(|e| internal("Credential Manager", e))?;
+    /// A switch, step two: the held account becomes the one in use. Nothing
+    /// is revoked, here or on cancel: Google may end a revoked account's
+    /// access on every device, and others can still be syncing with it.
+    pub fn switch_commit(&self) -> Result<()> {
+        let mut slot = self.held.lock().expect("held lock");
+        let held = slot
+            .as_ref()
+            .ok_or_else(|| Error::Internal("No account is waiting to be switched to.".into()))?;
         self.store
             .set(&held.refresh)
             .map_err(|e| internal("saving to Credential Manager", e))?;
-        self.remember(held.access, held.expires_in);
-        Ok(old)
+        self.remember(held.access.clone(), held.expires_in);
+        *slot = None;
+        log::info!("ACCOUNT switched account on this PC");
+        Ok(())
+    }
+
+    /// Drops the held account; the one in use is unchanged.
+    pub fn switch_cancel(&self) {
+        *self.held.lock().expect("held lock") = None;
     }
 
     /// The browser sign-in and the code exchange; stores nothing.
@@ -392,33 +365,24 @@ mod tests {
     }
 
     #[test]
-    fn a_held_account_is_not_in_use_until_taken_over() {
+    fn a_held_account_is_not_in_use_until_the_commit() {
         let a = account();
         a.store.set("old").unwrap();
         hold(&a, "new");
         assert_eq!(a.store.get().unwrap().as_deref(), Some("old"));
-        assert_eq!(a.take_over().unwrap().as_deref(), Some("old"));
+        a.switch_commit().unwrap();
         assert_eq!(a.store.get().unwrap().as_deref(), Some("new"));
         let cached = a.cache.lock().unwrap();
         assert_eq!(cached.as_ref().unwrap().token, "access-new");
     }
 
     #[test]
-    fn taking_over_without_a_held_account_changes_nothing() {
-        let a = account();
-        a.store.set("old").unwrap();
-        assert!(a.take_over().is_err());
-        assert_eq!(a.store.get().unwrap().as_deref(), Some("old"));
-    }
-
-    #[test]
     fn cancel_drops_the_held_account_and_keeps_the_old() {
         let a = account();
         a.store.set("old").unwrap();
-        assert_eq!(a.drop_held(), None);
         hold(&a, "new");
-        assert_eq!(a.drop_held().as_deref(), Some("new"));
-        assert!(a.take_over().is_err());
+        a.switch_cancel();
+        assert!(a.switch_commit().is_err());
         assert_eq!(a.store.get().unwrap().as_deref(), Some("old"));
     }
 }

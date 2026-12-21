@@ -9,7 +9,7 @@ const google = vi.hoisted(() => ({
     t === "old-token" ? "old@x.com" : "new@x.com",
   ),
   beginSwitch: vi.fn(async () => "new-token"),
-  commitSwitch: vi.fn(async () => true),
+  commitSwitch: vi.fn(async () => {}),
   cancelSwitch: vi.fn(async () => {}),
   cancelSignIn: vi.fn(async () => {}),
 }));
@@ -31,6 +31,7 @@ const drive = vi.hoisted(() => {
 });
 const books = vi.hoisted(() => ({
   waiting: 0,
+  error: null as string | null,
   setBookSyncOn: vi.fn(),
 }));
 const sync = vi.hoisted(() => ({ accountSwitched: vi.fn() }));
@@ -39,16 +40,19 @@ vi.mock("../account/google", () => google);
 vi.mock("../sync/drive", () => drive);
 vi.mock("../sync/books/bookSync", () => ({
   bookSyncNow: async () => {},
-  bookSyncStatus: () => ({ waitingForWifi: books.waiting, waitingForSpace: 0 }),
+  bookSyncStatus: () => ({ error: books.error }),
+  booksOnlyInDrive: async () => books.waiting,
   setBookSyncOn: books.setBookSyncOn,
 }));
 vi.mock("../sync/sync", () => ({
   syncNow: async () => {},
+  syncStatus: () => ({ error: null }),
   deviceId: () => "pc",
   accountSwitched: sync.accountSwitched,
 }));
 vi.mock("../ui/platform", () => ({ isAndroid: false }));
 
+import { syncHeld } from "../sync/hold";
 import { mergeQuestion, SwitchAccount } from "./SwitchAccount";
 
 let root: Root;
@@ -61,6 +65,7 @@ beforeEach(() => {
   ).IS_REACT_ACT_ENVIRONMENT = true;
   vi.clearAllMocks();
   books.waiting = 0;
+  books.error = null;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -125,6 +130,29 @@ describe("the switch card", () => {
     expect(google.beginSwitch).not.toHaveBeenCalled();
     await click("Wait");
     expect(google.beginSwitch).not.toHaveBeenCalled();
+  });
+});
+
+describe("the switch card, when things go otherwise", () => {
+  it("stops before the picker when the last sync fails", async () => {
+    books.error = "Offline.";
+    await click("Switch account");
+    await click("Choose account");
+    expect(host.textContent).toContain("Could not finish syncing first.");
+    expect(google.beginSwitch).not.toHaveBeenCalled();
+  });
+
+  it("holds sync during the question, and leaving the page cancels", async () => {
+    await click("Switch account");
+    await click("Choose account");
+    expect(syncHeld()).toBe(true);
+    await act(async () => {
+      root.render(null);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(google.cancelSwitch).toHaveBeenCalledOnce();
+    expect(google.commitSwitch).not.toHaveBeenCalled();
+    expect(syncHeld()).toBe(false);
   });
 });
 

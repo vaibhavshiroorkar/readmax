@@ -117,6 +117,51 @@ describe("book sync with progress sync off", () => {
     expect(network.ensureFolder).toHaveBeenCalledTimes(2);
   });
 
+  it("sends the whole library to a new account once, deleting nothing", async () => {
+    // Synced with the old account until now: caches full of its files.
+    const { bookSyncNow } = await import("./bookSync");
+    const { forgetAccountCaches } = await import("../switchAccount");
+    network.local.push(book);
+    network.books.push(copy);
+    await bookSyncNow();
+    // The new account: empty, though its folder id happens to be the same.
+    forgetAccountCaches(localStorage);
+    network.files.clear();
+    network.books = [];
+    network.moves = [];
+    await bookSyncNow();
+    await bookSyncNow();
+    expect(network.moves).toEqual([
+      "book_sync_upload",
+      "create library-pc.json",
+    ]);
+    expect(network.trash).not.toHaveBeenCalled();
+  });
+
+  it("counts the books only Drive has", async () => {
+    const { booksOnlyInDrive } = await import("./bookSync");
+    network.local.push(book);
+    network.books.push(
+      copy,
+      { ...copy, id: "f2", hash: "far" },
+      { ...copy, id: "f3", hash: "far" },
+      { ...copy, id: "f4", hash: "gone", trashed: true },
+    );
+    expect(await booksOnlyInDrive()).toBe(1);
+  });
+
+  it("starts nothing while an account switch holds sync", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    const { holdSync } = await import("../hold");
+    network.local.push(book);
+    holdSync(true);
+    await bookSyncNow();
+    expect(network.moves).toEqual([]);
+    holdSync(false);
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_upload");
+  });
+
   it("publishes after upload and signals when an already listed book gets a copy", async () => {
     const { bookSyncNow } = await import("./bookSync");
     main("pc");

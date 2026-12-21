@@ -54,7 +54,7 @@ export function AccountCategory() {
     setState({ kind: "signingIn" });
     try {
       // One Google screen for both parts; both start on.
-      await signIn({ books: true });
+      await signIn({ books: true, pick: true });
       setBookSyncOn(true);
       setState(await current());
       void syncNow();

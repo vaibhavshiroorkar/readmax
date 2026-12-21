@@ -47,18 +47,17 @@ pub async fn account_switch_begin(account: State<'_, Account>) -> Result<String>
     account.switch_begin().await
 }
 
-/// The held account becomes the one in use. True when Google confirmed it
-/// cancelled the old one.
+/// The held account becomes the one in use.
 #[cfg(desktop)]
 #[tauri::command]
-pub async fn account_switch_commit(account: State<'_, Account>) -> Result<bool> {
-    account.switch_commit().await
+pub fn account_switch_commit(account: State<'_, Account>) -> Result<()> {
+    account.switch_commit()
 }
 
 #[cfg(desktop)]
 #[tauri::command]
-pub async fn account_switch_cancel(account: State<'_, Account>) -> Result<()> {
-    account.switch_cancel().await
+pub fn account_switch_cancel(account: State<'_, Account>) {
+    account.switch_cancel();
 }
 
 #[cfg(not(desktop))]
@@ -69,15 +68,13 @@ pub async fn account_switch_begin() -> Result<String> {
 
 #[cfg(not(desktop))]
 #[tauri::command]
-pub async fn account_switch_commit() -> Result<bool> {
+pub fn account_switch_commit() -> Result<()> {
     Err(android())
 }
 
 #[cfg(not(desktop))]
 #[tauri::command]
-pub async fn account_switch_cancel() -> Result<()> {
-    Err(android())
-}
+pub fn account_switch_cancel() {}
 
 #[cfg(not(desktop))]
 #[tauri::command]

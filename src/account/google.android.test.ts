@@ -10,6 +10,7 @@ import {
   beginSwitch,
   cancelSwitch,
   commitSwitch,
+  signIn,
   signOut,
 } from "./google";
 
@@ -48,20 +49,23 @@ describe("switching accounts on Android", () => {
     expect(await accessToken()).toBe("token-for-old@x.com");
   });
 
-  it("moves token calls to the new account on commit and revokes the old", async () => {
+  it("moves token calls to the new account on commit, revoking nothing", async () => {
     playServices("new@x.com");
     await beginSwitch("old@x.com");
-    expect(await commitSwitch()).toBe(true);
+    await commitSwitch();
     expect(await accessToken()).toBe("token-for-new@x.com");
-    expect(cleared()).toEqual(["token-for-old@x.com"]);
+    // Other devices may still use the old account.
+    expect(fetch).not.toHaveBeenCalled();
+    expect(cleared()).toEqual([]);
   });
 
-  it("drops the held account on cancel and stays on the old one", async () => {
+  it("stays on the old account on cancel, revoking nothing", async () => {
     playServices("new@x.com");
     await beginSwitch("old@x.com");
     await cancelSwitch();
-    expect(cleared()).toEqual(["token-for-new@x.com"]);
     expect(await accessToken()).toBe("token-for-old@x.com");
+    expect(fetch).not.toHaveBeenCalled();
+    await expect(commitSwitch()).rejects.toThrow("No account");
   });
 
   it("treats a closed picker as a cancelled sign-in", async () => {
@@ -72,13 +76,31 @@ describe("switching accounts on Android", () => {
     expect(authorizeCalls()).toHaveLength(0);
   });
 
-  it("forgets the account on sign-out", async () => {
+  it("stays signed out though the other account's grant stands", async () => {
+    playServices("new@x.com");
+    await beginSwitch("old@x.com");
+    await commitSwitch();
+    await signOut();
+    invoke.mockClear();
+    expect(await accessToken()).toBeNull();
+    expect(authorizeCalls()).toHaveLength(0);
+  });
+
+  it("lets the user pick again after signing out", async () => {
+    playServices("new@x.com");
+    await signOut();
+    await signIn({ books: true, pick: true });
+    expect(await accessToken()).toBe("token-for-new@x.com");
+  });
+
+  it("asks for more permission on the account in use", async () => {
     playServices("new@x.com");
     await beginSwitch("old@x.com");
     await cancelSwitch();
-    await signOut();
     invoke.mockClear();
-    await accessToken();
-    expect(authorizeCalls()[0][1]).toMatchObject({ args: { account: null } });
+    await signIn({ books: true });
+    expect(authorizeCalls()[0][1]).toMatchObject({
+      args: { account: "old@x.com", interactive: true },
+    });
   });
 });

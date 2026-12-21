@@ -116,7 +116,7 @@ const OLD = {
   "settings-phone.json": "phone settings",
   "device-phone.json": "phone name",
   "names.json": "names",
-  "direction.json": "rule",
+  "direction.json": '{"version":1,"main":"pc"}',
 };
 
 describe("which files ride along", () => {
@@ -328,5 +328,52 @@ describe("switching", () => {
     await expect(switchAccount(d)).rejects.toThrow("Sign-in cancelled.");
     expect(d.commit).not.toHaveBeenCalled();
     expect(accounts.old.names()).toEqual(Object.keys(OLD).sort());
+  });
+
+  it("asks even when only this device kept a library there", async () => {
+    const accounts = twoAccounts(OLD, { "positions-pc.json": "mine" });
+    const d = deps(accounts, { confirmMerge: vi.fn(async () => false) });
+    expect(await switchAccount(d)).toEqual({ kind: "cancelled" });
+    expect(d.confirmMerge).toHaveBeenCalledWith("new@example.com", 1);
+  });
+
+  it("leaves a rule behind that would stop this device from sending", async () => {
+    const accounts = twoAccounts({
+      ...OLD,
+      "direction.json": '{"version":1,"main":"phone"}',
+    });
+    await switchAccount(deps(accounts));
+    expect(accounts.fresh.names()).not.toContain("direction.json");
+  });
+
+  it("does not make this device the main one of a library it joins", async () => {
+    const accounts = twoAccounts(OLD, { "library-tablet.json": "tablet" });
+    await switchAccount(deps(accounts));
+    expect(accounts.fresh.names()).not.toContain("direction.json");
+  });
+
+  it("refuses an account that only takes changes from another device", async () => {
+    const files = {
+      "library-tablet.json": "tablet",
+      "direction.json": '{"version":1,"main":"tablet"}',
+    };
+    const accounts = twoAccounts(OLD, files);
+    const d = deps(accounts);
+    await expect(switchAccount(d)).rejects.toThrow("main device");
+    expect(d.commit).not.toHaveBeenCalled();
+    expect(accounts.fresh.names()).toEqual(Object.keys(files).sort());
+    expect(accounts.old.names()).toEqual(Object.keys(OLD).sort());
+  });
+
+  it("puts an earlier marker back when the switch fails", async () => {
+    const before = '{"version":1,"to":"first@example.com","at":1}';
+    const accounts = twoAccounts({ ...OLD, "moved.json": before });
+    const d = deps(accounts, {
+      commit: vi.fn(async () => {
+        throw new Error("no");
+      }),
+    });
+    await expect(switchAccount(d)).rejects.toThrow("no");
+    expect(accounts.old.body("moved.json")).toBe(before);
   });
 });

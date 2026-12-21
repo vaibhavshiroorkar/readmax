@@ -21,6 +21,7 @@ import {
   onPlacesEdited,
   replacePlaces,
 } from "../library/placesStore";
+import { syncHeld } from "./hold";
 import { syncPlaces } from "./placesSync";
 import { syncSettings, type SettingsDeps } from "./settingsSync";
 import { movedTo } from "./switchAccount";
@@ -116,12 +117,12 @@ export function setSyncOn(on: boolean) {
 }
 
 /** After a switch to another account (switchAccount.ts): nothing synced
- *  there yet, so sync now. */
+ *  there yet, so sync now, on even if it was off: the user asked to move. */
 export function accountSwitched() {
   clearAccountChoice();
   localStorage.removeItem(LAST_KEY);
-  setStatus({ movedTo: null, lastSynced: null, error: null });
-  void syncNow();
+  setStatus({ movedTo: null, lastSynced: null });
+  setSyncOn(true);
 }
 
 /** What the Account page says when a sync fails. */
@@ -250,6 +251,7 @@ async function runOnce() {
 /** Pulls and pushes now. Resolves when done; never rejects. */
 export function syncNow(): Promise<void> {
   if (!status.on) return Promise.resolve();
+  if (syncHeld()) return running ?? Promise.resolve();
   if (running) {
     again = true;
     return running;

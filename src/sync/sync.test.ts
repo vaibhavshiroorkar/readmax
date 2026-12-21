@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const drive = vi.hoisted(() => ({
+  files: [] as { id: string; name: string; modifiedTime: string }[],
+}));
 const syncOnce = vi.fn(async () => ({ kind: "done" as const, moved: [] }));
 vi.mock("./engine", () => ({ syncOnce, deviceKinds: () => [] }));
 vi.mock("../account/google", () => ({ accessToken: async () => "token" }));
@@ -9,7 +12,8 @@ vi.mock("./placesSync", () => ({ syncPlaces: async () => undefined }));
 vi.mock("./settingsSync", () => ({ syncSettings: async () => [] }));
 vi.mock("./drive", async (original) => ({
   ...(await original<typeof import("./drive")>()),
-  listAll: async () => [],
+  listAll: async () => drive.files,
+  download: async () => '{"version":1,"to":"new@example.com","at":1}',
 }));
 
 describe("syncBeforeOpen", () => {
@@ -82,5 +86,27 @@ describe("syncSoon", () => {
     // Earlier tests' copies of sync.ts listen too (resetModules), so the
     // count is theirs as well: the time is what this test checks.
     expect(syncOnce).toHaveBeenCalled();
+  });
+});
+
+describe("a library that moved to another account", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    localStorage.clear();
+  });
+  afterEach(() => {
+    drive.files = [];
+  });
+
+  it("is told by the marker, until this device switches too", async () => {
+    const { accountSwitched, syncNow, syncStatus } = await import("./sync");
+    drive.files = [{ id: "m", name: "moved.json", modifiedTime: "" }];
+    await syncNow();
+    expect(syncStatus().movedTo).toBe("new@example.com");
+    drive.files = [];
+    accountSwitched();
+    expect(syncStatus().movedTo).toBeNull();
+    await syncNow();
+    expect(syncStatus().movedTo).toBeNull();
   });
 });
