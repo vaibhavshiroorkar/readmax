@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.43 (2026-12-21)
+
 - Hold or right-click a book for Rename, Ungroup, Remove and More info. Tap the title to open details. The cover info icon is gone. The top menu has group and place actions.
 
 ## 0.4.42 (2026-12-21)
