@@ -17,6 +17,7 @@ use std::sync::Mutex;
 
 /// Tells the page that books are waiting (desktop; Android uses the
 /// plugin's `incoming` event).
+#[cfg(desktop)]
 pub const ARRIVED: &str = "books:incoming";
 
 /// Sources Rust took in and the page has not opened yet.
@@ -24,6 +25,8 @@ pub const ARRIVED: &str = "books:incoming";
 pub struct Incoming(Mutex<Vec<String>>);
 
 impl Incoming {
+    /// Desktop only: Android keeps its queue in the Kotlin plugin.
+    #[cfg(desktop)]
     pub fn push(&self, sources: Vec<String>) {
         match self.0.lock() {
             Ok(mut q) => q.extend(sources),
@@ -162,7 +165,11 @@ pub mod commands {
             .map(|e| e.name)
             .ok()
             .filter(|n| !n.is_empty())
-            .or_else(|| Path::new(src).file_name().map(|n| n.to_string_lossy().into_owned()))
+            .or_else(|| {
+                Path::new(src)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+            })
             .unwrap_or_else(|| src.to_owned())
     }
 
@@ -252,10 +259,7 @@ mod tests {
         );
         assert_eq!(
             got,
-            vec![
-                PathBuf::from("C:/Books/Dune.EPUB"),
-                cwd.join("comic.cbz")
-            ]
+            vec![PathBuf::from("C:/Books/Dune.EPUB"), cwd.join("comic.cbz")]
         );
     }
 
@@ -292,7 +296,10 @@ mod tests {
         let id = "com.readmax.app";
         assert!(!uri_ok("file:///data/data/com.readmax.app/readmax.db", id));
         assert!(!uri_ok("/sdcard/Download/Dune.epub", id));
-        assert!(!uri_ok("content://com.readmax.app.fileprovider/cache/x.epub", id));
+        assert!(!uri_ok(
+            "content://com.readmax.app.fileprovider/cache/x.epub",
+            id
+        ));
         assert!(!uri_ok("content://com.readmax.app/x", id));
         assert!(!uri_ok("content:///no-authority", id));
         // A different app whose id merely starts the same way is fine.
