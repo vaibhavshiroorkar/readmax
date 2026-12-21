@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Account > Switch account moves your library to another Google account. Readmax finishes syncing, lets you pick the account, then sends your books, places in books, settings, groups, tags and places there. Books are matched, so none is copied twice. If the other account already has a Readmax library, Readmax asks before merging; Cancel leaves everything as it was. The old account's Drive is not deleted, so you can switch back.
+- Devices still on the old account say "Your library moved to ..." on the Account page, with a button to switch them too.
+- Windows sign-in always shows Google's account list, so you can pick a different account.
+
 ## 0.4.50 (2026-12-22)
 
 - Add books picks one or several files at once.

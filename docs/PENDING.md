@@ -234,6 +234,10 @@ The user: "during setup ask for main folder or if possible create a main folder 
 - [x] **Order inside a place.** Released in 0.4.50. Drag to order books and tiles, drop on a book to group, drop on a tile, all inside the place. Book order and tile order are kept in the place (`order`, `folders` order), so they sync with it.
 - Verified for all three 2026-12-22: unit tests (`organizer.test.ts`, `placeGroups.test.ts`, `PlacePicker.test.tsx`, Rust `a_failed_pick_names_the_file`); the browser with a mocked backend (a failed file named, group fill, order of books and tiles, drop to group); a debug APK on an emulator (the system picker took four files in one go, all still open after a force-stop; touch drags ordered a book and a tile and put a book in a group; From your library in a place group; the library's groups stayed empty); the installed 0.4.50 on Windows (the dialog took an EPUB, MOBI, AZW3 and FB2 together, listed AZW, FBZ and PDF too, and Cancel added nothing). Not verified: the order syncing between two real devices.
 
+## Requested 2026-12-22: switch account
+
+- [ ] **Switch account and bring the library along.** "Ability to change mail and transfer sync smoothly." [Design note](superpowers/specs/2026-12-22-switch-account-design.md), approved 2026-12-22 with one change: ask before merging into an existing library. Built: Account > Switch account (`src/settings/SwitchAccount.tsx`, `src/sync/switchAccount.ts`); the chosen account is held apart until the user goes on (Rust `account_switch_*`, Android `google_choose_account` and `account` on `google_authorize`); other devices' files are copied; `moved.json` in the old account tells devices still there.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
