@@ -133,7 +133,7 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
       <div className="catalog-bar">
         <button
           className="icon-btn catalog-back"
-          aria-label={trail.length > 1 ? "Back" : "Back to Online library"}
+          aria-label={trail.length > 1 ? "Back" : "Back to Catalog"}
           title="Back"
           onClick={back}
         >

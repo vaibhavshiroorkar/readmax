@@ -89,7 +89,7 @@ export function ShareCategory() {
       {status.on && (
         <>
           <p className="settings-note">
-            On the phone, open Online library, then Pair with a PC, and type:
+            On the phone, open Catalog, then Pair with a PC, and type:
           </p>
           <p className="share-code">
             <span>{status.address ?? "No network found"}</span>

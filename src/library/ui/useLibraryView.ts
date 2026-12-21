@@ -76,7 +76,7 @@ const TITLES: Record<View["kind"], string> = {
   files: "My files",
   duplicates: "Duplicates",
   missing: "Missing files",
-  catalogs: "Online library",
+  catalogs: "Catalog",
   internet: "Internet",
   settings: "Settings",
 };

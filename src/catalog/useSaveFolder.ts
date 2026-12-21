@@ -1,6 +1,6 @@
 // The folder downloads go to: the main folder, a setting in Rust that book
 // sync uses too (docs/superpowers/specs/2026-12-15-book-sync-design.md,
-// "Main folder"). Shared by Online library and the Internet tab.
+// "Main folder"). Shared by Catalog and the Internet tab.
 import { useEffect, useState } from "react";
 import type { Folder } from "../library/library";
 import { loadMainFolder } from "../library/mainFolder";

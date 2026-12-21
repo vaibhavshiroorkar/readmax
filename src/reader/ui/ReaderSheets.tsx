@@ -65,14 +65,9 @@ export function ThemeControls({ settings, onChange }: ControlProps) {
           <button
             key={label}
             aria-pressed={settings.eink === eink}
-            // Turning it on picks the theme an e-ink panel shows best.
-            onClick={() =>
-              onChange({
-                ...settings,
-                eink,
-                theme: eink ? "contrast" : settings.theme,
-              })
-            }
+            // Only e-ink changes. It used to switch the theme to Contrast,
+            // which turning it off never undid; Contrast is one tap above.
+            onClick={() => onChange({ ...settings, eink })}
           >
             {label}
           </button>

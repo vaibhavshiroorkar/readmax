@@ -1,4 +1,4 @@
-// Online library on the phone: pair with a PC sharing its library, then add
+// Catalog on the phone: pair with a PC sharing its library, then add
 // its feed as a catalog.
 import { type FormEvent, useState } from "react";
 import { addSource, loadSources } from "../catalog/sources";

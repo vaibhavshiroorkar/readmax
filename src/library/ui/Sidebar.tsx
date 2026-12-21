@@ -71,7 +71,7 @@ export function Sidebar({
       icon: "duplicates",
     });
   items.push(
-    { to: { kind: "catalogs" }, label: "Online library", icon: "globe" },
+    { to: { kind: "catalogs" }, label: "Catalog", icon: "globe" },
     { to: { kind: "internet" }, label: "Internet", icon: "compass" },
   );
 
