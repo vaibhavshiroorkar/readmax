@@ -14,6 +14,8 @@ import { logFailure } from "../util/log";
 import { setBookSyncOn } from "../sync/books/bookSync";
 import { Section } from "./Section";
 import { SyncSection } from "./SyncSection";
+import { SwitchAccount } from "./SwitchAccount";
+import { useSyncStatus } from "../sync/useSync";
 
 type State =
   | { kind: "checking" }
@@ -30,6 +32,7 @@ async function current(): Promise<State> {
 
 export function AccountCategory() {
   const [state, setState] = useState<State>({ kind: "checking" });
+  const { movedTo } = useSyncStatus();
 
   useEffect(() => {
     let live = true;
@@ -88,6 +91,11 @@ export function AccountCategory() {
       <Section title="Google account">
         <p className="settings-item">{state.name ?? "Signed in"}</p>
       </Section>
+      <SwitchAccount
+        current={state.name}
+        movedTo={movedTo}
+        onSwitched={(name) => setState({ kind: "signedIn", name })}
+      />
       <SyncSection />
       <button
         className="settings-link settings-after"

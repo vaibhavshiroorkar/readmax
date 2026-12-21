@@ -6,7 +6,11 @@ import { accessToken } from "../account/google";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import type { DeviceKind, OwnPosition, SyncedPosition } from "./deviceFile";
-import { openAccount, type Account } from "./accountDirection";
+import {
+  clearAccountChoice,
+  openAccount,
+  type Account,
+} from "./accountDirection";
 import { androidModel, publishSelf, type DeviceMeta } from "./devices";
 import * as drive from "./drive";
 import { DriveError } from "./drive";
@@ -19,6 +23,7 @@ import {
 } from "../library/placesStore";
 import { syncPlaces } from "./placesSync";
 import { syncSettings, type SettingsDeps } from "./settingsSync";
+import { movedTo } from "./switchAccount";
 import {
   organizationChanges,
   organizationKnown,
@@ -47,6 +52,9 @@ export interface SyncStatus {
   /** Unix ms of the last sync that finished, or null. */
   lastSynced: number | null;
   error: string | null;
+  /** Another device moved the library to this account (switchAccount.ts):
+   *  its email. Null when the account in use is still the library's. */
+  movedTo: string | null;
 }
 
 export function deviceId(): string {
@@ -64,6 +72,7 @@ let status: SyncStatus = {
   running: false,
   lastSynced: Number(localStorage.getItem(LAST_KEY)) || null,
   error: null,
+  movedTo: null,
 };
 const statusListeners = new Set<(s: SyncStatus) => void>();
 const movedListeners = new Set<(hashes: string[]) => void>();
@@ -104,6 +113,15 @@ export function setSyncOn(on: boolean) {
   else localStorage.setItem(OFF_KEY, "1");
   setStatus({ on, error: null });
   if (on) void syncNow();
+}
+
+/** After a switch to another account (switchAccount.ts): nothing synced
+ *  there yet, so sync now. */
+export function accountSwitched() {
+  clearAccountChoice();
+  localStorage.removeItem(LAST_KEY);
+  setStatus({ movedTo: null, lastSynced: null, error: null });
+  void syncNow();
 }
 
 /** What the Account page says when a sync fails. */
@@ -196,6 +214,7 @@ async function runOnce() {
     const token = await accessToken();
     if (!token) return setStatus({ error: null });
     const account = await openAccount(token, deviceId());
+    setStatus({ movedTo: await movedTo(token, account.files, drive) });
     if (!status.on) return;
     const result = await syncOnce({
       ...deps,
