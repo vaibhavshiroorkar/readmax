@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Readmax opens Kindle books without DRM (MOBI, AZW, AZW3) and FictionBook books (FB2, and FBZ, a zipped FB2). Folder scans, Add books, drag and drop, My files and book sync take them, with their title, author and cover. A Kindle book locked with DRM shows a message that says so instead of an empty page.
+
 ## 0.4.47 (2026-12-22)
 
 - This release also carries the 0.4.46 changes below, which were never published on their own.

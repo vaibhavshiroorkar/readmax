@@ -218,6 +218,12 @@ The user: "during setup ask for main folder or if possible create a main folder 
   - [ ] Follow-up: the emulator's WebView 113 cannot open EPUBs at all (`Object.groupBy` in `vendor/foliate-js/epub.js`, Chrome 117+). Phones with an updated WebView are fine; a polyfill would cover old ones.
   - [ ] Follow-up: on Android a book opened from another app and not added keeps its library record; once the sender's grant ends it shows as missing.
 
+## Requested 2026-12-21: more book formats
+
+- [x] **L4: open MOBI, AZW3 and FB2** (feature-gaps list, top ten). Built: MOBI, AZW, AZW3 (KF8) and FB2, plus FBZ (a zipped FB2), in every format list (folder scan and rescan, Add books, drag and drop, the pickers, My files, Internet downloads, the web version). Rust reads title, author and cover (`library/meta/mobi.rs` from the EXTH block, `fb2.rs` from title-info, windows-1251 too); hashing and book sync are format-agnostic. A Kindle file locked with DRM, or a KFX file, opens to a message that says so (`reader/engine/kindle.ts`). A NaN position fraction that foliate-js reports on a MOBI's first relocate now reads as 0. Verified 2026-12-21: Rust tests (meta readers, walk, scan import; walk and scan failed first) and page tests (formats, messages, the DRM check); the web reader in the browser (AZW3 from Gutenberg, a generated MOBI6, FB2, FBZ and a DRM-flagged AZW); a Windows debug build over CDP (folder import of all five with title, author and Rust-made covers, each opens, My files shows their types, the locked one shows the message); a debug APK on the emulator (the same five through the Android folder picker, covers shown, each opens, the message). Not verified: book sync of these files through Drive (throwaway builds are never signed in), and picking one with Open a file on Android. Cover images did not show in the Windows debug build for any format, EPUB included; the cover files were written, and they show on Android.
+- [ ] Catalog still lists only EPUB, PDF and CBZ links (`BOOK_TYPES` in `src/catalog/feed.ts`). Add MOBI and FB2 if a catalog offers nothing better.
+- [ ] Find why covers do not show in a Windows debug build run with another identifier (`asset.localhost` image loads fail; seen 2026-12-21).
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
@@ -256,7 +262,7 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 - Automate the in-app checks done by hand in M2 (CSP blocks the scripted EPUB; EPUB, PDF and CBZ open; position restores) as a script that drives the app over WebView2 remote debugging, and run it in CI.
 - `tauri dev` does not apply the CSP (Tauri loads the Vite page directly), so book scripts run in dev builds. Find a way to enforce it in dev, or keep dev for trusted books only.
 - `read_book` sends the whole file over IPC. Fine for books; a 500 MB PDF would sit in memory twice. Stream it if large PDFs feel slow.
-- Open MOBI, AZW3 and FB2 too: foliate-js reads them, but M2 offers and tests only EPUB, PDF and CBZ.
+- [x] Open MOBI, AZW3 and FB2 too. Built under L4 (Requested 2026-12-21: more book formats).
 - [x] Drag a file onto the window to open it. Rust must register the dropped path, not the page. Built as adding, not opening (2026-12-19, below).
 - Progress slider, PDF zoom beyond the two fit modes, dark mode for PDF and comic pages.
 - In two-page spreads the bar shows one page number; show both.
@@ -281,7 +287,7 @@ Findings: COMPETITORS.md ("Top 10 pains", "ReadEra deep-dive") and DECISIONS.md 
 - [ ] Virtualize the library grid. At 10,000 books a search keystroke takes 0.5 s on the PC and 2.6 s at a quarter of its speed. Folder groups (above) shrink the top-level grid, but a group or a search can still hold thousands.
 - [ ] Delete a book's cached cover when the book is pruned.
 - [ ] Before asking ReadEra users to switch: backup and restore of library data in one file (suggestion).
-- [ ] Open MOBI, AZW3 and FB2 (also under Reader follow-ups; ReadEra users expect them).
+- [x] Open MOBI, AZW3 and FB2 (also under Reader follow-ups; ReadEra users expect them). Built under L4, below the 2026-12-21 quick fixes.
 - [ ] "Find cover" for one book through Open Library (suggestion). Needs a project contact address for the User-Agent: you choose it.
 
 ## Code cleanup (found 2026-12-13)

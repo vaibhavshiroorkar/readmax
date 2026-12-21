@@ -1,6 +1,7 @@
 # Readmax
 
-Readmax is an EPUB, PDF and CBZ comic reader for Windows and Android.
+Readmax is an EPUB, PDF, CBZ comic, Kindle (MOBI, AZW3, without DRM) and FB2
+reader for Windows and Android.
 Keep your library and reading progress in sync through your own Google Drive.
 
 **[Get the latest release](https://github.com/vaibhavshiroorkar/readmax/releases/latest)** or [try the sample books](#sample-books).
