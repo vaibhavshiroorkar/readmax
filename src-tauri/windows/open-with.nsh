@@ -25,6 +25,11 @@
   !insertmacro READMAX_OPEN_WITH "epub"
   !insertmacro READMAX_OPEN_WITH "pdf"
   !insertmacro READMAX_OPEN_WITH "cbz"
+  !insertmacro READMAX_OPEN_WITH "mobi"
+  !insertmacro READMAX_OPEN_WITH "azw"
+  !insertmacro READMAX_OPEN_WITH "azw3"
+  !insertmacro READMAX_OPEN_WITH "fb2"
+  !insertmacro READMAX_OPEN_WITH "fbz"
   ; Tell Explorer the associations changed.
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
@@ -33,6 +38,11 @@
   !insertmacro READMAX_FORGET "epub"
   !insertmacro READMAX_FORGET "pdf"
   !insertmacro READMAX_FORGET "cbz"
+  !insertmacro READMAX_FORGET "mobi"
+  !insertmacro READMAX_FORGET "azw"
+  !insertmacro READMAX_FORGET "azw3"
+  !insertmacro READMAX_FORGET "fb2"
+  !insertmacro READMAX_FORGET "fbz"
   DeleteRegKey SHCTX "Software\Classes\${READMAX_PROGID}"
   DeleteRegKey SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
