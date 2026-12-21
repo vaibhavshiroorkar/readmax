@@ -110,8 +110,8 @@ export default function WebApp() {
           }}
         />
         <p className="hint">
-          {FORMAT_NAMES}. Or drop a file here. Your book stays in this
-          browser: nothing is uploaded.
+          {FORMAT_NAMES}. Or drop a file here. Your book stays in this browser:
+          nothing is uploaded.
         </p>
         {error && (
           <p className="web-error" role="alert">
