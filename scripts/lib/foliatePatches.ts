@@ -78,6 +78,34 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     replacement:
       "this.#container = this.#root.getElementById('container')\n        const strip = this.#container, placed = {}\n        for (const prop of ['scrollLeft', 'scrollTop']) {\n            const native = Object.getOwnPropertyDescriptor(Element.prototype, prop)\n            Object.defineProperty(strip, prop, {\n                configurable: true,\n                get: () => native.get.call(strip),\n                set: v => { native.set.call(strip, v); placed[prop] = native.get.call(strip) },\n            })\n        }\n        strip.addEventListener('scroll', () => {\n            if (this.scrolled) return\n            for (const prop in placed)\n                if (Math.abs(strip[prop] - placed[prop]) >= 1) strip[prop] = placed[prop]\n        })",
   },
+  // After every turn foliate measured each node to the end of the section to
+  // find the visible text: 166 ms per turn for Alice on the emulator. Columns
+  // read in document order, so once a node with a real box lies wholly past
+  // the page (after some visible text), nothing later can be visible: stop
+  // measuring. An empty box (display: none) maps past the page in a
+  // right-to-left book, so it does not count. foliateVisibleRange.test.ts
+  // checks the range matches foliate's on every page.
+  {
+    file: "paginator.js",
+    original:
+      "    const acceptNode = node => {\n        const name = node.localName?.toLowerCase()",
+    replacement:
+      "    let past = false\n    const isPast = (rect, left) => left > end && nodes.length > 0\n        && (rect.width > 0 || rect.height > 0)\n    const acceptNode = node => {\n        if (past) return FILTER_REJECT\n        const name = node.localName?.toLowerCase()",
+  },
+  {
+    file: "paginator.js",
+    original:
+      "            const { left, right } = mapRect(node.getBoundingClientRect())\n            // no need to check child nodes if it's completely out of view",
+    replacement:
+      "            const rect = node.getBoundingClientRect()\n            const { left, right } = mapRect(rect)\n            if (isPast(rect, left)) past = true\n            // no need to check child nodes if it's completely out of view",
+  },
+  {
+    file: "paginator.js",
+    original:
+      "            const { left, right } = mapRect(range.getBoundingClientRect())\n            // it's visible if any part of it is in view",
+    replacement:
+      "            const rect = range.getBoundingClientRect()\n            const { left, right } = mapRect(rect)\n            if (isPast(rect, left)) past = true\n            // it's visible if any part of it is in view",
+  },
 ];
 
 /** The patched source of a foliate-js module, or null for any other file. */
