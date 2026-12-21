@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.42 (2026-12-21)
+
 - Tap a footnote in an EPUB to read it without leaving the page. Tap outside the note to close it.
 - Readmax on the web: open an EPUB, PDF or CBZ in your browser at https://readmax.shiroorkar.com/app/, with nothing to install. It keeps your place and settings in that browser.
 
