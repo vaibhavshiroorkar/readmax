@@ -7,6 +7,8 @@ import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import type { DeviceKind, OwnPosition, SyncedPosition } from "./deviceFile";
 import { openAccount, type Account } from "./accountDirection";
+import { androidModel, publishSelf, type DeviceMeta } from "./devices";
+import * as drive from "./drive";
 import { DriveError } from "./drive";
 import { deviceKinds, syncOnce } from "./engine";
 import { mergePlaces } from "../library/places";
@@ -173,6 +175,18 @@ async function syncOwnSettings(token: string, account: Account) {
   announceSynced(changed);
 }
 
+/** How the Account page names this device on the others. */
+async function selfMeta(): Promise<DeviceMeta> {
+  const info = await invoke<{ name: string | null; test: boolean }>(
+    "device_info",
+  );
+  return {
+    kind: SELF_KIND,
+    name: isAndroid ? androidModel(navigator.userAgent) : info.name,
+    test: info.test,
+  };
+}
+
 let running: Promise<void> | null = null;
 let again = false;
 
@@ -199,6 +213,14 @@ async function runOnce() {
     await syncOwnPlaces(token, account);
     // Settings, groups and tags last: the same rule as places.
     await syncOwnSettings(token, account);
+    await publishSelf(
+      token,
+      account.files,
+      deviceId(),
+      await selfMeta(),
+      drive,
+      localStorage,
+    );
   } catch (e) {
     setStatus({ error: errorText(e) });
   } finally {

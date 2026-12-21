@@ -76,6 +76,8 @@ export async function openAccount(
   // in Drive, including deletes that must not reach the current main device.
   return {
     direction,
+    /** The whole listing, for this device's name file (devices.ts). */
+    files,
     drive: {
       ...store,
       listFiles: async (_token: string, prefix = "positions-") =>

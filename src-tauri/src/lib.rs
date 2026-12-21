@@ -97,6 +97,7 @@ pub fn run() {
             account::commands::account_sign_out,
             app_settings::get_app_settings,
             app_settings::set_app_settings,
+            app_settings::device_info,
             fonts::commands::pick_font,
             fonts::commands::list_fonts,
             fonts::commands::read_font,

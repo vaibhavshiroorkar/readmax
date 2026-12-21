@@ -113,3 +113,9 @@ export async function update(
     },
   );
 }
+
+/** Deletes a file from the app-data folder for good: Drive keeps no trash
+ *  for app data. */
+export async function remove(token: string, id: string): Promise<void> {
+  await call(token, `${FILES}/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
