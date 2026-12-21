@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.47 (2026-12-22)
+
 - This release also carries the 0.4.46 changes below, which were never published on their own.
 - Open with Readmax. On Windows, right-click a book in File Explorer and choose Open with, Readmax; your default app for each book type stays as it is. On Android, tap a book in Files or a download, or share it from Telegram, Gmail and other apps. The book opens straight in the reader, and Add to library keeps a copy in your main folder.
 
