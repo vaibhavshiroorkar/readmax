@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Swipe to turn PDF and comic pages, as in other books. The page follows your finger when page turn animation is on.
+- Page turns in long chapters end sooner: Readmax no longer measures the whole chapter after each turn to find where you are.
+- The first-launch folder sheet on Android says what to do with books loose in Download: move them into a folder inside it, then choose that folder. Android does not let apps use Download itself.
+
 ## 0.4.48 (2026-12-22)
 
 - Readmax opens Kindle books without DRM (MOBI, AZW, AZW3) and FictionBook books (FB2, and FBZ, a zipped FB2). Folder scans, Add books, drag and drop, My files and book sync take them, with their title, author and cover. Open with Readmax, and Share on Android, take them too. A Kindle book locked with DRM shows a message that says so instead of an empty page.
