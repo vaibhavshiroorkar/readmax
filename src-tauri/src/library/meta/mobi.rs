@@ -70,7 +70,9 @@ impl Palm {
         r.read_exact(&mut list)
             .map_err(|_| invalid("its record list is cut short"))?;
         let offsets = list
-            .chunks_exact(8)
+            .as_chunks::<8>()
+            .0
+            .iter()
             .map(|c| u64::from(u32::from_be_bytes([c[0], c[1], c[2], c[3]])))
             .collect();
         let name_end = head[..32].iter().position(|&b| b == 0).unwrap_or(32);
@@ -211,7 +213,7 @@ pub mod testing {
         block.extend((exth.len() as u32 + 12).to_be_bytes());
         block.extend(count.to_be_bytes());
         block.extend(exth);
-        while block.len() % 4 != 0 {
+        while !block.len().is_multiple_of(4) {
             block.push(0);
         }
 

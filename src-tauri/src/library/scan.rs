@@ -514,7 +514,7 @@ mod tests {
         assert_eq!(by_file("alice.fbz").title.as_deref(), Some("Alice in Zip"));
         // Only the book without a cover record waits for the page to try.
         let pending = store.lock().unwrap().covers_to_render().unwrap();
-        assert_eq!(pending, [locked.hash.clone()]);
+        assert_eq!(pending, std::slice::from_ref(&locked.hash));
     }
 
     fn setup() -> (tempfile::TempDir, Mutex<Store>, Folder) {
