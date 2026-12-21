@@ -1,4 +1,4 @@
-# Readmax on the web: design note (proposal, not approved)
+# Readmax on the web: design note (option A approved 2026-12-21)
 
 The user asked on 2026-12-13 for "readmax on website": open Readmax in a
 browser, from any computer, with nothing to install.
@@ -57,3 +57,23 @@ devices through Drive sync (milestone 5), not through a Readmax server.
   open a book quickly without installing anything (A is enough)?
 - Is a `github.io` address fine, or do you want your own domain (about
   USD 10 a year, a cost you would approve)?
+
+## Decision (2026-12-21)
+
+The user approved option A with "make web version, notify user with
+download". That answers both questions: a quick reader with nothing to
+install, and the free domain readmax.shiroorkar.com, which was already live
+(no cost).
+
+Built as:
+
+- `vite build --mode web` (`npm run build:web`) aliases the Tauri modules to
+  stand-ins in `src/web/`. `src/web/backend.ts` answers the reader's calls:
+  book bytes in IndexedDB, entries and places in localStorage, the newest 5
+  books kept. Every other command rejects with "needs the Readmax app".
+- The web root is `src/web/WebApp.tsx`: open a file, read it with the same
+  `ReaderScreen`, reopen kept books. The library screen is not mounted, so
+  folders, sync, share, catalogs, internet, updater and sign-in never show.
+  Define and Add font are hidden (`__WEB__`); Search opens Google in a tab.
+- A dismissible notice links to the latest release; the dismissal is kept.
+- `.github/workflows/pages.yml` serves it at `/app/` beside the homepage.

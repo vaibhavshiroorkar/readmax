@@ -574,3 +574,12 @@ The user asked why they had to press Sync. Drive can push changes (`changes.watc
 - **Rate:** every 20 s while the app is in front, 60 s while a PC window sits behind others, never while hidden; at once on return, focus and network back. Free Standard tier: 325,000 units a minute per user, 1,000,000 per project, no daily cap, no charges (Drive API quotas page, read 2026-12-19). A device in front uses 300 units a minute on checks.
 - **Battery:** one small HTTPS request every 20 s, only while the screen shows Readmax.
 - **Would change it:** many users at once (the project limit fits about 3,000 devices in front on checks alone; then check less often while reading), or a server of our own that could receive Drive's push.
+
+## 2026-12-21: Readmax on the web is the reader alone, at readmax.shiroorkar.com/app/
+
+The user approved option A of the web design note: "make web version, notify user with download".
+
+- **What:** the same page, built with `--mode web`, swaps the Tauri modules for browser stand-ins in `src/web/`. It opens one local EPUB, PDF or CBZ and keeps the place in the browser. A notice points to the full app.
+- **Why:** useful at once with nothing to install, free to host on GitHub Pages, no server that holds books, and no fork of the page.
+- **Runner-up:** option B, the full library in the browser. Weeks of work before anything ships.
+- **Would change it:** readers asking for their library on the web, which would start option B.
