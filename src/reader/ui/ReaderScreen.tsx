@@ -38,6 +38,7 @@ import { useBookFile, useUserFonts } from "./useBookFile";
 import { useSyncNotice } from "./SyncNotice";
 import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
 import { useSavedPlace } from "./useSavedPlace";
+import { useAddOffer } from "./useAddOffer";
 import "./ReaderScreen.css";
 import { onSettingsSynced, touches } from "../../sync/signals";
 
@@ -48,11 +49,14 @@ export function ReaderScreen({
   entry,
   onExit,
   leaving = false,
+  offerAdd = false,
 }: {
   entry: BookEntry;
   onExit: () => void;
   /** Closed already, and playing its exit. */
   leaving?: boolean;
+  /** Opened from outside Readmax: offer Add to library. */
+  offerAdd?: boolean;
 }) {
   const [load, setLoad] = useBookFile(entry);
   const [settings, setSettings] = useState(() => loadSettings());
@@ -101,6 +105,7 @@ export function ReaderScreen({
   // One snackbar, as in the library: the sync notice and any error.
   const snack = useSnackbar();
   useSnackFor(snack, "sync", syncNotice.snack);
+  useAddOffer(snack, entry.hash, offerAdd);
   const error =
     navError ?? (saveError && `Could not save your place: ${saveError}`);
   useSnackFor(

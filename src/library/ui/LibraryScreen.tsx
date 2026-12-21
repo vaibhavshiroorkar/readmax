@@ -23,6 +23,7 @@ import { useBackLayer } from "../../ui/useBackLayer";
 import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
 import { isAndroid } from "../../ui/platform";
 import { droppedText, hoverText, useFileDrop } from "./useFileDrop";
+import { useIncomingBooks } from "./useIncomingBooks";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
 import { AddBooksSheet } from "./AddBooksSheet";
 import { BookDetails } from "./BookDetails";
@@ -49,10 +50,18 @@ interface Props {
   /** False while a book covers the library. */
   active: boolean;
   onOpen: (entry: BookEntry) => void;
+  /** A book opened from outside Readmax; offerAdd when it is in no
+   *  library folder. */
+  onOpenIncoming: (entry: BookEntry, offerAdd: boolean) => void;
   onBench?: () => void;
 }
 
-export function LibraryScreen({ active, onOpen, onBench }: Props) {
+export function LibraryScreen({
+  active,
+  onOpen,
+  onOpenIncoming,
+  onBench,
+}: Props) {
   const lib = useLibrary();
   const { dark } = useLook();
   // The library page colors in library.css.
@@ -182,6 +191,15 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         }),
     ),
   );
+
+  useIncomingBooks((plan) => {
+    if (plan.open) {
+      void lib.reload();
+      onOpenIncoming(plan.open, plan.offerAdd);
+    }
+    setNotice(plan.notice);
+    if (plan.error) setError(plan.error);
+  });
 
   /** Applies a change to the groups, reloads, ends selecting, says `done`. */
   const run: RunChange = (change, done, after) =>

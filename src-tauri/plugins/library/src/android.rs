@@ -201,6 +201,12 @@ impl<R: Runtime> Library<R> {
         Ok(self.0.run_mobile_plugin("pickFiles", ())?)
     }
 
+    /// Books other apps sent with the open or share sheet since the last
+    /// call. Each is handed out once.
+    pub fn take_incoming(&self) -> Result<PickedMany> {
+        Ok(self.0.run_mobile_plugin("takeIncoming", ())?)
+    }
+
     pub fn delete_document(&self, args: UriArgs) -> Result<()> {
         let _: Released = self.0.run_mobile_plugin("deleteDocument", args)?;
         Ok(())

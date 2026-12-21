@@ -26,7 +26,9 @@ pub fn run() {
     let builder = builder
         // Must be the first plugin: a second launch hands over to the running
         // window and exits before anything else starts.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        // A book opened with Readmax while it runs arrives here.
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            books::incoming::hand_over(app, &args, &cwd);
             tray::show_main(app)
         }))
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -44,6 +46,7 @@ pub fn run() {
         .setup(|app| {
             app_settings::setup(app)?;
             books::setup(app)?;
+            books::incoming::setup(app);
             dictionary::setup(app)?;
             #[cfg(desktop)]
             tray::setup(app)?;
@@ -85,6 +88,8 @@ pub fn run() {
             #[cfg(mobile)]
             internet::commands::internet_download,
             books::commands::debug_open_path,
+            books::incoming::commands::open_incoming,
+            books::incoming::commands::keep_incoming,
             books::commands::recent_books,
             books::commands::read_book,
             books::commands::set_book_meta,

@@ -71,7 +71,7 @@ pub(crate) fn file_info(path: &Path) -> Result<FileInfo> {
 }
 
 /// Adds a picked file with its metadata and cover.
-async fn add_single(app: AppHandle, path: String) -> Result<BookEntry> {
+pub(crate) async fn add_single(app: AppHandle, path: String) -> Result<BookEntry> {
     blocking(move || {
         let hash = partial_md5(Path::new(&path))?;
         let covers = app.state::<LibraryState>().covers_dir.clone();

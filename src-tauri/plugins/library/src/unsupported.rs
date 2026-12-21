@@ -128,6 +128,10 @@ impl<R: Runtime> Library<R> {
         Err(Error::Unsupported("Picking several files"))
     }
 
+    pub fn take_incoming(&self) -> Result<PickedMany> {
+        Err(Error::Unsupported("Books from other apps"))
+    }
+
     pub fn delete_document(&self, _args: UriArgs) -> Result<()> {
         Err(Error::Unsupported("Folder trees"))
     }

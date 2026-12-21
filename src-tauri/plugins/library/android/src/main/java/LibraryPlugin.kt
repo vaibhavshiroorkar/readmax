@@ -204,6 +204,77 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    // Books other apps sent (open or share sheet) that Rust has not taken yet.
+    private val incoming = mutableListOf<String>()
+
+    override fun load(webView: android.webkit.WebView) {
+        super.load(webView)
+        val intent = activity.intent
+        // Reopened from Recents, the activity gets its first intent again:
+        // that book was handled then.
+        if (intent != null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            remember(intent)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (remember(intent)) trigger("incoming", JSObject())
+    }
+
+    /** Keeps the book URIs of a VIEW or SEND intent. Rust checks each one. */
+    private fun remember(intent: Intent): Boolean {
+        val uris = when (intent.action) {
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+            Intent.ACTION_SEND -> listOfNotNull(streamOf(intent))
+            Intent.ACTION_SEND_MULTIPLE -> streamsOf(intent)
+            else -> emptyList()
+        }
+        if (uris.isEmpty()) return false
+        // A grant from the Files app may be lasting; most end with the task.
+        if ((intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
+            for (uri in uris) {
+                try {
+                    activity.contentResolver.takePersistableUriPermission(
+                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                } catch (e: SecurityException) {
+                    Log.w("Readmax", "INCOMING no lasting access to $uri: ${e.message}")
+                }
+            }
+        }
+        synchronized(incoming) { uris.forEach { incoming.add(it.toString()) } }
+        Log.i("Readmax", "INCOMING ${uris.size} from ${intent.action}")
+        return true
+    }
+
+    @Suppress("DEPRECATION")
+    private fun streamOf(intent: Intent): Uri? =
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+
+    @Suppress("DEPRECATION")
+    private fun streamsOf(intent: Intent): List<Uri> =
+        (if (android.os.Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+        }) ?: emptyList()
+
+    /** Hands the waiting book URIs to Rust, once. */
+    @Command
+    fun takeIncoming(invoke: Invoke) {
+        val uris = JSArray()
+        synchronized(incoming) {
+            incoming.forEach { uris.put(it) }
+            incoming.clear()
+        }
+        invoke.resolve(JSObject().apply { put("uris", uris) })
+    }
+
     @Command
     fun copyIntoTree(invoke: Invoke) {
         val args = invoke.parseArgs(CopyIntoTreeArgs::class.java)

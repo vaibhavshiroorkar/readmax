@@ -4,6 +4,7 @@ pub mod commands;
 #[cfg(desktop)]
 pub mod drop;
 pub(crate) mod hash;
+pub mod incoming;
 pub(crate) mod models;
 
 /// Formats Readmax opens and tests: EPUB, PDF and CBZ comics.
