@@ -124,3 +124,41 @@ describe("the group tile mosaic", () => {
     expect(cover.querySelectorAll(".group-mosaic-empty")).toHaveLength(3);
   });
 });
+
+/** A Fiction tile holding `n` books. */
+function tileWith(n: number) {
+  const host = document.createElement("ul");
+  document.body.append(host);
+  const books = Array.from({ length: n }, (_, i) =>
+    book({ title: `Book ${i}`, shelves: [1] }),
+  );
+  const tiles = groupTiles(groupTree([shelf(1, "Fiction")]), books);
+  act(() => {
+    createRoot(host).render(
+      <GroupTiles
+        tiles={tiles}
+        dir={{ cached: "", custom: "" }}
+        onOpen={vi.fn()}
+        onMenu={vi.fn()}
+      />,
+    );
+  });
+  return host.querySelector(".group-mosaic-grid")!;
+}
+
+describe("a group of more than four", () => {
+  // The user (2026-12-21): "Show number of books instead of 4th preview,
+  // like Google tabs show +2."
+  it("shows three covers and the count of the rest", () => {
+    const grid = tileWith(7);
+    expect(grid.querySelectorAll(".cover")).toHaveLength(3);
+    expect(grid.querySelector(".group-mosaic-more")?.textContent).toBe("+4");
+    expect(grid.children).toHaveLength(4);
+  });
+
+  it("keeps four covers for a group of exactly four", () => {
+    const grid = tileWith(4);
+    expect(grid.querySelectorAll(".cover")).toHaveLength(4);
+    expect(grid.querySelector(".group-mosaic-more")).toBeNull();
+  });
+});

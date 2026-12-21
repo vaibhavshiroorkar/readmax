@@ -85,6 +85,18 @@
   opacity: 0.5;
 }
 
+/* The fourth place of a group over four books: how many more it holds. */
+.group-mosaic-more {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--line);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
 .group-mosaic .cover-made-title,
 .group-mosaic .cover-made-author {
   display: none;

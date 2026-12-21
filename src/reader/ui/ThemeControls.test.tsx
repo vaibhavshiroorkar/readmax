@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, type ReaderSettings } from "../settings/settings";
 import { ThemeControls } from "./ReaderSheets";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
-  true;
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** Renders the controls, clicks the e-ink button `label`, returns the result. */
 function toggleEink(start: ReaderSettings, label: "On" | "Off") {
