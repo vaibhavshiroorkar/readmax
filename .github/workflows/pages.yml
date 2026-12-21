@@ -1,13 +1,23 @@
 name: Pages
 
 # Publishes site/ (the homepage and the privacy policy that Google's consent
-# screen links to) at https://vaibhavshiroorkar.github.io/readmax/. Needs
+# screen links to) at https://readmax.shiroorkar.com/, and the reader-only
+# web version (src/web, `npm run build:web`) under /app/. Needs
 # Settings, Pages, Source set to "GitHub Actions". A workflow, not the
 # /docs branch folder, because docs/ holds the project's Markdown notes.
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths:
+      - "site/**"
+      - "src/**"
+      - "vendor/**"
+      - "index.html"
+      - "package*.json"
+      - "vite.config.ts"
+      - "scripts/assets/**"
+      - "scripts/lib/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,12 +38,30 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build:web
+
+      # The homepage at the root, the web reader beside it. privacy.html
+      # keeps its URL: Google's OAuth consent screen links to it.
+      - name: Put the site together
+        run: |
+          cp -r site _site
+          cp -r dist-web _site/app
 
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: _site
 
       - id: deploy
         uses: actions/deploy-pages@v5
