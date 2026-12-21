@@ -549,6 +549,23 @@
   background: #fff;
 }
 
+/* The percent read: a small dark tag in the cover's lower right corner,
+   readable on light and dark covers alike. */
+.progress-pct {
+  position: absolute;
+  right: 5px;
+  bottom: 9px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .lib .book-text {
   display: grid;
   gap: 0.1rem;

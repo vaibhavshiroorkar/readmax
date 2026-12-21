@@ -4,7 +4,12 @@
 // users will carry like font size the same for pc and mobile".
 import { readCatalogs, writeCatalogs, type Source } from "../catalog/sources";
 import { loadSites, saveSites, type Site } from "../internet/sites";
-import { ORDER_KEY, SECTION_KEY, SORT_KEY } from "../library/ui/useLibraryView";
+import {
+  ORDER_KEY,
+  PROGRESS_KEY,
+  SECTION_KEY,
+  SORT_KEY,
+} from "../library/ui/useLibraryView";
 import {
   loadSettings,
   parseSettings,
@@ -44,6 +49,7 @@ const STRINGS: Record<string, string> = {
   look: LOOK_KEY,
   "library.sort": SORT_KEY,
   "library.sectionBy": SECTION_KEY,
+  "library.showProgress": PROGRESS_KEY,
 };
 
 function readOrders(store: Store): Record<string, string[]> {

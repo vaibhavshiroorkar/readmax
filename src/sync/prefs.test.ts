@@ -108,3 +108,18 @@ describe("applyPrefs", () => {
     ).toEqual(["look"]);
   });
 });
+
+describe("the progress label setting", () => {
+  // The user (2026-12-21): "Show progress % (optionally disable)". The
+  // choice syncs like the rest of the library view.
+  it("goes out and comes back as library.showProgress", () => {
+    localStorage.setItem("readmax.showProgress", "off");
+    expect(prefsSnapshot(localStorage)["library.showProgress"]).toBe("off");
+    localStorage.clear();
+    applyPrefs(localStorage, {
+      set: { "library.showProgress": "off" },
+      remove: [],
+    });
+    expect(localStorage.getItem("readmax.showProgress")).toBe("off");
+  });
+});

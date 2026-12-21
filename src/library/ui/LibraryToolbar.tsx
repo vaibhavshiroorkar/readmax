@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SECTION_LABELS, type SectionBy } from "../grouping";
 import { SORT_LABELS, type SortKey } from "../query";
 import { Icon } from "../../ui/Icon";
+import { Toggle } from "../../settings/ReadingCategories";
 import { Sheet } from "../../ui/Sheet";
 import { usePresence } from "../../ui/presence";
 import type { LibraryView } from "./useLibraryView";
@@ -76,6 +77,12 @@ export function LibraryToolbar({
               </select>
             </label>
           </div>
+          <Toggle
+            label="Show percent read"
+            note="On the covers of books you started"
+            on={lv.showProgress}
+            onChange={lv.setShowProgress}
+          />
           <button className="primary" onClick={() => setOptionsOpen(false)}>
             Done
           </button>

@@ -72,6 +72,7 @@ export function BookViews({
       order={visible}
       onSelect={onSelect}
       longPressDrags={draggable}
+      showProgress={lv.showProgress}
     />
   );
   if (shown.length === 0 && tiles.length === 0)

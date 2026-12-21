@@ -28,6 +28,10 @@ export const SORT_KEY = "readmax.librarySort.v2";
 export const SECTION_KEY = "readmax.sectionBy";
 const LEGACY_GROUP_KEY = "readmax.groupBy";
 export const ORDER_KEY = "readmax.libraryOrder";
+/** "off" hides the percent read on covers; anything else shows it. */
+export const PROGRESS_KEY = "readmax.showProgress";
+
+const loadShowProgress = () => localStorage.getItem(PROGRESS_KEY) !== "off";
 
 function loadSort(): SortKey {
   const saved = localStorage.getItem(SORT_KEY);
@@ -87,6 +91,7 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
   const [sort, setSortState] = useState<SortKey>(loadSort);
   const [sectionBy, setSectionState] = useState<SectionBy>(loadSection);
   const [orders, setOrders] = useState(loadOrder);
+  const [showProgress, setShowProgressState] = useState(loadShowProgress);
   useEffect(
     () =>
       onSettingsSynced((keys) => {
@@ -94,6 +99,7 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
         setSortState(loadSort());
         setSectionState(loadSection());
         setOrders(loadOrder());
+        setShowProgressState(loadShowProgress());
       }),
     [],
   );
@@ -212,6 +218,12 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     settingsChanged();
   }
 
+  function setShowProgress(on: boolean) {
+    localStorage.setItem(PROGRESS_KEY, on ? "on" : "off");
+    setShowProgressState(on);
+    settingsChanged();
+  }
+
   function setSort(next: SortKey) {
     localStorage.setItem(SORT_KEY, next);
     setSortState(next);
@@ -239,6 +251,8 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     setSort,
     sectionBy,
     setSectionBy,
+    showProgress,
+    setShowProgress,
     sections,
     tree,
     node,

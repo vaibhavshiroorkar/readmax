@@ -6,17 +6,25 @@ import { isAndroid } from "../../ui/platform";
 import { Cover } from "./Cover";
 import { useGridMotion } from "./gridMotion";
 
+/** A ribbon along the cover's foot and the percent read above it. Nothing
+ *  for a book never opened. */
 function Progress({ value }: { value: number | null }) {
   if (value === null || value <= 0) return null;
-  const pct = Math.round(value * 100);
+  // A book just opened still shows 1%, so started never reads as unread.
+  const pct = Math.max(1, Math.round(value * 100));
   return (
-    <div
-      className="progress"
-      title={`${pct}% read`}
-      aria-label={`${pct}% read`}
-    >
-      <div className="progress-fill" style={{ width: `${pct}%` }} />
-    </div>
+    <>
+      <span className="progress-pct" aria-hidden="true">
+        {pct}%
+      </span>
+      <div
+        className="progress"
+        title={`${pct}% read`}
+        aria-label={`${pct}% read`}
+      >
+        <div className="progress-fill" style={{ width: `${pct}%` }} />
+      </div>
+    </>
   );
 }
 
@@ -38,6 +46,7 @@ export function BookGrid({
   onSelect,
   longPressDrags = false,
   lead,
+  showProgress = true,
 }: {
   books: BookEntry[];
   /** Items before the books: the group tiles. */
@@ -54,6 +63,8 @@ export function BookGrid({
   /** Starts or changes a selection. `range` is this grid's order, for a
    *  Shift-click; null toggles one book. */
   onSelect?: (b: BookEntry, range: string[] | null) => void;
+  /** The percent read on each started book (the library view's setting). */
+  showProgress?: boolean;
 }) {
   const selecting = selected.size > 0;
   const grid = useRef<HTMLUListElement>(null);
@@ -101,7 +112,7 @@ export function BookGrid({
             aria-pressed={selecting ? selected?.has(b.hash) : undefined}
           >
             <Cover book={b} dir={dir} />
-            <Progress value={b.progress} />
+            {showProgress && <Progress value={b.progress} />}
           </button>
           <button
             className="book-text"

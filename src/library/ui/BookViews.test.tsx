@@ -152,3 +152,36 @@ it("right-click selects a book and a title click still opens details", () => {
   act(() => cover.click());
   expect(onOpen).toHaveBeenCalledWith(entry);
 });
+
+/** A grid of one started and one unstarted book; returns their labels. */
+function progressLabels(showProgress?: boolean) {
+  const started = book({ title: "Dune", progress: 0.424 });
+  const fresh = book({ title: "Emma" });
+  const host = document.createElement("div");
+  document.body.append(host);
+  act(() =>
+    createRoot(host).render(
+      <BookGrid
+        books={[started, fresh]}
+        dir={{ cached: "", custom: "" }}
+        onOpen={vi.fn()}
+        onDetails={vi.fn()}
+        order={[]}
+        selected={new Set()}
+        showProgress={showProgress}
+      />,
+    ),
+  );
+  return [...host.querySelectorAll("[data-book]")].map(
+    (li) => li.querySelector(".progress-pct")?.textContent ?? null,
+  );
+}
+
+// The user (2026-12-21): "Show progress % (optionally disable)."
+it("labels a started book with its percent read, and only that one", () => {
+  expect(progressLabels()).toEqual(["42%", null]);
+});
+
+it("shows no progress when the setting is off", () => {
+  expect(progressLabels(false)).toEqual([null, null]);
+});
