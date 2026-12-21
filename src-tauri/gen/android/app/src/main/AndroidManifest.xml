@@ -33,6 +33,32 @@
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/vnd.comicbook+zip" />
                 <data android:mimeType="application/x-cbz" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/x-fictionbook+xml" />
+                <data android:mimeType="application/x-fictionbook" />
+            </intent-filter>
+            <!-- Android knows no MIME type for AZW, AZW3, FB2 and FBZ and calls
+                 them octet-stream. The name must match too, or Readmax would
+                 offer to open every unknown file. pathSuffix needs Android 12;
+                 pathPattern covers older ones, for names with one dot. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:pathSuffix=".mobi" />
+                <data android:pathPattern=".*\\.mobi" />
+                <data android:pathSuffix=".azw" />
+                <data android:pathPattern=".*\\.azw" />
+                <data android:pathSuffix=".azw3" />
+                <data android:pathPattern=".*\\.azw3" />
+                <data android:pathSuffix=".fb2" />
+                <data android:pathPattern=".*\\.fb2" />
+                <data android:pathSuffix=".fbz" />
+                <data android:pathPattern=".*\\.fbz" />
             </intent-filter>
             <!-- Share to Readmax: books sent from Telegram, Gmail and others. -->
             <intent-filter>
@@ -43,6 +69,12 @@
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/vnd.comicbook+zip" />
                 <data android:mimeType="application/x-cbz" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/x-fictionbook+xml" />
+                <data android:mimeType="application/x-fictionbook" />
+                <!-- A share carries no name to match; Rust refuses non-books. -->
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
 
