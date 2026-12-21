@@ -58,6 +58,13 @@ export function FolderSetup({ onAdded }: { onAdded: () => Promise<void> }) {
         Pick {SUGGESTED_FOLDER} and Readmax makes it; then tap Use this folder
         and Allow.
       </p>
+      {/* The picker refuses Download itself but takes a folder inside it.
+          Readmax cannot see what is in Download, so it says this to all. */}
+      <p className="hint">
+        Books loose in Download? Android does not let apps use that folder
+        itself. Move them into a folder inside it, such as Download/Books, then
+        choose that folder.
+      </p>
       {error && (
         <p className="error" role="alert">
           {error}
