@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add books picks one or several files at once.
+- Inside a group, + offers From your library, to put books you already have in it.
+- Drag to order books and groups inside a place, or drop a book on another to group them there. The order syncs with the place.
+
 ## 0.4.49 (2026-12-22)
 
 - Swipe to turn PDF and comic pages, as in other books. The page follows your finger when page turn animation is on.

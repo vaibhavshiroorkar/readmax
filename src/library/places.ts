@@ -30,7 +30,7 @@ export interface Place {
   /** The place's own groups. Missing in a copy from before 0.4.44. */
   folders: PlaceGroup[];
   /** Hand order of books per spot: "" for the top level, else a group's
-   *  path in lower case. Missing in a copy from before 0.4.47. */
+   *  path in lower case. Missing in a copy from an older version. */
   order: Record<string, string[]>;
   createdAt: number;
   /** Unix ms of the last change: the newest copy wins in sync. */

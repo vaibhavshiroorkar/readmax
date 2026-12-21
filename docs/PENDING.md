@@ -225,6 +225,15 @@ The user: "during setup ask for main folder or if possible create a main folder 
 - [ ] Catalog still lists only EPUB, PDF and CBZ links (`BOOK_TYPES` in `src/catalog/feed.ts`). Add MOBI and FB2 if a catalog offers nothing better.
 - [ ] Find why covers do not show in a Windows debug build run with another identifier (`asset.localhost` image loads fail; seen 2026-12-21).
 
+## Requested 2026-12-22: several files, add from library in groups, order in places
+
+"Ability to select multiple files instead of one at a time when adding book / Ability to add from library inside groups as well / Ability to reorder drag and drop inside sub library". No design note: each is the existing behaviour in one more spot. Defaults chosen: dragging in a place does what it does in All books (order, drop on a book to group, drop on a tile), all inside the place; unticking a book in a group's sheet takes it out of the group (in a place, to the place's top level, as Ungroup).
+
+- [x] **Several files at once.** Released in 0.4.50. Add books opens the picker for one or several files (Windows dialog, Android `pickBooks` with a lasting grant for each). One bad file does not stop the rest; the snackbar names it.
+- [x] **Add from library inside a group.** Released in 0.4.50. In a library group or a place's group, + offers From your library: books only, the group's own ticked.
+- [x] **Order inside a place.** Released in 0.4.50. Drag to order books and tiles, drop on a book to group, drop on a tile, all inside the place. Book order and tile order are kept in the place (`order`, `folders` order), so they sync with it.
+- Verified for all three 2026-12-22: unit tests (`organizer.test.ts`, `placeGroups.test.ts`, `PlacePicker.test.tsx`, Rust `a_failed_pick_names_the_file`); the browser with a mocked backend (a failed file named, group fill, order of books and tiles, drop to group); a debug APK on an emulator (the system picker took four files in one go, all still open after a force-stop; touch drags ordered a book and a tile and put a book in a group; From your library in a place group; the library's groups stayed empty). Not verified: the Windows file dialog, and the order syncing between two real devices.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
