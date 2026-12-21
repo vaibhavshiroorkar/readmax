@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Library covers show how far you have read, as a percent, on books you started. Turn it off in the library's view sheet (the sort button), under Show percent read. The choice syncs.
+- A group with more than four books shows three covers and "+N" for the rest, like tab groups in a browser.
+- Turning e-ink on or off no longer changes your theme. Before, it switched the theme to Contrast and left it there.
+- Online library is now called Catalog.
+
 ## 0.4.43 (2026-12-21)
 
 - Hold or right-click a book for Rename, Ungroup, Remove and More info. Tap the title to open details. The cover info icon is gone. The top menu has group and place actions.

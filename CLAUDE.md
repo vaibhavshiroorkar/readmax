@@ -27,9 +27,9 @@
   Check the id before installing: `aapt2 dump packagename <apk>` (in the
   SDK's `build-tools`). A hand edit of `gen/android/app/build.gradle.kts`
   was undone before one build and the APK replaced `com.readmax.app` (seen
-  2026-12-20). Edit, build and `git checkout` that file in one script, or
-  pass `--config '{"identifier":"..."}'` as for Windows (not yet tried on
-  Android).
+  2026-12-20). Edit, build and `git checkout` that file in one script.
+  `--config '{"identifier":"..."}'` as for Windows fails on Android: Tauri
+  then looks for `gen/android/.../java/com/readmax/<id>` (tried 2026-12-21).
 
 - To run JavaScript in the app on the emulator (debug APK), forward the
   WebView's DevTools socket and send `Runtime.evaluate` over its WebSocket:

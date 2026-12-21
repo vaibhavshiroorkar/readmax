@@ -188,6 +188,13 @@ The user: "during setup ask for main folder or if possible create a main folder 
 
 - [x] **Clean app.** "Improve Check for updates button, clean up redundant text, improve settings section, and basically make the app clean." [Design note](superpowers/specs/2026-12-20-clean-app-design.md), approved 2026-12-20. Built: one update card in About (last checked time, dev builds say so, failures in the snackbar); Settings in two groups with Pages and taps and Reading screen merged; rare Text and Folders options under More; shorter text in Settings, Account, Online library, Internet and empty places. Verified: unit tests (update card, update hook, Settings list, Folders scan time; each failed first); in the browser at phone width with a mocked backend (every Settings page, More sections, Online library and Internet text); a Windows debug build over CDP (the real updater: "Up to date. Checked just now.", About row "0.4.39, up to date"); a debug APK on the emulator (Android update check, no Window or Share rows, Pages with volume keys and Keep the screen on). Tagged 0.4.40, whose release run failed (a setup-node cache step on Windows, a Gradle Kotlin cache error on Android); shipped in 0.4.41, which was built on top of it.
 
+## Requested 2026-12-21: quick fixes
+
+- [ ] **Percent read on covers.** "Show progress % (optionally disable)." A small tag with the percent on each started book's cover, over the existing ribbon; nothing for unread books. The library view sheet (renamed from Sort and sections) has Show percent read, on by default, synced as `library.showProgress`.
+- [ ] **+N on big group tiles.** "Show number of books instead of 4th preview, like Google tabs show +2." Over four books, the mosaic shows three covers and "+N" for the rest.
+- [ ] **E-ink keeps the theme.** "Changing from no ink to ink resets other settings, like turns dark to contrast." The cause: the E-ink On button also set the theme to Contrast, and Off never put it back. Now it changes only e-ink.
+- [ ] **Online library is Catalog.** Side menu, page title, Add books sheet, back button and the Share my library hint. Internal names (`catalogs`) stay.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
