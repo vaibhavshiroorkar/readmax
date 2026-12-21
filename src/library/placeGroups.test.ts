@@ -6,6 +6,8 @@ import {
   copyGroup,
   migratePlaces,
   newPlaceGroup,
+  orderInPlace,
+  orderPlaceGroups,
   parsePlaces,
   placeView,
   removeInPlace,
@@ -184,7 +186,7 @@ describe("places hold their own groups", () => {
     };
     const [p] = renamePlaceGroup([base], base.id, "anime", "Shows", 2);
     expect(p.folders).toEqual([
-      { path: "Shows", books: [dune.hash, anime.hash] },
+      { path: "Shows", books: [anime.hash, dune.hash] },
       { path: "Shows/Frieren", books: [frieren.hash] },
     ]);
   });
@@ -214,5 +216,79 @@ describe("places hold their own groups", () => {
     expect(booksIn(v.books, v.tree[0]).map((b) => b.hash)).toEqual([
       anime.hash,
     ]);
+  });
+});
+
+// The user (2026-12-22): "Ability to reorder drag and drop inside sub
+// library".
+describe("order inside a place", () => {
+  const empty = (): Place => addPlace([], "Mine", 1)[0];
+
+  it("shows its groups in its own order, not by name", () => {
+    const p = {
+      ...empty(),
+      folders: [
+        { path: "Zen", books: [] },
+        { path: "Art", books: [] },
+      ],
+    };
+    expect(placeView(p, []).tree.map((n) => n.name)).toEqual(["Zen", "Art"]);
+  });
+
+  it("orders groups among their siblings, leaving the rest in place", () => {
+    const base = {
+      ...empty(),
+      folders: [
+        { path: "A", books: [] },
+        { path: "B", books: [] },
+        { path: "C", books: [] },
+        { path: "A/x", books: [] },
+      ],
+    };
+    const [p] = orderPlaceGroups([base], base.id, ["c", "A", "B"], 2);
+    expect(p.folders.map((f) => f.path)).toEqual(["C", "A", "B", "A/x"]);
+    expect(p.updatedAt).toBe(2);
+  });
+
+  it("gives an implied parent a row when it is ordered", () => {
+    const base = {
+      ...empty(),
+      folders: [
+        { path: "B", books: [] },
+        { path: "A/x", books: [] },
+      ],
+    };
+    const [p] = orderPlaceGroups([base], base.id, ["A", "B"], 2);
+    expect(placeView(p, []).tree.map((n) => n.name)).toEqual(["A", "B"]);
+  });
+
+  it("keeps a book order per spot, synced with the place", () => {
+    let places = [empty()];
+    const id = places[0].id;
+    places = orderInPlace(places, id, null, ["b", "a"], 2);
+    places = orderInPlace(places, id, "Fiction", ["c"], 3);
+    expect(places[0].order).toEqual({ "": ["b", "a"], fiction: ["c"] });
+    expect(places[0].updatedAt).toBe(3);
+  });
+
+  it("carries a group's book order through a rename and drops it on remove", () => {
+    const base: Place = {
+      ...empty(),
+      folders: [
+        { path: "A", books: [] },
+        { path: "A/x", books: [] },
+      ],
+      order: { a: ["1"], "a/x": ["2"], "": ["3"] },
+    };
+    const [renamed] = renamePlaceGroup([base], base.id, "A", "B", 2);
+    expect(renamed.order).toEqual({ b: ["1"], "b/x": ["2"], "": ["3"] });
+    const [removed] = removePlaceGroup([base], base.id, "A", 2);
+    expect(removed.order).toEqual({ "": ["3"] });
+  });
+
+  it("reads a place without an order as having none", () => {
+    const old: Partial<Place> = empty();
+    delete old.order;
+    expect(parsePlaces([old])[0].order).toEqual({});
   });
 });

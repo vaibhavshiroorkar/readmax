@@ -17,6 +17,7 @@ import {
   type Target,
 } from "../drag";
 import type { GroupNode } from "../groupTree";
+import type { Organizer } from "../organizer";
 import { reducedMotion } from "../../ui/presence";
 import { swallowNextClick } from "../../ui/swallowClick";
 import { dropBooks, dropTile, orderTile } from "./dropActions";
@@ -34,6 +35,8 @@ interface Options {
   /** A tile held still on the phone: its options. */
   onTileMenu: (path: string) => void;
   run: RunChange;
+  /** Where drops land: the library's groups, or a place's own. */
+  org: Organizer;
 }
 
 export interface BookDrag {
@@ -250,14 +253,14 @@ export function useBookDrag(options: Options): BookDrag {
           o.reorder?.(hash(), target.hash, after);
         else {
           const plan = dropPlan(hash(), o.from, target, o.tree);
-          if (plan) dropBooks(plan, o.tree, o.run, o.title);
+          if (plan) dropBooks(o.org, plan, o.tree, o.run, o.title);
         }
       } else if (target.kind === "group" && after !== undefined) {
         const siblings = o.from ? o.from.children : o.tree;
-        orderTile(siblings, o.tree, path, target.path, after, o.run);
+        orderTile(o.org, siblings, o.tree, path, target.path, after, o.run);
       } else {
         const plan = tileDrop(path, o.from, target);
-        if (plan) dropTile(plan, o.run);
+        if (plan) dropTile(o.org, plan, o.run);
       }
     }
 

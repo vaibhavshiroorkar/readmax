@@ -63,6 +63,7 @@ function show(
           createShelf: vi.fn(),
           renameGroup: vi.fn(),
           deleteGroup: vi.fn(),
+          orderGroups: vi.fn(),
         }}
         place={place}
         path={inGroup ? "Fiction" : null}

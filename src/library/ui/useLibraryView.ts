@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { bookSections, SECTION_LABELS, type SectionBy } from "../grouping";
 import {
   booksIn,
@@ -19,7 +19,15 @@ import {
   type View,
 } from "../query";
 import type { LibraryState } from "../useLibrary";
-import { livePlaces, migratePlaces, placeView, type Place } from "../places";
+import {
+  livePlaces,
+  migratePlaces,
+  orderInPlace,
+  orderKey,
+  placeView,
+  type Place,
+} from "../places";
+import { libraryOrganizer, placeOrganizer } from "../organizer";
 import { editPlaces, getPlaces, usePlaces } from "../placesStore";
 import { categoryLabel } from "../../settings/categories";
 import { onSettingsSynced, settingsChanged, touches } from "../../sync/signals";
@@ -66,10 +74,8 @@ function loadOrder(): Record<string, string[]> {
   }
 }
 
-/** The key of a group's hand-set book order in ORDER_KEY. A place's own
- *  group has a stand-in row id, so its key is by path in that place. */
-function groupScope(node: GroupNode, place: Place | null): string {
-  if (place) return `place:${place.id}/${node.path.toLowerCase()}`;
+/** The key of a group's hand-set book order in ORDER_KEY. */
+function groupScope(node: GroupNode): string {
   return node.shelf
     ? `group-id:${node.shelf.id}`
     : `group-path:${node.path.toLowerCase()}`;
@@ -146,12 +152,21 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     [node, place, viewState],
   );
   const inPlace = view.kind === "place" ? place : null;
-  const scope = node
-    ? groupScope(node, place)
-    : inPlace
-      ? `place:${inPlace.id}`
-      : view.kind;
-  const manualOrder = orders[scope];
+  // Inside a place, actions and hand order are the place's own.
+  const org = useMemo(
+    () => (place && inside ? placeOrganizer(place, inside) : libraryOrganizer),
+    [place, inside],
+  );
+  const scope = node ? groupScope(node) : view.kind;
+  /** A spot's hand order: the place keeps its own, so it syncs with it. */
+  const orderOf = useCallback(
+    (n: GroupNode | null): string[] | undefined =>
+      place
+        ? place.order[orderKey(n?.path ?? null)]
+        : orders[n ? groupScope(n) : scope],
+    [place, orders, scope],
+  );
+  const manualOrder = orderOf(node);
   const shown = useMemo(() => {
     // Grouped books live in their groups' tiles, not at the top level.
     const members =
@@ -175,9 +190,9 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     const level = node ? node.children : tree;
     // A tile previews its books in the order its opened group shows them.
     return groupTiles(level, sorted, 4, (n, own) =>
-      booksFor(own, { kind: "all" }, "", sort, orders[groupScope(n, place)]),
+      booksFor(own, { kind: "all" }, "", sort, orderOf(n)),
     );
-  }, [search, view.kind, node, inPlace, shelved, tree, sort, orders, place]);
+  }, [search, view.kind, node, inPlace, shelved, tree, sort, orderOf]);
   const sections = useMemo(
     () =>
       sectionBy === "none"
@@ -252,6 +267,11 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     const order = shown.map((book) => book.hash);
     const next = placeBook(order, hash, target, after);
     if (next === order) return;
+    if (place) {
+      const path = node?.path ?? null;
+      editPlaces((all) => orderInPlace(all, place.id, path, next, Date.now()));
+      return;
+    }
     const updated = { ...orders, [scope]: next };
     localStorage.setItem(ORDER_KEY, JSON.stringify(updated));
     setOrders(updated);
@@ -283,6 +303,8 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
     place,
     /** That place as the page shows it. */
     inside,
+    /** Where group actions and drops land: the library or the place. */
+    org,
     openGroup,
     up,
     shown,

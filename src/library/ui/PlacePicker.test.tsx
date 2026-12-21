@@ -19,15 +19,16 @@ const tree = groupTree([shelf(1, "NHK"), shelf(2, "Self improvement")]);
 const dune = book({ title: "Dune" });
 const atomic = book({ title: "Atomic Habits" });
 
-function show(place: Place, books = [dune, atomic]) {
+function show(place: Place, books = [dune, atomic], withGroups = true) {
   const onDone = vi.fn();
   const host = document.createElement("div");
   document.body.append(host);
   act(() =>
     createRoot(host).render(
       <PlacePicker
-        place={place}
-        tree={tree}
+        title={`Add to ${place.name}`}
+        initial={place.books}
+        tree={withGroups ? tree : null}
         books={books}
         leaving={false}
         onDone={onDone}
@@ -68,5 +69,15 @@ describe("From your library", () => {
       folders: [{ path: "NHK", books: [nhk.hash] }],
       books: [atomic.hash],
     });
+  });
+
+  // The user (2026-12-22): "Ability to add from library inside groups as
+  // well".
+  it("offers books only for a group", () => {
+    const place = { ...addPlace([], "Fiction", 1)[0], books: [dune.hash] };
+    const { option } = show(place, [dune, atomic], false);
+    expect(option("NHK")).toBeUndefined();
+    expect(option("Dune").getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.textContent).not.toContain("Groups");
   });
 });

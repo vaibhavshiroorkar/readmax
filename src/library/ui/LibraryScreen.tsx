@@ -40,8 +40,9 @@ import { SelectionBar } from "./SelectionBar";
 import { Sidebar } from "./Sidebar";
 import { PlacePicker } from "./PlacePicker";
 import { useLibraryView } from "./useLibraryView";
+import { fillGroup } from "../organizer";
+import { booksIn } from "../groupTree";
 import { fillPlace } from "../places";
-import { libraryOrganizer, placeOrganizer } from "../organizer";
 import { editPlaces } from "../placesStore";
 import { useSelection } from "./useSelection";
 import "./library.css";
@@ -220,11 +221,7 @@ export function LibraryScreen({
       after?.();
     });
 
-  // Inside a place, group actions change only the place's own groups.
-  const org =
-    lv.place && lv.inside
-      ? placeOrganizer(lv.place, lv.inside)
-      : libraryOrganizer;
+  const { org } = lv;
   const groupMenu = useGroupMenu({
     tree: lv.tree,
     books: lv.shelved,
@@ -362,8 +359,11 @@ export function LibraryScreen({
           onAddFile={() => void addFile()}
           onNewGroup={showPath ? newGroup.show : undefined}
           onFromLibrary={
-            view.kind === "place" ? () => setFilling(true) : undefined
+            view.kind === "place" || lv.node
+              ? () => setFilling(true)
+              : undefined
           }
+          fromLibraryGroups={view.kind === "place"}
           onOnline={
             view.kind === "catalogs"
               ? undefined
@@ -381,9 +381,36 @@ export function LibraryScreen({
           leaving={details.leaving}
         />
       )}
-      {fillSheet.shown && place && (
+      {fillSheet.shown && lv.node && (
         <PlacePicker
-          place={place}
+          key={lv.node.path}
+          title={`Add to ${lv.node.name}`}
+          initial={booksIn(lv.shelved, lv.node).map((b) => b.hash)}
+          tree={null}
+          books={books}
+          leaving={fillSheet.leaving}
+          onClose={() => setFilling(false)}
+          onDone={(fill) => {
+            setFilling(false);
+            const node = lv.node;
+            if (!node) return;
+            const before = booksIn(lv.shelved, node).map((b) => b.hash);
+            // What to say is known only once the change has run.
+            let said = "";
+            run(
+              async () => {
+                said = await fillGroup(org, node, before, fill.books);
+              },
+              "",
+              () => setNotice(said),
+            );
+          }}
+        />
+      )}
+      {fillSheet.shown && !lv.node && place && (
+        <PlacePicker
+          title={`Add to ${place.name}`}
+          initial={place.books}
           tree={lv.libraryTree}
           books={books}
           leaving={fillSheet.leaving}

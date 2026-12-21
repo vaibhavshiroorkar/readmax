@@ -29,6 +29,9 @@ export interface Place {
   books: string[];
   /** The place's own groups. Missing in a copy from before 0.4.44. */
   folders: PlaceGroup[];
+  /** Hand order of books per spot: "" for the top level, else a group's
+   *  path in lower case. Missing in a copy from before 0.4.47. */
+  order: Record<string, string[]>;
   createdAt: number;
   /** Unix ms of the last change: the newest copy wins in sync. */
   updatedAt: number;
@@ -63,7 +66,9 @@ export function loadPlaces(storage: Storage = localStorage): Place[] {
 /** The places in `data`, skipping any entry that is not one. */
 export function parsePlaces(data: unknown): Place[] {
   return Array.isArray(data)
-    ? data.filter(isPlace).map((p) => ({ ...p, folders: p.folders ?? [] }))
+    ? data
+        .filter(isPlace)
+        .map((p) => ({ ...p, folders: p.folders ?? [], order: p.order ?? {} }))
     : [];
 }
 
@@ -93,6 +98,10 @@ function isPlace(p: unknown): p is Place {
     isStrings(o.books) &&
     (o.folders === undefined ||
       (Array.isArray(o.folders) && o.folders.every(isFolder))) &&
+    (o.order === undefined ||
+      (!!o.order &&
+        typeof o.order === "object" &&
+        Object.values(o.order).every(isStrings))) &&
     typeof o.createdAt === "number" &&
     typeof o.updatedAt === "number" &&
     typeof o.deleted === "boolean"
@@ -110,6 +119,7 @@ function create(name: string, groups: string[], now: number): Place {
     groups,
     books: [],
     folders: [],
+    order: {},
     createdAt: now,
     updatedAt: now,
     deleted: false,
@@ -154,6 +164,7 @@ export function deletePlace(places: Place[], id: string, now: number) {
     groups: [],
     books: [],
     folders: [],
+    order: {},
   }));
 }
 
@@ -246,11 +257,16 @@ export function placeView(place: Place, library: BookEntry[]): PlaceView {
   }
   const paths = new Map(all.map((path, i) => [-(i + 1), path]));
   const idOf = new Map(all.map((path, i) => [key(path), -(i + 1)]));
+  // Tiles follow the place's own order; an implied parent comes last.
+  const at = (path: string) => {
+    const i = place.folders.findIndex((f) => key(f.path) === key(path));
+    return i < 0 ? null : i;
+  };
   const shelves: Shelf[] = all.map((name, i) => ({
     id: -(i + 1),
     name,
     createdAt: 0,
-    position: null,
+    position: at(name),
   }));
   const holders = new Map<string, number[]>();
   for (const f of place.folders)
@@ -286,6 +302,7 @@ function withPlace(
     return {
       books: unique(next.books),
       folders: next.folders.map((f) => ({ ...f, books: unique(f.books) })),
+      order: next.order,
     };
   });
 }
@@ -389,13 +406,21 @@ export function renamePlaceGroup(
   to: string,
   now: number,
 ): Place[] {
-  return withPlace(places, id, now, (p) => {
-    const moved = p.folders
-      .filter((f) => within(f.path, from))
-      .map((f) => ({ ...f, path: to + f.path.slice(from.length) }));
-    const rest = p.folders.filter((f) => !within(f.path, from));
-    return { folders: mergeFolders(rest, moved) };
-  });
+  const moved = (path: string) =>
+    within(path, from) ? to + path.slice(from.length) : path;
+  return withPlace(places, id, now, (p) => ({
+    // In place, so the tile keeps its spot; a clash takes the books in.
+    folders: mergeFolders(
+      [],
+      p.folders.map((f) => ({ ...f, path: moved(f.path) })),
+    ),
+    order: Object.fromEntries(
+      Object.entries(p.order).map(([k, v]) => [
+        k === "" ? k : key(moved(k)),
+        v,
+      ]),
+    ),
+  }));
 }
 
 /** Takes the place's group and the ones below it out of the place. */
@@ -407,6 +432,53 @@ export function removePlaceGroup(
 ): Place[] {
   return withPlace(places, id, now, (p) => ({
     folders: p.folders.filter((f) => !within(f.path, path)),
+    order: Object.fromEntries(
+      Object.entries(p.order).filter(([k]) => k === "" || !within(k, path)),
+    ),
+  }));
+}
+
+/** Places some of the place's groups in the order given (one level's
+ *  siblings, from a drag). They take the spots they held between them, so
+ *  every other group stays where it was. A parent implied by its
+ *  subgroups gets a row first. */
+export function orderPlaceGroups(
+  places: Place[],
+  id: string,
+  paths: string[],
+  now: number,
+): Place[] {
+  return withPlace(places, id, now, (p) => {
+    const folders = mergeFolders(
+      p.folders,
+      paths.map((path) => ({ path, books: [] })),
+    );
+    const listed = (f: PlaceGroup) =>
+      paths.findIndex((path) => key(path) === key(f.path));
+    const spots = folders.flatMap((f, i) => (listed(f) < 0 ? [] : [i]));
+    const sorted = folders
+      .filter((f) => listed(f) >= 0)
+      .sort((a, b) => listed(a) - listed(b));
+    const out = [...folders];
+    spots.forEach((spot, i) => (out[spot] = sorted[i]));
+    return { folders: out };
+  });
+}
+
+/** The key of a spot's book order: the top level (null) or a group. */
+export const orderKey = (path: string | null) =>
+  path === null ? "" : key(path);
+
+/** Sets the hand order of books at one spot in the place. */
+export function orderInPlace(
+  places: Place[],
+  id: string,
+  path: string | null,
+  hashes: string[],
+  now: number,
+): Place[] {
+  return withPlace(places, id, now, (p) => ({
+    order: { ...p.order, [orderKey(path)]: hashes },
   }));
 }
 

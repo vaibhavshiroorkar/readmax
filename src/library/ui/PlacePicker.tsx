@@ -1,11 +1,11 @@
-// From your library: ticks the books a place holds at its top level, and
-// library groups to copy in. Books start with the place's own ticked, so
-// the same sheet adds and takes out; a ticked group is copied as it is now
-// and becomes the place's own (places.ts).
+// From your library: ticks books, in a place or a group, and for a place
+// also library groups to copy in. Books start with the spot's own ticked,
+// so the same sheet adds and takes out; a ticked group is copied as it is
+// now and becomes the place's own (places.ts).
 import { useMemo, useState, type CSSProperties } from "react";
 import type { BookEntry } from "../books";
 import { flatten, type GroupNode } from "../groupTree";
-import { copyGroup, type Place, type PlaceGroup } from "../places";
+import { copyGroup, type PlaceGroup } from "../places";
 import { booksFor, displayTitle } from "../query";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
@@ -15,15 +15,19 @@ import "./groups.css";
 const BOOKS_SHOWN = 100;
 
 export function PlacePicker({
-  place,
+  title,
+  initial,
   tree,
   books,
   leaving,
   onDone,
   onClose,
 }: {
-  place: Place;
-  tree: GroupNode[];
+  title: string;
+  /** The books ticked at the start: the ones already there. */
+  initial: string[];
+  /** Library groups to offer for copying; null offers books only. */
+  tree: GroupNode[] | null;
   books: BookEntry[];
   leaving: boolean;
   onDone: (fill: { books: string[]; folders: PlaceGroup[] }) => void;
@@ -31,9 +35,9 @@ export function PlacePicker({
 }) {
   const [typed, setTyped] = useState("");
   const [groups, setGroups] = useState(() => new Set<string>());
-  const [picked, setPicked] = useState(() => new Set(place.books));
+  const [picked, setPicked] = useState(() => new Set(initial));
   const filter = typed.trim().toLowerCase();
-  const nodes = flatten(tree).filter(
+  const nodes = flatten(tree ?? []).filter(
     (g) => !filter || g.path.toLowerCase().includes(filter),
   );
   const sorted = useMemo(
@@ -52,7 +56,7 @@ export function PlacePicker({
 
   function done() {
     onDone({
-      folders: flatten(tree)
+      folders: flatten(tree ?? [])
         .filter((g) => groups.has(g.path.toLowerCase()))
         .flatMap((g) => copyGroup(g, books)),
       books: sorted.map((b) => b.hash).filter((h) => picked.has(h)),
@@ -60,18 +64,13 @@ export function PlacePicker({
   }
 
   return (
-    <Sheet
-      title={`Add to ${place.name}`}
-      onClose={onClose}
-      leaving={leaving}
-      tall
-    >
+    <Sheet title={title} onClose={onClose} leaving={leaving} tall>
       <div className="place-pick-head">
         <input
           className="group-filter"
           value={typed}
-          placeholder="Find a group or book"
-          aria-label="Find a group or book"
+          placeholder={tree ? "Find a group or book" : "Find a book"}
+          aria-label={tree ? "Find a group or book" : "Find a book"}
           onChange={(e) => setTyped(e.target.value)}
         />
         <button className="primary" onClick={done}>
