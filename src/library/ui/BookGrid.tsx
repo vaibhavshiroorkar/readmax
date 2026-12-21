@@ -2,7 +2,6 @@ import { useRef, type ReactNode } from "react";
 import type { BookEntry } from "../books";
 import type { CoverDirs } from "../library";
 import { displayTitle } from "../query";
-import { Icon } from "../../ui/Icon";
 import { isAndroid } from "../../ui/platform";
 import { Cover } from "./Cover";
 import { useGridMotion } from "./gridMotion";
@@ -76,6 +75,16 @@ export function BookGrid({
           className={b.copies === 0 ? "book book-missing" : "book"}
           data-selected={selected?.has(b.hash) || undefined}
           data-book={b.hash}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            if (!onSelect) return onDetails(b);
+            // The drag handler selects after a stationary touch hold.
+            const touch =
+              isAndroid ||
+              (e.nativeEvent as PointerEvent).pointerType === "touch";
+            if (touch && longPressDrags) return;
+            if (!selected.has(b.hash)) onSelect(b, null);
+          }}
         >
           <button
             className="book-cover"
@@ -83,13 +92,6 @@ export function BookGrid({
               if (select(b, e)) return;
               if (b.copies === 0) onDetails(b);
               else onOpen(b);
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              // A long-press on the phone selects; a right-click on the PC
-              // shows the details.
-              if (!onSelect || !isAndroid) onDetails(b);
-              else if (!longPressDrags) onSelect(b, null);
             }}
             aria-label={
               selecting
@@ -101,17 +103,6 @@ export function BookGrid({
             <Cover book={b} dir={dir} />
             <Progress value={b.progress} />
           </button>
-          {!selecting && (
-            <button
-              className="book-details-btn"
-              aria-label={`Book details for ${displayTitle(b)}`}
-              title="Book details"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onDetails(b)}
-            >
-              <Icon name="info" size={20} />
-            </button>
-          )}
           <button
             className="book-text"
             onClick={(e) => {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hold or right-click a book for Rename, Ungroup, Remove and More info. Tap the title to open details. The cover info icon is gone. The top menu has group and place actions.
+
 ## 0.4.42 (2026-12-21)
 
 - Tap a footnote in an EPUB to read it without leaving the page. Tap outside the note to close it.

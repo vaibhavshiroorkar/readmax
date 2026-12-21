@@ -1,8 +1,14 @@
-// While books are selected: the count and Select all on top, the group
-// actions at the bottom, and the picker for the target group.
 import { useEffect, useState } from "react";
+import type { BookEntry } from "../books";
+import { displayTitle } from "../query";
 import { flatten, type GroupNode } from "../groupTree";
-import { changeShelves, createShelf, deleteBook, type Shelf } from "../library";
+import {
+  changeShelves,
+  createShelf,
+  deleteBook,
+  renameBook,
+  type Shelf,
+} from "../library";
 import { bookSyncSoon } from "../../sync/books/bookSync";
 import { Sheet } from "../../ui/Sheet";
 import { Icon } from "../../ui/Icon";
@@ -12,13 +18,16 @@ import { removeFromPlace, type Place } from "../places";
 import { editPlaces } from "../placesStore";
 import { ChoosePlace, putInPlace } from "./ChoosePlace";
 import { GroupPicker } from "./GroupPicker";
+import { NameForm } from "./GroupSheets";
 
-type Picking = "add" | "move" | "place" | "remove";
+type Picking =
+  "organize" | "rename" | "ungroup" | "add" | "move" | "place" | "remove";
 
 const books = (n: number) => (n === 1 ? "1 book" : `${n} books`);
 
 export function SelectionBar({
-  hashes,
+  selected,
+  onDetails,
   visible,
   shelf,
   tree,
@@ -29,7 +38,8 @@ export function SelectionBar({
   say,
 }: {
   /** The selected books that are still in the library. */
-  hashes: string[];
+  selected: BookEntry[];
+  onDetails: (hash: string) => void;
   /** The books on screen, for Select all. */
   visible: string[];
   /** The group being shown, when it is one of the user's groups with a row
@@ -55,7 +65,28 @@ export function SelectionBar({
     return () => window.removeEventListener("keydown", onKey);
   }, [picking, onCancel]);
 
+  const hashes = selected.map((b) => b.hash);
+  const one = selected.length === 1 ? selected[0] : null;
   const n = books(hashes.length);
+  const memberships = new Set(selected.flatMap((b) => b.shelves));
+  const groups = flatten(tree).flatMap((g) =>
+    g.shelf && memberships.has(g.shelf.id) ? [g.shelf] : [],
+  );
+  const current =
+    shelf && selected.every((b) => b.shelves.includes(shelf.id)) ? shelf : null;
+  const direct = current ?? (groups.length === 1 ? groups[0] : null);
+
+  function ungroup(group: Shelf) {
+    setPicking(null);
+    const members = selected
+      .filter((b) => b.shelves.includes(group.id))
+      .map((b) => b.hash);
+    run(
+      () => changeShelves(members, null, group.id),
+      `Removed ${books(members.length)} from ${group.name}.`,
+    );
+  }
+
   const chosen = new Set(hashes);
   const all = visible.every((h) => chosen.has(h));
 
@@ -95,45 +126,99 @@ export function SelectionBar({
             Select all
           </button>
         )}
+        <button
+          className="icon-btn"
+          aria-label="Groups and places"
+          title="Groups and places"
+          onClick={() => setPicking("organize")}
+        >
+          <Icon name="more" size={24} />
+        </button>
       </header>
       <div
         className="select-actions"
         role="toolbar"
         aria-label="Selected books"
       >
-        <button onClick={() => setPicking("add")}>Add to group</button>
-        <button onClick={() => setPicking("place")}>Add to a place</button>
-        {place && hashes.some((h) => place.books.includes(h)) && (
-          <button
-            onClick={() => {
-              editPlaces((all) =>
-                removeFromPlace(all, place.id, { books: hashes }, Date.now()),
-              );
-              say(`Took ${n} out of ${place.name}.`);
-            }}
-          >
-            Remove from {place.name}
-          </button>
-        )}
-        {shelf && (
-          <>
-            <button onClick={() => setPicking("move")}>Move to group</button>
-            <button
-              onClick={() =>
-                run(
-                  () => changeShelves(hashes, null, shelf.id),
-                  `Removed ${n} from ${shelf.name}.`,
-                )
-              }
-            >
-              Remove from this group
-            </button>
-          </>
-        )}
-        <button className="danger" onClick={() => setPicking("remove")}>
-          Remove from library
+        {one && <button onClick={() => setPicking("rename")}>Rename</button>}
+        <button
+          disabled={!direct && groups.length === 0}
+          onClick={() => (direct ? ungroup(direct) : setPicking("ungroup"))}
+        >
+          Ungroup
         </button>
+        <button className="danger" onClick={() => setPicking("remove")}>
+          Remove
+        </button>
+        {one && <button onClick={() => onDetails(one.hash)}>More info</button>}
       </div>
+      {sheet.shown === "rename" && one && (
+        <Sheet
+          title="Rename book"
+          leaving={sheet.leaving}
+          onClose={() => setPicking(null)}
+        >
+          <NameForm
+            key={one.hash}
+            kind="book"
+            initial={displayTitle(one)}
+            action="Save"
+            onName={(title) => {
+              setPicking(null);
+              run(() => renameBook(one.hash, title), "Book renamed.");
+            }}
+          />
+        </Sheet>
+      )}
+      {sheet.shown === "ungroup" && (
+        <Sheet
+          title="Ungroup from"
+          leaving={sheet.leaving}
+          onClose={() => setPicking(null)}
+        >
+          {groups.map((group) => (
+            <button
+              className="sheet-option"
+              key={group.id}
+              onClick={() => ungroup(group)}
+            >
+              {group.name}
+            </button>
+          ))}
+        </Sheet>
+      )}
+      {sheet.shown === "organize" && (
+        <Sheet
+          title="Groups and places"
+          leaving={sheet.leaving}
+          onClose={() => setPicking(null)}
+        >
+          <button className="sheet-option" onClick={() => setPicking("add")}>
+            Add to group
+          </button>
+          {shelf && (
+            <button className="sheet-option" onClick={() => setPicking("move")}>
+              Move to group
+            </button>
+          )}
+          <button className="sheet-option" onClick={() => setPicking("place")}>
+            Add to a place
+          </button>
+          {place && hashes.some((h) => place.books.includes(h)) && (
+            <button
+              className="sheet-option"
+              onClick={() => {
+                editPlaces((all) =>
+                  removeFromPlace(all, place.id, { books: hashes }, Date.now()),
+                );
+                say(`Took ${n} out of ${place.name}.`);
+              }}
+            >
+              Remove from {place.name}
+            </button>
+          )}
+        </Sheet>
+      )}
       {sheet.shown === "place" && (
         <ChoosePlace
           leaving={sheet.leaving}
@@ -166,7 +251,7 @@ export function SelectionBar({
           </div>
         </Sheet>
       )}
-      {sheet.shown && sheet.shown !== "place" && sheet.shown !== "remove" && (
+      {(sheet.shown === "add" || sheet.shown === "move") && (
         <GroupPicker
           title={sheet.shown === "move" ? "Move to group" : "Add to group"}
           nodes={flatten(tree).filter(

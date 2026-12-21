@@ -3,12 +3,17 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { book, shelf } from "../testing";
+import { groupTree } from "../groupTree";
+import { changeShelves, renameBook } from "../library";
+
 const deleteBook = vi.fn<(hash: string) => Promise<void>>(
   async () => undefined,
 );
 vi.mock("../library", () => ({
   deleteBook: (hash: string) => deleteBook(hash),
   changeShelves: vi.fn(),
+  renameBook: vi.fn(),
   createShelf: vi.fn(),
 }));
 vi.mock("../../sync/books/bookSync", () => ({ bookSyncSoon: vi.fn() }));
@@ -21,10 +26,12 @@ const { SelectionBar } = await import("./SelectionBar");
 
 afterEach(() => {
   document.body.innerHTML = "";
-  deleteBook.mockClear();
+  vi.clearAllMocks();
 });
 
-function show(hashes: string[]) {
+function show(hashes: string[], memberships: number[] = [], inGroup = false) {
+  const onDetails = vi.fn();
+  const fiction = shelf(1, "Fiction");
   const run = vi.fn<(change: () => Promise<void>, done: string) => void>(
     (change) => void change(),
   );
@@ -33,10 +40,13 @@ function show(hashes: string[]) {
   act(() =>
     createRoot(host).render(
       <SelectionBar
-        hashes={hashes}
+        selected={hashes.map((hash) =>
+          book({ hash, title: "Dune", shelves: memberships }),
+        )}
+        onDetails={onDetails}
         visible={hashes}
-        shelf={null}
-        tree={[]}
+        shelf={inGroup ? fiction : null}
+        tree={groupTree([fiction, shelf(2, "Favorites")])}
         onSelectAll={vi.fn()}
         onCancel={vi.fn()}
         run={run}
@@ -49,7 +59,7 @@ function show(hashes: string[]) {
     [...document.querySelectorAll<HTMLButtonElement>("button")].find(
       (b) => b.textContent === label,
     );
-  return { button, run };
+  return { button, run, onDetails };
 }
 
 // The user (2026-12-17): "Allow me to delete multiple if I select multiple,
@@ -57,7 +67,7 @@ function show(hashes: string[]) {
 describe("removing selected books", () => {
   it("offers Remove from library for several books, and asks first", async () => {
     const { button, run } = show(["a", "b", "c"]);
-    act(() => button("Remove from library")!.click());
+    act(() => button("Remove")!.click());
     expect(document.body.textContent).toContain(
       "Remove these 3 books and their reading progress from Readmax?",
     );
@@ -69,8 +79,65 @@ describe("removing selected books", () => {
 
   it("removes nothing on Cancel", () => {
     const { button } = show(["a", "b"]);
-    act(() => button("Remove from library")!.click());
+    act(() => button("Remove")!.click());
     act(() => button("Cancel")!.click());
     expect(deleteBook).not.toHaveBeenCalled();
   });
+});
+
+it("shows four single-book actions and disables Ungroup for a loose book", () => {
+  const { button, onDetails } = show(["a"]);
+  expect(
+    [...document.querySelectorAll('[role="toolbar"] button')].map(
+      (b) => b.textContent,
+    ),
+  ).toEqual(["Rename", "Ungroup", "Remove", "More info"]);
+  expect(button("Ungroup")!.disabled).toBe(true);
+  act(() => button("More info")!.click());
+  expect(onDetails).toHaveBeenCalledWith("a");
+});
+
+it("edits the display title without dropping slashes", () => {
+  const { button } = show(["a"]);
+  act(() => button("Rename")!.click());
+  const input = document.querySelector("input")!;
+  expect(input.value).toBe("Dune");
+  const set = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    "value",
+  )!.set!;
+  act(() => {
+    set.call(input, " Arrakis / Dune ");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  act(() => button("Save")!.click());
+  expect(renameBook).toHaveBeenCalledWith("a", "Arrakis / Dune");
+});
+
+it("ungroups only from the current group for a bulk selection", () => {
+  const { button } = show(["a", "b"], [1, 2], true);
+  expect(button("Rename")).toBeUndefined();
+  expect(button("More info")).toBeUndefined();
+  act(() => button("Ungroup")!.click());
+  expect(changeShelves).toHaveBeenCalledWith(["a", "b"], null, 1);
+  expect(deleteBook).not.toHaveBeenCalled();
+});
+
+it("asks which group to leave outside a group", () => {
+  const { button } = show(["a"], [1, 2]);
+  act(() => button("Ungroup")!.click());
+  expect(changeShelves).not.toHaveBeenCalled();
+  act(() => button("Favorites")!.click());
+  expect(changeShelves).toHaveBeenCalledWith(["a"], null, 2);
+});
+
+it("keeps group and place actions available from the header", () => {
+  const { button } = show(["a"], [1], true);
+  act(() =>
+    document
+      .querySelector<HTMLButtonElement>('[aria-label="Groups and places"]')!
+      .click(),
+  );
+  for (const label of ["Add to group", "Move to group", "Add to a place"])
+    expect(button(label)).toBeDefined();
 });

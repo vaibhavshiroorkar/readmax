@@ -5,15 +5,15 @@ import { parentPath, type GroupNode } from "../groupTree";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 
-/** A name for one level. "/" would nest the group, so it is dropped as it is
- *  typed: moving a group is a drag (useBookDrag). The text starts selected,
- *  so typing replaces it. */
-function GroupNameForm({
+/** A slash would nest a group. Book titles can contain slashes. */
+export function NameForm({
+  kind,
   initial,
   action,
   onName,
   keepInitial = false,
 }: {
+  kind: "book" | "group";
   initial: string;
   action: string;
   /** Called with the trimmed name, when it is not empty. */
@@ -37,9 +37,12 @@ function GroupNameForm({
         value={typed}
         autoFocus
         onFocus={(e) => e.target.select()}
-        aria-label="Group name"
+        aria-label={kind === "book" ? "Title" : "Group name"}
         enterKeyHint="done"
-        onChange={(e) => setTyped(e.target.value.replace(/\//g, ""))}
+        onChange={(e) => {
+          const value = e.target.value;
+          setTyped(kind === "group" ? value.replace(/\//g, "") : value);
+        }}
       />
       <button className="primary" type="submit" disabled={!ready}>
         {action}
@@ -65,7 +68,8 @@ export function RenameGroupSheet({
 }) {
   return (
     <Sheet title="Rename group" onClose={onClose} leaving={leaving}>
-      <GroupNameForm
+      <NameForm
+        kind="group"
         initial={node.name}
         action="Rename"
         onName={(name) => onRename(under(parentPath(node.path), name))}
@@ -95,7 +99,8 @@ export function NewGroupSheet({
       onClose={onClose}
       leaving={leaving}
     >
-      <GroupNameForm
+      <NameForm
+        kind="group"
         initial={suggested}
         keepInitial
         action="Create group"

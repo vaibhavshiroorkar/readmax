@@ -69,7 +69,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const { view, setView, search, setSearch, books } = lv;
   // Selected books still in the library: a rescan may have dropped some.
   const chosen = useMemo(
-    () => books.filter((b) => sel.picked.has(b.hash)).map((b) => b.hash),
+    () => books.filter((b) => sel.picked.has(b.hash)),
     [books, sel.picked],
   );
   const selecting = chosen.length > 0;
@@ -251,7 +251,11 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
         <PullIndicator pull={pull} />
         {selecting ? (
           <SelectionBar
-            hashes={chosen}
+            selected={chosen}
+            onDetails={(hash) => {
+              sel.clear();
+              setRequestedDetails({ hash });
+            }}
             visible={lv.visible}
             shelf={lv.node?.shelf ?? null}
             tree={lv.tree}
