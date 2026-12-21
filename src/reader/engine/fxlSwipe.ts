@@ -147,6 +147,10 @@ export function fxlSwipe(host: HTMLElement, opts: FxlSwipeOptions) {
     }
   }
 
+  // A held page image would lift as a drag ghost, and Android then cancels
+  // the touch: the page stops following the finger (seen on the emulator).
+  const holdImage = (e: Event) => e.preventDefault();
+
   const listen = (target: EventTarget) => {
     // Not passive: a sideways drag must stop the browser's own scroll.
     target.addEventListener("touchstart", onStart, { passive: true });
@@ -159,13 +163,17 @@ export function fxlSwipe(host: HTMLElement, opts: FxlSwipeOptions) {
 
   return {
     /** Adds a page document loaded into the renderer. */
-    listen: (doc: Document) => listen(doc),
+    listen(doc: Document) {
+      listen(doc);
+      doc.addEventListener("dragstart", holdImage);
+    },
     destroy() {
       for (const target of targets) {
         target.removeEventListener("touchstart", onStart);
         target.removeEventListener("touchmove", onMove);
         target.removeEventListener("touchend", onEnd);
         target.removeEventListener("touchcancel", onEnd);
+        target.removeEventListener("dragstart", holdImage);
       }
       targets.length = 0;
       host.style.transform = "";

@@ -194,6 +194,23 @@ describe("fxlSwipe", () => {
     expect(el.style.transform).toBe("");
   });
 
+  it("keeps a held comic image from starting a drag, which cancels the swipe", () => {
+    // Seen on the emulator: hold, then drag, and Android lifted the page
+    // image as a drag ghost and sent touchcancel; the page never moved.
+    const el = host();
+    const swipe = fxlSwipe(el, {
+      animated: () => false,
+      turn: () => Promise.resolve(),
+    });
+    const doc = document.implementation.createHTMLDocument("page");
+    swipe.listen(doc);
+    const img = doc.createElement("img");
+    doc.body.append(img);
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+    img.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
+  });
+
   it("stops listening when destroyed", async () => {
     const el = host();
     const turn = vi.fn(() => Promise.resolve());
