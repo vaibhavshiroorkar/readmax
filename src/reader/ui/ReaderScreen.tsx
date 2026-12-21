@@ -49,14 +49,15 @@ export function ReaderScreen({
   entry,
   onExit,
   leaving = false,
-  offerAdd = false,
+  offerAdd = 0,
 }: {
   entry: BookEntry;
   onExit: () => void;
   /** Closed already, and playing its exit. */
   leaving?: boolean;
-  /** Opened from outside Readmax: offer Add to library. */
-  offerAdd?: boolean;
+  /** Opened from outside Readmax: offer Add to library. A new number for
+   *  each arrival; 0 for none. */
+  offerAdd?: number;
 }) {
   const [load, setLoad] = useBookFile(entry);
   const [settings, setSettings] = useState(() => loadSettings());

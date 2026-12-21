@@ -17,7 +17,9 @@ export default function App() {
   const [bench, setBench] = useState(!!BenchScreen && BENCH_AUTORUN);
   const [reading, setReading] = useState<BookEntry | null>(null);
   // The book opened from outside Readmax that the reader offers to add.
-  const [offerAdd, setOfferAdd] = useState<string | null>(null);
+  const [offerAdd, setOfferAdd] = useState<{ hash: string; at: number } | null>(
+    null,
+  );
   const reader = usePresence(reading);
   useSyncTriggers();
 
@@ -41,7 +43,7 @@ export default function App() {
           active={reading === null}
           onOpen={setReading}
           onOpenIncoming={(entry, offer) => {
-            setOfferAdd(offer ? entry.hash : null);
+            setOfferAdd(offer ? { hash: entry.hash, at: Date.now() } : null);
             setReading(entry);
           }}
           onBench={BenchScreen ? () => setBench(true) : undefined}
@@ -53,7 +55,7 @@ export default function App() {
             key={reader.shown.hash}
             entry={reader.shown}
             leaving={reader.leaving}
-            offerAdd={offerAdd === reader.shown.hash}
+            offerAdd={offerAdd?.hash === reader.shown.hash ? offerAdd.at : 0}
             onExit={() => setReading(null)}
           />
         </div>

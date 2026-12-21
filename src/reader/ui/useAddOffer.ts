@@ -9,10 +9,12 @@ import { logFailure } from "../../util/log";
 
 export const ADD_OFFER = "Opened from outside your library.";
 
-export function useAddOffer(snack: Snackbar, hash: string, offered: boolean) {
-  const [answered, setAnswered] = useState(false);
+/** `offer` is a new number each time the book comes in again, so a second
+ *  share of the open book offers again; 0 offers nothing. */
+export function useAddOffer(snack: Snackbar, hash: string, offer: number) {
+  const [answered, setAnswered] = useState(0);
   const keep = () => {
-    setAnswered(true);
+    setAnswered(offer);
     keepIncoming(hash).then(
       (kept) => {
         snack.show({ text: keptText(kept) });
@@ -29,12 +31,12 @@ export function useAddOffer(snack: Snackbar, hash: string, offered: boolean) {
   useSnackFor(
     snack,
     "add-offer",
-    offered && !answered
+    offer !== 0 && offer !== answered
       ? {
           text: ADD_OFFER,
           sticky: true,
           action: { label: "Add to library", run: keep },
-          onClose: () => setAnswered(true),
+          onClose: () => setAnswered(offer),
         }
       : null,
   );
