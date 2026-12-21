@@ -43,10 +43,11 @@ impl<R: Runtime> Library<R> {
             .run_mobile_plugin("pickFolderIn", StartInArgs { start_in })?)
     }
 
-    /// One book file, with read access that outlasts a restart. The dialog
-    /// plugin's picker grants access only until the app stops.
-    pub fn pick_file(&self) -> Result<Picked> {
-        Ok(self.0.run_mobile_plugin("pickFile", ())?)
+    /// One or more book files, each with read access that outlasts a
+    /// restart. The dialog plugin's picker grants access only until the app
+    /// stops. Empty when the user cancels.
+    pub fn pick_books(&self) -> Result<PickedMany> {
+        Ok(self.0.run_mobile_plugin("pickBooks", ())?)
     }
 
     /// One font file. Readmax copies it at once, so unlike `pick_file` this

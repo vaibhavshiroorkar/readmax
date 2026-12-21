@@ -43,9 +43,16 @@ export interface Position {
   device: string | null;
 }
 
-/** Adds a book from the system file dialog. Null when the user cancels. */
-export function pickBook(): Promise<BookEntry | null> {
-  return invoke("pick_book");
+/** What a pick added, and a line for each file it could not add. */
+export interface PickedBooks {
+  added: BookEntry[];
+  failed: string[];
+}
+
+/** Adds one or more books from the system file dialog. Both lists are
+ *  empty when the user cancels. */
+export function pickBooks(): Promise<PickedBooks> {
+  return invoke("pick_books");
 }
 
 export function recentBooks(limit = 20): Promise<BookEntry[]> {

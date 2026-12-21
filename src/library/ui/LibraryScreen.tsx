@@ -1,8 +1,8 @@
 // The start screen: the library, with folders, shelves, tags and series.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { pickBook, type BookEntry } from "../books";
+import { pickBooks, type BookEntry } from "../books";
 import { bookSyncSoon } from "../../sync/books/bookSync";
-import { displayTitle, isPageView } from "../query";
+import { isPageView } from "../query";
 import { Icon } from "../../ui/Icon";
 import {
   addPickedFolder,
@@ -168,12 +168,21 @@ export function LibraryScreen({
     );
   const addFile = () =>
     attempt("PICK_FAILED", async () => {
-      const entry = await pickBook();
-      if (!entry) return;
-      bookSyncSoon();
-      await lib.reload();
-      setView({ kind: view.kind === "files" ? "files" : "all" });
-      setNotice(`Added ${displayTitle(entry)}.`);
+      const { added, failed } = await pickBooks();
+      if (added.length) {
+        bookSyncSoon();
+        await lib.reload();
+        setView({ kind: view.kind === "files" ? "files" : "all" });
+      }
+      const said = droppedText({
+        added,
+        failed,
+        copied: [],
+        already: [],
+        skipped: [],
+      });
+      setNotice(said.notice);
+      setError(said.error);
     });
 
   const hovering = hoverText(

@@ -748,21 +748,39 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         false
     }
 
-    /** One book. OPEN_DOCUMENT, unlike GET_CONTENT, can grant lasting access. */
+    /** One or more books to add. OPEN_DOCUMENT, unlike GET_CONTENT, can
+     *  grant lasting access, kept for each so they open after a restart. */
     @Command
-    fun pickFile(invoke: Invoke) {
+    fun pickBooks(invoke: Invoke) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
             // Providers label CBZ files inconsistently, so zip and the
             // generic binary type stay in; Rust rejects other formats by name.
             putExtra(Intent.EXTRA_MIME_TYPES, BOOK_TYPES)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
-        startActivityForResult(invoke, intent, "onFilePicked")
+        startActivityForResult(invoke, intent, "onBooksPicked")
     }
 
     @ActivityCallback
-    fun onFilePicked(invoke: Invoke, result: ActivityResult) = keepPicked(invoke, result)
+    fun onBooksPicked(invoke: Invoke, result: ActivityResult) {
+        val uris = JSArray()
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            val clip = data.clipData
+            val picked = if (clip != null) {
+                (0 until clip.itemCount).map { clip.getItemAt(it).uri }
+            } else {
+                listOfNotNull(data.data)
+            }
+            for (uri in picked) {
+                activity.contentResolver.takePersistableUriPermission(uri, grantFlags(result))
+                uris.put(uri.toString())
+            }
+        }
+        invoke.resolve(JSObject().apply { put("uris", uris) })
+    }
 
     /** One font file. Rust copies it straight away, so this takes no lasting
      *  grant: Android caps how many an app may hold. */

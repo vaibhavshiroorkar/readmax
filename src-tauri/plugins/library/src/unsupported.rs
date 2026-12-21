@@ -34,7 +34,7 @@ impl<R: Runtime> Library<R> {
         Err(Error::Unsupported("Folder picking"))
     }
 
-    pub fn pick_file(&self) -> Result<Picked> {
+    pub fn pick_books(&self) -> Result<PickedMany> {
         Err(Error::Unsupported("File picking"))
     }
 

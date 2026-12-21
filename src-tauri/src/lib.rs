@@ -64,7 +64,7 @@ pub fn run() {
             library::setup(app)
         })
         .invoke_handler(tauri::generate_handler![
-            books::commands::pick_book,
+            books::commands::pick_books,
             dictionary::commands::define_word,
             web_search::search_web,
             catalog::commands::catalog_fetch,

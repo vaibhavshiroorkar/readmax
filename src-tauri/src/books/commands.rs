@@ -98,47 +98,76 @@ pub(crate) async fn add_opened(app: AppHandle, path: String) -> Result<BookEntry
     Ok(book)
 }
 
-/// Shows the system file dialog. Returns None when the user cancels.
+/// What a pick added, and a line for each file it could not add.
+#[derive(Debug, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PickedBooks {
+    pub added: Vec<BookEntry>,
+    pub failed: Vec<String>,
+}
+
+/// Shows the system file dialog for one or more books and adds each. Both
+/// lists are empty when the user cancels. One bad file does not stop the rest.
 #[tauri::command]
-pub async fn pick_book(app: AppHandle) -> Result<Option<BookEntry>> {
-    let Some(path) = pick_book_path(app.clone()).await? else {
-        return Ok(None);
-    };
-    add_opened(app, path).await.map(Some)
+pub async fn pick_books(app: AppHandle) -> Result<PickedBooks> {
+    let mut out = PickedBooks::default();
+    for path in pick_book_paths(app.clone()).await? {
+        match add_opened(app.clone(), path.clone()).await {
+            Ok(book) => out.added.push(book),
+            Err(e) => {
+                log::error!("PICK_ADD_FAILED {path}: {e}");
+                out.failed.push(format!("{}: {e}", shown_name(&path)));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The last part of a path or content URI, for a message. A document URI
+/// keeps its folders in one escaped part: `primary%3ADownload%2FDune.epub`.
+fn shown_name(path: &str) -> &str {
+    let last = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let upper = last.to_ascii_uppercase();
+    match upper.rfind("%2F") {
+        Some(i) => &last[i + 3..],
+        None => last,
+    }
 }
 
 #[cfg(desktop)]
-async fn pick_book_path(app: AppHandle) -> Result<Option<String>> {
+async fn pick_book_paths(app: AppHandle) -> Result<Vec<String>> {
     let picked = blocking(move || {
         Ok(app
             .dialog()
             .file()
             .add_filter("Books", super::BOOK_FORMATS)
-            .blocking_pick_file())
+            .blocking_pick_files())
     })
     .await?;
     picked
+        .unwrap_or_default()
+        .into_iter()
         .map(|f| {
             f.into_path()
                 .map(|p| p.display().to_string())
                 .map_err(|e| Error::Internal(format!("unusable file path: {e}")))
         })
-        .transpose()
+        .collect()
 }
 
 /// Android: our own picker, not the dialog plugin's. Its grant ends when the
 /// app stops, so a book opened that way failed after a restart with a
 /// permission error. This one keeps read access, as library folders do.
 #[cfg(mobile)]
-async fn pick_book_path(app: AppHandle) -> Result<Option<String>> {
+async fn pick_book_paths(app: AppHandle) -> Result<Vec<String>> {
     use tauri_plugin_library::LibraryExt;
     let picked = blocking(move || {
         app.library()
-            .pick_file()
+            .pick_books()
             .map_err(|e| Error::Internal(format!("file picker: {e}")))
     })
     .await?;
-    Ok(picked.uri)
+    Ok(picked.uris)
 }
 
 /// Debug builds only: opens a path without the dialog, for automated checks.
@@ -250,6 +279,16 @@ pub fn save_position(hash: String, locator: Locator, store: State<'_, SharedStor
 mod tests {
     use super::*;
     use crate::library::source::testing;
+
+    #[test]
+    fn a_failed_pick_names_the_file() {
+        assert_eq!(shown_name(r"C:\Books\Dune.epub"), "Dune.epub");
+        assert_eq!(shown_name("/home/me/Dune.epub"), "Dune.epub");
+        assert_eq!(
+            shown_name("content://com.android.providers/document/primary%3ADownload%2FDune.epub"),
+            "Dune.epub"
+        );
+    }
 
     #[test]
     fn a_picked_android_file_is_described_by_its_provider() {

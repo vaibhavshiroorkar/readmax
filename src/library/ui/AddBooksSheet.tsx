@@ -45,7 +45,10 @@ export function AddBooksSheet({
         }}
       >
         <Icon name="file" size={24} />
-        <span>Add a book</span>
+        <span>
+          Add books
+          <small>Pick one or several files</small>
+        </span>
       </button>
       <button
         className="sheet-option"
