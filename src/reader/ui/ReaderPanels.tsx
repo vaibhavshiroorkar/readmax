@@ -1,9 +1,9 @@
-import { Sheet } from "../../ui/Sheet";
 import type { FoliateView, RelocateDetail } from "../engine/foliate";
 import { jumpTo } from "../engine/navigate";
 import type { ReaderSettings } from "../settings/settings";
 import type { FontFile } from "../settings/userFonts";
 import { DefinitionSheet } from "./DefinitionSheet";
+import { FootnoteSheet } from "./FootnoteSheet";
 import type { Panel } from "./ReaderBars";
 import { LayoutSheet, ThemeSheet } from "./ReaderSheets";
 import { TextSheet } from "./TextControls";
@@ -35,22 +35,21 @@ export function ReaderPanels({
 }) {
   const toc = view?.book.toc ?? [];
   const fixed = !!view?.isFixedLayout;
+  const note = typeof sheet.shown === "object" ? sheet.shown : null;
   return (
     <>
-      {sheet.shown && typeof sheet.shown === "object" && (
-        <Sheet title="Footnote" leaving={sheet.leaving} onClose={close}>
-          <div
-            dir="auto"
-            style={{
-              whiteSpace: "pre-line",
-              overflowWrap: "anywhere",
-              fontSize: `${settings.fontSize}%`,
-              lineHeight: settings.lineHeight,
-            }}
-          >
-            {sheet.shown.footnote}
-          </div>
-        </Sheet>
+      {note && (
+        <FootnoteSheet
+          text={note.footnote}
+          fontSize={settings.fontSize}
+          lineHeight={settings.lineHeight}
+          leaving={sheet.leaving}
+          onClose={close}
+          onGo={() => {
+            close();
+            if (view) onJump(view.goTo(note.href));
+          }}
+        />
       )}
       {sheet.shown === "define" && defining && (
         <DefinitionSheet

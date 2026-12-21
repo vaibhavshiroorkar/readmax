@@ -102,6 +102,12 @@ function paragraphRules(s: ReaderSettings): string[] {
 
 /** CSS for reflowable book documents (EPUB). `appOrigin` is where the app's
  *  own files are served, like "http://tauri.localhost". */
+/** EPUB 3 footnotes the book keeps in the text. A tap on the reference
+ *  opens them in a sheet, as foliate-js's own reader does. `*|type` matches
+ *  epub:type without an @namespace rule, which would have to follow @import. */
+export const HIDDEN_FOOTNOTES =
+  'aside[*|type~="footnote"], aside[role~="doc-footnote"]';
+
 export function bookCss(
   s: ReaderSettings,
   appOrigin: string,
@@ -127,6 +133,7 @@ export function bookCss(
      [align="right"] { text-align: right; }
      [align="center"] { text-align: center; }`,
     `pre { white-space: pre-wrap !important; }`,
+    `${HIDDEN_FOOTNOTES} { display: none !important; }`,
   ];
   rules.push(...font.faces);
   if (font.stack) {

@@ -5,7 +5,13 @@ import { Icon, type IconName } from "../../ui/Icon";
 import { Scrubber } from "./ReaderStatus";
 
 export type Panel =
-  "toc" | "text" | "theme" | "layout" | "define" | { footnote: string } | null;
+  | "toc"
+  | "text"
+  | "theme"
+  | "layout"
+  | "define"
+  | { footnote: string; href: string }
+  | null;
 
 export function ReaderBars({
   shown,

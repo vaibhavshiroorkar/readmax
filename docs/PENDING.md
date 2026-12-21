@@ -266,6 +266,7 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 ## M6: Annotations (v0.7.0)
 
 - [x] EPUB footnote popups. Released in 0.4.42.
+- [ ] R5 footnotes, the rest: endnotes and rearnotes, EPUB 2 notes found by their target (aside, notes list, short note with a back-link, empty anchor), Go to note, inline EPUB 3 footnotes hidden. Test book: `npm run samples` writes `footnotes.epub`.
 - [ ] EPUB highlights and notes, per-book annotation list.
 - [ ] Annotation sync, merged as a set by ID.
 

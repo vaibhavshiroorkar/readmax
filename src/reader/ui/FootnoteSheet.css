@@ -1,0 +1,13 @@
+.footnote-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.footnote-go {
+  padding: 0.35rem 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}

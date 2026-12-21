@@ -2,6 +2,8 @@
 import { expect, it, vi } from "vitest";
 import type { FoliateView } from "./foliate";
 import { listenForFootnotes } from "./footnotes";
+import { bookCss, HIDDEN_FOOTNOTES } from "./layout";
+import { DEFAULT_SETTINGS } from "../settings/settings";
 
 function fixture() {
   const doc = new DOMParser().parseFromString(
@@ -10,7 +12,14 @@ function fixture() {
         <p><a epub:type="backlink" href="ch.xhtml#ref">Back</a>First <em>line</em>.</p>
         <p>Second line.<script>bad()</script></p>
       </aside><p><a id="old" role="doc-backlink">1</a>Older note</p>
-      <p>Unrelated</p></body></html>`,
+      <p>Unrelated</p>
+      <aside id="side">An aside note.</aside>
+      <div class="footnotes"><ol><li id="li3"><p>Listed note.</p></li></ol></div>
+      <p id="short"><a href="ch.xhtml#ref4">4</a> Short note.</p>
+      <a id="empty"></a><p>Note after an anchor.</p>
+      <ol epub:type="rearnotes"><li><span id="rear" epub:type="rearnote">Rear note.</span> Rest.</li></ol>
+      <div epub:type="footnote"><p id="multi">Part one.</p><p>Part two.</p></div>
+      <p id="plain">Ordinary paragraph.</p></body></html>`,
     "application/xhtml+xml",
   );
   const show = vi.fn();
@@ -36,6 +45,7 @@ function fixture() {
     const host = document.createElement("div");
     host.innerHTML = markup;
     const a = host.querySelector("a")!;
+    a.id ||= "ref4";
     a.href = href;
     return view.dispatchEvent(
       new CustomEvent("link", { cancelable: true, detail: { a, href } }),
@@ -50,7 +60,10 @@ it.each(['epub:type="noteref"', 'role="doc-noteref"'])(
     const { click, show, goTo } = fixture();
     expect(click(`<a ${attr}>1</a>`)).toBe(false);
     await vi.waitFor(() =>
-      expect(show).toHaveBeenCalledWith("First line.\nSecond line."),
+      expect(show).toHaveBeenCalledWith(
+        "First line.\nSecond line.",
+        "notes.xhtml#n",
+      ),
     );
     expect(goTo).not.toHaveBeenCalled();
   },
@@ -59,7 +72,9 @@ it.each(['epub:type="noteref"', 'role="doc-noteref"'])(
 it("reads the paragraph around a superscript link's destination", async () => {
   const { click, show } = fixture();
   click("<sup><a>1</a></sup>", "notes.xhtml#old");
-  await vi.waitFor(() => expect(show).toHaveBeenCalledWith("Older note"));
+  await vi.waitFor(() =>
+    expect(show).toHaveBeenCalledWith("Older note", "notes.xhtml#old"),
+  );
 });
 
 it("leaves ordinary links, backlinks and chapter jumps to Foliate", () => {
@@ -91,3 +106,54 @@ it.each(["relocate", "close"])(
     expect(goTo).not.toHaveBeenCalled();
   },
 );
+
+// EPUB 2 books rarely mark the link, so the note's own place decides.
+it.each([
+  ["[2]", "side", "An aside note."],
+  ["3", "li3", "Listed note."],
+  ["4", "short", "4 Short note."],
+])("previews unmarked link %s by its target", async (text, id, note) => {
+  const { click, show, goTo } = fixture();
+  expect(click(`<a>${text}</a>`, `notes.xhtml#${id}`)).toBe(false);
+  await vi.waitFor(() =>
+    expect(show).toHaveBeenCalledWith(note, `notes.xhtml#${id}`),
+  );
+  expect(goTo).not.toHaveBeenCalled();
+});
+
+it("follows an unmarked short link whose target is not a note", async () => {
+  const { click, show, goTo } = fixture();
+  click("<a>5</a>", "notes.xhtml#plain");
+  await vi.waitFor(() =>
+    expect(goTo).toHaveBeenCalledWith("notes.xhtml#plain"),
+  );
+  expect(show).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["empty", "Note after an anchor."],
+  ["rear", "Rear note."],
+  ["multi", "Part one.\nPart two."],
+])("reads the whole note around target %s", async (id, note) => {
+  const { click, show } = fixture();
+  click('<a epub:type="noteref">1</a>', `notes.xhtml#${id}`);
+  await vi.waitFor(() =>
+    expect(show).toHaveBeenCalledWith(note, `notes.xhtml#${id}`),
+  );
+});
+
+it("hides EPUB 3 footnotes in the text, as they open in a sheet", () => {
+  const doc = new DOMParser().parseFromString(
+    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body>
+        <aside epub:type="footnote">Note</aside><aside role="doc-footnote">Note</aside>
+        <aside epub:type="sidebar">Kept</aside><p epub:type="footnote">Kept</p></body></html>`,
+    "application/xhtml+xml",
+  );
+  const hidden = [...doc.querySelectorAll("aside, p")].map((el) =>
+    el.matches(HIDDEN_FOOTNOTES),
+  );
+  expect(hidden).toEqual([true, true, false, false]);
+  expect(bookCss(DEFAULT_SETTINGS, "x")).toContain(
+    `${HIDDEN_FOOTNOTES} { display: none !important; }`,
+  );
+});

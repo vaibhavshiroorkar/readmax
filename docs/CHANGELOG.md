@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Footnotes open in a sheet in more books: EPUB 3 endnotes and rearnotes, and older books whose note sits in an aside, a notes list or a short paragraph that links back. Go to note opens the note where the book keeps it. Footnotes the book prints inside the chapter are hidden, as they open on a tap.
+
 ## 0.4.51 (2026-12-22)
 
 - Account > Switch account moves your library to another Google account. Readmax finishes syncing, lets you pick the account, then sends your books, places in books, settings, groups, tags and places there. Books are matched, so none is copied twice. If the other account already has a Readmax library, Readmax asks before merging; Cancel leaves everything as it was. The old account's Drive is not deleted, so you can switch back. Readmax keeps its permission there; remove it at myaccount.google.com/permissions if you like.

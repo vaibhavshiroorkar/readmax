@@ -78,7 +78,11 @@ export function ReaderScreen({
   const sheet = usePresence(panel);
   useEffect(() => {
     if (!view || leaving || panel) return;
-    return listenForFootnotes(view, (footnote) => setPanel({ footnote }), jump);
+    return listenForFootnotes(
+      view,
+      (footnote, href) => setPanel({ footnote, href }),
+      jump,
+    );
   }, [view, leaving, panel]);
   // Text selected in the book, offered by the selection bar, and the word
   // the definition sheet shows.
