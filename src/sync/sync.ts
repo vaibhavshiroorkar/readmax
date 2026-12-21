@@ -57,7 +57,8 @@ export function deviceId(): string {
 }
 
 let status: SyncStatus = {
-  on: localStorage.getItem(OFF_KEY) !== "1",
+  // The web version has no account to sync with (src/web).
+  on: !__WEB__ && localStorage.getItem(OFF_KEY) !== "1",
   running: false,
   lastSynced: Number(localStorage.getItem(LAST_KEY)) || null,
   error: null,

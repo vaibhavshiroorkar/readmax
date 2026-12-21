@@ -1,0 +1,93 @@
+.web-home {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.web-home h1 {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+}
+
+.web-home h2 {
+  font-size: 1rem;
+  margin: 2rem 0 0.5rem;
+}
+
+.web-notice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.web-notice p {
+  margin: 0;
+  flex: 1;
+  line-height: 1.45;
+}
+
+.web-notice a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.web-notice button,
+.web-forget {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.web-open {
+  font: inherit;
+  font-size: 1.05rem;
+  padding: 0.7rem 1.4rem;
+  border-radius: 999px;
+  border: none;
+  background: #3b5bdb;
+  color: white;
+  cursor: pointer;
+}
+
+.web-error {
+  color: #c92a2a;
+}
+
+.web-books {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.web-books li {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.web-book {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0.75rem 0;
+  cursor: pointer;
+}
+
+.web-book small {
+  opacity: 0.6;
+}

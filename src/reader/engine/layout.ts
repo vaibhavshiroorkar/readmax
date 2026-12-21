@@ -36,10 +36,10 @@ export const OPTIONAL_ATTRIBUTES = ["animated"];
 
 /** Bundled font CSS, under public/ (scripts/assets/copy-fonts.ts). Book
  *  documents live in their own frames, so they load it by absolute URL from
- *  the app's origin. */
+ *  the app's origin. BASE_URL is "/" in the app and "/app/" on the web. */
 const BUNDLED_CSS: Partial<Record<BuiltInFont, string>> = {
-  garamond: "/fonts/eb-garamond/index.css",
-  literata: "/fonts/literata/index.css",
+  garamond: `${import.meta.env.BASE_URL}fonts/eb-garamond/index.css`,
+  literata: `${import.meta.env.BASE_URL}fonts/literata/index.css`,
 };
 
 /** The font-family value and @font-face rules for the chosen font. An added

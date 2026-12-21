@@ -9,6 +9,8 @@
     "samples": "node scripts/samples/make-samples.ts",
     "predev": "npm run assets",
     "dev": "vite",
+    "dev:web": "npm run assets && vite --mode web",
+    "build:web": "node scripts/assets/copy-pdfjs.ts && node scripts/assets/copy-fonts.ts && tsc && vite build --mode web",
     "prebuild": "npm run assets",
     "build": "tsc && vite build",
     "preview": "vite preview",

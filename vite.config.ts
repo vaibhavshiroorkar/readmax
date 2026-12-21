@@ -17,10 +17,32 @@ function foliatePatches(): Plugin {
   };
 }
 
-export default defineConfig(({ command }) => ({
+/** `vite build --mode web`: the reader-only web version, served at /app/ on
+ *  the homepage. Tauri's modules become the browser stand-ins in src/web. */
+const webAliases = (web: boolean): Record<string, string> =>
+  web
+    ? Object.fromEntries(
+        Object.entries({
+          "@tauri-apps/api/core": "tauri-core.ts",
+          "@tauri-apps/api/event": "tauri-event.ts",
+          "@tauri-apps/api/app": "tauri-app.ts",
+          "@tauri-apps/plugin-log": "tauri-log.ts",
+          "@tauri-apps/plugin-process": "tauri-unsupported.ts",
+          "@tauri-apps/plugin-updater": "tauri-unsupported.ts",
+        }).map(([from, file]) => [
+          from,
+          fileURLToPath(new URL(`./src/web/${file}`, import.meta.url)),
+        ]),
+      )
+    : {};
+
+export default defineConfig(({ command, mode }) => ({
   plugins: [react(), foliatePatches()],
+  base: mode === "web" ? "/app/" : "/",
+  build: mode === "web" ? { outDir: "dist-web" } : undefined,
 
   define: {
+    __WEB__: JSON.stringify(mode === "web"),
     // Benchmark tools: always in dev, and in builds made with VITE_BENCH=1
     // (an APK for a device that cannot reach the dev server).
     __BENCH_ENABLED__: JSON.stringify(
@@ -30,6 +52,7 @@ export default defineConfig(({ command }) => ({
 
   resolve: {
     alias: {
+      ...webAliases(mode === "web"),
       // foliate-js has no npm release, so it is a pinned git submodule.
       "foliate-js": fileURLToPath(
         new URL("./vendor/foliate-js", import.meta.url),

@@ -26,14 +26,15 @@ export function SelectionBar({
 }) {
   const { text, word } = selection;
   function search() {
-    // Rust builds the Google link and opens it (web_search.rs).
+    // Rust builds the Google link and opens it (web_search.rs); on the web
+    // src/web/backend.ts opens it.
     invoke("search_web", { text }).then(onDone, (e: unknown) =>
       onError(`Could not open the search: ${logFailure("SEARCH_FAILED", e)}`),
     );
   }
   return (
     <div className="selection-bar" role="toolbar" aria-label="Selected text">
-      {word && (
+      {word && !__WEB__ && (
         <button onClick={() => onDefine(word)}>
           Define <b>{word}</b>
         </button>

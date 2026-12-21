@@ -9,3 +9,6 @@ interface ImportMetaEnv {
 
 /** True in dev builds and in builds made with VITE_BENCH=1. Set in vite.config.ts. */
 declare const __BENCH_ENABLED__: boolean;
+
+/** True in the reader-only web build (`vite --mode web`). Set in vite.config.ts. */
+declare const __WEB__: boolean;

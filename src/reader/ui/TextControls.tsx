@@ -136,14 +136,16 @@ export function TextControls({
             <small className="font-card-name">{family}</small>
           </button>
         ))}
-        <button
-          className="font-card font-card-add"
-          onClick={() => void addFont()}
-          disabled={busy}
-        >
-          <span aria-hidden="true">+</span>
-          Add font
-        </button>
+        {!__WEB__ && (
+          <button
+            className="font-card font-card-add"
+            onClick={() => void addFont()}
+            disabled={busy}
+          >
+            <span aria-hidden="true">+</span>
+            Add font
+          </button>
+        )}
       </div>
       {removable && (
         <p className="font-added">

@@ -13,3 +13,4 @@ src-tauri/plugins/*/permissions/schemas
 public/pdfjs
 # Claude session worktrees: other checkouts of this repo, with their own build output.
 .claude
+dist-web
