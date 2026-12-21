@@ -81,7 +81,8 @@ pub async fn internet_download(
     let file =
         name::book_file_name(&suggested, args.mime.as_deref(), &args.url).ok_or_else(|| {
             Error::Internal(format!(
-                "{suggested} is not a book. Readmax saves EPUB, PDF and CBZ files."
+                "{suggested} is not a book. Readmax saves {} files.",
+                crate::books::FORMAT_NAMES
             ))
         })?;
     let download = TreeDownloadArgs {

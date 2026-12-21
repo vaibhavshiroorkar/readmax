@@ -41,11 +41,14 @@ function setup() {
 }
 
 describe("formatOf", () => {
-  it("knows the three book formats, in any case", () => {
+  it("knows the book formats, in any case", () => {
     expect(formatOf("a.EPUB")).toBe("epub");
     expect(formatOf("b.pdf")).toBe("pdf");
     expect(formatOf("c.cbz")).toBe("cbz");
-    expect(formatOf("d.mobi")).toBeNull();
+    expect(formatOf("d.mobi")).toBe("mobi");
+    expect(formatOf("e.AZW3")).toBe("azw3");
+    expect(formatOf("f.fb2")).toBe("fb2");
+    expect(formatOf("g.kfx")).toBeNull();
   });
 });
 
@@ -79,7 +82,7 @@ describe("WebBackend", () => {
   it("refuses files that are not books", async () => {
     const { backend } = setup();
     await expect(backend.addFile(file("notes.txt", "x"))).rejects.toThrow(
-      /EPUB, PDF and CBZ/,
+      /EPUB, PDF, CBZ, MOBI, AZW3 and FB2/,
     );
   });
 

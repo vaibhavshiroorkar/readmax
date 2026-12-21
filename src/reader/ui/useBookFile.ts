@@ -10,6 +10,7 @@ import {
 import { isLargeJump } from "../../sync/deviceFile";
 import { syncBeforeOpen } from "../../sync/sync";
 import { logFailure } from "../../util/log";
+import { kindleLock } from "../engine/kindle";
 import { toInitTarget, type Locator } from "../engine/locator";
 import { loadUserFonts, type FontFile } from "../settings/userFonts";
 
@@ -58,6 +59,8 @@ export function useBookFile(entry: BookEntry) {
     Promise.all([readBook(entry.hash), syncedPosition(entry.hash)])
       .then(([bytes, [position, jump]]) => {
         if (cancelled) return;
+        const locked = kindleLock(bytes);
+        if (locked) throw new Error(locked);
         setLoad({
           kind: "ready",
           file: toFile(entry, bytes),

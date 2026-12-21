@@ -3,6 +3,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import type { BookEntry } from "../books";
+import { FORMAT_NAMES } from "../formats";
 import { displayTitle } from "../query";
 import { logFailure } from "../../util/log";
 
@@ -22,7 +23,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** The overlay's line while files hover: null when nothing hovers. */
 export function hoverText(books: number | null): string | null {
   if (books === null) return null;
-  if (books === 0) return "Readmax adds EPUB, PDF and CBZ files.";
+  if (books === 0) return `Readmax adds ${FORMAT_NAMES} files.`;
   return `Drop to add ${plural(books, "book")}`;
 }
 
@@ -43,7 +44,7 @@ export function droppedText(d: Dropped): {
     parts.push(`${name} is already in your library.`);
   if (d.skipped.length)
     parts.push(
-      `Left out ${d.skipped.length === 1 ? d.skipped[0] : plural(d.skipped.length, "item")}: Readmax adds EPUB, PDF and CBZ files, and folders through Add books.`,
+      `Left out ${d.skipped.length === 1 ? d.skipped[0] : plural(d.skipped.length, "item")}: Readmax adds ${FORMAT_NAMES} files, and folders through Add books.`,
     );
   const error = d.failed.length
     ? `Could not add ${d.failed.length === 1 ? d.failed[0] : plural(d.failed.length, "file")}.`

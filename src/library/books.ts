@@ -1,6 +1,7 @@
 // Typed calls into the Rust book commands (src-tauri/src/books/commands.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Locator } from "../reader/engine/locator";
+import { MIME_TYPES } from "./formats";
 
 export interface BookEntry {
   /** Partial MD5 of the content: the book's id. */
@@ -13,7 +14,7 @@ export interface BookEntry {
   /** The title the user gave it (Rename); shown in place of `title`. */
   customTitle: string | null;
   author: string | null;
-  /** epub, pdf or cbz. */
+  /** The file's extension: epub, pdf, cbz, mobi, azw, azw3, fb2 or fbz. */
   format: string;
   series: string | null;
   seriesIndex: number | null;
@@ -74,12 +75,6 @@ export function getPosition(hash: string): Promise<Position | null> {
 export function savePosition(hash: string, locator: Locator): Promise<void> {
   return invoke("save_position", { hash, locator });
 }
-
-const MIME_TYPES: Record<string, string> = {
-  epub: "application/epub+zip",
-  pdf: "application/pdf",
-  cbz: "application/vnd.comicbook+zip",
-};
 
 /** Wraps book bytes in a File, which foliate-js opens. */
 export function toFile(entry: BookEntry, bytes: ArrayBuffer): File {

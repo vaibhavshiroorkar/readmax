@@ -466,6 +466,57 @@ mod tests {
         pdf(&books.join("Boarding pass.pdf"), 1);
     }
 
+    #[test]
+    fn imports_kindle_and_fictionbook_books_with_metadata() {
+        use crate::library::meta::{testing_fb2, testing_mobi, testing_png};
+        let dir = tempfile::tempdir().unwrap();
+        let books = dir.path().join("Books");
+        std::fs::create_dir_all(&books).unwrap();
+        let png = testing_png();
+        let mobi = testing_mobi("Kindle Alice", "Lewis Carroll", Some(&png), 0);
+        std::fs::write(books.join("alice.mobi"), mobi).unwrap();
+        let locked = testing_mobi("Locked Book", "Someone", None, 2);
+        std::fs::write(books.join("locked.azw3"), locked).unwrap();
+        std::fs::write(books.join("alice.fb2"), testing_fb2(&png)).unwrap();
+        write_zip(
+            &books.join("alice.fbz"),
+            &[(
+                "alice.fb2",
+                testing_fb2(&png).replace("Wonderland", "Zip").as_bytes(),
+            )],
+        );
+        let store = Mutex::new(Store::in_memory().unwrap());
+        let folder = store
+            .lock()
+            .unwrap()
+            .add_folder(&books.display().to_string(), 1)
+            .unwrap();
+        let covers = dir.path().join("covers");
+
+        let r = import(&store, &folder, &Rules::default(), &covers, 10, |_, _| {}).unwrap();
+        assert_eq!(r.added, 4, "{r:?}");
+        assert!(r.problems.is_empty(), "{:?}", r.problems);
+
+        let all = store.lock().unwrap().all_books().unwrap();
+        let by_file = |name: &str| all.iter().find(|b| b.file_name == name).unwrap();
+        let mobi = by_file("alice.mobi");
+        assert_eq!(mobi.format, "mobi");
+        assert_eq!(mobi.title.as_deref(), Some("Kindle Alice"));
+        assert_eq!(mobi.author.as_deref(), Some("Lewis Carroll"));
+        assert!(mobi.cover_version > 0);
+        let locked = by_file("locked.azw3");
+        assert_eq!(locked.title.as_deref(), Some("Locked Book"));
+        assert_eq!(locked.cover_version, -2, "no cover yet");
+        let fb2 = by_file("alice.fb2");
+        assert_eq!(fb2.title.as_deref(), Some("Alice in Wonderland"));
+        assert_eq!(fb2.series.as_deref(), Some("Alice"));
+        assert!(fb2.cover_version > 0);
+        assert_eq!(by_file("alice.fbz").title.as_deref(), Some("Alice in Zip"));
+        // Only the book without a cover record waits for the page to try.
+        let pending = store.lock().unwrap().covers_to_render().unwrap();
+        assert_eq!(pending, [locked.hash.clone()]);
+    }
+
     fn setup() -> (tempfile::TempDir, Mutex<Store>, Folder) {
         let dir = tempfile::tempdir().unwrap();
         let books = dir.path().join("Books");

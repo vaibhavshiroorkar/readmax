@@ -195,6 +195,26 @@ mod tests {
     }
 
     #[test]
+    fn finds_kindle_and_fictionbook_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for name in [
+            "a.mobi",
+            "b.AZW3",
+            "c.azw",
+            "d.fb2",
+            "e.fbz",
+            "f.kfx",
+            "g.fb2.zip",
+        ] {
+            write(root, name, 10);
+        }
+        let w = walk(root.to_str().unwrap(), &Rules::default()).unwrap();
+        let formats: Vec<_> = w.found.iter().map(|f| f.format.as_str()).collect();
+        assert_eq!(formats, ["mobi", "azw3", "azw", "fb2", "fbz"]);
+    }
+
+    #[test]
     fn walks_an_android_tree_with_its_ignore_file() {
         let base = source::testing::provider().join("walk-test");
         write(&base, "Comics/Saga 01.cbz", 10);

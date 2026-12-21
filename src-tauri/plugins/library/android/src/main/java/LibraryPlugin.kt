@@ -939,6 +939,12 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
             "application/pdf",
             "application/vnd.comicbook+zip",
             "application/x-cbz",
+            "application/x-mobipocket-ebook",
+            "application/vnd.amazon.ebook",
+            "application/x-fictionbook+xml",
+            "application/x-fictionbook",
+            "application/x-zip-compressed-fb2",
+            "text/xml",
             "application/zip",
             "application/octet-stream",
         )

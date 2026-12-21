@@ -22,10 +22,10 @@ describe("download notes", () => {
 
   it("explains a refusal and a failure", () => {
     expect(downloadText({ state: "refused", name: "setup.exe" })).toBe(
-      "setup.exe is not a book. Readmax saves EPUB, PDF and CBZ files.",
+      "setup.exe is not a book. Readmax saves EPUB, PDF, CBZ, MOBI, AZW3 and FB2 files.",
     );
     expect(downloadText({ state: "refused", name: "" })).toBe(
-      "That file is not a book. Readmax saves EPUB, PDF and CBZ files.",
+      "That file is not a book. Readmax saves EPUB, PDF, CBZ, MOBI, AZW3 and FB2 files.",
     );
     expect(
       downloadText({ state: "failed", name: "", message: "HTTP 403" }),

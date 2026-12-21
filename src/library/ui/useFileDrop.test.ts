@@ -16,7 +16,9 @@ describe("dropping files from File Explorer", () => {
     expect(hoverText(null)).toBeNull();
     expect(hoverText(1)).toBe("Drop to add 1 book");
     expect(hoverText(3)).toBe("Drop to add 3 books");
-    expect(hoverText(0)).toBe("Readmax adds EPUB, PDF and CBZ files.");
+    expect(hoverText(0)).toBe(
+      "Readmax adds EPUB, PDF, CBZ, MOBI, AZW3 and FB2 files.",
+    );
   });
 
   it("names one added book, counts several, and says what was left out", () => {
@@ -33,7 +35,7 @@ describe("dropping files from File Explorer", () => {
       }),
     );
     expect(said.notice).toBe(
-      "Added 2 books. Left out notes.txt: Readmax adds EPUB, PDF and CBZ files, and folders through Add books.",
+      "Added 2 books. Left out notes.txt: Readmax adds EPUB, PDF, CBZ, MOBI, AZW3 and FB2 files, and folders through Add books.",
     );
     expect(said.error).toBe("Could not add broken.epub.");
   });

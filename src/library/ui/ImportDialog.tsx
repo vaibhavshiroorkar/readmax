@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { FORMAT_NAMES } from "../formats";
 import {
   describeReason,
   displayPath,
@@ -36,7 +37,7 @@ export function ImportDialog({
         </p>
       ) : (
         <p className="import-found">
-          No EPUB, PDF or CBZ files here after the rules below.
+          No {FORMAT_NAMES} files here after the rules below.
         </p>
       )}
 

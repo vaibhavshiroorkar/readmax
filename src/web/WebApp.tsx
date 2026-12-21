@@ -2,6 +2,7 @@
 // reader as the app, and come back to the books kept in this browser.
 import { useEffect, useRef, useState } from "react";
 import type { BookEntry } from "../library/books";
+import { BOOK_FORMATS, FORMAT_NAMES } from "../library/formats";
 import { displayTitle } from "../library/query";
 import { ReaderScreen } from "../reader/ui/ReaderScreen";
 import { usePresence } from "../ui/presence";
@@ -101,7 +102,7 @@ export default function WebApp() {
         <input
           ref={input}
           type="file"
-          accept=".epub,.pdf,.cbz"
+          accept={BOOK_FORMATS.map((f) => `.${f}`).join(",")}
           hidden
           onChange={(e) => {
             void open(e.target.files?.[0]);
@@ -109,7 +110,7 @@ export default function WebApp() {
           }}
         />
         <p className="hint">
-          EPUB, PDF or CBZ. Or drop a file here. Your book stays in this
+          {FORMAT_NAMES}. Or drop a file here. Your book stays in this
           browser: nothing is uploaded.
         </p>
         {error && (

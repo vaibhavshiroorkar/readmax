@@ -3433,6 +3433,7 @@ version = "0.4.47"
 dependencies = [
  "base64 0.23.1",
  "bytes",
+ "encoding_rs",
  "flate2",
  "futures-util",
  "getrandom 0.4.4",

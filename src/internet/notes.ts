@@ -1,4 +1,5 @@
 // What the Internet tab says about a download.
+import { FORMAT_NAMES } from "../library/formats";
 import type { DownloadNote } from "./api";
 
 export function downloadText(note: DownloadNote): string {
@@ -11,7 +12,7 @@ export function downloadText(note: DownloadNote): string {
     case "saved":
       return `Saved ${note.name} to your library.`;
     case "refused":
-      return `${note.name || "That file"} is not a book. Readmax saves EPUB, PDF and CBZ files.`;
+      return `${note.name || "That file"} is not a book. Readmax saves ${FORMAT_NAMES} files.`;
     case "failed":
       return note.message
         ? `Could not save ${note.name || "the book"}: ${note.message}`

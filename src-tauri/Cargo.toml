@@ -46,6 +46,10 @@ url = "2"
 # Decodes the file name in a link or a Content-Disposition; already in the
 # tree through url.
 percent-encoding = "2"
+# FB2 metadata: covers are base64, older books are windows-1251. Both are
+# already in the tree.
+base64 = "0.23"
+encoding_rs = "0.8"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

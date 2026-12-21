@@ -4,6 +4,8 @@
 
 mod cbz;
 mod epub;
+mod fb2;
+mod mobi;
 mod pdf;
 mod zipfile;
 
@@ -13,7 +15,7 @@ use std::path::Path;
 pub struct SeriesInfo {
     pub name: String,
     pub index: Option<f64>,
-    /// epub3, calibre, comicinfo, filename or folder.
+    /// epub3, calibre, comicinfo, fb2, filename or folder.
     pub source: &'static str,
 }
 
@@ -47,6 +49,9 @@ pub fn read_meta(path: &Path, format: &str) -> Result<BookMeta, MetaError> {
         "epub" => epub::read(path),
         "cbz" => cbz::read(path),
         "pdf" => pdf::read(path),
+        "mobi" | "azw" | "azw3" => mobi::read(path),
+        "fb2" => fb2::read(path),
+        "fbz" => fb2::read_zipped(path),
         other => Err(MetaError::Invalid(format!("not a book format: {other}"))),
     }
 }
@@ -72,6 +77,22 @@ fn parse_xml(text: &str) -> Result<roxmltree::Document<'_>, roxmltree::Error> {
 #[cfg(test)]
 pub fn testing_png() -> Vec<u8> {
     zipfile::testing::png()
+}
+
+/// A small MOBI book with an EXTH author and, when given, a cover record.
+#[cfg(test)]
+pub fn testing_mobi(title: &str, author: &str, cover: Option<&[u8]>, encryption: u16) -> Vec<u8> {
+    mobi::testing::build(&mobi::testing::Book {
+        title,
+        authors: &[author],
+        cover,
+        encryption,
+    })
+}
+
+#[cfg(test)]
+pub fn testing_fb2(cover: &[u8]) -> String {
+    fb2::testing::book(cover)
 }
 
 #[cfg(test)]

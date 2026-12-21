@@ -98,6 +98,10 @@ mod tests {
         assert_eq!(extension("text/html", "https://a.b/details/x"), None);
         assert_eq!(
             extension("application/x-mobipocket-ebook", "https://a.b/x.mobi"),
+            Some("mobi")
+        );
+        assert_eq!(
+            extension("application/octet-stream", "https://a.b/x.kfx"),
             None
         );
     }

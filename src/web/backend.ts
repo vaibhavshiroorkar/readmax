@@ -3,6 +3,7 @@
 // and places in a Storage (localStorage). Commands the web cannot do reject
 // with a clear message, and the web UI hides the features that need them.
 import type { BookEntry, Position } from "../library/books";
+import { BOOK_FORMATS, FORMAT_NAMES } from "../library/formats";
 import type { Locator } from "../reader/engine/locator";
 
 /** Where book bytes are kept between visits. */
@@ -20,7 +21,6 @@ export const KEPT_BOOKS = 5;
 
 const RECENT_KEY = "readmax.web.recent";
 const positionKey = (hash: string) => `readmax.web.position.${hash}`;
-const FORMATS = ["epub", "pdf", "cbz"];
 
 export class NotOnWeb extends Error {
   constructor(command: string) {
@@ -33,7 +33,7 @@ export class NotOnWeb extends Error {
 
 export function formatOf(fileName: string): string | null {
   const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
-  return FORMATS.includes(ext) ? ext : null;
+  return BOOK_FORMATS.includes(ext) ? ext : null;
 }
 
 /** The book's id: the first 32 hex digits of its SHA-256. */
@@ -52,7 +52,7 @@ export function newEntry(
   now: number,
 ): BookEntry {
   const format = formatOf(fileName);
-  if (!format) throw new Error(`Readmax opens EPUB, PDF and CBZ files.`);
+  if (!format) throw new Error(`Readmax opens ${FORMAT_NAMES} files.`);
   return {
     hash,
     path: fileName,
@@ -98,7 +98,7 @@ export class WebBackend {
    *  the recent list. Books past KEPT_BOOKS lose their bytes and place. */
   async addFile(file: File): Promise<BookEntry> {
     if (!formatOf(file.name))
-      throw new Error(`Readmax opens EPUB, PDF and CBZ files.`);
+      throw new Error(`Readmax opens ${FORMAT_NAMES} files.`);
     const bytes = await file.arrayBuffer();
     const hash = await hashBytes(bytes);
     const old = this.recent().find((b) => b.hash === hash);

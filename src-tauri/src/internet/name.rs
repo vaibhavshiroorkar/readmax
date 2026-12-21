@@ -135,9 +135,10 @@ mod tests {
             None
         );
         assert_eq!(
-            book_file_name("book.mobi", None, "https://x/book.mobi"),
-            None
+            book_file_name("book.mobi", None, "https://x/book.mobi").as_deref(),
+            Some("book.mobi")
         );
+        assert_eq!(book_file_name("book.kfx", None, "https://x/book.kfx"), None);
     }
 
     #[test]
