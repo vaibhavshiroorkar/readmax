@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Places keep their own groups. Remove inside a place takes a book or group out of that place only; it never deletes the book. Grouping, renaming or deleting groups in All books no longer changes a place, and the same actions inside a place no longer change All books.
+
 ## 0.4.44 (2026-12-21)
 
 - Library covers show how far you have read, as a percent, on books you started. Turn it off in the library's view sheet (the sort button), under Show percent read. The choice syncs.
