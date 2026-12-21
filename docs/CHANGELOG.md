@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Every Settings and Account page has the same look: rounded cards with thin dividers, one row height, one heading style, and a readable column on a PC.
+- Font chips and colour swatches in Settings are readable in dark themes. Before, their labels drew near black on the dark card.
+- Account > Sync is shorter: one Sync switch with a status line, such as "Synced 2 min ago - 312 books, 1.2 GB in Drive". Advanced holds Books and Direction. When books are off, it says "Books are not synced on this device."
+- The Progress and settings switch is gone. Sync on turns on both parts, as before.
+- Account lists your devices by name, such as "Pixel 7, Android", with when each was last seen. Tap one to rename it or remove its sync files. Devices not seen for 30 days sit under Older devices. The Direction list uses the same names.
+
 ## 0.4.45 (2026-12-21)
 
 - Places keep their own groups. Remove inside a place takes a book or group out of that place only; it never deletes the book. Grouping, renaming or deleting groups in All books no longer changes a place, and the same actions inside a place no longer change All books.
