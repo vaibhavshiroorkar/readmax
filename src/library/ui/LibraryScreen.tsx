@@ -38,8 +38,9 @@ import { PullIndicator } from "./PullIndicator";
 import { SelectionBar } from "./SelectionBar";
 import { Sidebar } from "./Sidebar";
 import { PlacePicker } from "./PlacePicker";
-import { placeRoot, useLibraryView } from "./useLibraryView";
-import { setMembers } from "../places";
+import { useLibraryView } from "./useLibraryView";
+import { fillPlace } from "../places";
+import { libraryOrganizer, placeOrganizer } from "../organizer";
 import { editPlaces } from "../placesStore";
 import { useSelection } from "./useSelection";
 import "./library.css";
@@ -69,8 +70,8 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const { view, setView, search, setSearch, books } = lv;
   // Selected books still in the library: a rescan may have dropped some.
   const chosen = useMemo(
-    () => books.filter((b) => sel.picked.has(b.hash)),
-    [books, sel.picked],
+    () => lv.shelved.filter((b) => sel.picked.has(b.hash)),
+    [lv.shelved, sel.picked],
   );
   const selecting = chosen.length > 0;
   // Notices and errors show in one snackbar at the bottom, over the page.
@@ -192,13 +193,21 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       after?.();
     });
 
+  // Inside a place, group actions change only the place's own groups.
+  const org =
+    lv.place && lv.inside
+      ? placeOrganizer(lv.place, lv.inside)
+      : libraryOrganizer;
   const groupMenu = useGroupMenu({
     tree: lv.tree,
+    books: lv.shelved,
+    org,
     viewing: lv.node?.path ?? null,
     run,
     onOpen: lv.openGroup,
-    onGone: () => setView({ kind: "all" }),
-    place: view.kind === "place" ? lv.place : null,
+    onGone: () =>
+      setView(lv.place ? { kind: "place", id: lv.place.id } : { kind: "all" }),
+    place: lv.place,
     say: setNotice,
   });
   /** Says what a change to a place did and ends selecting. */
@@ -206,7 +215,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
     sel.clear();
     setNotice(text);
   };
-  const newGroup = useNewGroup({ tree: lv.tree, parent: lv.node, run });
+  const newGroup = useNewGroup({ tree: lv.tree, parent: lv.node, run, org });
 
   const noLibrary =
     lib.books !== null && lib.folders.length === 0 && books.length === 0;
@@ -215,8 +224,6 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
   const showPath =
     view.kind === "all" || view.kind === "group" || view.kind === "place";
   const place = lv.place;
-  // Inside a place, the path starts at the place's own group.
-  const root = place && lv.node ? placeRoot(place, lv.node.path) : null;
   // Folders says "Use + to add a folder", so + stays on that page.
   const inFolders = view.kind === "settings" && view.category === "folders";
   // The Internet tab's site would cover +.
@@ -262,7 +269,9 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
             onSelectAll={() => sel.selectAll(lv.visible)}
             onCancel={sel.clear}
             run={run}
-            place={view.kind === "place" ? place : null}
+            org={org}
+            place={place}
+            path={lv.node?.path ?? null}
             say={say}
           />
         ) : (
@@ -273,16 +282,10 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
               showPath && lv.node ? (
                 <GroupPath
                   current={lv.node}
-                  root={
-                    place && root
-                      ? { label: place.name, skip: root.split("/").length - 1 }
-                      : undefined
-                  }
+                  root={place ? { label: place.name, skip: 0 } : undefined}
                   onAll={() =>
                     setView(
-                      place && root
-                        ? { kind: "place", id: place.id }
-                        : { kind: "all" },
+                      place ? { kind: "place", id: place.id } : { kind: "all" },
                     )
                   }
                   onOpen={lv.openGroup}
@@ -330,9 +333,7 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
           onClose={() => setAdding(false)}
           onAddFolder={() => void addFolder()}
           onAddFile={() => void addFile()}
-          onNewGroup={
-            showPath && view.kind !== "place" ? newGroup.show : undefined
-          }
+          onNewGroup={showPath ? newGroup.show : undefined}
           onFromLibrary={
             view.kind === "place" ? () => setFilling(true) : undefined
           }
@@ -356,13 +357,13 @@ export function LibraryScreen({ active, onOpen, onBench }: Props) {
       {fillSheet.shown && place && (
         <PlacePicker
           place={place}
-          tree={lv.tree}
+          tree={lv.libraryTree}
           books={books}
           leaving={fillSheet.leaving}
           onClose={() => setFilling(false)}
-          onDone={(members) => {
+          onDone={(fill) => {
             setFilling(false);
-            editPlaces((all) => setMembers(all, place.id, members, Date.now()));
+            editPlaces((all) => fillPlace(all, place.id, fill, Date.now()));
           }}
         />
       )}

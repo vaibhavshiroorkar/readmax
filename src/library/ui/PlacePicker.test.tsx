@@ -19,7 +19,7 @@ const tree = groupTree([shelf(1, "NHK"), shelf(2, "Self improvement")]);
 const dune = book({ title: "Dune" });
 const atomic = book({ title: "Atomic Habits" });
 
-function show(place: Place) {
+function show(place: Place, books = [dune, atomic]) {
   const onDone = vi.fn();
   const host = document.createElement("div");
   document.body.append(host);
@@ -28,7 +28,7 @@ function show(place: Place) {
       <PlacePicker
         place={place}
         tree={tree}
-        books={[dune, atomic]}
+        books={books}
         leaving={false}
         onDone={onDone}
         onClose={vi.fn()}
@@ -48,25 +48,24 @@ function show(place: Place) {
 
 // "allow to take from all library direction into these sections"
 describe("From your library", () => {
-  it("lists groups and books, with the place's own already ticked", () => {
-    const place = { ...addPlace([], "Anime", 1)[0], groups: ["NHK"] };
+  it("lists library groups to copy, and the place's own books ticked", () => {
+    const place = { ...addPlace([], "Anime", 1)[0], books: [dune.hash] };
     const { option } = show(place);
-    expect(option("NHK").getAttribute("aria-pressed")).toBe("true");
-    expect(option("Self improvement").getAttribute("aria-pressed")).toBe(
-      "false",
-    );
-    expect(option("Dune").getAttribute("aria-pressed")).toBe("false");
+    expect(option("NHK").getAttribute("aria-pressed")).toBe("false");
+    expect(option("Dune").getAttribute("aria-pressed")).toBe("true");
+    expect(option("Atomic Habits").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("sets what the place holds to what is ticked", () => {
-    const place = { ...addPlace([], "Anime", 1)[0], groups: ["NHK"] };
-    const { option, done, onDone } = show(place);
+  it("copies the ticked groups in and sets the top-level books", () => {
+    const nhk = book({ title: "NHK 1", shelves: [1] });
+    const place = { ...addPlace([], "Anime", 1)[0], books: [dune.hash] };
+    const { option, done, onDone } = show(place, [dune, atomic, nhk]);
     act(() => option("NHK").click());
-    act(() => option("Self improvement").click());
+    act(() => option("Dune").click());
     act(() => option("Atomic Habits").click());
     act(() => done().click());
     expect(onDone).toHaveBeenCalledWith({
-      groups: ["Self improvement"],
+      folders: [{ path: "NHK", books: [nhk.hash] }],
       books: [atomic.hash],
     });
   });

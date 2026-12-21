@@ -2,19 +2,14 @@ import { useEffect, useState } from "react";
 import type { BookEntry } from "../books";
 import { displayTitle } from "../query";
 import { flatten, type GroupNode } from "../groupTree";
-import {
-  changeShelves,
-  createShelf,
-  deleteBook,
-  renameBook,
-  type Shelf,
-} from "../library";
+import { deleteBook, renameBook, type Shelf } from "../library";
+import type { Organizer } from "../organizer";
 import { bookSyncSoon } from "../../sync/books/bookSync";
 import { Sheet } from "../../ui/Sheet";
 import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
 import { useBackLayer } from "../../ui/useBackLayer";
-import { removeFromPlace, type Place } from "../places";
+import { removeInPlace, type Place } from "../places";
 import { editPlaces } from "../placesStore";
 import { ChoosePlace, putInPlace } from "./ChoosePlace";
 import { GroupPicker } from "./GroupPicker";
@@ -34,7 +29,9 @@ export function SelectionBar({
   onSelectAll,
   onCancel,
   run,
+  org,
   place,
+  path,
   say,
 }: {
   /** The selected books that are still in the library. */
@@ -50,8 +47,13 @@ export function SelectionBar({
   onCancel: () => void;
   /** Applies a change, reloads the library, ends selecting, says `done`. */
   run: (change: () => Promise<void>, done: string) => void;
-  /** The place on screen: its books can be taken out of it. */
+  /** Where group changes land: the library or the place on screen. */
+  org: Organizer;
+  /** The place on screen, or the one the group on screen is in: Remove
+   *  takes books out of it, never out of the library. */
   place: Place | null;
+  /** The group on screen, if one is. */
+  path: string | null;
   /** Says what a change to a place did and ends selecting. */
   say: (text: string) => void;
 }) {
@@ -82,7 +84,7 @@ export function SelectionBar({
       .filter((b) => b.shelves.includes(group.id))
       .map((b) => b.hash);
     run(
-      () => changeShelves(members, null, group.id),
+      () => org.changeShelves(members, null, group.id),
       `Removed ${books(members.length)} from ${group.name}.`,
     );
   }
@@ -96,9 +98,16 @@ export function SelectionBar({
     setPicking(null);
     const from = how === "move" ? (shelf?.id ?? null) : null;
     run(
-      async () => changeShelves(hashes, await target(), from),
+      async () => org.changeShelves(hashes, await target(), from),
       `${how === "move" ? "Moved" : "Added"} ${n} to ${name}.`,
     );
+  }
+
+  /** Out of the spot on screen in the place: its top level or its group. */
+  function removeHere(from: Place) {
+    editPlaces((all) => removeInPlace(all, from.id, path, hashes, Date.now()));
+    const where = path ? path.slice(path.lastIndexOf("/") + 1) : from.name;
+    say(`Took ${n} out of ${where}.`);
   }
 
   /** One at a time: each delete takes the store's lock anyway. */
@@ -147,7 +156,10 @@ export function SelectionBar({
         >
           Ungroup
         </button>
-        <button className="danger" onClick={() => setPicking("remove")}>
+        <button
+          className="danger"
+          onClick={() => (place ? removeHere(place) : setPicking("remove"))}
+        >
           Remove
         </button>
         {one && <button onClick={() => onDetails(one.hash)}>More info</button>}
@@ -204,19 +216,6 @@ export function SelectionBar({
           <button className="sheet-option" onClick={() => setPicking("place")}>
             Add to a place
           </button>
-          {place && hashes.some((h) => place.books.includes(h)) && (
-            <button
-              className="sheet-option"
-              onClick={() => {
-                editPlaces((all) =>
-                  removeFromPlace(all, place.id, { books: hashes }, Date.now()),
-                );
-                say(`Took ${n} out of ${place.name}.`);
-              }}
-            >
-              Remove from {place.name}
-            </button>
-          )}
         </Sheet>
       )}
       {sheet.shown === "place" && (
@@ -261,14 +260,14 @@ export function SelectionBar({
           onPick={(g) =>
             apply(sheet.shown ?? "add", g.path, async () =>
               // A parent implied by its subgroups gets its own row now.
-              g.shelf ? g.shelf.id : (await createShelf(g.path)).id,
+              g.shelf ? g.shelf.id : (await org.createShelf(g.path)).id,
             )
           }
           onCreate={(name) =>
             apply(
               sheet.shown ?? "add",
               name,
-              async () => (await createShelf(name)).id,
+              async () => (await org.createShelf(name)).id,
             )
           }
           onClose={() => setPicking(null)}

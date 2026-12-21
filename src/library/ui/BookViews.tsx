@@ -33,6 +33,8 @@ export function BookViews({
   const draggable =
     !search &&
     selected.size === 0 &&
+    // Dropping acts on the library's groups, so it is off inside a place.
+    !lv.place &&
     (lv.view.kind === "all" || lv.node !== null);
   const bookOf = (hash: string) => lv.books.find((book) => book.hash === hash);
   const drag = useBookDrag({

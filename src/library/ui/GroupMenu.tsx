@@ -1,11 +1,12 @@
 // Options for a group: holding its tile, or right-clicking it.
 import { useState, type ReactNode } from "react";
+import type { BookEntry } from "../books";
 import { findGroup, type GroupNode } from "../groupTree";
-import { deleteGroup, renameGroup } from "../library";
+import type { Organizer } from "../organizer";
 import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
 import { Sheet } from "../../ui/Sheet";
-import { removeFromPlace, type Place } from "../places";
+import { copyGroup, removePlaceGroup, type Place } from "../places";
 import { editPlaces } from "../placesStore";
 import { ChoosePlace, putInPlace } from "./ChoosePlace";
 import { DeleteGroupSheet, RenameGroupSheet } from "./GroupSheets";
@@ -19,13 +20,17 @@ type GroupStep = "menu" | "rename" | "delete" | "place";
 
 interface Options {
   tree: GroupNode[];
+  /** The books, their groups those of `tree`: copied with a group. */
+  books: BookEntry[];
+  /** Where Rename and Delete land: the library or the place. */
+  org: Organizer;
   /** The path of the group on screen, if one is. */
   viewing: string | null;
   run: RunChange;
   onOpen: (path: string) => void;
   /** The group on screen was deleted. */
   onGone: () => void;
-  /** The place on screen: its own groups can be taken out of it. */
+  /** The place on screen: the group is one of its own. */
   place: Place | null;
   /** Says what a change to a place did. */
   say: (text: string) => void;
@@ -57,7 +62,7 @@ export function useGroupMenu(o: Options): GroupMenu {
   function rename(from: GroupNode, to: string) {
     close();
     o.run(
-      () => renameGroup(from.path, to),
+      () => o.org.renameGroup(from.path, to),
       `Renamed to ${to.slice(to.lastIndexOf("/") + 1)}.`,
       () => {
         // The group on screen, or one inside it, has a new path.
@@ -70,7 +75,7 @@ export function useGroupMenu(o: Options): GroupMenu {
   function remove(target: GroupNode, subgroups: boolean) {
     close();
     o.run(
-      () => deleteGroup(target.path, subgroups),
+      () => o.org.deleteGroup(target.path, subgroups),
       `Deleted ${target.name}.`,
       () => {
         if (within(o.viewing, target.path)) o.onGone();
@@ -78,11 +83,7 @@ export function useGroupMenu(o: Options): GroupMenu {
     );
   }
 
-  const inPlace =
-    node &&
-    o.place?.groups.some((g) => g.toLowerCase() === node.path.toLowerCase())
-      ? o.place
-      : null;
+  const inPlace = node ? o.place : null;
 
   const sheets = node && sheet.shown && (
     <>
@@ -98,20 +99,16 @@ export function useGroupMenu(o: Options): GroupMenu {
               onClick={() => {
                 close();
                 editPlaces((all) =>
-                  removeFromPlace(
-                    all,
-                    inPlace.id,
-                    { groups: [node.path] },
-                    Date.now(),
-                  ),
+                  removePlaceGroup(all, inPlace.id, node.path, Date.now()),
                 );
+                if (within(o.viewing, node.path)) o.onGone();
                 o.say(`Took ${node.name} out of ${inPlace.name}.`);
               }}
             >
               <Icon name="up" size={24} />
               <span>
                 Remove from {inPlace.name}
-                <small>It stays in your library.</small>
+                <small>Its books stay in your library.</small>
               </span>
             </button>
           )}
@@ -119,10 +116,12 @@ export function useGroupMenu(o: Options): GroupMenu {
             <Icon name="text" size={24} />
             <span>Rename</span>
           </button>
-          <button className="sheet-option" onClick={() => step("delete")}>
-            <Icon name="close" size={24} />
-            <span>Delete</span>
-          </button>
+          {!inPlace && (
+            <button className="sheet-option" onClick={() => step("delete")}>
+              <Icon name="close" size={24} />
+              <span>Delete</span>
+            </button>
+          )}
         </Sheet>
       )}
       {sheet.shown.step === "place" && (
@@ -132,7 +131,7 @@ export function useGroupMenu(o: Options): GroupMenu {
           onPick={(to) => {
             close();
             o.say(
-              `Added ${node.name} to ${putInPlace(to, { groups: [node.path] })}.`,
+              `Added ${node.name} to ${putInPlace(to, { folders: copyGroup(node, o.books) })}.`,
             );
           }}
         />

@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { book, shelf } from "../testing";
 import { groupTree } from "../groupTree";
 import { changeShelves, renameBook } from "../library";
+import { addPlace, type Place } from "../places";
+import { getPlaces, replacePlaces } from "../placesStore";
 
 const deleteBook = vi.fn<(hash: string) => Promise<void>>(
   async () => undefined,
@@ -29,12 +31,18 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function show(hashes: string[], memberships: number[] = [], inGroup = false) {
+function show(
+  hashes: string[],
+  memberships: number[] = [],
+  inGroup = false,
+  place: Place | null = null,
+) {
   const onDetails = vi.fn();
   const fiction = shelf(1, "Fiction");
   const run = vi.fn<(change: () => Promise<void>, done: string) => void>(
     (change) => void change(),
   );
+  const say = vi.fn<(text: string) => void>();
   const host = document.createElement("div");
   document.body.append(host);
   act(() =>
@@ -50,8 +58,15 @@ function show(hashes: string[], memberships: number[] = [], inGroup = false) {
         onSelectAll={vi.fn()}
         onCancel={vi.fn()}
         run={run}
-        place={null}
-        say={vi.fn()}
+        org={{
+          changeShelves,
+          createShelf: vi.fn(),
+          renameGroup: vi.fn(),
+          deleteGroup: vi.fn(),
+        }}
+        place={place}
+        path={inGroup ? "Fiction" : null}
+        say={say}
       />,
     ),
   );
@@ -59,8 +74,45 @@ function show(hashes: string[], memberships: number[] = [], inGroup = false) {
     [...document.querySelectorAll<HTMLButtonElement>("button")].find(
       (b) => b.textContent === label,
     );
-  return { button, run, onDetails };
+  return { button, run, onDetails, say };
 }
+
+// The user (2026-12-21): "Remove inside a sub-library should only remove
+// from there."
+describe("removing inside a place", () => {
+  const place = (): Place => ({
+    ...addPlace([], "Mine", 1)[0],
+    books: ["a", "b"],
+    folders: [{ path: "Fiction", books: ["a"] }],
+  });
+
+  it("takes the books out of the place's top level only, without asking", () => {
+    const p = place();
+    replacePlaces([p]);
+    const { button, run, say } = show(["b"], [], false, p);
+    act(() => button("Remove")!.click());
+    expect(deleteBook).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+    expect(getPlaces()[0]).toMatchObject({
+      books: ["a"],
+      folders: [{ path: "Fiction", books: ["a"] }],
+    });
+    expect(say).toHaveBeenCalledWith("Took 1 book out of Mine.");
+  });
+
+  it("takes the books out of the place's group on screen only", () => {
+    const p = place();
+    replacePlaces([p]);
+    const { button, say } = show(["a"], [1], true, p);
+    act(() => button("Remove")!.click());
+    expect(deleteBook).not.toHaveBeenCalled();
+    expect(getPlaces()[0]).toMatchObject({
+      books: ["a", "b"],
+      folders: [{ path: "Fiction", books: [] }],
+    });
+    expect(say).toHaveBeenCalledWith("Took 1 book out of Fiction.");
+  });
+});
 
 // The user (2026-12-17): "Allow me to delete multiple if I select multiple,
 // flexibility should always exist".

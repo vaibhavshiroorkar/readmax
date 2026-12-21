@@ -1,7 +1,5 @@
 // Typed calls into the Rust library commands (src-tauri/src/library/commands.rs).
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { renameGroupInPlaces } from "./places";
-import { editPlaces } from "./placesStore";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { BookEntry } from "./books";
 import { waitForScans } from "./refresh";
@@ -148,12 +146,10 @@ export const renameBook = (hash: string, title: string | null): Promise<void> =>
 export const listShelves = (): Promise<Shelf[]> => invoke("list_shelves");
 export const createShelf = (name: string): Promise<Shelf> =>
   organize("create_shelf", { name });
-/** Renames a group and every group below it: "Fiction" to "Books/Fiction". */
-export async function renameGroup(from: string, to: string): Promise<void> {
-  await organize("rename_group", { from, to });
-  // Places list groups by path: they follow the group.
-  editPlaces((all) => renameGroupInPlaces(all, from, to, Date.now()));
-}
+/** Renames a group and every group below it: "Fiction" to "Books/Fiction".
+ *  Places keep their own groups, so they do not follow. */
+export const renameGroup = (from: string, to: string): Promise<void> =>
+  organize("rename_group", { from, to });
 /** Places one level's groups in the order given, first to last. */
 export const orderGroups = (ids: number[]): Promise<void> =>
   organize("order_groups", { ids });

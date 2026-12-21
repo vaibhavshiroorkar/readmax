@@ -5,16 +5,16 @@ import {
   addPlace,
   addToPlace,
   livePlaces,
-  type Members,
+  type Additions,
   type Place,
 } from "../places";
 import { editPlaces, getPlaces } from "../placesStore";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 
-/** Puts `members` in the place, making it first when `to` is a new name.
- *  Returns the place's name, for the notice. */
-export function putInPlace(to: Place | string, members: Partial<Members>) {
+/** Puts books or group copies in the place, making it first when `to` is a
+ *  new name. Returns the place's name, for the notice. */
+export function putInPlace(to: Place | string, members: Additions) {
   const now = Date.now();
   let id = typeof to === "string" ? null : to.id;
   editPlaces((all) => {

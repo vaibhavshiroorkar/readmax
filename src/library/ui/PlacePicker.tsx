@@ -1,9 +1,11 @@
-// From your library: ticks the groups and books a place holds. It starts
-// with the place's own ticked, so the same sheet adds and takes out.
+// From your library: ticks the books a place holds at its top level, and
+// library groups to copy in. Books start with the place's own ticked, so
+// the same sheet adds and takes out; a ticked group is copied as it is now
+// and becomes the place's own (places.ts).
 import { useMemo, useState, type CSSProperties } from "react";
 import type { BookEntry } from "../books";
 import { flatten, type GroupNode } from "../groupTree";
-import type { Members, Place } from "../places";
+import { copyGroup, type Place, type PlaceGroup } from "../places";
 import { booksFor, displayTitle } from "../query";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
@@ -24,13 +26,11 @@ export function PlacePicker({
   tree: GroupNode[];
   books: BookEntry[];
   leaving: boolean;
-  onDone: (members: Members) => void;
+  onDone: (fill: { books: string[]; folders: PlaceGroup[] }) => void;
   onClose: () => void;
 }) {
   const [typed, setTyped] = useState("");
-  const [groups, setGroups] = useState(
-    () => new Set(place.groups.map((g) => g.toLowerCase())),
-  );
+  const [groups, setGroups] = useState(() => new Set<string>());
   const [picked, setPicked] = useState(() => new Set(place.books));
   const filter = typed.trim().toLowerCase();
   const nodes = flatten(tree).filter(
@@ -52,9 +52,9 @@ export function PlacePicker({
 
   function done() {
     onDone({
-      groups: flatten(tree)
-        .map((g) => g.path)
-        .filter((p) => groups.has(p.toLowerCase())),
+      folders: flatten(tree)
+        .filter((g) => groups.has(g.path.toLowerCase()))
+        .flatMap((g) => copyGroup(g, books)),
       books: sorted.map((b) => b.hash).filter((h) => picked.has(h)),
     });
   }
