@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Account names the device your books wait for, and why: "10 books are on your phone (Pixel 8). It uploads them on Wi-Fi with Readmax open." It also says when book sync is off there, Drive is almost full, or the last upload failed.
+- Empty test entries, and books only on a device not seen for 30 days, no longer count as waiting. Nothing is deleted for it, and they count again when the device syncs.
+
 ## 0.5.4 (2026-12-22)
 
 - Settings > Library problems lists what needs fixing in one place: files that could not be opened or imported, missing files, extra copies, and books that may be the same one twice. Each has its own buttons: Try again, Locate, Keep one copy, Keep both, Choose one or Remove. A count shows there and on Settings while there is something to fix. Duplicates and Missing files leave the side menu.

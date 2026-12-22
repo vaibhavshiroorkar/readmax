@@ -316,6 +316,14 @@ The user moved the Readmax folder into another Drive folder on 2026-12-21, and a
 - [x] Sign-out no longer revokes Readmax's access; it links to Google's permissions page. Checked on the emulator with a stand-in sign-in. Unknown: whether revoking really hides the old folder from Readmax (one old report, not tested).
 - [ ] A single book moved out of the Readmax folder in Drive uploads again, which leaves two copies. Listing books by what Readmax made, not by folder, would fix it.
 
+## Requested 2026-12-22: books waiting for another device
+
+The user, on "12 books waiting for another device to upload.": "what is this? why isn't it automatic?" See [the design](superpowers/specs/2026-12-22-waiting-books-design.md).
+
+- [x] Say which device the books are on, and what holds them. Built 2026-12-22, checked in the browser with a fake Drive.
+- [x] Do not count empty entries, or books only on a device not seen for 30 days. Built 2026-12-22, checked the same way.
+- [ ] Android: finish uploads with Readmax closed. Written 2026-12-22, not yet compiled or run. Waits for a yes to the "run at startup" permission and for a build slot.
+
 ## v1.0.0: daily driver
 
 - [ ] A week of real reading on the phone and the PC. Every bug found gets a regression test.
