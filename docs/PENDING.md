@@ -251,6 +251,12 @@ The user: "option to sort the sub libs maybe instead of add, keep customize wher
 - [x] **Main folder in My files.** Released in 0.5.0. The options of a library folder have Set as main folder; the setting is gone from Settings, Folders. Only library folders qualify, not folders inside them: Android gives lasting access to the folder picked in the system picker, and the main folder is stored as a library folder. Another folder is added with + first. On Android a folder added before 0.4.13 is read-only until Allow downloads is used, as before.
 - Verified for all three 2026-12-22: page tests, written first (`places.test.ts`, `placesSync.test.ts`, `Sidebar.test.tsx`, `GroupTile.test.tsx`, `MyFiles.test.tsx`, `FoldersView.test.tsx`); the browser at 390 and 1100 px with a mocked backend; the emulator for Customize (touch drag, arrow keys, Back) and for the main folder, with two folders granted in Android's picker. Not checked: the order between two real devices.
 
+## Requested 2026-12-22: Catalog inside Internet
+
+- [x] **One Internet page.** "merge catalogue into internet with navigation for each". [Design note](superpowers/specs/2026-12-22-internet-catalogs-design.md), approved 2026-12-22. Not released yet. Built: a Websites | Catalogs switch, remembered per device; one list look (`LinkList.tsx`) with Rename and Remove in a menu, and sheets to add or pair; Catalog gone from the side menu; the synced data unchanged. Fixed on the way: Back left the page instead of stepping back in a site that was still open, and the site's bar named the wrong page after a return.
+  - Verified 2026-12-22: unit tests (each failed first); the browser at phone and PC width with a mocked backend; a debug APK as `com.readmax.internet` on the emulator with no account (add, open, rename and remove a site; Back in a site and in a feed; Gutenberg search and a download into Documents/Readmax; hide and show a built-in catalog; the part kept after a restart).
+  - Not verified: pairing with a real PC from the new sheet, and the Windows app itself (no debug builds there; its web view code did not change).
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.

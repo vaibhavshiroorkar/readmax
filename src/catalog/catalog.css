@@ -226,6 +226,11 @@
   gap: 0.75rem;
 }
 
+/* Inside the field: the sheet would clip an outline around it. */
+.lib .sheet .catalog-add input:focus-visible {
+  outline-offset: -2px;
+}
+
 .sheet .catalog-add .primary {
   justify-self: end;
   min-height: 2.75rem;

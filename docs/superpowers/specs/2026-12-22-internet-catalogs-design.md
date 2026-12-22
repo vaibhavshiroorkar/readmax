@@ -1,6 +1,6 @@
 # One Internet page: Websites and Catalogs
 
-Status: waiting for approval (2026-12-22).
+Status: approved and built 2026-12-22.
 
 ## What the user asked
 
@@ -26,10 +26,10 @@ Phone, each part:
  +----------------------------+   | +  Add a catalog           |
                                   +----------------------------+
  Saves to Books. Change it in     | +  Pair with a PC          |
- Settings, Folders.               +----------------------------+
+ My files.                        +----------------------------+
 
                                   Saves to Books. Change it in
-                                  Settings, Folders.
+                                  My files.
 ```
 
 PC: the same, beside the side menu. The switch is as wide as its two
@@ -45,7 +45,7 @@ labels, and the list keeps today's width (46rem).
                 | +------------------------------------------+
                 | | +  Add a catalog                         |
                 | +------------------------------------------+
-                | Saves to C:\Books. Change it in Settings, Folders.
+                | Saves to C:\Books. Change it in My files.
 ```
 
 An open site or feed takes the whole page, and the switch hides:
@@ -84,11 +84,11 @@ An open site or feed takes the whole page, and the switch hides:
 - On either list: leaves Internet for All books. It does not step through
   the switch.
 
-Assumed, from reading `useBackLayer.ts`: when the user returns to Internet
-with a site still open, a release build puts the page's own Back above the
-site's, so Back leaves at once. The browser check did not show it, because
-React's StrictMode runs new effects twice in development. A test without
-StrictMode settles it, and the fix is part of this work if it is real.
+The bug was real: when the user returned to Internet with a site still open,
+a release build put the page's own Back above the site's, so Back left at
+once. Development hid it, because React's StrictMode runs new effects twice.
+A page's layer now always goes below what is open in it (`back.ts`,
+`useBackLayer.test.tsx`).
 
 ## What stays
 
@@ -104,7 +104,8 @@ StrictMode settles it, and the fix is part of this work if it is real.
 
 - A site saved without a name shows its host twice. It shows once.
 - "Saves to ..." is under both lists and gone from feed pages, which
-  repeated it on every page. With no folder yet, the feed still says so.
+  repeated it on every page. With no folder yet, the feed still says so, and
+  points to Settings, Folders, as + is not on this page.
 - On a PC the page title starts a few pixels right of the text below it.
   The two line up on this page.
 - The two intro lines go. An empty Websites list says "Add a site you get

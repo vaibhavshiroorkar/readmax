@@ -10,11 +10,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const native = vi.hoisted(() => ({
   open: null as null | (() => void),
   placed: 0,
+  page: null as null | ((note: { url?: string; title?: string }) => void),
 }));
 
 vi.mock("./api", () => ({
   boundsOf: () => ({ x: 0, y: 0, width: 100, height: 100 }),
-  listenToSite: async () => () => undefined,
+  listenToSite: async (_folder: unknown, onPage: typeof native.page) => {
+    native.page = onPage;
+    return () => undefined;
+  },
   openSite: () =>
     new Promise<void>((resolve) => {
       native.open = resolve;
@@ -71,5 +75,50 @@ describe("SiteBrowser", () => {
     await act(async () => native.open?.());
     window.dispatchEvent(new Event("resize"));
     expect(native.placed).toBe(1);
+  });
+
+  it("still names the page on screen when the user comes back to it", async () => {
+    const show = async () => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const root = createRoot(host);
+      await act(async () =>
+        root.render(
+          <SiteBrowser
+            site={{ id: "s2", title: "Site", url: "https://example.org/" }}
+            folderId={1}
+            covered={false}
+            onClose={() => undefined}
+          />,
+        ),
+      );
+      return { host, root };
+    };
+    const first = await show();
+    await act(async () => native.open?.());
+    act(() => native.page?.({ url: "https://other.example/", title: "Other" }));
+    act(() => first.root.unmount());
+    const where = (await show()).host.querySelector(".site-where");
+    expect(where?.textContent).toBe("Otherother.example");
+  });
+
+  it("shows the host once when the page has no other title", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () =>
+      createRoot(host).render(
+        <SiteBrowser
+          site={{
+            id: "s3",
+            title: "example.org",
+            url: "https://example.org/",
+          }}
+          folderId={1}
+          covered={false}
+          onClose={() => undefined}
+        />,
+      ),
+    );
+    expect(host.querySelector(".site-where")?.textContent).toBe("example.org");
   });
 });

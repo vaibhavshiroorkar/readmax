@@ -23,6 +23,8 @@ import type { Site } from "./sites";
 
 /** The site native code holds, kept while the user visits other screens. */
 let loaded: string | null = null;
+/** The page that site is on: native code reports it only when it changes. */
+let loadedPage: PageNote = {};
 
 export function SiteBrowser({
   site,
@@ -37,13 +39,19 @@ export function SiteBrowser({
 }) {
   const hole = useRef<HTMLDivElement>(null);
   const folder = useRef(folderId);
-  const [page, setPage] = useState<PageNote>({ title: site.title });
+  const [page, setPage] = useState<PageNote>(() =>
+    loaded === site.id ? loadedPage : { title: site.title },
+  );
   const [note, setNote] = useState<DownloadNote | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     folder.current = folderId;
   });
+
+  useEffect(() => {
+    loadedPage = page;
+  }, [page]);
 
   const fail = (tag: string) => (e: unknown) => setError(logFailure(tag, e));
 
@@ -137,7 +145,9 @@ export function SiteBrowser({
         </button>
         <span className="site-where">
           <span className="site-title">{page.title || host}</span>
-          <span className="site-host">{host}</span>
+          {page.title && page.title !== host && (
+            <span className="site-host">{host}</span>
+          )}
         </span>
         <button
           className="icon-btn"
