@@ -11,7 +11,7 @@ import { receives, sends } from "../direction";
 import { digest } from "../engine";
 import { syncHeld } from "../hold";
 import { deviceId } from "../sync";
-import { ensureFolder, freeSpace, listBooks, trash } from "./driveBooks";
+import { freeSpace, listBooks, readmaxFolders, trash } from "./driveBooks";
 import {
   buildLibraryFile,
   libraryDeviceOf,
@@ -25,6 +25,7 @@ import { coalesce } from "./soon";
 const ON_KEY = "readmax.books.on";
 const DATA_KEY = "readmax.books.mobileData";
 const SEEN_KEY = "readmax.books.seen";
+/** The folders `seen` was read from, joined by commas. */
 const SEEN_FOLDER_KEY = "readmax.books.seenFolder";
 const ORIGINS_KEY = "readmax.books.origins";
 const PUSHED_KEY = "readmax.books.pushed";
@@ -217,18 +218,26 @@ export async function booksOnlyInDrive(): Promise<number> {
   // Without the permission for books, none were ever put there.
   const token = await accessToken({ books: true });
   if (!token) return 0;
-  const folder = await ensureFolder(token, false).catch((e: unknown) => {
+  const folders = await readmaxFolders(token, false).catch((e: unknown) => {
     if (e instanceof DriveError && /insufficient/i.test(e.reason ?? ""))
-      return null;
+      return [];
     throw e;
   });
-  if (!folder) return 0;
-  const copies = await listBooks(token, folder);
+  const copies = await listBooks(token, folders);
   const lib = await invoke<SyncLibrary>("book_sync_library");
   const known = new Set([...lib.books, ...lib.deleted].map((b) => b.hash));
   return new Set(
     copies.filter((c) => !c.trashed && !known.has(c.hash)).map((c) => c.hash),
   ).size;
+}
+
+/** The copies seen last time. None when a folder they were in has gone:
+ *  its copies went with it, and that is not a delete of each book. */
+function seenIn(folders: string[]): Record<string, string> {
+  const before = localStorage.getItem(SEEN_FOLDER_KEY)?.split(",") ?? [];
+  return before.length && before.every((f) => folders.includes(f))
+    ? readJson<Record<string, string>>(SEEN_KEY, {})
+    : {};
 }
 
 async function runOnce() {
@@ -238,11 +247,12 @@ async function runOnce() {
     let token = await booksToken();
     const { drive, direction } = await openAccount(token, self);
     if (!status.on) return;
-    const folder = await ensureFolder(token, sends(direction));
+    const folders = await readmaxFolders(token, sends(direction));
+    const folder = folders.length ? folders[0] : null;
     const remote = receives(direction)
       ? await readLists(drive, token, self)
       : [];
-    const copies = folder ? await listBooks(token, folder) : [];
+    const copies = await listBooks(token, folders);
     const lib = await invoke<SyncLibrary>("book_sync_library");
     const origins = readJson<Record<string, number>>(ORIGINS_KEY, {});
     const plan = planBookSync({
@@ -250,11 +260,7 @@ async function runOnce() {
       deleted: lib.deleted,
       remote,
       drive: copies,
-      // A new folder has no old copies. Its empty listing is not a delete.
-      seen:
-        folder && localStorage.getItem(SEEN_FOLDER_KEY) === folder
-          ? readJson<Record<string, string>>(SEEN_KEY, {})
-          : {},
+      seen: seenIn(folders),
       origins,
       now: Date.now(),
       direction,
@@ -266,7 +272,7 @@ async function runOnce() {
       changed = (await invoke<boolean>("book_sync_delete", d)) || changed;
     if (changed) changedListeners.forEach((l) => l());
     localStorage.setItem(SEEN_KEY, JSON.stringify(plan.seen));
-    if (folder) localStorage.setItem(SEEN_FOLDER_KEY, folder);
+    localStorage.setItem(SEEN_FOLDER_KEY, folders.join(","));
 
     const device = await invoke<DeviceState>("book_sync_device");
     const wifiOnly = isAndroid && device.metered && !mobileDataAllowed();

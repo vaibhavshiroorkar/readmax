@@ -295,6 +295,14 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 - [ ] EPUB highlights and notes, per-book annotation list.
 - [ ] Annotation sync, merged as a set by ID.
 
+## Requested 2026-12-22: the moved Readmax folder
+
+The user moved the Readmax folder into another Drive folder on 2026-12-21, and a PC that signed in the next day made a second one. The PC then waited forever for books already in the first.
+
+- [x] Find the folder anywhere, use the oldest on every device, list books from all of them. Checked in the browser with a fake Drive holding two folders. Not checked on the user's Drive.
+- [x] An X on each device row, with a confirm.
+- [ ] A single book the user moves out of the Readmax folder in Drive still counts as deleted, on every device (found 2026-12-22 by reading `plan.ts`; it was so before this fix). Listing books by what Readmax made, not by folder, would fix it.
+
 ## v1.0.0: daily driver
 
 - [ ] A week of real reading on the phone and the PC. Every bug found gets a regression test.

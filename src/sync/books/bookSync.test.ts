@@ -9,7 +9,8 @@ const network = vi.hoisted(() => ({
   books: [] as DriveBook[],
   local: [] as LocalBook[],
   moves: [] as string[],
-  ensureFolder: vi.fn(async () => "folder"),
+  folders: ["folder"],
+  readmaxFolders: vi.fn(async () => network.folders),
   trash: vi.fn(),
 }));
 
@@ -29,20 +30,27 @@ vi.mock("../drive", async (original) => ({
   },
 }));
 vi.mock("./driveBooks", () => ({
-  listBooks: async () => network.books,
-  ensureFolder: network.ensureFolder,
+  listBooks: async (_token: string, folders: string[]) =>
+    network.books.filter((b) => folders.includes(b.folder)),
+  readmaxFolders: network.readmaxFolders,
   freeSpace: async () => null,
   trash: network.trash,
 }));
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: async (cmd: string, args?: { hash?: string }) => {
+  invoke: async (cmd: string, args?: { hash?: string; parent?: string }) => {
     if (cmd === "book_sync_library")
       return { books: network.local, deleted: [] };
     if (cmd === "book_sync_device") return { metered: false, freeBytes: null };
     network.moves.push(cmd);
     if (cmd === "book_sync_upload") {
       const sent = network.local.find((b) => b.hash === args?.hash)!;
-      network.books.push({ ...copy, hash: sent.hash, name: sent.name });
+      network.books.push({
+        ...copy,
+        id: `up-${sent.hash}`,
+        hash: sent.hash,
+        name: sent.name,
+        folder: args!.parent!,
+      });
     }
     if (cmd === "book_sync_download") network.local.push(book);
   },
@@ -65,6 +73,7 @@ const copy: DriveBook = {
   md5: "m",
   trashed: false,
   createdTime: "2026-01-01",
+  folder: "folder",
 };
 let tick = 0;
 function put(name: string, body: string) {
@@ -97,6 +106,7 @@ describe("book sync with progress sync off", () => {
     network.books = [];
     network.local = [];
     network.moves = [];
+    network.folders = ["folder"];
   });
 
   it("finds a late phone upload on the next automatic check without another list edit", async () => {
@@ -114,10 +124,10 @@ describe("book sync with progress sync off", () => {
       error: null,
     });
     expect(network.moves).toEqual(["book_sync_download"]);
-    expect(network.ensureFolder).toHaveBeenCalledWith("token", false);
+    expect(network.readmaxFolders).toHaveBeenCalledWith("token", false);
     expect(network.trash).not.toHaveBeenCalled();
     await autoSyncNow(false);
-    expect(network.ensureFolder).toHaveBeenCalledTimes(2);
+    expect(network.readmaxFolders).toHaveBeenCalledTimes(2);
   });
 
   it("sends the whole library to a new account once, deleting nothing", async () => {
@@ -219,6 +229,62 @@ describe("book sync with progress sync off", () => {
       "book_sync_upload",
       "create library-pc.json",
     ]);
+  });
+
+  it("finds the phone's books in the folder it moved, from a second folder", async () => {
+    const { bookSyncNow, booksOnlyInDrive } = await import("./bookSync");
+    // The PC synced to its own folder until this version.
+    localStorage.setItem("readmax.books.seenFolder", "second");
+    localStorage.setItem("readmax.books.seen", JSON.stringify({ own: "pc1" }));
+    const mine = { ...book, hash: "pc1", name: "mine.epub" };
+    const fresh = { ...book, hash: "pc2", name: "fresh.epub" };
+    network.local.push(mine, fresh);
+    network.folders = ["moved", "second"];
+    network.books.push(
+      { ...copy, folder: "moved" },
+      { ...copy, id: "own", hash: "pc1", folder: "second" },
+    );
+    onPhone();
+    expect(await booksOnlyInDrive()).toBe(1);
+    await bookSyncNow();
+    // The phone's book arrives; only the new one uploads, to the old folder.
+    expect(network.moves).toEqual([
+      "book_sync_download",
+      "book_sync_upload",
+      "create library-pc.json",
+    ]);
+    expect(network.books.find((b) => b.hash === "pc2")?.folder).toBe("moved");
+    expect(network.trash).not.toHaveBeenCalled();
+  });
+
+  it("deletes nothing when one of two folders goes away", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    network.local.push(book);
+    for (const [left, gone] of [
+      ["a", "b"],
+      ["b", "a"],
+    ]) {
+      network.folders = ["a", "b"];
+      network.books = [{ ...copy, folder: gone }];
+      await bookSyncNow();
+      network.moves = [];
+      network.folders = [left];
+      await bookSyncNow();
+      expect(network.moves).not.toContain("book_sync_delete");
+      expect(network.moves).toContain("book_sync_upload");
+    }
+  });
+
+  it("still sees a copy deleted in Drive when another folder turned up", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    network.local.push(book);
+    network.books = [copy];
+    await bookSyncNow();
+    network.moves = [];
+    network.folders = ["older", "folder"];
+    network.books = [{ ...copy, trashed: true }];
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_delete");
   });
 
   it("adopts a new main device even when the old direction was send only", async () => {

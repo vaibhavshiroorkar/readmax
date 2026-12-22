@@ -21,68 +21,104 @@ interface Listed {
   size?: string;
   md5Checksum?: string;
   trashed?: boolean;
+  explicitlyTrashed?: boolean;
   createdTime: string;
   appProperties?: { hash?: string };
 }
 
-/** The Readmax folder's id, made the first time. */
-export async function ensureFolder(
+interface Folder {
+  id: string;
+  createdTime: string;
+}
+
+/** Every Readmax folder in the account, the oldest first. The search shows
+ *  only what Readmax made, and it makes no other kind of folder, so neither
+ *  the name nor the place matters: the user may have changed both. */
+async function findFolders(token: string): Promise<Folder[]> {
+  const query = new URLSearchParams({
+    q: `mimeType = '${FOLDER_MIME}' and trashed = false`,
+    fields: "files(id,createdTime)",
+    pageSize: "1000",
+  });
+  const r = (await (await call(token, `${FILES}?${query}`)).json()) as {
+    files?: Folder[];
+  };
+  return r.files ?? [];
+}
+
+/** The folder this device used last, unless it is trashed or gone. */
+async function knownFolder(token: string, id: string): Promise<Folder | null> {
+  try {
+    const r = await call(
+      token,
+      `${FILES}/${encodeURIComponent(id)}?fields=id,createdTime,trashed`,
+    );
+    const f = (await r.json()) as Folder & { trashed?: boolean };
+    return f.trashed ? null : f;
+  } catch (e) {
+    if (!(e instanceof DriveError && e.status === 404)) throw e;
+    console.warn("BOOKSYNC the Readmax folder is gone:", e);
+    return null;
+  }
+}
+
+async function makeFolder(token: string): Promise<string> {
+  const r = await call(token, `${FILES}?fields=id`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "Readmax",
+      mimeType: FOLDER_MIME,
+      description: FOLDER_NOTE,
+    }),
+  });
+  return ((await r.json()) as { id: string }).id;
+}
+
+/** The ids of the Readmax folders. New books go to the first, the oldest,
+ *  so that every device picks the same one. Empty: there is none, and none
+ *  may be made. */
+export async function readmaxFolders(
   token: string,
   allowCreate: boolean,
   storage: Pick<Storage, "getItem" | "setItem"> = localStorage,
-): Promise<string | null> {
-  const known = storage.getItem(FOLDER_KEY);
-  if (known) {
-    try {
-      const r = await call(
-        token,
-        `${FILES}/${encodeURIComponent(known)}?fields=id,trashed`,
-      );
-      const f = (await r.json()) as { trashed?: boolean };
-      if (!f.trashed) return known;
-    } catch (e) {
-      if (!(e instanceof DriveError && e.status === 404)) throw e;
-      console.warn("BOOKSYNC the Readmax folder is gone:", e);
-    }
+): Promise<string[]> {
+  const folders = await findFolders(token);
+  const last = storage.getItem(FOLDER_KEY);
+  // Drive's search can miss a folder made a moment ago.
+  if (last && !folders.some((f) => f.id === last)) {
+    const known = await knownFolder(token, last);
+    if (known) folders.push(known);
   }
-  const query = new URLSearchParams({
-    q: `name = 'Readmax' and mimeType = '${FOLDER_MIME}' and trashed = false and 'root' in parents`,
-    fields: "files(id)",
-  });
-  const found = (await (await call(token, `${FILES}?${query}`)).json()) as {
-    files?: { id: string }[];
-  };
-  let id = found.files?.[0]?.id;
-  if (!id && !allowCreate) return null;
-  if (!id) {
-    const r = await call(token, `${FILES}?fields=id`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: "Readmax",
-        mimeType: FOLDER_MIME,
-        description: FOLDER_NOTE,
-      }),
-    });
-    id = ((await r.json()) as { id: string }).id;
-  }
-  storage.setItem(FOLDER_KEY, id);
-  return id;
+  const ids = folders
+    .sort(
+      (a, b) =>
+        a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id),
+    )
+    .map((f) => f.id);
+  if (!ids.length && allowCreate) ids.push(await makeFolder(token));
+  if (ids.length) storage.setItem(FOLDER_KEY, ids[0]);
+  return ids;
 }
 
-/** Every book copy in the folder, trashed ones too: a trashed copy is how
+/** Every book copy in the folders, trashed ones too: a trashed copy is how
  *  a delete in Drive shows. */
 export async function listBooks(
   token: string,
-  folder: string,
+  folders: string[],
 ): Promise<DriveBook[]> {
+  const lists = await Promise.all(folders.map((f) => listFolder(token, f)));
+  return lists.flat();
+}
+
+async function listFolder(token: string, folder: string): Promise<DriveBook[]> {
   const books: DriveBook[] = [];
   let page: string | undefined;
   do {
     const query = new URLSearchParams({
       q: `'${folder}' in parents`,
       fields:
-        "nextPageToken,files(id,name,size,md5Checksum,trashed,createdTime,appProperties)",
+        "nextPageToken,files(id,name,size,md5Checksum,trashed,explicitlyTrashed,createdTime,appProperties)",
       pageSize: "1000",
     });
     if (page) query.set("pageToken", page);
@@ -93,6 +129,12 @@ export async function listBooks(
     for (const f of r.files ?? []) {
       const hash = f.appProperties?.hash;
       if (!hash) continue;
+      // Trashed with the folder, just after it was found: no book was
+      // deleted, but it would look so.
+      if (f.trashed && f.explicitlyTrashed === false)
+        throw new Error(
+          "The Readmax folder in your Drive was just put in the trash. Readmax tries again soon.",
+        );
       books.push({
         id: f.id,
         hash,
@@ -101,6 +143,7 @@ export async function listBooks(
         md5: f.md5Checksum ?? "",
         trashed: f.trashed ?? false,
         createdTime: f.createdTime,
+        folder,
       });
     }
     page = r.nextPageToken;

@@ -594,3 +594,11 @@ Two items found in the smoothness pass (2026-12-16). Checked on a new Android 17
 - **Numbers, Alice (Gutenberg EPUB), 20 swipes from 15%.** Walk time per relocation (from foliate's `createTreeWalker` to its last node, timed by a hook over DevTools; 35 relocations a run): before 7.7 and 6.9 ms median (p90 11.3 and 10.3), after 4.8, 4.3 and 4.3 ms (p90 9.4, 8.1, 7.6). `dumpsys gfxinfo` late frames: before 18.0% and 16.0%, after 16.4%, 16.4% and 20.2%; median frame 17 ms in all runs. So the walk takes about 40% less time, and late frames do not change measurably.
 - **Not comparable with the 166 ms of 2026-12-16.** That emulator was degraded (Moon+ at 83 to 86% late frames, 447 MB free in the guest). On a healthy emulator the whole walk took 7 ms, so the gain is real but small; it grows with chapter length and is largest on a chapter's first pages.
 - **Would change it:** a book whose layout puts visible text after a node that lies past the page in document order (absolutely positioned or floated blocks). The walk would then end the range early; the start, and so the saved place, is unaffected unless the whole page is such text.
+
+## 2026-12-22: the Readmax folder is found by who made it, not by name or place
+
+Book sync asks Drive for every folder Readmax made, uses the oldest one for new books, and reads books from all of them.
+
+- **Why:** the search for a folder named Readmax at the top of My Drive missed one the user had moved, and made a second. With the `drive.file` permission Drive shows Readmax only what it made, and it makes no other kind of folder, so name and place add nothing.
+- **Runner-up:** merge the folders by moving the files. Refused: the second folder is the user's, and a move from two devices at once is hard to undo.
+- **Would change it:** Readmax making a second kind of folder in My Drive. That one would need a mark in `appProperties`.

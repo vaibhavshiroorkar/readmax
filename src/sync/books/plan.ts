@@ -29,6 +29,8 @@ export interface DriveBook {
   md5: string;
   trashed: boolean;
   createdTime: string;
+  /** The Readmax folder it is in: there can be several (driveBooks.ts). */
+  folder: string;
 }
 
 export interface PlanInput {
@@ -67,6 +69,17 @@ export interface Plan {
 
 function byCreated(a: DriveBook, b: DriveBook): number {
   return a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id);
+}
+
+/** All but the oldest copy in each folder. A copy in a second Readmax
+ *  folder stays: that folder is the user's to tidy. */
+function duplicates(oldestFirst: DriveBook[]): DriveBook[] {
+  const kept = new Set<string>();
+  return oldestFirst.filter((c) => {
+    if (kept.has(c.folder)) return true;
+    kept.add(c.folder);
+    return false;
+  });
 }
 
 export function planBookSync(input: PlanInput): Plan {
@@ -129,8 +142,8 @@ export function planBookSync(input: PlanInput): Plan {
       if (give) plan.trash.push(...copies.map((c) => c.id));
       continue;
     }
-    // Two devices uploaded the same book at once: keep the oldest copy.
-    if (give) plan.trash.push(...copies.slice(1).map((c) => c.id));
+    // Two devices uploaded the same book at once.
+    if (give) plan.trash.push(...duplicates(copies).map((c) => c.id));
     if (here) {
       if (give && copies.length === 0) plan.uploads.push(here);
     } else if (take && copies.length > 0) {

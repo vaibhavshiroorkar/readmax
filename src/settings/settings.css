@@ -440,7 +440,19 @@
 
 /* Account: a device row opens to rename or remove it. */
 .settings-device {
+  grid-template-columns: 1fr auto;
+  align-items: center;
   padding: 0;
+}
+
+.settings-device > .icon-btn {
+  /* The X itself, not its tap area, ends where the rows' text ends. */
+  margin-inline-end: -0.75rem;
+  color: var(--ink-soft);
+}
+
+.settings-device-edit {
+  grid-column: 1 / -1;
 }
 
 .settings-device-row {

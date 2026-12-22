@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Books sync again after you move or rename the Readmax folder in Google Drive. A device that signed in later did not find the moved folder and made a second one, so the two devices never saw each other's books. Readmax now finds the folder wherever it is, and every device uses the oldest one.
+- With two Readmax folders, books in both are found and none uploads twice. Readmax leaves the second folder where it is. Moving or trashing a whole folder never deletes books from your devices.
+- Account > Devices: remove a device with the X on its row. Readmax asks first.
+
 ## 0.5.2 (2026-12-22)
 
 - Turning e-ink mode off no longer looks like a refresh. The page used to fade out and slide in again, and the book was laid out again. The black flash that clears ghosting still runs while e-ink mode is on.

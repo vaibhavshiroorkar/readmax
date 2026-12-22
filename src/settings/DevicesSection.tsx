@@ -1,5 +1,5 @@
 // Account: the devices on this account, by name, with when each was last
-// seen. Tap one to rename or remove it. Devices not seen for 30 days sit
+// seen. Tap one to rename it, or its X to remove it. Devices not seen for 30 days sit
 // under Older devices (the user, 2026-12-21: "I see too many devices in
 // sync and cannot identify them").
 import { useEffect, useState } from "react";
@@ -12,6 +12,7 @@ import {
 } from "../sync/devices";
 import * as drive from "../sync/drive";
 import { deviceId, errorText, kindOf } from "../sync/sync";
+import { Icon } from "../ui/Icon";
 import { Section } from "./Section";
 import { sinceText, useNow } from "./SyncControls";
 
@@ -107,7 +108,6 @@ function DeviceItem({
         aria-expanded={editing}
         onClick={() => {
           setName(row.label === "This device" ? "" : row.label);
-          setConfirm(false);
           setEditing(!editing);
         }}
       >
@@ -117,6 +117,33 @@ function DeviceItem({
           {row.id === main && " - main device"}
         </small>
       </button>
+      {!row.self && row.id !== main && (
+        <button
+          className="icon-btn"
+          aria-label={`Remove ${row.label}`}
+          aria-expanded={confirm}
+          onClick={() => setConfirm(!confirm)}
+        >
+          <Icon name="close" />
+        </button>
+      )}
+      {confirm && (
+        <div className="settings-device-edit" role="alert">
+          <small>
+            Remove {row.label}? This deletes its sync files, not your books. It
+            comes back if it syncs again.
+          </small>
+          <button
+            className="settings-link"
+            onClick={() => void devices.remove(row.id, main)}
+          >
+            Remove
+          </button>
+          <button className="settings-link" onClick={() => setConfirm(false)}>
+            Cancel
+          </button>
+        </div>
+      )}
       {editing && (
         <div className="settings-device-edit">
           <input
@@ -133,21 +160,6 @@ function DeviceItem({
           >
             Save
           </button>
-          {!row.self && row.id !== main && (
-            <button
-              className="settings-link"
-              onClick={() =>
-                confirm ? void devices.remove(row.id, main) : setConfirm(true)
-              }
-            >
-              {confirm ? "Tap again to remove" : "Remove"}
-            </button>
-          )}
-          {confirm && (
-            <small>
-              Deletes its sync files. It comes back if it syncs again.
-            </small>
-          )}
         </div>
       )}
     </div>

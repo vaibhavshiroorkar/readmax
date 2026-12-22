@@ -28,6 +28,7 @@ function copy(id: string, hash: string, extra: Partial<DriveBook> = {}) {
     md5: "m",
     trashed: false,
     createdTime: "2026-12-16T00:00:00Z",
+    folder: "main",
     ...extra,
   };
 }
@@ -173,6 +174,24 @@ describe("planBookSync", () => {
     expect(plan.trash).toEqual(["late"]);
     expect(plan.uploads).toEqual([]);
     expect(plan.seen).toEqual({ early: "a", late: "a" });
+  });
+
+  it("leaves a second folder's copy of the same book alone", () => {
+    const drive = [
+      copy("f1", "a"),
+      copy("f2", "a", {
+        folder: "extra",
+        createdTime: "2026-12-22T00:00:00Z",
+      }),
+    ];
+    const plan = planBookSync(input({ books: [book("a")], drive }));
+    expect(plan.trash).toEqual([]);
+    expect(plan.uploads).toEqual([]);
+    // A book deleted in Readmax goes from both.
+    const gone = planBookSync(
+      input({ deleted: [{ hash: "a", deletedAt: 300 }], drive }),
+    );
+    expect(gone.trash).toEqual(["f1", "f2"]);
   });
 
   it("lists every book here and its deletes in this device's file", () => {
