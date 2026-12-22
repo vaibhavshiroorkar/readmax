@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   addPlace,
+  livePlaces,
   mergePlaces,
+  orderPlaces,
   renamePlace,
+  setPlaceIcon,
   type Place,
 } from "../library/places";
 import type { Direction } from "./direction";
@@ -74,6 +77,27 @@ describe("syncPlaces", () => {
       placesFileName("pc"),
       placesFileName("phone"),
     ]);
+  });
+
+  it("carries the menu order and an icon, beside an edit made meanwhile", async () => {
+    const { drive } = fakeDrive();
+    const pc = device("pc", drive);
+    const phone = device("phone", drive);
+    pc.state.places = addPlace(addPlace([], "Anime", 1), "Work", 2);
+    await pc.sync();
+    await phone.sync();
+
+    const [anime, work] = pc.state.places.map((p) => p.id);
+    phone.state.places = orderPlaces(phone.state.places, [work, anime], 20);
+    pc.state.places = setPlaceIcon(pc.state.places, anime, "star", 10);
+    await phone.sync();
+    await pc.sync();
+    await phone.sync();
+    for (const d of [pc, phone])
+      expect(livePlaces(d.state.places).map((p) => [p.name, p.icon])).toEqual([
+        ["Work", undefined],
+        ["Anime", "star"],
+      ]);
   });
 
   it("writes nothing while there is nothing to share or nothing changed", async () => {
