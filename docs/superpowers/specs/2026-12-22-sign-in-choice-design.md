@@ -1,6 +1,20 @@
 # Signed-out library, and choosing whose library to use at sign-in
 
-Status: waiting for approval, 2026-12-22.
+Status: approved 2026-12-22, all five points. Page code built the same day.
+
+What differs from the text below:
+
+- Ending the revoke at sign-out, and the `plan.ts` fix under "Not in this
+  change", were released in 0.5.3.
+- Directions are per device since 0.5.5. They belong to one account and are
+  never carried to another. A device the account sets to Get only is offered
+  the account's library alone, and a Send only device its own library alone.
+- "Use the account's library": plain settings are not kept out. The account's
+  value wins at the join, and later changes sync as usual.
+- Android's background upload job is stopped before the picker opens and
+  before a sign-out, and is set again only by the first sync after the join.
+- Known limit: a crash in the instant between saving the choice and putting
+  the account in use. Assumed harmless, not tested.
 
 ## What the user asked
 

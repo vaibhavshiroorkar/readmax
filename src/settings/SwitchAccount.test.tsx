@@ -8,6 +8,7 @@ const books = vi.hoisted(() => ({
   waiting: 0,
   error: null as string | null,
 }));
+vi.mock("@tauri-apps/plugin-log", () => ({ error: async () => {} }));
 vi.mock("../account/google", () => ({ cancelSignIn: async () => {} }));
 vi.mock("../sync/books/bookSync", () => ({
   bookSyncNow: async () => {},

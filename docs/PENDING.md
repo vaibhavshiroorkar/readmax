@@ -406,3 +406,14 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 - Research before these: PDF quality (large scanned PDFs, margin crop, reflow without AGPL code, OCR layers); comics (webtoon scroll, RTL manga, spreads, CBR without the non-free UnRAR licence); TTS and accessibility (offline system voices, screen readers in foliate-js, WCAG contrast per theme).
 - PDF reflow (spike first), end-to-end encrypted sync, KOSync compatibility, Boox refresh control, OPDS and Calibre import.
 - Choose the app's own license before any public release.
+
+## Requested 2026-12-22: choose whose library to use at sign-in
+
+The user: "even if we logout, whatever was saved remains, so we can log in with new acc and it saves to that with an opening screen to use local, or that account's sync (if it has)" and "transfer sync to another acc option as well add". See [the design](superpowers/specs/2026-12-22-sign-in-choice-design.md), approved 2026-12-22. Planned for 0.5.6.
+
+- [x] Signing out keeps everything on the device. Tests cover it.
+- [x] The opening screen, the kept-out list with its buttons, and no deletes across accounts in either direction, Switch account included. Built 2026-12-22 (page code only), tests first against a fake Drive with two accounts.
+  - Checked in the browser with that fake Drive, at phone width (Android sign-in path) and PC width (Windows path): Cancel, all three choices, both buttons, sign out and back in, a move to an empty account, and a first sign-in to an empty one.
+- [x] Move to another account and Sign out as rows in the first Account card.
+- [ ] Check on the Android emulator without a Google account.
+- [ ] Not checkable here: a real sign-in with two Google accounts.

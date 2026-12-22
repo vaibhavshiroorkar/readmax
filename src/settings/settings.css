@@ -689,11 +689,21 @@
   border-top: 1px solid var(--line);
 }
 
-.library-choice-option > input {
+.lib .library-choice-option > input {
   width: 1.2rem;
   height: 1.2rem;
   margin: 0.1rem 0 0;
-  accent-color: var(--accent);
+  /* The browser's own radio is a white disc on a dark theme, which looks
+     selected. */
+  appearance: none;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+}
+
+.lib .library-choice-option > input:checked {
+  border: 0.35rem solid var(--accent);
 }
 
 .library-choice-option em {

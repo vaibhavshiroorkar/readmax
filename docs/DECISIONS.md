@@ -620,3 +620,12 @@ The user asked for duplicates to be prevented "using a stricter check rather tha
 - **Title and author only suggest.** Two different files with one title and author are both added, and listed as possible duplicates. The file name is never used.
 - **Files outside the library folders are not copies.** An original in Downloads next to its copy in the main folder used to count as a duplicate.
 - **Runner-up:** a full hash for every book. It reads the whole library again on the first scan, for the same answer.
+
+## 2026-12-22: joining an account deletes nothing
+
+Signing in and moving to another account go through one join step, then normal sync. What the user leaves out is kept in a list on the device (`src/sync/keptOut.ts`) that filters every sync.
+
+- **Why:** delete marks made under one account used to act on the other, so a book deleted here long ago went to the trash in the new account's Drive. Marks dated before the join now do nothing on the other side.
+- **Runner-up:** a separate library per account. A cleaner split, but it needs a database per account, and the user wants the local library to move into the new account.
+- **Refused:** one-way sync for "this device's" and "the account's". A direction lasts, so reading places would stop flowing one way.
+- **Cost:** a book deleted before the join can come back from the account. An extra book is better than a lost one.

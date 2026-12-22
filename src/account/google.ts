@@ -131,8 +131,8 @@ let held: string | null = null;
 
 /** Shows Google's account picker and signs the chosen account in, held
  *  apart: every other call keeps using the account in use (`current`, its
- *  email; null when signing in: none). Returns the chosen account's access token. Book sync's folder is
- *  asked for too, as at first sign-in.
+ *  email; null when signing in: none). Returns the chosen account's access
+ *  token. Book sync's folder is asked for too, as at first sign-in.
  *
  *  Neither commit nor cancel revokes anything: Google may end a revoked
  *  account's access on every device, and the user's others can still be
