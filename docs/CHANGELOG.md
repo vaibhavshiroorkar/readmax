@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.5 (2026-12-22)
+
 - Account > Devices: choose for each device whether it syncs Both ways, Send only or Get only, from any device. This replaces the one Direction setting under Advanced. Your main device becomes Send only and the others Get only.
 - Changing a direction never deletes anything by itself. Books deleted on a Get only device come back when you set it to Both ways, and books deleted elsewhere come back from a Send only device.
 - With a mix of directions, a device on an older Readmax stops syncing and asks for an update.
