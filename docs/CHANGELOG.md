@@ -6,7 +6,7 @@
 - Changing a direction never deletes anything by itself. Books deleted on a Get only device come back when you set it to Both ways, and books deleted elsewhere come back from a Send only device.
 - With a mix of directions, a device on an older Readmax stops syncing and asks for an update.
 - Android: books finish uploading to your Drive with Readmax closed, on Wi-Fi unless you allow mobile data for books, and not on a low battery. They continue after the phone restarts. For that, Readmax has one new permission, "run at startup"; Android does not ask you about it.
-- Account names the device your books wait for, and why: "10 books are on your phone (Pixel 8). It uploads them on Wi-Fi with Readmax open." It also says when book sync is off there, Drive is almost full, or the last upload failed.
+- Account names the device your books wait for, and why: "10 books are on your phone (Pixel 8). It uploads them on Wi-Fi with Readmax open." A phone on 0.5.5 no longer needs Readmax open. It also says when book sync is off there, Drive is almost full, or the last upload failed.
 - Empty test entries, and books only on a device not seen for 30 days, no longer count as waiting. Nothing is deleted for it, and they count again when the device syncs.
 
 ## 0.5.4 (2026-12-22)

@@ -320,10 +320,14 @@ The user moved the Readmax folder into another Drive folder on 2026-12-21, and a
 
 The user, on "12 books waiting for another device to upload.": "what is this? why isn't it automatic?" See [the design](superpowers/specs/2026-12-22-waiting-books-design.md).
 
+Released in 0.5.5.
+
 - [x] Say which device the books are on, and what holds them. Built 2026-12-22, checked in the browser with a fake Drive.
 - [x] Do not count empty entries, or books only on a device not seen for 30 days. Built 2026-12-22, checked the same way.
 - [x] A sync direction for each device, set in its row from any device. Built 2026-12-22, checked in the browser with a fake Drive at phone and PC width. Not checked with two real devices.
-- [ ] Android: finish uploads with Readmax closed. Written 2026-12-22, not yet compiled or run: waits for a build slot after 0.5.3. The "run at startup" permission was allowed 2026-12-22.
+- [x] Android: finish uploads with Readmax closed. The "run at startup" permission was allowed 2026-12-22.
+  - Verified 2026-12-22 on the Android 17 emulator with no Google account: the job stays queued with Readmax closed and after a restart, does not start on mobile data alone, and starts on Wi-Fi in a new process without the page. Without an account it stops and keeps its list. Turning it off cancels it. Unit tests cover how a run ends (`UploadRunTest.kt`).
+  - Not checked: a real upload to Drive from the job, and a real phone, whose maker may hold background work back.
 
 ## v1.0.0: daily driver
 
