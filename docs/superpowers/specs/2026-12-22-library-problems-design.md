@@ -37,12 +37,12 @@ Read in the code on 2026-12-22, not run.
 
 ## The check
 
-| Compared with a book you have | Readmax does |
-| --- | --- |
-| Same id, same size, and same MD5 of the whole file | Same book: not added again |
-| Same id, but the whole files differ | Adds the file as a second copy, lists both on the page |
-| Different id, same title and same author | Adds it, lists a possible duplicate |
-| Same title, author missing or different | Two books, nothing listed |
+| Compared with a book you have                      | Readmax does                                           |
+| -------------------------------------------------- | ------------------------------------------------------ |
+| Same id, same size, and same MD5 of the whole file | Same book: not added again                             |
+| Same id, but the whole files differ                | Adds the file as a second copy, lists both on the page |
+| Different id, same title and same author           | Adds it, lists a possible duplicate                    |
+| Same title, author missing or different            | Two books, nothing listed                              |
 
 - The whole file is read only when the id already matches, so a normal add
   costs nothing extra.
@@ -51,14 +51,14 @@ Read in the code on 2026-12-22, not run.
 
 ## Each way in
 
-| Way in | When the same book is already in a library folder |
-| --- | --- |
-| Add books, drag and drop | Not copied. Your file stays where it is |
-| My files | Not copied, as now, with the full check |
-| Internet, Catalog | The new download is dropped, never an older file |
-| Open with | Opens the book, as now. No offer to add |
-| Folder scan | Your files are left alone. The extra file is listed |
-| Sync | Not downloaded, as now |
+| Way in                   | When the same book is already in a library folder   |
+| ------------------------ | --------------------------------------------------- |
+| Add books, drag and drop | Not copied. Your file stays where it is             |
+| My files                 | Not copied, as now, with the full check             |
+| Internet, Catalog        | The new download is dropped, never an older file    |
+| Open with                | Opens the book, as now. No offer to add             |
+| Folder scan              | Your files are left alone. The extra file is listed |
+| Sync                     | Not downloaded, as now                              |
 
 - The message is "Dune is already in your library." with an **Open** button.
   For several books it gives the number and has no button.
