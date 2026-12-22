@@ -1182,6 +1182,8 @@
 .customize-list li {
   display: flex;
   align-items: center;
+  /* As the sheet's other rows: the handle starts under the title. */
+  margin-inline: calc(-1 * var(--sheet-row-pad));
   border-radius: 1rem;
 }
 

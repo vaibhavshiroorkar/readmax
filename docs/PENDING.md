@@ -257,6 +257,14 @@ The user: "option to sort the sub libs maybe instead of add, keep customize wher
   - Verified 2026-12-22: unit tests (each failed first); the browser at phone and PC width with a mocked backend; a debug APK as `com.readmax.internet` on the emulator with no account (add, open, rename and remove a site; Back in a site and in a feed; Gutenberg search and a download into Documents/Readmax; hide and show a built-in catalog; the part kept after a restart).
   - Not verified: pairing with a real PC from the new sheet, and the Windows app itself (no debug builds there; its web view code did not change).
 
+## Requested 2026-12-22: e-ink off without a refresh, fix misalignments
+
+The user: "turning ink off causes refresh animation, make it seamless" and "also fix all misalignments".
+
+- [x] **E-ink off.** `html.eink` used `animation: none`. Taking it away gave every element its animation back, and CSS plays an animation again when its name returns, so the whole book screen and the open sheet faded and slid in. Now e-ink mode only takes their time away (0s). `applySettings` also sent foliate every attribute and stylesheet on each change, which laid the book out twice; it now sends what changed.
+- [x] **Alignment.** Shared values instead of single nudges: `--row-pad`, `--row-icon` and `--row-gap` (search field, My files), `--sheet-pad` and `--sheet-row-pad` (sheets), `--inset` (Settings cards). Catalog and Internet are left to the Internet page work.
+- Verified 2026-12-22: `einkSwitch.test.ts`, written first; Edge with real frames before and after (opacity fell to 0 before, stays 1 now; two black flashes in 10 turns with e-ink on, none with it off); every screen at 390 and 1280 px, light and dark, and 360 px for overflow, with a mocked backend.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.

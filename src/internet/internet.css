@@ -18,11 +18,6 @@
   .catalog .internet-parts {
     justify-self: start;
   }
-
-  /* No menu button here: the title lines up with the page below it. */
-  .lib-main:has(.catalog, .site-browser) .appbar h1 {
-    margin-left: 0;
-  }
 }
 
 /* An open site fills the rest of the screen: the web view is drawn by
