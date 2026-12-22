@@ -13,8 +13,8 @@ What differs from the text below:
   value wins at the join, and later changes sync as usual.
 - Android's background upload job is stopped before the picker opens and
   before a sign-out, and is set again only by the first sync after the join.
-- Known limit: a crash in the instant between saving the choice and putting
-  the account in use. Assumed harmless, not tested.
+- Known limit: the page's storage reaches the disk about a second late, so a
+  kill or power cut right after a join can lose it (`docs/PENDING.md`).
 
 ## What the user asked
 

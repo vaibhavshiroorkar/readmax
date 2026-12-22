@@ -409,11 +409,13 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 
 ## Requested 2026-12-22: choose whose library to use at sign-in
 
-The user: "even if we logout, whatever was saved remains, so we can log in with new acc and it saves to that with an opening screen to use local, or that account's sync (if it has)" and "transfer sync to another acc option as well add". See [the design](superpowers/specs/2026-12-22-sign-in-choice-design.md), approved 2026-12-22. Planned for 0.5.6.
+The user: "even if we logout, whatever was saved remains, so we can log in with new acc and it saves to that with an opening screen to use local, or that account's sync (if it has)" and "transfer sync to another acc option as well add". See [the design](superpowers/specs/2026-12-22-sign-in-choice-design.md), approved 2026-12-22. Released in 0.5.6.
 
 - [x] Signing out keeps everything on the device. Tests cover it.
 - [x] The opening screen, the kept-out list with its buttons, and no deletes across accounts in either direction, Switch account included. Built 2026-12-22 (page code only), tests first against a fake Drive with two accounts.
   - Checked in the browser with that fake Drive, at phone width (Android sign-in path) and PC width (Windows path): Cancel, all three choices, both buttons, sign out and back in, a move to an empty account, and a first sign-in to an empty one.
 - [x] Move to another account and Sign out as rows in the first Account card.
-- [ ] Check on the Android emulator without a Google account.
+- [x] Checked on the Android 17 emulator without a Google account (a stand-in for Google's replies, the real upload job): the job and its list go at a sign-out and before the question, stay gone after a restart, and come back only after the answer, for the new account.
+- [x] Updating from 0.5.5: checked in the browser with 0.5.5's own page code signing in first, then this version on the same storage. Still signed in, no question, books and deletes sync both ways.
+- [ ] Known limit: the app killed within about a second of a sign-out or a join on Android forgets it, and is as it was before. On Windows a power cut in that moment could keep the new account but lose the choice (assumed, from how the page's storage is written; not tested).
 - [ ] Not checkable here: a real sign-in with two Google accounts.
