@@ -85,3 +85,26 @@ Limits: Force stop in Android's settings also stops the job until Readmax is
 opened. Some phone makers end background work early. The job cannot change
 the hold in `device-<id>.json`, so other devices can show an old reason until
 Readmax is opened on the phone.
+
+## Direction per device (decided by the user 2026-12-22, not built yet)
+
+Each row under Devices shows and sets that device's direction: Both ways (the default), Send only, Get only. Any device can set it for any other. The Direction setting under Advanced goes away.
+
+**File.** `direction.json` stays the one file for the account. It gains `devices`, a map from device id to `send` or `get`; a device not in the map is Both ways. Removing a device removes its entry. Saving reads the file again first and changes one entry.
+
+**Carrying over.** A file with only `main: X` reads as X = Send only and every other device known now = Get only. With `main: null`, all are Both ways. Reading never writes. The first change saves the map. A device that joins later starts with Both ways.
+
+**Older versions.** They read `version: 1` and `main`, and ignore other fields (read in `parseMain`). So:
+
+- When the map means the same as a main device (one Send only, all others Get only) or is empty, write version 1 with the matching `main`. Old phones keep working, with the same rule.
+- For any other mix, write version 2. An old phone then stops syncing and says "Update Readmax before syncing". That is the safest way: it moves nothing. If it ignored the map, an old phone set to Get only would go on sending its changes and deletes to every device.
+
+**Whose files count.** `openAccount` drops the files of devices set to Get only from the listing, as it does now for all but the main device. Their old files can still hold deletes.
+
+**Get only, in the row.** "Gets books and deletes from the others. Books added here stay here." A Get only device never uploads and never trashes a copy.
+
+**Changing direction moves nothing by itself.** To test: each change between the three, with books on both sides, plans no delete and no trash that was not already due. Look hard at Get only -> Both ways: deletes made on that device while it was Get only would then go out. Decide this before building.
+
+## The refused covers of 2026-12-21
+
+No fix needed. That Readmax was started from inside the Claude app, where Windows gives it a private copy of `%LOCALAPPDATA%`. Tauri checks a cover's real path, which was under `Packages\Claude_*\LocalCache`, outside the allowed folder. The 12 refused covers are the 12 old ones in that copy. A normal start does not do this. A PC whose AppData is a link to another drive could see the same (assumed, not tested).
