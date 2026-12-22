@@ -1,6 +1,6 @@
 # Library problems page, and a stricter duplicate check
 
-Status: waiting for the user's approval.
+Status: approved 2026-12-22, as written.
 
 ## What the user asked
 
