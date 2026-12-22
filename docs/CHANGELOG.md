@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.2 (2026-12-22)
+
 - Turning e-ink mode off no longer looks like a refresh. The page used to fade out and slide in again, and the book was laid out again. The black flash that clears ghosting still runs while e-ink mode is on.
 - Icons, titles and rows line up on every screen: the menu button, search field and My files share one line for icons and one for text, the view button sits level with the search field, and sheet rows start under the sheet's title.
 - Settings and Account cards, their rows and their headings start at the same distance from the edge, and one-line rows have the same height.
