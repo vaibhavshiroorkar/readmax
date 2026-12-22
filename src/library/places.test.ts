@@ -5,8 +5,11 @@ import {
   livePlaces,
   loadPlaces,
   mergePlaces,
+  orderPlaces,
+  parsePlaces,
   renamePlace,
   savePlaces,
+  setPlaceIcon,
 } from "./places";
 
 // The user (2026-12-16): "Let add a place be it's own section like Library
@@ -63,5 +66,64 @@ describe("places as sub-libraries", () => {
     expect(loadPlaces(s)[0].id).toBe(p.id);
     savePlaces([], s);
     expect(loadPlaces(s)).toEqual([]);
+  });
+});
+
+// The user (2026-12-22): "option to sort the sub libs maybe instead of add,
+// keep customize where we can choose to add, sort, etc?"
+describe("the order of places", () => {
+  const three = () => {
+    let places = addPlace([], "A", 1);
+    places = addPlace(places, "B", 2);
+    return addPlace(places, "C", 3);
+  };
+  const names = (places: ReturnType<typeof three>) =>
+    livePlaces(places).map((p) => p.name);
+  const idsOf = (places: ReturnType<typeof three>, order: string) =>
+    [...order].map((n) => places.find((p) => p.name === n)!.id);
+
+  it("follows the order given; a place made later comes last", () => {
+    let places = three();
+    places = orderPlaces(places, idsOf(places, "CAB"), 10);
+    expect(names(places)).toEqual(["C", "A", "B"]);
+    expect(names(addPlace(places, "D", 11))).toEqual(["C", "A", "B", "D"]);
+  });
+
+  it("does not count as a change of what a place holds", () => {
+    const places = three();
+    const moved = orderPlaces(places, idsOf(places, "CBA"), 10);
+    expect(moved.map((p) => p.updatedAt)).toEqual([1, 2, 3]);
+  });
+
+  it("merges apart from the rest: a reorder and an edit both survive", () => {
+    const places = three();
+    const phone = orderPlaces(places, idsOf(places, "CBA"), 20);
+    const pc = renamePlace(places, places[0].id, "A2", 10);
+    for (const merged of [mergePlaces(pc, phone), mergePlaces(phone, pc)])
+      expect(names(merged)).toEqual(["C", "B", "A2"]);
+  });
+
+  it("takes the newest of two orders, whichever side it is on", () => {
+    const places = three();
+    const older = orderPlaces(places, idsOf(places, "BAC"), 10);
+    const newer = orderPlaces(places, idsOf(places, "CAB"), 20);
+    expect(names(mergePlaces(older, newer))).toEqual(["C", "A", "B"]);
+    expect(names(mergePlaces(newer, older))).toEqual(["C", "A", "B"]);
+  });
+});
+
+describe("a place's icon", () => {
+  it("is part of the place, so the newest copy's icon wins", () => {
+    const places = addPlace([], "Anime", 1);
+    const starred = setPlaceIcon(places, places[0].id, "star", 5);
+    expect(mergePlaces(places, starred)[0].icon).toBe("star");
+  });
+
+  it("drops a bad icon or position but keeps the place", () => {
+    const [p] = addPlace([], "Anime", 1);
+    const [read] = parsePlaces([{ ...p, icon: 7, position: "x", placedAt: 1 }]);
+    expect(read.name).toBe("Anime");
+    expect(read.icon).toBeUndefined();
+    expect(read.position).toBeUndefined();
   });
 });

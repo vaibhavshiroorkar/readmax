@@ -240,6 +240,14 @@ The user: "during setup ask for main folder or if possible create a main folder 
   - Verified 2026-12-22: page tests (`switchAccount.test.ts` with two fake accounts, `SwitchAccount.test.tsx`, `google.android.test.ts`, book sync into an empty account uploads each book once and deletes none, MOBI, AZW, AZW3, FB2 and FBZ too; places arrive with their order) and Rust tests (the held account); the browser at phone width; a debug APK on an Android 17 emulator with Google's answers faked in the app (Cancel changed neither Drive, Merge kept both libraries and left the marker, the library notice shows). Android's account picker opens without a permission; with no account on the device it goes to Google's add-account screen, and backing out counts as cancelled.
   - Not verified: a real move between two Google accounts (no second account to test with), the picker's list with accounts on the device, and the Windows browser sign-in during a switch.
 
+## Requested 2026-12-22: customize places, one count per group, main folder in My files
+
+The user: "option to sort the sub libs maybe instead of add, keep customize where we can choose to add, sort, etc? / remove for example 7 books since it says +4 already in groups / ability to select which folder to keep as main inside my files instead of settings".
+
+- [x] **Customize places.** Built. In the side menu, in place of Add a place: order (drag the handle, or arrow keys), rename, icon, delete, add. The menu position has its own time (`placedAt` in `places.ts`), so a reorder on one device and an edit of a place on another both survive a sync. A device on an older version keeps the order and icon it receives but does not show them.
+- [x] **One count per group tile.** Built. No book count under the name at any size: up to four books every cover shows, past that the tile says +N. The cover button still reads "Open group Growth, 7 books" to a screen reader.
+- [x] **Main folder in My files.** Built. The options of a library folder have Set as main folder; the setting is gone from Settings, Folders. Only library folders qualify, not folders inside them: Android gives lasting access to the folder picked in the system picker, and the main folder is stored as a library folder. Another folder is added with + first. On Android a folder added before 0.4.13 is read-only until Allow downloads is used, as before.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.

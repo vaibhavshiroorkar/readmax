@@ -1,13 +1,15 @@
 // The user's places in the side menu: sub-libraries they name and fill
-// with groups and books from the library (places.ts). Add a place asks
-// for a name and opens the new, empty place; holding a place (or
-// right-clicking it) renames or deletes it.
+// with groups and books from the library (places.ts). Customize, below them,
+// adds a place, puts them in order, and opens the options of each: rename,
+// icon, delete. Holding a place (or right-clicking it) opens those too.
 import { useState, type ReactNode } from "react";
 import {
   addPlace,
   deletePlace,
   livePlaces,
+  orderPlaces,
   renamePlace,
+  setPlaceIcon,
   type Place,
 } from "../places";
 import { editPlaces, getPlaces, usePlaces } from "../placesStore";
@@ -15,12 +17,15 @@ import type { View } from "../query";
 import { Icon } from "../../ui/Icon";
 import { usePresence } from "../../ui/presence";
 import { Sheet } from "../../ui/Sheet";
+import { IconChoice, PlaceList } from "./CustomizePlaces";
+import { placeIcon } from "./placeIcons";
 import { useHold } from "./useHold";
 
+/** `listed`: opened from the Customize list, so it goes back there. */
 type Step =
+  | { kind: "customize" }
   | { kind: "name" }
-  | { kind: "menu"; place: Place }
-  | { kind: "rename"; place: Place };
+  | { kind: "menu" | "rename" | "icon"; place: Place; listed: boolean };
 
 /** The id of the place on screen, also while one of its groups is open. */
 export function placeOnScreen(view: View): string | null {
@@ -40,6 +45,9 @@ export function useSidePlaces(
   const sheet = usePresence(step);
   const hold = useHold();
   const close = () => setStep(null);
+  /** Done with one place: back to the list it was opened from, if any. */
+  const done = (from: { listed: boolean }) =>
+    setStep(from.listed ? { kind: "customize" } : null);
   const here = placeOnScreen(view);
 
   const rows = places.map((place) => (
@@ -48,21 +56,21 @@ export function useSidePlaces(
         className="side-item"
         aria-current={here === place.id ? "page" : undefined}
         onClick={() => onView({ kind: "place", id: place.id })}
-        {...hold(() => setStep({ kind: "menu", place }))}
+        {...hold(() => setStep({ kind: "menu", place, listed: false }))}
       >
-        <Icon name="books" />
+        <Icon name={placeIcon(place)} />
         <span className="side-label">{place.name}</span>
       </button>
     </li>
   ));
   rows.push(
-    <li key="add">
+    <li key="customize">
       <button
-        className="side-item side-add"
-        onClick={() => setStep({ kind: "name" })}
+        className="side-item side-customize"
+        onClick={() => setStep({ kind: "customize" })}
       >
-        <Icon name="plus" />
-        <span className="side-label">Add a place</span>
+        <Icon name="edit" />
+        <span className="side-label">Customize</span>
       </button>
     </li>,
   );
@@ -80,6 +88,33 @@ export function useSidePlaces(
   const leaving = sheet.leaving;
   const sheets = s && (
     <>
+      {s.kind === "customize" && (
+        <Sheet title="Customize places" onClose={close} leaving={leaving}>
+          {places.length > 0 && (
+            <PlaceList
+              places={places}
+              onOrder={(ids) =>
+                editPlaces((all) => orderPlaces(all, ids, Date.now()))
+              }
+              onOptions={(place) =>
+                setStep({ kind: "menu", place, listed: true })
+              }
+            />
+          )}
+          <button
+            className="sheet-option"
+            onClick={() => setStep({ kind: "name" })}
+          >
+            <Icon name="plus" size={24} />
+            <span>
+              Add a place
+              {places.length === 0 && (
+                <small>Your own library inside the library.</small>
+              )}
+            </span>
+          </button>
+        </Sheet>
+      )}
       {s.kind === "name" && (
         <Sheet title="Add a place" onClose={close} leaving={leaving}>
           <p className="hint">
@@ -90,18 +125,25 @@ export function useSidePlaces(
         </Sheet>
       )}
       {s.kind === "menu" && (
-        <Sheet title={s.place.name} onClose={close} leaving={leaving}>
+        <Sheet title={s.place.name} onClose={() => done(s)} leaving={leaving}>
           <button
             className="sheet-option"
-            onClick={() => setStep({ kind: "rename", place: s.place })}
+            onClick={() => setStep({ ...s, kind: "rename" })}
           >
             <Icon name="text" size={24} />
             <span>Rename</span>
           </button>
           <button
             className="sheet-option"
+            onClick={() => setStep({ ...s, kind: "icon" })}
+          >
+            <Icon name={placeIcon(s.place)} size={24} />
+            <span>Change icon</span>
+          </button>
+          <button
+            className="sheet-option"
             onClick={() => {
-              close();
+              done(s);
               editPlaces((all) => deletePlace(all, s.place.id, Date.now()));
               if (here === s.place.id) onView({ kind: "all" });
             }}
@@ -109,20 +151,39 @@ export function useSidePlaces(
             <Icon name="close" size={24} />
             <span>
               Delete place
-              <small>Its groups and books stay in your library.</small>
+              <small>
+                Its own groups go with it. The books stay in your library.
+              </small>
             </span>
           </button>
         </Sheet>
       )}
       {s.kind === "rename" && (
-        <Sheet title="Rename place" onClose={close} leaving={leaving}>
+        <Sheet title="Rename place" onClose={() => done(s)} leaving={leaving}>
           <NameForm
             initial={s.place.name}
             action="Rename"
             onName={(name) => {
-              close();
+              done(s);
               editPlaces((all) =>
                 renamePlace(all, s.place.id, name, Date.now()),
+              );
+            }}
+          />
+        </Sheet>
+      )}
+      {s.kind === "icon" && (
+        <Sheet
+          title={`Icon for ${s.place.name}`}
+          onClose={() => done(s)}
+          leaving={leaving}
+        >
+          <IconChoice
+            current={placeIcon(s.place)}
+            onIcon={(icon) => {
+              done(s);
+              editPlaces((all) =>
+                setPlaceIcon(all, s.place.id, icon, Date.now()),
               );
             }}
           />

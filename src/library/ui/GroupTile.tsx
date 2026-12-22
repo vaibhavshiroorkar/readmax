@@ -11,8 +11,9 @@ const countLabel = (n: number) => (n === 1 ? "1 book" : `${n} books`);
 const PLACES = 4;
 
 /** Groups at one level, as tiles in the book grid: a 2 by 2 mosaic of their
- *  first books. A tile is a drop target for useBookDrag (`data-group`), and
- *  can be dragged itself (`data-tile`). */
+ *  first books. The count is not written under the name: up to four, every
+ *  cover shows, and past that the mosaic says "+4". A tile is a drop target
+ *  for useBookDrag (`data-group`), and can be dragged itself (`data-tile`). */
 export function GroupTiles({
   tiles,
   dir,
@@ -81,7 +82,6 @@ export function GroupTiles({
           {...options(node.path)}
         >
           <span className="book-title">{node.name}</span>
-          <span className="book-sub">{countLabel(count)}</span>
         </button>
       </li>
     );

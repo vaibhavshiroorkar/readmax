@@ -56,6 +56,34 @@ export function NameSheet({
   );
 }
 
+/** A library folder's options at the top of My files. */
+export function FolderSheet({
+  name,
+  leaving,
+  onMain,
+  onClose,
+}: {
+  name: string;
+  leaving: boolean;
+  onMain: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet title={name} onClose={onClose} leaving={leaving}>
+      <button className="sheet-option" onClick={onMain}>
+        <Icon name="check" size={24} />
+        <span>
+          Set as main folder
+          <small>
+            Downloads, synced books and books you open are saved here from now
+            on. Books stay where they are.
+          </small>
+        </span>
+      </button>
+    </Sheet>
+  );
+}
+
 export function DeleteSheet({
   count,
   books,

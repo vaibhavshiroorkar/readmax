@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Customize, in the side menu, replaces Add a place. It lists your places: drag one by its handle to change the order, or tap it to rename it, choose its icon or delete it. Add a place is there too. The order and the icons sync.
+- A group's tile no longer repeats its number of books under the name. Up to four books, every cover shows; past that, the tile says +4. Screen readers still get the full count.
+- Choose your main folder in My files: open a folder's options (the dots, or hold the folder) and tap Set as main folder. It is no longer in Settings.
+
 ## 0.4.52 (2026-12-22)
 
 - Footnotes open in a sheet in more books: EPUB 3 endnotes and rearnotes, and older books whose note sits in an aside, a notes list or a short paragraph that links back. Go to note opens the note where the book keeps it. Footnotes the book prints inside the chapter are hidden, as they open on a tap.

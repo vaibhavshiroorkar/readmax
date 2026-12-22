@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addPlace, deletePlace, savePlaces } from "../places";
+import { addPlace, deletePlace, livePlaces, savePlaces } from "../places";
 import { getPlaces, resetPlacesStore } from "../placesStore";
 import type { View } from "../query";
 import { Sidebar } from "./Sidebar";
@@ -41,6 +41,15 @@ function show(view: View, onView = vi.fn()) {
     )!;
   return { host, labels, button, onView };
 }
+
+const sheetButton = (label: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>(".sheet button")].find(
+    (b) => b.ariaLabel === label || b.textContent?.startsWith(label),
+  )!;
+const dialogs = () =>
+  [...document.querySelectorAll(".sheet-layer:not(.leaving) .sheet")].map((d) =>
+    d.getAttribute("aria-label"),
+  );
 
 describe("Sidebar", () => {
   it("puts Settings directly above Account, and Folders in neither", () => {
@@ -85,7 +94,8 @@ describe("Sidebar places", () => {
     savePlaces(places);
     const { labels, button, onView } = show({ kind: "all" });
     expect(labels).toContain("Anime");
-    expect(labels).toContain("Add a place");
+    expect(labels).toContain("Customize");
+    expect(labels).not.toContain("Add a place");
     act(() => button("Anime").click());
     expect(onView).toHaveBeenCalledWith({ kind: "place", id: places[0].id });
   });
@@ -106,7 +116,8 @@ describe("Sidebar places", () => {
 
   it("asks only for a name, then opens the new place", () => {
     const { host, button, onView } = show({ kind: "all" });
-    act(() => button("Add a place").click());
+    act(() => button("Customize").click());
+    act(() => sheetButton("Add a place").click());
     const input = document.querySelector<HTMLInputElement>(
       'input[aria-label="Place name"]',
     )!;
@@ -124,5 +135,72 @@ describe("Sidebar places", () => {
     expect(made.name).toBe("Self help");
     expect(onView).toHaveBeenLastCalledWith({ kind: "place", id: made.id });
     expect(host).toBeTruthy();
+  });
+});
+
+// The user (2026-12-22): "instead of add, keep customize where we can choose
+// to add, sort, etc?"
+describe("Customize", () => {
+  const names = () => livePlaces(getPlaces()).map((p) => p.name);
+  function open() {
+    let places = addPlace([], "Anime", 1);
+    places = addPlace(places, "Growth", 2);
+    savePlaces(addPlace(places, "Work", 3));
+    const shown = show({ kind: "all" });
+    act(() => shown.button("Customize").click());
+    return shown;
+  }
+  const key = (el: Element, k: string) =>
+    act(() => {
+      el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+    });
+
+  it("moves a place with the arrow keys, keeping the handle in focus", () => {
+    open();
+    const handle = sheetButton("Move Anime, 1 of 3");
+    act(() => handle.focus());
+    key(handle, "ArrowDown");
+    expect(names()).toEqual(["Growth", "Anime", "Work"]);
+    const moved = sheetButton("Move Anime, 2 of 3");
+    expect(document.activeElement).toBe(moved);
+    key(moved, "ArrowUp");
+    key(moved, "ArrowUp");
+    expect(names()).toEqual(["Anime", "Growth", "Work"]);
+  });
+
+  it("moves a place by dragging its handle, saved on release", () => {
+    open();
+    const list = document.querySelector<HTMLElement>(".customize-list")!;
+    // jsdom knows no active pointer to capture.
+    list.setPointerCapture = () => undefined;
+    list.getBoundingClientRect = () => ({ top: 100, height: 150 }) as DOMRect;
+    const handle = sheetButton("Move Work, 3 of 3");
+    const pointer = (type: string, clientY: number) =>
+      act(() => {
+        handle.dispatchEvent(new MouseEvent(type, { bubbles: true, clientY }));
+      });
+    pointer("pointerdown", 225);
+    pointer("pointermove", 110);
+    expect(names()).toEqual(["Anime", "Growth", "Work"]);
+    expect(list.querySelector("li")?.textContent).toContain("Work");
+    pointer("pointerup", 110);
+    expect(names()).toEqual(["Work", "Anime", "Growth"]);
+  });
+
+  it("changes a place's icon and comes back to the list", () => {
+    open();
+    act(() => sheetButton("Options for Anime").click());
+    act(() => sheetButton("Change icon").click());
+    act(() => sheetButton("Star").click());
+    expect(livePlaces(getPlaces())[0].icon).toBe("star");
+    expect(dialogs()).toEqual(["Customize places"]);
+  });
+
+  it("removes a place and comes back to the list", () => {
+    open();
+    act(() => sheetButton("Options for Growth").click());
+    act(() => sheetButton("Delete place").click());
+    expect(names()).toEqual(["Anime", "Work"]);
+    expect(dialogs()).toEqual(["Customize places"]);
   });
 });

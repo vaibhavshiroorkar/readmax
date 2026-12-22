@@ -12,7 +12,6 @@ import {
   type Rules,
 } from "../library";
 import { logFailure } from "../../util/log";
-import { currentMainFolder, setMainFolder } from "../mainFolder";
 import { More, Section } from "../../settings/Section";
 import { sinceText, useNow } from "../../settings/SyncControls";
 
@@ -33,14 +32,7 @@ export function FoldersView({
   const [saved, setSaved] = useState<Rules | null>(null);
   const [confirm, setConfirm] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [mainId, setMainId] = useState<number | null>(null);
   const now = useNow();
-
-  useEffect(() => {
-    currentMainFolder()
-      .then((f) => setMainId(f?.id ?? null))
-      .catch((e: unknown) => setError(logFailure("MAIN_FOLDER load", e)));
-  }, [folders]);
 
   useEffect(() => {
     getRules()
@@ -65,32 +57,6 @@ export function FoldersView({
 
   return (
     <div className="folders">
-      {folders.length > 0 && mainId !== null && (
-        <Section title="Main folder">
-          <label className="sheet-label" htmlFor="main-folder">
-            Downloads and synced books go here
-          </label>
-          <select
-            id="main-folder"
-            className="settings-direction"
-            value={mainId}
-            onChange={(e) => {
-              const id = Number(e.target.value);
-              void run("SET_MAIN_FOLDER_FAILED", async () => {
-                await setMainFolder(id);
-                setMainId(id);
-              });
-            }}
-          >
-            {folders.map((f) => (
-              <option key={f.id} value={f.id}>
-                {displayPath(f.path)}
-              </option>
-            ))}
-          </select>
-          <p className="settings-note">Changing it moves no books.</p>
-        </Section>
-      )}
       <Section title="Watched folders">
         {folders.length === 0 && (
           <p className="settings-item">Use + to add a folder.</p>

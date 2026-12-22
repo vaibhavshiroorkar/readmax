@@ -4,6 +4,7 @@
 // this device, and changes them there.
 import { useEffect, useMemo, useState } from "react";
 import type { BookEntry } from "../books";
+import { setMainFolder } from "../mainFolder";
 import { readable } from "../grouping";
 import { displayPath, libraryFiles, type LibraryFile } from "../library";
 import { allowWrites, isReadOnlyFolder } from "../../catalog/api";
@@ -12,12 +13,14 @@ import { Icon } from "../../ui/Icon";
 import { isAndroid } from "../../ui/platform";
 import { usePresence } from "../../ui/presence";
 import type { Snackbar } from "../../ui/Snackbar";
+import { useHold } from "../ui/useHold";
 import { useBackLayer } from "../../ui/useBackLayer";
 import { logFailure } from "../../util/log";
 import * as api from "./api";
 import {
   AddSheet,
   DeleteSheet,
+  FolderSheet,
   MoveSheet,
   NameSheet,
   SortSheet,
@@ -49,6 +52,7 @@ interface Where {
 }
 
 type Sheet =
+  | { kind: "folder"; folder: api.Location }
   | { kind: "add" }
   | { kind: "new" }
   | { kind: "rename"; item: FileItem }
@@ -95,6 +99,7 @@ export function MyFiles({
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const shown = usePresence(sheet);
+  const hold = useHold();
   const [all, setAll] = useState<LibraryFile[] | null>(null);
 
   const here = where?.trail[where.trail.length - 1] ?? null;
@@ -284,6 +289,17 @@ export function MyFiles({
   const one = picked.length === 1 ? picked[0] : null;
   const oneBook = one?.hash ? byHash.get(one.hash) : undefined;
 
+  /** Saves downloads and synced books in `top` from now on. */
+  const makeMain = (top: api.Location) => {
+    setSheet(null);
+    void attempt("SET_MAIN_FOLDER", async () => {
+      await setMainFolder(top.folderId);
+      snack.show({ text: `${locationName(top.path)} is now the main folder.` });
+      await changed();
+    });
+  };
+
+  const open = shown.shown;
   if (!where) {
     return (
       <div className="my-files">
@@ -303,6 +319,9 @@ export function MyFiles({
                       trail: [{ id: top.path, name: locationName(top.path) }],
                     })
                   }
+                  {...(top.main
+                    ? {}
+                    : hold(() => setSheet({ kind: "folder", folder: top })))}
                 >
                   <Icon name="folder" />
                   <span className="fm-name">
@@ -317,6 +336,16 @@ export function MyFiles({
                     {formatSize(top.bytes)}
                   </span>
                 </button>
+                {!top.main && (
+                  <button
+                    className="icon-btn fm-more"
+                    aria-label={`Options for ${locationName(top.path)}`}
+                    title="Options"
+                    onClick={() => setSheet({ kind: "folder", folder: top })}
+                  >
+                    <Icon name="more" />
+                  </button>
+                )}
               </li>
             ))}
             {tops.elsewhere > 0 && (
@@ -358,12 +387,19 @@ export function MyFiles({
         >
           <Icon name="plus" size={26} />
         </button>
+        {open?.kind === "folder" && (
+          <FolderSheet
+            name={locationName(open.folder.path)}
+            leaving={shown.leaving}
+            onClose={() => setSheet(null)}
+            onMain={() => makeMain(open.folder)}
+          />
+        )}
       </div>
     );
   }
 
   const inFolder = where.folderId !== null && dir !== null;
-  const open = shown.shown;
   return (
     <div className="my-files">
       {selected.size > 0 ? (

@@ -77,7 +77,7 @@ export function FolderSetup({ onAdded }: { onAdded: () => Promise<void> }) {
         <Icon name="folder" size={24} />
         <span>
           Use {SUGGESTED_FOLDER}
-          <small>Change it later in Settings, Folders.</small>
+          <small>Change it later in My files.</small>
         </span>
       </button>
       <button className="sheet-option" onClick={() => void pick()}>

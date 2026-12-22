@@ -162,3 +162,16 @@ describe("a group of more than four", () => {
     expect(grid.querySelector(".group-mosaic-more")).toBeNull();
   });
 });
+
+// The user (2026-12-22): "remove for example 7 books since it says +4
+// already in groups". Up to four, every cover shows, so no tile has a count
+// under its name; a screen reader still hears it.
+describe("the count of a group's books", () => {
+  it.each([2, 4, 7])("is not written under a group of %i", (n) => {
+    const tile = tileWith(n).closest("li")!;
+    expect(tile.querySelector(".book-text")?.textContent).toBe("Fiction");
+    expect(tile.querySelector(".book-cover")?.getAttribute("aria-label")).toBe(
+      `Open group Fiction, ${n} books`,
+    );
+  });
+});

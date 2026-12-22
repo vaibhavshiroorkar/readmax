@@ -128,6 +128,23 @@
   grid-template-columns: 1.5rem minmax(0, 1fr) auto;
 }
 
+/* Room for the options button on every row, so the sizes line up. */
+.fm-places .fm-row {
+  position: relative;
+  padding-right: 3rem;
+}
+
+.lib .fm-places .fm-more {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  translate: 0 -50%;
+}
+
+.fm-more .icon {
+  stroke-width: 2.8;
+}
+
 .fm-row[data-selected] .fm-open {
   background: var(--accent-soft);
 }
@@ -179,6 +196,7 @@
 }
 
 .fm-main {
+  display: inline-block;
   margin-left: 0.5rem;
   padding: 0.05rem 0.45rem;
   border-radius: 0.5rem;
@@ -186,6 +204,7 @@
   color: var(--ink-soft);
   font-size: 0.75rem;
   font-style: normal;
+  white-space: nowrap;
 }
 
 @media (hover: hover) {

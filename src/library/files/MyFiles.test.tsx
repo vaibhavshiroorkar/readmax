@@ -138,6 +138,59 @@ describe("My files", () => {
     expect(text()).toContain("Comics");
   });
 
+  // The user (2026-12-22): "ability to select which folder to keep as main
+  // inside my files instead of settings".
+  it("sets another folder as the main one", async () => {
+    await show();
+    expect(button("Options for Readmax")).toBeUndefined();
+    await click(button("Options for Comics"));
+    answers.set_main_folder = () => {
+      answers.files_locations = () => ({
+        folders: [
+          { folderId: 2, path: "D:\\Comics", books: 0, bytes: 0, main: true },
+          { folderId: 1, path: ROOT, books: 2, bytes: 2048, main: false },
+        ],
+        elsewhere: 0,
+      });
+      return null;
+    };
+    const option = [...document.querySelectorAll(".sheet button")].find((b) =>
+      b.textContent?.startsWith("Set as main folder"),
+    )!;
+    expect(option.textContent).toContain("Books stay where they are.");
+    await click(option);
+    expect(calls.find((c) => c.cmd === "set_main_folder")?.args).toEqual({
+      id: 2,
+    });
+    expect(row("Comics").textContent).toContain("Main folder");
+    expect(row("Readmax").textContent).not.toContain("Main folder");
+    expect(said.map((s) => s.text)).toEqual(["Comics is now the main folder."]);
+  });
+
+  it("opens the same options with a right-click, but not on the main folder", async () => {
+    await show();
+    await rightClick(row("Readmax").querySelector("button")!);
+    expect(document.querySelector(".sheet")).toBeNull();
+    await rightClick(row("Comics").querySelector("button")!);
+    expect(document.querySelector(".sheet")?.textContent).toContain(
+      "Set as main folder",
+    );
+  });
+
+  it("says so when the main folder cannot be changed", async () => {
+    await show();
+    await click(button("Options for Comics"));
+    answers.set_main_folder = () => {
+      throw new Error("no library folder 2");
+    };
+    await click(
+      [...document.querySelectorAll(".sheet button")].find((b) =>
+        b.textContent?.startsWith("Set as main folder"),
+      )!,
+    );
+    expect(said.map((s) => s.tone)).toEqual(["error"]);
+  });
+
   it("opens a folder as a detailed list, folders first", async () => {
     await show();
     await click(row("Readmax").querySelector("button")!);

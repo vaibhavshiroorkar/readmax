@@ -33,7 +33,7 @@ export function SearchForm({
   );
 }
 
-/** Where downloads go: the main folder, changed in Settings. */
+/** Where downloads go: the main folder, changed in My files. */
 export function SaveTarget({ target }: { target: Folder | null }) {
   if (!target)
     return (
@@ -43,7 +43,7 @@ export function SaveTarget({ target }: { target: Folder | null }) {
     );
   return (
     <p className="catalog-target">
-      Saves to {displayPath(target.path)}. Change it in Settings, Folders.
+      Saves to {displayPath(target.path)}. Change it in My files.
     </p>
   );
 }

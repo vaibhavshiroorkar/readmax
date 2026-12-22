@@ -6,6 +6,8 @@
 // Places sync through the user's Drive (src/sync/placesSync.ts): each copy
 // carries the time it last changed, and the newest copy of a place wins. A
 // deleted place stays as a marker, so the delete reaches the other devices.
+// The order of the places in the menu carries its own time (`placedAt`), so
+// a reorder here never overwrites a book added to a place elsewhere.
 import { booksIn, flatten, groupTree, type GroupNode } from "./groupTree";
 import type { BookEntry } from "./books";
 import type { Shelf } from "./library";
@@ -32,6 +34,12 @@ export interface Place {
   /** Hand order of books per spot: "" for the top level, else a group's
    *  path in lower case. Missing in a copy from an older version. */
   order: Record<string, string[]>;
+  /** The icon in the side menu (ui/placeIcons.ts); none is the default. */
+  icon?: string;
+  /** Where the user put it in the menu. Without one it comes last. */
+  position?: number;
+  /** Unix ms of the reorder that set `position`. */
+  placedAt?: number;
   createdAt: number;
   /** Unix ms of the last change: the newest copy wins in sync. */
   updatedAt: number;
@@ -66,11 +74,25 @@ export function loadPlaces(storage: Storage = localStorage): Place[] {
 /** The places in `data`, skipping any entry that is not one. */
 export function parsePlaces(data: unknown): Place[] {
   return Array.isArray(data)
-    ? data
-        .filter(isPlace)
-        .map((p) => ({ ...p, folders: p.folders ?? [], order: p.order ?? {} }))
+    ? data.filter(isPlace).map((p) => ({
+        ...p,
+        folders: p.folders ?? [],
+        order: p.order ?? {},
+        icon: typeof p.icon === "string" ? p.icon : undefined,
+        ...spot(
+          typeof p.position === "number" && typeof p.placedAt === "number"
+            ? p
+            : {},
+        ),
+      }))
     : [];
 }
+
+/** Where a place sits in the menu, and since when. */
+const spot = ({ position, placedAt }: Partial<Place>) => ({
+  position,
+  placedAt,
+});
 
 function fromOld(p: unknown): Place[] {
   const o = p as { id?: unknown; name?: unknown; path?: unknown };
@@ -126,11 +148,28 @@ function create(name: string, groups: string[], now: number): Place {
   };
 }
 
-/** The places the menu shows, oldest first. */
+/** The places the menu shows: in the user's order, then the ones not placed
+ *  yet, oldest first. */
 export function livePlaces(places: Place[]): Place[] {
+  const at = (p: Place) => p.position ?? Number.MAX_SAFE_INTEGER;
   return places
     .filter((p) => !p.deleted)
-    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+    .sort(
+      (a, b) =>
+        at(a) - at(b) || a.createdAt - b.createdAt || a.id.localeCompare(b.id),
+    );
+}
+
+/** Puts the places in the menu in the order of `ids`. */
+export function orderPlaces(
+  places: Place[],
+  ids: string[],
+  now: number,
+): Place[] {
+  return places.map((p) => {
+    const position = ids.indexOf(p.id);
+    return position < 0 ? p : { ...p, position, placedAt: now };
+  });
 }
 
 export function addPlace(places: Place[], name: string, now: number) {
@@ -155,6 +194,15 @@ export function renamePlace(
   now: number,
 ) {
   return change(places, id, now, () => ({ name }));
+}
+
+export function setPlaceIcon(
+  places: Place[],
+  id: string,
+  icon: string,
+  now: number,
+) {
+  return change(places, id, now, () => ({ icon }));
 }
 
 /** Keeps a marker so the delete syncs; what it listed stays untouched. */
@@ -483,13 +531,23 @@ export function orderInPlace(
 }
 
 /** Every copy of every place, own first: the newest copy of each wins, and
- *  a tie keeps this device's. */
+ *  a tie keeps this device's. Its spot in the menu is merged apart from the
+ *  rest, by the newest reorder. */
 export function mergePlaces(own: Place[], ...others: Place[][]): Place[] {
   const best = new Map<string, Place>();
   for (const list of [own, ...others])
     for (const p of list) {
       const seen = best.get(p.id);
-      if (!seen || p.updatedAt > seen.updatedAt) best.set(p.id, p);
+      if (!seen) {
+        best.set(p.id, p);
+        continue;
+      }
+      const newest = p.updatedAt > seen.updatedAt ? p : seen;
+      const placed = (p.placedAt ?? 0) > (seen.placedAt ?? 0) ? p : seen;
+      best.set(
+        p.id,
+        newest === placed ? newest : { ...newest, ...spot(placed) },
+      );
     }
   return [...best.values()];
 }
