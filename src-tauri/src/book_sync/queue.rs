@@ -86,7 +86,7 @@ mod tests {
     }
 
     fn library() -> SyncLibrary {
-        let mut s = Store::in_memory().unwrap();
+        let s = Store::in_memory().unwrap();
         s.upsert_book("aa", "content://tree/One.epub", "epub", 300, 5, 2)
             .unwrap();
         s.upsert_book("bb", "content://tree/Two.pdf", "pdf", 200, 5, 3)
