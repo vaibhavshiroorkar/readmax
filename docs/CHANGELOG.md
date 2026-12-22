@@ -6,6 +6,15 @@
 - A group's tile no longer repeats its number of books under the name. Up to four books, every cover shows; past that, the tile says +4. Screen readers still get the full count.
 - Choose your main folder in My files: open a folder's options (the dots, or hold the folder) and tap Set as main folder. It is no longer in Settings.
 
+This release ends the Android milestone (M4). Since 0.4.0, Readmax gained:
+
+- Android: folders and files through the system picker, an e-ink mode, page turns with the volume keys, and updates inside the app.
+- Reading: a new look for the reader, your own fonts, word meanings offline, footnotes in a sheet, smoother page turns, swipes in PDFs and comics, and MOBI, AZW3 and FB2 books.
+- Library: groups by drag and drop, places as your own sub-libraries, My files as a file manager, and Open with Readmax.
+- Finding books: Catalog, the Internet tab, and Share my library from the PC to the phone.
+- Sync through your own Google Drive: books, your place in each, settings, groups and places, with Switch account.
+- Readmax on the web, to read a book in the browser.
+
 ## 0.4.52 (2026-12-22)
 
 - Footnotes open in a sheet in more books: EPUB 3 endnotes and rearnotes, and older books whose note sits in an aside, a notes list or a short paragraph that links back. Go to note opens the note where the book keeps it. Footnotes the book prints inside the chapter are hidden, as they open on a tap.
