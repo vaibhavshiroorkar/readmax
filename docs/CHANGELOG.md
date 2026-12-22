@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.1 (2026-12-22)
+
 - Catalog is now part of Internet: one page with a switch between Websites and Catalogs. Readmax remembers which one you had open.
 - Rename a website or a catalog from the "..." menu on its row, where Remove is now too. Adding one, or pairing with a PC, opens in a sheet. Project Gutenberg and the Internet Archive keep their names.
 - Android's Back button steps back inside an open site when you return to Internet, instead of leaving the page.
