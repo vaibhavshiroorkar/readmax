@@ -556,12 +556,14 @@
 
 /* A path has no spaces to break at. */
 .problem > :is(span, small),
-.problem-choice > span {
+.problem-choice > span,
+.problem-fate {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.problem small > span {
+.problem small > span,
+.problem-fate > span {
   display: block;
 }
 

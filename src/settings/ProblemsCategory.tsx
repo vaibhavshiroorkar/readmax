@@ -279,13 +279,22 @@ export function ProblemsCategory({
           }))}
           note={
             <p className="hint">
-              Choose the file to keep.{" "}
-              {isAndroid
-                ? "The others are deleted from this phone for good."
-                : "The others go to the Recycle Bin."}{" "}
-              Readmax first checks that the files are the same.
+              Choose the file to keep. Readmax first checks that the files are
+              the same.
             </p>
           }
+          fate={(kept) => (
+            <div className="hint problem-fate" role="status">
+              {isAndroid
+                ? "Deleted from this phone for good:"
+                : "Goes to the Recycle Bin:"}
+              {shown.files
+                .filter((f) => f.path !== kept)
+                .map((f) => (
+                  <span key={f.path}>{displayPath(f.path)}</span>
+                ))}
+            </div>
+          )}
           action={`Delete ${plural(shown.files.length - 1, "file")}`}
           leaving={sheet.leaving}
           onClose={close}
@@ -385,6 +394,7 @@ function ChooseSheet({
   title,
   choices,
   note,
+  fate,
   action,
   leaving,
   onChoose,
@@ -393,6 +403,8 @@ function ChooseSheet({
   title: string;
   choices: { id: string; label: string; hint: string }[];
   note: ReactNode;
+  /** What happens to the ones not chosen, under the choices. */
+  fate?: (chosen: string) => ReactNode;
   action: string;
   leaving: boolean;
   onChoose: (id: string) => void;
@@ -418,6 +430,7 @@ function ChooseSheet({
           </label>
         ))}
       </div>
+      {fate?.(chosen)}
       <div className="sheet-actions">
         <button onClick={onClose}>Cancel</button>
         <button className="danger" onClick={() => onChoose(chosen)}>

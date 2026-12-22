@@ -77,7 +77,11 @@ describe("Library problems", () => {
   it("deletes no file before the sheet's own Delete, then keeps the chosen one", async () => {
     invoke.mockResolvedValue({ deleted: 1, differ: false, failed: [] });
     await press("Keep one copy");
+    const fate = () => document.querySelector(".problem-fate")!.textContent;
+    expect(fate()).toContain(files[1].path);
     await pickSecond();
+    expect(fate()).toContain(files[0].path);
+    expect(fate()).not.toContain(files[1].path);
     expect(invoke).not.toHaveBeenCalled();
     await press("Delete 1 file");
     expect(invoke.mock.calls).toEqual([
