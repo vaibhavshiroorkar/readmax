@@ -86,6 +86,21 @@ describe("switching accounts on Android", () => {
     expect(authorizeCalls()).toHaveLength(0);
   });
 
+  it("signs out on this device only, even offline", async () => {
+    playServices("new@x.com");
+    await beginSwitch("old@x.com");
+    await commitSwitch();
+    await signOut();
+    // Revoking would end sync on every device, and could hide the books.
+    expect(fetch).not.toHaveBeenCalled();
+    expect(cleared()).toEqual(["token-for-new@x.com"]);
+
+    localStorage.clear();
+    invoke.mockRejectedValue(new Error("offline"));
+    await signOut();
+    expect(await accessToken()).toBeNull();
+  });
+
   it("lets the user pick again after signing out", async () => {
     playServices("new@x.com");
     await signOut();

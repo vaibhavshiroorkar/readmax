@@ -97,20 +97,28 @@ export function planBookSync(input: PlanInput): Plan {
   for (const list of input.remote)
     for (const e of list) if (e.deleted) deletedSomewhere.add(e.hash);
 
-  // A copy this device saw alive that is now trashed or gone, with no other
-  // copy left and no delete in Readmax: the user deleted it in Drive.
-  const aliveIds = new Set(alive.map((f) => f.id));
+  // The user deleted a book in Drive when Google says that every copy this
+  // device saw is in the trash, and nobody deleted it in Readmax. A copy
+  // that is only missing proves nothing: Google may have hidden it, or the
+  // list may be short. The book then uploads again.
+  const trashedIds = new Set(
+    input.drive.filter((f) => f.trashed).map((f) => f.id),
+  );
   // Send only: a delete made elsewhere, in Drive's web page too, does not
   // reach this device.
   const webDeleted = new Set<string>();
   const take = receives(input.direction);
   const give = sends(input.direction);
   // Only a delete from the main device should reach a receiver.
-  if (take && give)
+  if (take && give) {
+    const missing = new Set<string>();
     for (const [id, hash] of Object.entries(input.seen)) {
-      if (aliveIds.has(id) || aliveByHash.has(hash)) continue;
-      if (!deletedSomewhere.has(hash)) webDeleted.add(hash);
+      if (!trashedIds.has(id)) missing.add(hash);
+      else if (!aliveByHash.has(hash) && !deletedSomewhere.has(hash))
+        webDeleted.add(hash);
     }
+    for (const hash of missing) webDeleted.delete(hash);
+  }
 
   const ownBefore: LibraryEntry[] = [
     ...input.books.map((b) => presentEntry(b, input.origins)),

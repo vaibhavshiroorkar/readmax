@@ -301,7 +301,9 @@ The user moved the Readmax folder into another Drive folder on 2026-12-21, and a
 
 - [x] Find the folder anywhere, use the oldest on every device, list books from all of them. Checked in the browser with a fake Drive holding two folders. Not checked on the user's Drive.
 - [x] An X on each device row, with a confirm.
-- [ ] A single book the user moves out of the Readmax folder in Drive still counts as deleted, on every device (found 2026-12-22 by reading `plan.ts`; it was so before this fix). Listing books by what Readmax made, not by folder, would fix it.
+- [x] Only a copy that Google reports as trashed counts as a delete. A missing one uploads again. Tests: an empty list, a partly missing one, a trashed copy, a hidden folder.
+- [x] Sign-out no longer revokes Readmax's access; it links to Google's permissions page. Unknown: whether revoking really hides the old folder from Readmax (one old report, not tested).
+- [ ] A single book moved out of the Readmax folder in Drive uploads again, which leaves two copies. Listing books by what Readmax made, not by folder, would fix it.
 
 ## v1.0.0: daily driver
 

@@ -22,6 +22,8 @@ let items: Item[] = [];
 /** Folders Drive's search does not show yet. */
 let lagging: string[] = [];
 let calls: string[] = [];
+/** Drive's answer for a file it does not show. */
+let hidden = { status: 404, reason: "notFound" };
 const saved = new Map<string, string>();
 const storage = {
   getItem: (k: string) => saved.get(k) ?? null,
@@ -59,7 +61,10 @@ function drive(url: string, init: RequestInit = {}): Response {
     const found = items.find((i) => i.id === id);
     return found
       ? Response.json({ trashed: false, ...found })
-      : Response.json({ error: { message: "not found" } }, { status: 404 });
+      : Response.json(
+          { error: { message: "no", errors: [{ reason: hidden.reason }] } },
+          { status: hidden.status },
+        );
   }
   const q = u.searchParams.get("q") ?? "";
   const test = (part: string): ((i: Item) => boolean) => {
@@ -80,6 +85,7 @@ beforeEach(() => {
   items = [];
   lagging = [];
   calls = [];
+  hidden = { status: 404, reason: "notFound" };
   saved.clear();
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
     drive(url, init),
@@ -127,6 +133,19 @@ describe("the Readmax folder in Drive", () => {
     saved.set("readmax.books.folder", "gone");
     items = [folder("b", 22)];
     expect(await find()).toEqual(["b"]);
+  });
+
+  it("makes a new folder when Google took away access to the old one", async () => {
+    saved.set("readmax.books.folder", "hidden");
+    hidden = { status: 403, reason: "appNotAuthorizedToFile" };
+    expect(await find()).toEqual(["made"]);
+  });
+
+  it("makes no folder on another refusal, such as too many calls", async () => {
+    saved.set("readmax.books.folder", "a");
+    hidden = { status: 403, reason: "userRateLimitExceeded" };
+    await expect(find()).rejects.toThrow();
+    expect(calls).not.toContain("POST");
   });
 
   it("lists the copies in every folder, and says which one each is in", async () => {

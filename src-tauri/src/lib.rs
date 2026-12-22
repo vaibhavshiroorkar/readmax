@@ -67,6 +67,7 @@ pub fn run() {
             books::commands::pick_books,
             dictionary::commands::define_word,
             web_search::search_web,
+            web_search::open_google_permissions,
             catalog::commands::catalog_fetch,
             share::commands::share_status,
             share::commands::share_pair,

@@ -222,44 +222,12 @@ impl Account {
         }
     }
 
-    /// Signs out here, and asks Google to cancel the token. Returns whether
-    /// Google confirmed; the local sign-out happens either way.
-    pub async fn sign_out(&self) -> Result<bool> {
-        let refresh = self
-            .store
-            .get()
-            .map_err(|e| internal("Credential Manager", e))?;
+    /// Signs out on this PC only. Google keeps the grant: ending it would
+    /// sign out every device, and could hide the books in Drive from Readmax.
+    pub fn sign_out(&self) -> Result<()> {
         self.forget()?;
-        let Some(refresh) = refresh else {
-            return Ok(true);
-        };
-        let revoked = self.revoke(&refresh).await;
-        log::info!("ACCOUNT signed out on this PC (revoked at Google: {revoked})");
-        Ok(revoked)
-    }
-
-    /// Asks Google to cancel a token. False when Google did not confirm.
-    async fn revoke(&self, token: &str) -> bool {
-        match self
-            .http
-            .post(google::REVOKE_URL)
-            .form(&[("token", token)])
-            .send()
-            .await
-        {
-            Ok(r) if r.status().is_success() => true,
-            Ok(r) => {
-                log::warn!(
-                    "ACCOUNT Google did not revoke the token: HTTP {}",
-                    r.status()
-                );
-                false
-            }
-            Err(e) => {
-                log::warn!("ACCOUNT could not reach Google to revoke the token: {e}");
-                false
-            }
-        }
+        log::info!("ACCOUNT signed out on this PC");
+        Ok(())
     }
 
     fn forget(&self) -> Result<()> {

@@ -602,3 +602,11 @@ Book sync asks Drive for every folder Readmax made, uses the oldest one for new 
 - **Why:** the search for a folder named Readmax at the top of My Drive missed one the user had moved, and made a second. With the `drive.file` permission Drive shows Readmax only what it made, and it makes no other kind of folder, so name and place add nothing.
 - **Runner-up:** merge the folders by moving the files. Refused: the second folder is the user's, and a move from two devices at once is hard to undo.
 - **Would change it:** Readmax making a second kind of folder in My Drive. That one would need a mark in `appProperties`.
+
+## 2026-12-22: missing from Drive is not deleted, and sign-out revokes nothing
+
+A book counts as deleted in Drive only when Google reports every copy this device saw as trashed. Signing out forgets the account on this device and leaves Readmax's access at Google alone.
+
+- **Why:** a list can be empty or short for many reasons (no access, a hidden folder, a slow index), and the old rule then deleted every book on the device. Revoking ends sync on every device, and may hide the files Readmax made (assumed, one old report).
+- **Cost:** a book deleted for good in Drive, its trash emptied before a device syncs, uploads again from that device. A lost book is worse than an extra one. After sign-out the token stays valid at Google until the user removes the access there.
+- **Would change it:** a Drive call that says a file was deleted, not only that it is missing. The Changes API may do that (not checked).

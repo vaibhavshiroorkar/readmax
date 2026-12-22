@@ -33,11 +33,10 @@ pub async fn account_access_token(account: State<'_, Account>) -> Result<Option<
     account.access_token().await
 }
 
-/// True when Google confirmed it cancelled the token.
 #[cfg(desktop)]
 #[tauri::command]
-pub async fn account_sign_out(account: State<'_, Account>) -> Result<bool> {
-    account.sign_out().await
+pub fn account_sign_out(account: State<'_, Account>) -> Result<()> {
+    account.sign_out()
 }
 
 /// Signs a second account in for a switch, not yet in use; its token.
@@ -101,6 +100,6 @@ pub async fn account_access_token() -> Result<Option<String>> {
 
 #[cfg(not(desktop))]
 #[tauri::command]
-pub async fn account_sign_out() -> Result<bool> {
+pub fn account_sign_out() -> Result<()> {
     Err(android())
 }

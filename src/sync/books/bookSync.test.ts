@@ -219,6 +219,32 @@ describe("book sync with progress sync off", () => {
     ]);
   });
 
+  it("uploads again after Google hid the folder, deleting on neither side", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    network.local.push(book);
+    network.books = [copy];
+    onPhone();
+    await bookSyncNow();
+    for (const folders of [["folder"], ["new"]]) {
+      // The same folder listed as empty, then a new one in its place.
+      network.folders = folders;
+      network.books = [];
+      network.moves = [];
+      await bookSyncNow();
+      expect(network.moves).toContain("book_sync_upload");
+      expect(network.moves).not.toContain("book_sync_delete");
+      expect(network.books.map((b) => [b.hash, b.folder])).toEqual([
+        [book.hash, folders[0]],
+      ]);
+    }
+    expect(network.trash).not.toHaveBeenCalled();
+    // What the phone reads next names no delete.
+    const list = parseLibraryFile(network.files.get("library-pc.json")!.body);
+    expect(list.books.map((e) => [e.hash, e.deleted])).toEqual([
+      [book.hash, false],
+    ]);
+  });
+
   it("keeps local books when a replacement folder is empty", async () => {
     const { bookSyncNow } = await import("./bookSync");
     localStorage.setItem("readmax.books.seenFolder", "old-folder");

@@ -6,18 +6,19 @@ import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 
 /**
- * Opens a Google search, or a page of a site from the Internet tab, in a
+ * Opens a Google search, Google's permissions page, or a page of a site from the Internet tab, in a
  * Chrome tab that slides over Readmax (Custom Tabs), so Back returns to
  * Readmax. Without a Custom Tabs browser the same intent opens the default
  * browser. The page never chooses the link: Rust builds the search, and a
  * site's address comes from SiteView itself.
  */
 object WebTab {
+    private const val PERMISSIONS_URL = "https://myaccount.google.com/permissions"
     private const val SEARCH_PREFIX = "https://www.google.com/search?q="
 
     fun checkLink(url: String) {
-        if (!url.startsWith(SEARCH_PREFIX))
-            throw IllegalArgumentException("not a Google search: $url")
+        if (url != PERMISSIONS_URL && !url.startsWith(SEARCH_PREFIX))
+            throw IllegalArgumentException("not a link Readmax opens: $url")
     }
 
     /** Callers check the link first: checkLink for a search, SiteView's

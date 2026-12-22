@@ -11,7 +11,6 @@ pub const SCOPE: &str = "https://www.googleapis.com/auth/drive.appdata";
 pub const BOOKS_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
 pub const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 pub const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
-pub const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 
 /// The "Desktop app" OAuth client from the Readmax Cloud project. Google
 /// treats a desktop client's secret as public, since every copy of the app

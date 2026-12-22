@@ -8,7 +8,6 @@ import { isAndroid } from "../ui/platform";
 
 const ABOUT_URL =
   "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)";
-const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 /** Android: the account in use, by email. Play services keeps a grant per
  *  Google account, and more than one may stand after a switch, so calls name
  *  theirs. Unset: never chosen here, Play services decides. Empty: signed
@@ -99,33 +98,23 @@ export function cancelSignIn(): Promise<void> {
   return invoke("account_cancel_sign_in");
 }
 
-/** Asks Google to cancel a token, and Play services to forget it. Returns
- *  false when Google could not be reached. */
-async function revokeOnAndroid(token: string): Promise<boolean> {
-  let revoked = false;
-  try {
-    const r = await fetch(REVOKE_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token }),
-    });
-    revoked = r.ok;
-    if (!r.ok) console.warn(`Revoke: Google answered HTTP ${r.status}`);
-  } catch (e) {
-    console.warn("Revoke: could not reach Google to cancel access", e);
-  }
-  await invoke("plugin:library|google_clear_token", { args: { token } });
-  return revoked;
+/** Signs out on this device. Readmax keeps its access at Google: ending it
+ *  would sign out every device, and Google may then hide the books in Drive
+ *  from Readmax, which made them. */
+export async function signOut(): Promise<void> {
+  if (!isAndroid) return invoke("account_sign_out");
+  const token = await accessToken().catch((e: unknown) => {
+    console.warn("ACCOUNT no token to clear on sign-out:", e);
+    return null;
+  });
+  rememberAccount(SIGNED_OUT);
+  if (token)
+    await invoke("plugin:library|google_clear_token", { args: { token } });
 }
 
-/** Signs out and asks Google to cancel Readmax's access. Returns false when
- *  Google could not be reached; this device is signed out either way. */
-export async function signOut(): Promise<boolean> {
-  if (!isAndroid) return invoke<boolean>("account_sign_out");
-  const token = await accessToken();
-  rememberAccount(SIGNED_OUT);
-  if (!token) return true;
-  return revokeOnAndroid(token);
+/** Google's page for removing Readmax's access on every device. */
+export function openPermissions(): Promise<void> {
+  return invoke("open_google_permissions");
 }
 
 /** Android: the account being signed in for a switch, not yet in use. */

@@ -479,8 +479,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(JSObject().apply { put("accessToken", token ?: JSONObject.NULL) })
     }
 
-    /** Drops a token from Play services' cache, after the page revoked it at
-     *  Google on sign-out, so the next call does not hand it back. */
+    /** Drops a token from Play services' cache on sign-out. */
     @Command
     fun googleClearToken(invoke: Invoke) {
         val args = invoke.parseArgs(TokenArgs::class.java)

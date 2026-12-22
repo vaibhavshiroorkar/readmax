@@ -1,9 +1,12 @@
-//! "Search" for text selected in a book. Rust builds the link, so the page
-//! can only ever open a Google search, never an address of its choosing.
+//! "Search" for text selected in a book, and Google's permissions page. Rust
+//! holds the links, so the page never opens an address of its choosing.
 
 use crate::error::{Error, Result};
 
 const SEARCH_PREFIX: &str = "https://www.google.com/search?q=";
+/// Where the user ends Readmax's access on every device. `WebTab.kt` lets
+/// this link through by the same text.
+const PERMISSIONS_URL: &str = "https://myaccount.google.com/permissions";
 /// Google ignores words past the 32nd (assumed, from Google's search help).
 const MAX_WORDS: usize = 32;
 /// Keeps the link short when the words are long.
@@ -26,6 +29,11 @@ pub fn search_url(text: &str) -> Result<String> {
 #[tauri::command]
 pub fn search_web(text: String, app: tauri::AppHandle) -> Result<()> {
     open(&app, search_url(&text)?)
+}
+
+#[tauri::command]
+pub fn open_google_permissions(app: tauri::AppHandle) -> Result<()> {
+    open(&app, PERMISSIONS_URL.into())
 }
 
 #[cfg(desktop)]

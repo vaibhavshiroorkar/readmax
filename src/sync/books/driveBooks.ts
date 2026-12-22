@@ -46,7 +46,16 @@ async function findFolders(token: string): Promise<Folder[]> {
   return r.files ?? [];
 }
 
-/** The folder this device used last, unless it is trashed or gone. */
+/** Drive shows Readmax no such file: it is gone, or Google took Readmax's
+ *  access to it away. */
+function notVisible(e: unknown): boolean {
+  return (
+    e instanceof DriveError &&
+    (e.status === 404 || e.reason === "appNotAuthorizedToFile")
+  );
+}
+
+/** The folder this device used last, unless it is trashed or not visible. */
 async function knownFolder(token: string, id: string): Promise<Folder | null> {
   try {
     const r = await call(
@@ -56,8 +65,8 @@ async function knownFolder(token: string, id: string): Promise<Folder | null> {
     const f = (await r.json()) as Folder & { trashed?: boolean };
     return f.trashed ? null : f;
   } catch (e) {
-    if (!(e instanceof DriveError && e.status === 404)) throw e;
-    console.warn("BOOKSYNC the Readmax folder is gone:", e);
+    if (!notVisible(e)) throw e;
+    console.warn("BOOKSYNC Drive does not show the Readmax folder:", e);
     return null;
   }
 }

@@ -147,6 +147,38 @@ describe("planBookSync", () => {
     expect(plan.own).toEqual([deleted("a", 900)]);
   });
 
+  it("takes no missing copy for a delete, and uploads the book again", () => {
+    const books = [book("a", 100), book("b", 100), book("c", 100)];
+    const seen = { f1: "a", f2: "b", f3: "c" };
+    const empty = planBookSync(input({ books, seen }));
+    expect(empty.deletes).toEqual([]);
+    expect(empty.uploads.map((b) => b.hash)).toEqual(["a", "b", "c"]);
+    expect(empty.own.filter((e) => e.deleted)).toEqual([]);
+    // Partly missing: only the copy Google says is in the trash counts.
+    const part = planBookSync(
+      input({
+        books,
+        seen,
+        drive: [copy("f1", "a"), copy("f2", "b", { trashed: true })],
+        now: 900,
+      }),
+    );
+    expect(part.deletes).toEqual([{ hash: "b", at: 900 }]);
+    expect(part.uploads.map((b) => b.hash)).toEqual(["c"]);
+  });
+
+  it("does not take a trashed duplicate for a delete when the kept copy is missing", () => {
+    const plan = planBookSync(
+      input({
+        books: [book("a", 100)],
+        drive: [copy("late", "a", { trashed: true })],
+        seen: { early: "a", late: "a" },
+      }),
+    );
+    expect(plan.deletes).toEqual([]);
+    expect(plan.uploads.map((b) => b.hash)).toEqual(["a"]);
+  });
+
   it("does not take Readmax's own trash for a web delete", () => {
     // Re-added at 500 after a delete at 200 that trashed the old copy.
     const plan = planBookSync(

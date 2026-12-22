@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   accessToken,
   cancelSignIn,
+  openPermissions,
   signIn,
   signOut,
   whoAmI,
@@ -19,7 +20,7 @@ import { useSyncStatus } from "../sync/useSync";
 
 type State =
   | { kind: "checking" }
-  | { kind: "signedOut"; note?: string }
+  | { kind: "signedOut"; left?: boolean }
   | { kind: "signingIn" }
   | { kind: "signedIn"; name: string | null }
   | { kind: "failed"; message: string };
@@ -68,16 +69,11 @@ export function AccountCategory() {
 
   async function startSignOut() {
     try {
-      const revoked = await signOut();
+      await signOut();
       // Book sync needs the account; the books here stay.
       setBookSyncOn(false);
       clearAccountChoice();
-      setState({
-        kind: "signedOut",
-        note: revoked
-          ? undefined
-          : "Signed out here, but Google could not be reached to cancel Readmax's access. You can remove it at myaccount.google.com/permissions.",
-      });
+      setState({ kind: "signedOut", left: true });
     } catch (e) {
       setState({
         kind: "failed",
@@ -120,10 +116,23 @@ export function AccountCategory() {
       case "signedOut":
         return (
           <>
-            {state.note && (
-              <p className="settings-note" role="status">
-                {state.note}
-              </p>
+            {state.left && (
+              <>
+                <p className="settings-note" role="status">
+                  Signed out on this device. Your other devices keep syncing. To
+                  end Readmax's access on all of them, remove it at Google.
+                </p>
+                <button
+                  className="settings-link"
+                  onClick={() =>
+                    void openPermissions().catch((e: unknown) =>
+                      logFailure("ACCOUNT permissions page failed", e),
+                    )
+                  }
+                >
+                  Google permissions
+                </button>
+              </>
             )}
             <button
               className="settings-primary"
