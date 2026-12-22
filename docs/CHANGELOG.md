@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.4 (2026-12-22)
+
 - Settings > Library problems lists what needs fixing in one place: files that could not be opened or imported, missing files, extra copies, and books that may be the same one twice. Each has its own buttons: Try again, Locate, Keep one copy, Keep both, Choose one or Remove. A count shows there and on Settings while there is something to fix. Duplicates and Missing files leave the side menu.
 - A book you already have is no longer added twice, whichever way it comes in: Add books, drag and drop, My files, Catalog, Internet or Open with. Readmax compares the whole files, never the names, says that the book is already in your library, and offers to open it. A new download of such a book is dropped; your older file is never touched.
 - Keep one copy asks which file to keep and compares the files in full before it deletes any. On Windows the others go to the Recycle Bin.
