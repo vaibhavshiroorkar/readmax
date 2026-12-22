@@ -77,14 +77,15 @@
     minmax(0, 1fr) 5.5rem 6rem 8rem
     4.5rem;
   align-items: center;
-  gap: 1rem;
+  gap: var(--row-gap);
   width: 100%;
 }
 
 /* Padded by the rows' icon and gap, so each heading sits on its column. */
 .lib .fm-head {
   box-sizing: border-box;
-  padding: 0 0.65rem 0 3.15rem;
+  padding: 0 var(--row-pad) 0
+    calc(var(--row-pad) + var(--row-icon) + var(--row-gap));
   border-bottom: 1px solid var(--line);
 }
 
@@ -113,10 +114,10 @@
 
 .lib .fm-open {
   grid-template-columns:
-    1.5rem minmax(0, 1fr) 5.5rem 6rem 8rem
+    var(--row-icon) minmax(0, 1fr) 5.5rem 6rem 8rem
     4.5rem;
   min-height: 3.25rem;
-  padding: 0.5rem 0.65rem;
+  padding: 0.5rem var(--row-pad);
   border: 0;
   border-radius: 0.55rem;
   background: none;
@@ -125,7 +126,7 @@
 
 /* The top level: name, then the folder's size. */
 .lib .fm-places .fm-open {
-  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  grid-template-columns: var(--row-icon) minmax(0, 1fr) auto;
 }
 
 /* Room for the options button on every row, so the sizes line up. */
@@ -229,8 +230,7 @@
 
   .lib .fm-open,
   .lib .fm-places .fm-open {
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
-    gap: 0.85rem;
+    grid-template-columns: var(--row-icon) minmax(0, 1fr) auto;
   }
 
   .fm-name > span {

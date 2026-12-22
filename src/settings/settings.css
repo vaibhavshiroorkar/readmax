@@ -2,6 +2,9 @@
    (sheet.css, ReaderScreen.css), which read the --sheet-* colours the
    library defines. */
 .settings {
+  /* Every card's content starts this far in, and so does the heading. */
+  --inset: 1rem;
+
   display: grid;
   /* minmax(0, ...): a grid column otherwise grows to its widest control
      and runs off a phone screen. */
@@ -52,7 +55,7 @@
   align-items: center;
   gap: 1rem;
   min-height: 4rem;
-  padding: 0.6rem 1rem;
+  padding: 0.6rem var(--inset);
   border: 0;
   border-top: 1px solid var(--line);
   background: none;
@@ -210,7 +213,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.9rem;
-  padding: 0.9rem 1rem;
+  padding: 0.9rem var(--inset);
   border: 1px solid var(--line);
   border-radius: 1rem;
 }
@@ -310,7 +313,8 @@
 
 .settings .settings-heading {
   margin: 0;
-  padding-inline: 0.25rem;
+  /* The card's border too. */
+  padding-inline: calc(var(--inset) + 1px);
   color: var(--ink-soft);
   font-size: 0.8rem;
   font-weight: 600;
@@ -319,7 +323,7 @@
 .settings-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: 0 0.875rem;
+  padding: 0 var(--inset);
   border: 1px solid var(--line);
   border-radius: 1rem;
 }
@@ -372,6 +376,8 @@
 .settings-item {
   display: grid;
   gap: 0.25rem;
+  /* Padding included, as in the switch rows, which are buttons. */
+  box-sizing: border-box;
   min-height: 3.5rem;
   align-content: center;
   margin: 0;

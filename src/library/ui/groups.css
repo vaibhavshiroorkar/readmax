@@ -6,7 +6,7 @@
   align-items: center;
   min-width: 0;
   /* The first crumb's text lines up with the title it replaces. */
-  margin-left: -0.15rem;
+  margin-left: -0.4rem;
   font-size: 1.15rem;
 }
 

@@ -141,7 +141,7 @@ export function FoldersView({
                     setDraft({ ...rules, minPdfKb: Number(e.target.value) })
                   }
                 />
-                KB
+                <span>KB</span>
               </label>
               <label>
                 or under
@@ -153,7 +153,7 @@ export function FoldersView({
                     setDraft({ ...rules, minPdfPages: Number(e.target.value) })
                   }
                 />
-                pages
+                <span>pages</span>
               </label>
             </div>
             <div className="rules-actions">

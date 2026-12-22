@@ -25,6 +25,11 @@
   --sheet-ink-2: var(--ink-soft);
   --sheet-line: var(--line);
   --sheet-fill: var(--fill);
+  /* One pair of columns down the page: the search field and My files start
+     their icons and their text at the same two lines. */
+  --row-pad: 0.65rem;
+  --row-icon: 1.5rem;
+  --row-gap: 1rem;
 
   display: grid;
   grid-template-columns: 16rem minmax(0, 1fr);
@@ -60,9 +65,9 @@
 
 /* Controls. The Settings page shows the reader sheets' own controls, so
    these defaults stay out of it, except on Folders, which is a
-   library page shown as a settings category. :where keeps their weight
-   unchanged. */
-.lib button:where(:not(.settings *), .folders *),
+   library page shown as a settings category. A settings switch row used in
+   a sheet stays a row too. :where keeps their weight unchanged. */
+.lib button:where(:not(.settings *, .settings-toggle), .folders *),
 .lib input,
 .lib select,
 .lib textarea {
@@ -70,7 +75,7 @@
   color: inherit;
 }
 
-.lib button:where(:not(.settings *), .folders *),
+.lib button:where(:not(.settings *, .settings-toggle), .folders *),
 .lib select {
   min-height: 2.5rem;
   padding: 0.45rem 1.1rem;
@@ -85,18 +90,18 @@
 }
 
 @media (hover: hover) {
-  .lib button:where(:not(.settings *), .folders *):hover,
+  .lib button:where(:not(.settings *, .settings-toggle), .folders *):hover,
   .lib select:hover {
     background: color-mix(in srgb, var(--raised), var(--ink) 6%);
   }
 }
 
-.lib button:where(:not(.settings *), .folders *):active {
+.lib button:where(:not(.settings *, .settings-toggle), .folders *):active {
   background: color-mix(in srgb, var(--raised), var(--ink) 11%);
   scale: 0.97;
 }
 
-.lib button:where(:not(.settings *), .folders *):disabled {
+.lib button:where(:not(.settings *, .settings-toggle), .folders *):disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -217,7 +222,7 @@
 }
 
 .side-brand {
-  margin: 0 0.6rem 1.25rem;
+  margin: 0 0.9rem 1.25rem;
   font-size: 1.15rem;
   font-weight: 700;
 }
@@ -278,7 +283,7 @@
 }
 
 .side-status {
-  margin: 0.5rem 0.6rem 0;
+  margin: 0.5rem 0.9rem 0;
   color: var(--ink-soft);
   font-size: 0.8rem;
 }
@@ -300,7 +305,7 @@
 .appbar h1 {
   flex: 1 1 auto;
   min-width: 0;
-  margin: 0 0 0 0.25rem;
+  margin: 0;
   overflow: hidden;
   font-size: 1.6rem;
   font-weight: 600;
@@ -311,6 +316,13 @@
 
 .lib .appbar-menu {
   display: none;
+}
+
+/* A button that opens the bar: its icon, not its round edge, starts the
+   line the page below starts on. */
+.appbar > .icon-btn:first-child,
+.appbar > .appbar-menu + .icon-btn {
+  margin-left: -0.75rem;
 }
 
 .lib .add-books {
@@ -332,10 +344,12 @@
   align-items: center;
   gap: 0.5rem;
   max-width: 37rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
-.library-tools .search-field {
+/* .lib .search-field below has a margin of its own, which would lift the
+   field off the button beside it. */
+.lib .library-tools .search-field {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
@@ -399,14 +413,18 @@
 .lib .search-field {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--row-gap);
   max-width: 34rem;
   min-height: 3rem;
   margin-bottom: 0.85rem;
-  padding: 0 1rem;
+  padding: 0 1rem 0 var(--row-pad);
   border-radius: 1.5rem;
   background: var(--fill);
   color: var(--ink-soft);
+}
+
+.search-field .icon {
+  margin-right: calc(var(--row-icon) - 20px);
 }
 
 .lib .search-field input {
@@ -671,8 +689,10 @@
   }
 }
 
+/* Its word, not its round edge, ends where the panel's content does. */
 .lib .details-close {
   float: right;
+  margin: -0.6rem -1.1rem 0 0;
   border: 0;
   background: none;
   color: var(--ink-soft);
@@ -911,7 +931,8 @@
 }
 
 .lib .rules-numbers input {
-  width: 5rem;
+  box-sizing: border-box;
+  width: 5.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -997,7 +1018,20 @@
   }
 
   .lib {
+    --row-gap: 0.85rem;
+
     grid-template-columns: 1fr;
+  }
+
+  /* On its own line each: the boxes and their units line up. */
+  .rules-numbers {
+    gap: 0.5rem;
+  }
+
+  .rules-numbers label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 2.75rem;
+    width: 100%;
   }
 
   .side {
@@ -1049,7 +1083,16 @@
 
   .appbar {
     min-height: 3.5rem;
-    margin: 0 -0.5rem 0.25rem;
+    margin: 0 -0.5rem 0.25rem 0;
+  }
+
+  /* The menu button stands over the search field's icon. */
+  .appbar > .icon-btn:first-child {
+    margin-left: -0.25rem;
+  }
+
+  .appbar > .appbar-menu + .icon-btn {
+    margin-left: 0;
   }
 
   .appbar h1 {

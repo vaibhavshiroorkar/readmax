@@ -23,7 +23,10 @@
   /* --drag follows a finger pulling the sheet down. */
   translate: -50% var(--drag, 0px);
   transition: translate 0.25s cubic-bezier(0.32, 0.72, 0, 1);
-  padding: 0 1.25rem 1.5rem;
+  --sheet-pad: 1.25rem;
+  /* How far a row's highlight reaches past the text. */
+  --sheet-row-pad: 0.75rem;
+  padding: 0 var(--sheet-pad) 1.5rem;
   border-radius: 1.75rem 1.75rem 0 0;
   background: var(--sheet-bg, #fff);
   color: var(--sheet-ink, #121212);
@@ -92,8 +95,12 @@
   font-weight: 600;
 }
 
+/* As wide as the sheet, so a row's highlight can reach past the text
+   without being cut off. */
 .sheet-body {
   min-height: 0;
+  margin-inline: calc(-1 * var(--sheet-pad));
+  padding-inline: var(--sheet-pad);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -143,9 +150,11 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  width: 100%;
+  /* The row's icon starts under the sheet's title. */
+  width: calc(100% + 2 * var(--sheet-row-pad));
   min-height: 3.25rem;
-  padding: 0 0.75rem;
+  margin-inline: calc(-1 * var(--sheet-row-pad));
+  padding: 0 var(--sheet-row-pad);
   border: 0;
   border-radius: 1rem;
   background: none;

@@ -83,9 +83,11 @@ export function LibraryToolbar({
             on={lv.showProgress}
             onChange={lv.setShowProgress}
           />
-          <button className="primary" onClick={() => setOptionsOpen(false)}>
-            Done
-          </button>
+          <div className="sheet-actions">
+            <button className="primary" onClick={() => setOptionsOpen(false)}>
+              Done
+            </button>
+          </div>
         </Sheet>
       )}
     </>
