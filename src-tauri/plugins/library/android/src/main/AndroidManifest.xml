@@ -6,7 +6,9 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Book sync waits for Wi-Fi: ConnectivityManager.isActiveNetworkMetered. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Uploads finish with Readmax closed (UploadJob.kt). -->
+    <!-- Uploads finish with Readmax closed (UploadJob.kt), after a restart of
+         the phone too. Android grants this without asking. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application>
         <service
             android:name="com.readmax.library.UploadJob"

@@ -38,6 +38,7 @@ object UploadQueue {
         val job = JobInfo.Builder(JOB_ID, ComponentName(context, UploadJob::class.java))
             .setRequiredNetworkType(network)
             .setBackoffCriteria(RETRY_MS, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
+            .setPersisted(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) job.setRequiresBatteryNotLow(true)
         if (jobs(context).schedule(job.build()) != JobScheduler.RESULT_SUCCESS)
             throw IllegalStateException("Android refused the upload job")
