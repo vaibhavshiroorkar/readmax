@@ -12,6 +12,11 @@ import type { Theme } from "../settings/themes";
 import type { FontFile } from "../settings/userFonts";
 import { reducedMotion } from "../../ui/presence";
 
+/** The CSS each open book was last given. */
+const sentCss = new WeakMap<FoliateView["renderer"], string>();
+
+/** Sends only what changed: foliate lays the book out again for every
+ *  attribute and stylesheet it is given, even one equal to the last. */
 export function applySettings(
   view: FoliateView,
   settings: ReaderSettings,
@@ -25,11 +30,13 @@ export function applySettings(
   for (const name of OPTIONAL_ATTRIBUTES)
     if (!(name in attrs)) view.renderer.removeAttribute(name);
   for (const [name, value] of Object.entries(attrs))
-    view.renderer.setAttribute(name, value);
-  if (!view.isFixedLayout)
-    view.renderer.setStyles?.(
-      bookCss(settings, window.location.origin, userFonts),
-    );
+    if (view.renderer.getAttribute(name) !== value)
+      view.renderer.setAttribute(name, value);
+  if (view.isFixedLayout) return;
+  const css = bookCss(settings, window.location.origin, userFonts);
+  if (sentCss.get(view.renderer) === css) return;
+  sentCss.set(view.renderer, css);
+  view.renderer.setStyles?.(css);
 }
 
 /** CSS variables for the reader's bars and sheets in this theme. */

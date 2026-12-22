@@ -58,10 +58,13 @@ html.reading {
 }
 
 /* An e-ink panel shows motion as a smear, so nothing moves. JS motion
-   (usePresence, page slides) checks the same class through reducedMotion(). */
+   (usePresence, page slides) checks the same class through reducedMotion().
+   No time to run, not "animation: none": CSS plays an animation again when
+   its name comes back, so leaving e-ink mode would replay every opening. */
 html.eink *,
 html.eink *::before,
 html.eink *::after {
-  animation: none !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
   transition: none !important;
 }
