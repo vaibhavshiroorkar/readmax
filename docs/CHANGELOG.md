@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.52 (2026-12-22)
+
 - Footnotes open in a sheet in more books: EPUB 3 endnotes and rearnotes, and older books whose note sits in an aside, a notes list or a short paragraph that links back. Go to note opens the note where the book keeps it. Footnotes the book prints inside the chapter are hidden, as they open on a tap.
 
 ## 0.4.51 (2026-12-22)
