@@ -64,6 +64,17 @@ function splitTag(key: string): SyncTag {
   return { hash: rest.slice(0, cut), tag: rest.slice(cut + 1) };
 }
 
+/** The book and the group (as its own key) that `key` belongs to. */
+export function keyParts(key: string): { group?: string; book?: string } {
+  if (key.startsWith(MEMBER)) {
+    const { group, hash } = splitMember(key);
+    return { group: GROUP + group, book: hash };
+  }
+  if (key.startsWith(TAG)) return { book: splitTag(key).hash };
+  if (key.startsWith(TITLE)) return { book: key.slice(TITLE.length) };
+  return {};
+}
+
 export function isOrganizationKey(key: string): boolean {
   return [GROUP, MEMBER, TAG, TITLE].some((p) => key.startsWith(p));
 }

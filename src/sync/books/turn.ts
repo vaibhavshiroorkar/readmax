@@ -4,6 +4,11 @@ import type { LibraryEntry } from "./libraryFile";
 import type { DriveBook, LocalBook, LocalDeleted } from "./plan";
 import { newestEntries } from "./libraryFile";
 
+/** Hash -> the time of the list entry this device's copy counts as. */
+export const ORIGINS_KEY = "readmax.books.origins";
+/** Deletes that stay on this device. */
+export const HELD_KEY = "readmax.books.heldDeletes";
+
 /** Hash -> time of each delete that stays on this device. */
 export type Held = Record<string, number>;
 

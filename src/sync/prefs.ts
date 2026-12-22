@@ -97,6 +97,12 @@ export function isPrefKey(key: string): boolean {
   );
 }
 
+/** A choice each device always has some value for, unlike a site or a
+ *  catalog the user added. */
+export function isPlainSetting(key: string): boolean {
+  return key.startsWith(READER) || key in STRINGS || key.startsWith(ORDER);
+}
+
 /** Puts a list in step with the changes for keys under `prefix`: removed
  *  items leave, changed ones update in place, new ones go at the end. */
 function patchList<T extends { id: string }>(

@@ -23,6 +23,7 @@ import {
 } from "../library/placesStore";
 import { uploadNote } from "./books/uploadHold";
 import { syncHeld } from "./hold";
+import { readKeptOut } from "./keptOut";
 import { syncPlaces } from "./placesSync";
 import { syncSettings, type SettingsDeps } from "./settingsSync";
 import { movedTo } from "./switchAccount";
@@ -141,7 +142,11 @@ export function errorText(e: unknown): string {
 }
 
 const deps = {
-  ownPositions: () => invoke<OwnPosition[]>("sync_own_positions"),
+  async ownPositions() {
+    const own = await invoke<OwnPosition[]>("sync_own_positions");
+    const apart = new Set(readKeptOut(localStorage).here.books);
+    return own.filter((p) => !apart.has(p.hash));
+  },
   apply: (positions: SyncedPosition[]) =>
     invoke<string[]>("sync_apply_positions", { positions }),
   kind: SELF_KIND,
@@ -166,7 +171,7 @@ async function syncOwnPlaces(token: string, account: Account) {
 }
 
 /** Settings, groups, tags and book order (settingsSync.ts). */
-const settings: SettingsDeps = {
+export const localSettings: SettingsDeps = {
   async snapshot() {
     const state = await invoke<OrganizationState>("sync_library_state");
     return {
@@ -188,7 +193,7 @@ async function syncOwnSettings(token: string, account: Account) {
     device: deviceId(),
     kind: SELF_KIND,
     storage: localStorage,
-    settings,
+    settings: localSettings,
   });
   if (!changed.length) return;
   if (touches(changed, "look")) reloadLook();
@@ -261,6 +266,11 @@ async function runOnce() {
   } finally {
     setStatus({ running: false });
   }
+}
+
+/** Waits for a run under way, also with sync turned off since. */
+export function syncIdle(): Promise<void> {
+  return running ?? Promise.resolve();
 }
 
 /** Pulls and pushes now. Resolves when done; never rejects. */

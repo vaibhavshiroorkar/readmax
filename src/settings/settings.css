@@ -603,3 +603,113 @@
   box-sizing: border-box;
   padding-block: 0.5rem;
 }
+
+/* Account: a row that does something, inside the account's card. */
+.account-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding: 0.6rem 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.account-row > span,
+.library-choice-option > span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.account-row small,
+.account-row .icon,
+.library-choice small,
+.library-choice > p {
+  color: var(--ink-soft);
+}
+
+.account-row small,
+.library-choice small {
+  font-size: 0.85rem;
+}
+
+/* Account: whose library to use (LibraryChoice.tsx). */
+.library-choice > h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.library-choice > p {
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.library-choice > .settings-section {
+  margin-top: 1rem;
+}
+
+.library-choice-counts {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.85rem 0;
+}
+
+.library-choice-counts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+
+.library-choice-counts dt {
+  overflow-wrap: anywhere;
+}
+
+.library-choice-counts dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.library-choice-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.85rem 0;
+  cursor: pointer;
+}
+
+.library-choice-option + .library-choice-option {
+  border-top: 1px solid var(--line);
+}
+
+.library-choice-option > input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--accent);
+}
+
+.library-choice-option em {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.library-choice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.library-choice-actions > button {
+  margin: 0;
+}

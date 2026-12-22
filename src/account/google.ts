@@ -19,6 +19,17 @@ function rememberedAccount(): string | null {
   return localStorage.getItem(ACCOUNT_KEY);
 }
 
+/** Android: a grant from an earlier install still stands, but nobody signed
+ *  in here, so nobody chose whose library to use. Versions before 0.4.51
+ *  named no account; those that synced go on. */
+function neverJoined(): boolean {
+  return (
+    rememberedAccount() === null &&
+    localStorage.getItem("readmax.sync.lastSynced") === null &&
+    localStorage.getItem("readmax.books.lastSynced") === null
+  );
+}
+
 /** Android: the account in use by email; null lets Play services choose. */
 export function accountInUse(): string | null {
   return rememberedAccount() || null;
@@ -47,7 +58,7 @@ export interface TokenFor {
  *  Windows has one sign-in for both scopes; Android asks per call. */
 export async function accessToken(want: TokenFor = {}): Promise<string | null> {
   if (isAndroid) {
-    if (rememberedAccount() === SIGNED_OUT) return null;
+    if (rememberedAccount() === SIGNED_OUT || neverJoined()) return null;
     const { accessToken } = await invoke<{ accessToken: string | null }>(
       "plugin:library|google_authorize",
       {
@@ -78,20 +89,13 @@ async function pickOnAndroid(books: boolean) {
 }
 
 /** Windows opens the browser and waits for it; Android shows Google's own
- *  account and consent screens. `pick`: a fresh sign-in, for any account;
- *  without it, more permission for the one in use. */
-export async function signIn(
-  want: TokenFor & { pick?: boolean } = {},
-): Promise<void> {
+ *  consent screen. More permission for the account in use; `beginSwitch`
+ *  signs in to one. */
+export async function signIn(want: TokenFor = {}): Promise<void> {
   const books = want.books ?? false;
   if (isAndroid) {
-    const account = rememberedAccount();
-    if (account === SIGNED_OUT || (want.pick && account !== null)) {
-      rememberAccount((await pickOnAndroid(books)).account);
-      return;
-    }
     await invoke("plugin:library|google_authorize", {
-      args: { interactive: true, books, account },
+      args: { interactive: true, books, account: rememberedAccount() },
     });
     return;
   }
@@ -127,7 +131,7 @@ let held: string | null = null;
 
 /** Shows Google's account picker and signs the chosen account in, held
  *  apart: every other call keeps using the account in use (`current`, its
- *  email). Returns the chosen account's access token. Book sync's folder is
+ *  email; null when signing in: none). Returns the chosen account's access token. Book sync's folder is
  *  asked for too, as at first sign-in.
  *
  *  Neither commit nor cancel revokes anything: Google may end a revoked
@@ -135,9 +139,8 @@ let held: string | null = null;
  *  syncing with it. */
 export async function beginSwitch(current: string | null): Promise<string> {
   if (!isAndroid) return invoke<string>("account_switch_begin");
-  if (!current) throw new Error("Google did not say which account is in use.");
-  // Pin the account in use before another one is granted.
-  if (!rememberedAccount()) rememberAccount(current);
+  // Pin the account in use, or none, before another one is granted.
+  if (!rememberedAccount()) rememberAccount(current ?? SIGNED_OUT);
   const { account, token } = await pickOnAndroid(true);
   held = account;
   return token;

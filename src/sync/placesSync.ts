@@ -18,6 +18,7 @@ import {
 } from "./direction";
 import type { DriveFile } from "./drive";
 import { digest } from "./engine";
+import { joinedAt, settleKept, type KeptOut } from "./keptOut";
 
 export interface PlacesDrive {
   listFiles(token: string, prefix: string): Promise<DriveFile[]>;
@@ -79,10 +80,35 @@ export async function syncPlaces(deps: PlacesSyncDeps): Promise<void> {
   const remote =
     receives(deps.direction) || last ? await pull(deps, listed, mine) : [];
   if (last) deps.apply([await undeleted(deps, listed, mine, last, remote)]);
+  const taken = receives(deps.direction) ? remote : [];
+  const kept = settle(deps, taken);
+  const apart = new Set([...kept.here.places, ...kept.there.places]);
+  // Deletes from before the join do not act here (keptOut.ts).
+  const at = joinedAt(deps.storage);
+  if (at) {
+    const old = taken.map((l) =>
+      l.filter((p) => p.deleted && p.updatedAt <= at),
+    );
+    deps.apply([revivedPlaces(deps.apply([]), mergePlaces([], ...old))]);
+  }
   // Run even with nothing to take: it returns this device's own list.
-  const own = deps.apply(receives(deps.direction) ? remote : []);
+  const own = deps
+    .apply(taken.map((l) => l.filter((p) => !apart.has(p.id))))
+    .filter((p) => !kept.here.places.includes(p.id));
   keepDirection(deps.storage, DIRECTION_KEY, deps.direction);
   if (sends(deps.direction)) await push(deps, listed, mine, own);
+}
+
+/** What still stays apart, now that both sides may have a place. */
+function settle(deps: PlacesSyncDeps, remote: Place[][]): KeptOut {
+  const live = (places: Place[]) =>
+    new Set(places.filter((p) => !p.deleted).map((p) => p.id));
+  const here = live(deps.apply([]));
+  const there = live(mergePlaces([], ...remote));
+  return settleKept(deps.storage, "places", {
+    here: (id) => here.has(id),
+    there: (id) => there.has(id),
+  });
 }
 
 /** The places that a change of direction must not delete. */

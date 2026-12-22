@@ -13,6 +13,7 @@ import {
 } from "./direction";
 import type { DriveFile } from "./drive";
 import { deviceKinds, digest, KINDS_KEY } from "./engine";
+import { joinedAt, settleKept, withoutKeys } from "./keptOut";
 import {
   changes,
   merge,
@@ -59,9 +60,9 @@ export interface SettingsSyncDeps {
 }
 
 const CACHE_KEY = "readmax.sync.settingsFiles";
-const REGISTERS_KEY = "readmax.sync.registers";
+export const REGISTERS_KEY = "readmax.sync.registers";
 /** What this device held right after the last sync (registers.ts, stamp). */
-const SEEN_KEY = "readmax.sync.seen";
+export const SEEN_KEY = "readmax.sync.seen";
 const PUSHED_KEY = "readmax.sync.settingsPushed";
 const DIRECTION_KEY = "readmax.sync.settingsDirection";
 
@@ -128,6 +129,15 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   }
 
   const before = await settings.snapshot();
+  const theirs = merge(
+    {},
+    others.map((f) => f.registers),
+  );
+  const kept = settleKept(storage, "keys", {
+    here: (key) => key in before.snap,
+    there: (key) => key in theirs && theirs[key].v !== null,
+  });
+  const taken = withoutKeys(theirs, kept.here, kept.there);
   const prevRaw = loadJson(storage, REGISTERS_KEY);
   const prev = prevRaw ? parseRegisters(prevRaw) : null;
   const seen = loadJson(storage, SEEN_KEY) as Snapshot | null;
@@ -136,7 +146,8 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   const firstAt = others.length ? 0 : now;
   const own = stamp(prev, seen, before.snap, now, before.known, firstAt);
   const merged = merge(own, [
-    ...others.map((f) => f.registers),
+    taken,
+    revived(own, removedBy(others, joinedAt(storage))),
     last ? await unremoved(deps, listed, last, own, pulled) : {},
   ]);
   const c = changes(merged, before.snap, before.known);
@@ -148,8 +159,24 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   storage.setItem(REGISTERS_KEY, JSON.stringify(merged));
   storage.setItem(SEEN_KEY, JSON.stringify(after.snap));
   keepDirection(storage, DIRECTION_KEY, deps.direction);
-  if (sends(deps.direction)) await push(deps, listed, merged);
+  if (sends(deps.direction))
+    await push(deps, listed, withoutKeys(merged, kept.here));
   return diffKeys(before.snap, after.snap);
+}
+
+/** Removals up to `at`, the join: made before the two sides met. */
+function removedBy(files: SettingsFile[], at: number): Registers {
+  if (!at) return {};
+  return merge(
+    {},
+    files.map((f) =>
+      Object.fromEntries(
+        Object.entries(f.registers).filter(
+          ([, r]) => r.v === null && r.at <= at,
+        ),
+      ),
+    ),
+  );
 }
 
 /** The groups and tags that a change of direction must not remove. */

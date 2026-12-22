@@ -7,8 +7,10 @@ import {
   orderPlaceGroups,
   type Place,
 } from "../library/places";
-import type { DriveFile } from "./drive";
+import { readKeptOut } from "./keptOut";
 import { syncPlaces } from "./placesSync";
+import { memoryDrive, memoryStorage, twoAccounts } from "./testing/memoryDrive";
+import type { Choice, LocalLibrary } from "./join";
 import {
   ACCOUNT_CACHE_KEYS,
   carryFiles,
@@ -20,113 +22,71 @@ import {
   type SwitchDeps,
 } from "./switchAccount";
 
-type Stored = DriveFile & { body: string };
-
-/** One account's app-data folder, in memory. */
-function memoryDrive(initial: Record<string, string> = {}) {
-  const files = new Map<string, Stored>();
-  let tick = 0;
-  const add = (name: string, body: string) => {
-    const id = `${name}#${++tick}`;
-    files.set(id, {
-      id,
-      name,
-      body,
-      modifiedTime: new Date(tick).toISOString(),
-    });
-    return id;
-  };
-  for (const [name, body] of Object.entries(initial)) add(name, body);
-  return {
-    files,
-    names: () => [...files.values()].map((f) => f.name).sort(),
-    body: (name: string) =>
-      [...files.values()].find((f) => f.name === name)?.body,
-    store: {
-      listAll: vi.fn(async () =>
-        [...files.values()].map(({ id, name, modifiedTime }) => ({
-          id,
-          name,
-          modifiedTime,
-        })),
-      ),
-      download: vi.fn(async (_t: string, id: string) => files.get(id)!.body),
-      create: vi.fn(async (_t: string, name: string, body: string) =>
-        add(name, body),
-      ),
-      update: vi.fn(async (_t: string, id: string, body: string) => {
-        files.set(id, { ...files.get(id)!, body });
-      }),
-      remove: vi.fn(async (_t: string, id: string) => {
-        files.delete(id);
-      }),
-    },
-  };
-}
-
-/** Two accounts behind one store: the token says which one a call uses. */
-function twoAccounts(
-  oldFiles: Record<string, string>,
-  newFiles: Record<string, string> = {},
-) {
-  const old = memoryDrive(oldFiles);
-  const fresh = memoryDrive(newFiles);
-  const pick = (t: string) => (t === "old-token" ? old : fresh).store;
-  const store = {
-    listAll: (t: string) => pick(t).listAll(),
-    download: (t: string, id: string) => pick(t).download(t, id),
-    create: (t: string, n: string, b: string) => pick(t).create(t, n, b),
-    update: (t: string, id: string, b: string) => pick(t).update(t, id, b),
-    remove: (t: string, id: string) => pick(t).remove(t, id),
-  };
-  return { old, fresh, store };
-}
-
-function memoryStorage(values: Record<string, string> = {}) {
-  const map = new Map(Object.entries(values));
-  return {
-    map,
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => void map.set(k, v),
-    removeItem: (k: string) => void map.delete(k),
-  };
-}
+const NOTHING: LocalLibrary = {
+  books: [],
+  deleted: [],
+  snap: {},
+  known: () => true,
+  places: [],
+};
+const book = (hash: string) => ({
+  hash,
+  title: hash,
+  author: null,
+  format: "epub",
+  size: 1,
+  name: hash,
+  addedAt: 5,
+});
+const WITH_BOOKS = { ...NOTHING, books: [book("a"), book("both")] };
 
 function deps(
   accounts: ReturnType<typeof twoAccounts>,
   patch: Partial<SwitchDeps> = {},
-): SwitchDeps & {
-  begin: ReturnType<typeof vi.fn>;
-  commit: ReturnType<typeof vi.fn>;
-  cancel: ReturnType<typeof vi.fn>;
-} {
+) {
   const base = {
     store: accounts.store,
     device: "pc",
     storage: memoryStorage(),
     now: () => 1000,
-    oldToken: async () => "old-token",
+    oldToken: async () => "old-token" as string | null,
     whoAmI: async (t: string) =>
       t === "old-token" ? "old@example.com" : "new@example.com",
     begin: vi.fn(async () => "new-token"),
     commit: vi.fn(async () => {}),
     cancel: vi.fn(async () => {}),
-    confirmMerge: vi.fn(async () => true),
+    local: async () => WITH_BOOKS,
+    driveBooks: async () => [],
+    setPlaces: vi.fn(),
+    choose: vi.fn(async (): Promise<Choice | null> => "combine"),
   };
-  return { ...base, ...patch } as never;
+  return { ...base, ...patch } as typeof base;
 }
+const signedOut = { oldToken: async () => null };
+
+const library = (device: string, ...hashes: string[]) =>
+  JSON.stringify({
+    version: 1,
+    device,
+    books: hashes.map((hash) => ({ hash, at: 5, deleted: false })),
+  });
+const places = (...list: object[]) =>
+  JSON.stringify({ version: 1, device: "x", places: list });
+const settings = (registers: object) =>
+  JSON.stringify({ version: 1, device: "x", kind: "android", registers });
 
 const OLD = {
   "positions-pc.json": "pc positions",
-  "settings-pc.json": "pc settings",
+  "settings-pc.json": settings({}),
   "positions-phone.json": "phone positions",
-  "library-phone.json": "phone library",
-  "places-phone.json": "phone places",
-  "settings-phone.json": "phone settings",
+  "library-phone.json": library("phone", "p"),
+  "places-phone.json": places(),
+  "settings-phone.json": settings({ look: { v: "dark", at: 3 } }),
   "device-phone.json": "phone name",
   "names.json": "names",
   "direction.json": '{"version":1,"main":"pc"}',
 };
+const TABLET = { "library-tablet.json": library("tablet", "both", "t") };
 
 describe("which files ride along", () => {
   it("takes the other devices' files and the account files, not this device's", () => {
@@ -142,7 +102,6 @@ describe("which files ride along", () => {
         .sort(),
     ).toEqual([
       "device-phone.json",
-      "direction.json",
       "library-phone.json",
       "names.json",
       "places-phone.json",
@@ -208,27 +167,29 @@ describe("switching", () => {
   it("moves to an empty account without asking", async () => {
     const accounts = twoAccounts(OLD);
     const d = deps(accounts);
-    const result = await switchAccount(d);
-    expect(result).toEqual({
-      kind: "switched",
+    expect(await switchAccount(d)).toEqual({
+      kind: "joined",
       from: "old@example.com",
       to: "new@example.com",
-      merged: false,
+      choice: "mine",
+      why: "emptyAccount",
     });
-    expect(d.confirmMerge).not.toHaveBeenCalled();
+    expect(d.choose).not.toHaveBeenCalled();
     expect(d.commit).toHaveBeenCalledOnce();
     expect(d.cancel).not.toHaveBeenCalled();
     // The phone's files came along; this device's own come from its sync.
+    // Directions belong to the account and stay.
     expect(accounts.fresh.names()).toEqual([
       "device-phone.json",
-      "direction.json",
       "library-phone.json",
       "names.json",
       "places-phone.json",
       "positions-phone.json",
       "settings-phone.json",
     ]);
-    expect(accounts.fresh.body("library-phone.json")).toBe("phone library");
+    expect(accounts.fresh.body("library-phone.json")).toBe(
+      OLD["library-phone.json"],
+    );
     // The old account keeps everything, plus a pointer to the new one.
     expect(parseMoved(accounts.old.body("moved.json")!)).toEqual({
       to: "new@example.com",
@@ -237,40 +198,94 @@ describe("switching", () => {
     expect(accounts.old.names()).toHaveLength(Object.keys(OLD).length + 1);
   });
 
-  it("clears the caches once the new account is in use", async () => {
+  it("copies no delete along, and skips a file it cannot read", async () => {
+    const live = addPlace([], "Kept", 1)[0];
+    const accounts = twoAccounts({
+      "library-phone.json": JSON.stringify({
+        version: 1,
+        device: "phone",
+        books: [
+          { hash: "t", at: 900, deleted: true },
+          { hash: "p", at: 5, deleted: false },
+        ],
+      }),
+      "places-phone.json": places(live, { ...live, id: "x", deleted: true }),
+      "settings-phone.json": settings({
+        "group.a": { v: null, at: 900 },
+        look: { v: "dark", at: 3 },
+      }),
+      "settings-later.json": '{"version":9}',
+    });
+    await switchAccount(deps(accounts));
+    const at = (name: string) => JSON.parse(accounts.fresh.body(name)!);
+    expect(at("library-phone.json").books).toEqual([
+      { hash: "p", at: 5, deleted: false },
+    ]);
+    expect(at("places-phone.json").places).toHaveLength(1);
+    expect(at("settings-phone.json").registers).toEqual({
+      look: { v: "dark", at: 3 },
+    });
+    expect(accounts.fresh.names()).not.toContain("settings-later.json");
+  });
+
+  it("clears the caches before the new account is in use", async () => {
     const accounts = twoAccounts(OLD);
-    const storage = memoryStorage({ "readmax.sync.pushed": "1" });
-    await switchAccount(deps(accounts, { storage }));
-    expect(storage.getItem("readmax.sync.pushed")).toBeNull();
+    const storage = memoryStorage({
+      "readmax.sync.pushed": "1",
+      "readmax.books.direction": "receive",
+    });
+    const commit = vi.fn(async () => {
+      expect(storage.getItem("readmax.sync.pushed")).toBeNull();
+      expect(storage.getItem("readmax.books.direction")).toBeNull();
+    });
+    await switchAccount(deps(accounts, { storage, commit }));
+    expect(commit).toHaveBeenCalledOnce();
   });
 
-  it("asks before merging into a library, and keeps that account's files", async () => {
-    const accounts = twoAccounts(OLD, {
-      "library-tablet.json": "tablet library",
-      "names.json": "new names",
-    });
+  it("asks when both hold a library, and keeps that account's files", async () => {
+    const accounts = twoAccounts(OLD, { ...TABLET, "names.json": "new names" });
     const d = deps(accounts);
-    const result = await switchAccount(d);
-    expect(d.confirmMerge).toHaveBeenCalledWith("new@example.com", 1);
-    expect(result).toMatchObject({ kind: "switched", merged: true });
+    expect(await switchAccount(d)).toMatchObject({
+      kind: "joined",
+      choice: "combine",
+      why: "asked",
+    });
+    expect(d.choose).toHaveBeenCalledWith({
+      email: "new@example.com",
+      here: 2,
+      there: 2,
+      both: 1,
+      devices: 1,
+      choices: ["combine", "mine", "theirs"],
+    });
     expect(accounts.fresh.body("names.json")).toBe("new names");
-    expect(accounts.fresh.body("library-tablet.json")).toBe("tablet library");
-    expect(accounts.fresh.body("library-phone.json")).toBe("phone library");
+    expect(accounts.fresh.body("library-tablet.json")).toBe(
+      TABLET["library-tablet.json"],
+    );
+    expect(accounts.fresh.names()).toContain("library-phone.json");
   });
 
-  it("changes nothing in either account when the merge is refused", async () => {
-    const accounts = twoAccounts(OLD, { "library-tablet.json": "t" });
+  it("copies nothing, and leaves no marker, for The account's library", async () => {
+    const accounts = twoAccounts(OLD, TABLET);
+    const storage = memoryStorage();
+    const choose = vi.fn(async (): Promise<Choice> => "theirs");
+    await switchAccount(deps(accounts, { storage, choose }));
+    expect(accounts.fresh.names()).toEqual(["library-tablet.json"]);
+    expect(accounts.old.names()).toEqual(Object.keys(OLD).sort());
+    expect(readKeptOut(storage).here.books).toEqual(["a"]);
+  });
+
+  it("changes nothing anywhere when the question is cancelled", async () => {
+    const accounts = twoAccounts(OLD, TABLET);
     const storage = memoryStorage({ "readmax.sync.pushed": "1" });
-    const d = deps(accounts, {
-      storage,
-      confirmMerge: vi.fn(async () => false),
-    });
+    const d = deps(accounts, { storage, choose: vi.fn(async () => null) });
     expect(await switchAccount(d)).toEqual({ kind: "cancelled" });
     expect(d.cancel).toHaveBeenCalledOnce();
     expect(d.commit).not.toHaveBeenCalled();
+    expect(d.setPlaces).not.toHaveBeenCalled();
     expect(accounts.old.names()).toEqual(Object.keys(OLD).sort());
     expect(accounts.fresh.names()).toEqual(["library-tablet.json"]);
-    expect(storage.getItem("readmax.sync.pushed")).toBe("1");
+    expect([...storage.map]).toEqual([["readmax.sync.pushed", "1"]]);
   });
 
   it("refuses the account already in use", async () => {
@@ -308,9 +323,15 @@ describe("switching", () => {
     expect(d.commit).not.toHaveBeenCalled();
   });
 
-  it("takes the marker back when the new account cannot be saved", async () => {
-    const accounts = twoAccounts(OLD);
+  it("takes everything back when the new account cannot be saved", async () => {
+    const accounts = twoAccounts(OLD, TABLET);
+    const before = {
+      "readmax.sync.registers": "{}",
+      "readmax.books.direction": "receive",
+    };
+    const storage = memoryStorage(before);
     const d = deps(accounts, {
+      storage,
       commit: vi.fn(async () => {
         throw new Error("Credential Manager");
       }),
@@ -318,13 +339,8 @@ describe("switching", () => {
     await expect(switchAccount(d)).rejects.toThrow("Credential Manager");
     expect(d.cancel).toHaveBeenCalledOnce();
     expect(accounts.old.names()).not.toContain("moved.json");
-  });
-
-  it("does nothing when this device is signed out", async () => {
-    const accounts = twoAccounts(OLD);
-    const d = deps(accounts, { oldToken: async () => null });
-    expect(await switchAccount(d)).toEqual({ kind: "signedOut" });
-    expect(d.begin).not.toHaveBeenCalled();
+    expect(Object.fromEntries(storage.map)).toEqual(before);
+    expect(d.setPlaces).toHaveBeenLastCalledWith(WITH_BOOKS.places);
   });
 
   it("leaves everything when the account picker is closed", async () => {
@@ -341,36 +357,33 @@ describe("switching", () => {
 
   it("asks even when only this device kept a library there", async () => {
     const accounts = twoAccounts(OLD, { "positions-pc.json": "mine" });
-    const d = deps(accounts, { confirmMerge: vi.fn(async () => false) });
+    const d = deps(accounts, { choose: vi.fn(async () => null) });
     expect(await switchAccount(d)).toEqual({ kind: "cancelled" });
-    expect(d.confirmMerge).toHaveBeenCalledWith("new@example.com", 1);
+    expect(d.choose).toHaveBeenCalledOnce();
   });
 
-  it("leaves a rule behind that would stop this device from sending", async () => {
-    const accounts = twoAccounts({
-      ...OLD,
-      "direction.json": '{"version":1,"main":"phone"}',
+  it.each([
+    ["receive", "theirs"],
+    ["send", "mine"],
+  ])("offers what a device set to %s there can do", async (rule, only) => {
+    const accounts = twoAccounts(OLD, {
+      ...TABLET,
+      "direction.json": JSON.stringify({ version: 2, devices: { pc: rule } }),
     });
-    await switchAccount(deps(accounts));
-    expect(accounts.fresh.names()).not.toContain("direction.json");
+    const d = deps(accounts, { choose: vi.fn(async () => null) });
+    await switchAccount(d);
+    expect(d.choose).toHaveBeenCalledWith(
+      expect.objectContaining({ choices: [only] }),
+    );
   });
 
-  it("does not carry its directions into a library it joins", async () => {
-    const accounts = twoAccounts(OLD, { "library-tablet.json": "tablet" });
-    await switchAccount(deps(accounts));
-    expect(accounts.fresh.names()).not.toContain("direction.json");
-  });
-
-  it("refuses an account where this device only gets", async () => {
-    const files = {
-      "library-tablet.json": "tablet",
-      "direction.json": '{"version":1,"main":"tablet"}',
-    };
-    const accounts = twoAccounts(OLD, files);
+  it("refuses an empty account where this device only gets", async () => {
+    const accounts = twoAccounts(OLD, {
+      "direction.json": '{"version":2,"devices":{"pc":"receive"}}',
+    });
     const d = deps(accounts);
     await expect(switchAccount(d)).rejects.toThrow("Get only");
     expect(d.commit).not.toHaveBeenCalled();
-    expect(accounts.fresh.names()).toEqual(Object.keys(files).sort());
     expect(accounts.old.names()).toEqual(Object.keys(OLD).sort());
   });
 
@@ -436,5 +449,79 @@ describe("switching", () => {
     expect(onNew).toEqual([...pc, ...phone]);
     expect(onNew[0].order).toEqual({ "": ["2", "1"], a: ["y", "x"] });
     expect(onNew[0].folders.map((f) => f.path)).toEqual(["B", "A"]);
+  });
+});
+
+describe("signing in", () => {
+  it("saves this library to an empty account", async () => {
+    const accounts = twoAccounts(OLD);
+    const d = deps(accounts, signedOut);
+    expect(await switchAccount(d)).toEqual({
+      kind: "joined",
+      from: null,
+      to: "new@example.com",
+      choice: "mine",
+      why: "emptyAccount",
+    });
+    expect(d.begin).toHaveBeenCalledWith(null);
+    // Nothing is known of another account, so none is touched.
+    expect(accounts.old.names()).toEqual(Object.keys(OLD).sort());
+    expect(accounts.fresh.names()).toEqual([]);
+  });
+
+  it("takes the account's library on an empty device, keeping none apart", async () => {
+    const accounts = twoAccounts({}, TABLET);
+    const storage = memoryStorage();
+    const local = async () => ({ ...NOTHING, snap: { look: "dark" } });
+    const d = deps(accounts, { ...signedOut, storage, local });
+    expect(await switchAccount(d)).toMatchObject({
+      choice: "theirs",
+      why: "emptyDevice",
+    });
+    expect(d.choose).not.toHaveBeenCalled();
+    expect(readKeptOut(storage).here.keys).toEqual([]);
+  });
+
+  it.each([
+    ["a group", { snap: { "group.a": { name: "A", position: null } } }],
+    ["a place", { places: addPlace([], "P", 1) }],
+  ])("asks when this device only has %s", async (_what, patch) => {
+    const accounts = twoAccounts({}, TABLET);
+    const local = async () => ({ ...NOTHING, ...patch });
+    const d = deps(accounts, { ...signedOut, local });
+    await switchAccount(d);
+    expect(d.choose).toHaveBeenCalledOnce();
+  });
+
+  it("goes on without a question in the account used last", async () => {
+    const accounts = twoAccounts({}, TABLET);
+    const storage = memoryStorage({
+      "readmax.sync.joined": '{"account":"New@example.com","at":5}',
+      "readmax.sync.pushed": "1",
+      "readmax.books.direction": "receive",
+      "readmax.sync.registers": "kept",
+    });
+    const d = deps(accounts, { ...signedOut, storage });
+    expect(await switchAccount(d)).toEqual({
+      kind: "resumed",
+      to: "new@example.com",
+    });
+    expect(d.choose).not.toHaveBeenCalled();
+    expect(d.commit).toHaveBeenCalledOnce();
+    expect(storage.getItem("readmax.sync.pushed")).toBeNull();
+    // Still the same account: a direction changed meanwhile must be noticed.
+    expect(storage.getItem("readmax.books.direction")).toBe("receive");
+    expect(storage.getItem("readmax.sync.registers")).toBe("kept");
+  });
+
+  it("stays signed out when the account cannot be read", async () => {
+    const accounts = twoAccounts({}, TABLET);
+    accounts.fresh.store.download.mockRejectedValue(new Error("offline"));
+    const storage = memoryStorage();
+    const d = deps(accounts, { ...signedOut, storage });
+    await expect(switchAccount(d)).rejects.toThrow("offline");
+    expect(d.cancel).toHaveBeenCalledOnce();
+    expect(d.commit).not.toHaveBeenCalled();
+    expect(storage.map.size).toBe(0);
   });
 });

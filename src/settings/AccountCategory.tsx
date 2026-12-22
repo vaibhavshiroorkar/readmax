@@ -1,113 +1,217 @@
-// Account: sign in with Google, and sync your place in each book.
-import { useEffect, useState } from "react";
+// Account: sign in with Google, move to another account, and sync. Signed
+// out, the whole library stays and works
+// (docs/superpowers/specs/2026-12-22-sign-in-choice-design.md).
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useRef, useState } from "react";
 import {
   accessToken,
   cancelSignIn,
   openPermissions,
-  signIn,
   signOut,
   whoAmI,
 } from "../account/google";
-import { syncNow } from "../sync/sync";
 import { clearAccountChoice } from "../sync/accountDirection";
+import { stopUploads } from "../sync/books/backgroundUploads";
+import { setBookSyncOn } from "../sync/books/bookSync";
+import type { Choice } from "../sync/join";
+import { noteAccount } from "../sync/keptOut";
+import type { Question, SwitchResult } from "../sync/switchAccount";
+import { useSyncStatus } from "../sync/useSync";
+import { Icon } from "../ui/Icon";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
-import { setBookSyncOn } from "../sync/books/bookSync";
+import { joinAccount, resultNote } from "./joinAccount";
+import { KeptApart } from "./KeptApart";
+import { count, LibraryChoice } from "./LibraryChoice";
 import { Section } from "./Section";
-import { SyncSection } from "./SyncSection";
 import { SwitchAccount } from "./SwitchAccount";
-import { useSyncStatus } from "../sync/useSync";
+import { SyncSection } from "./SyncSection";
 
 type State =
   | { kind: "checking" }
-  | { kind: "signedOut"; left?: boolean }
+  /** `books`: just signed out, with this many still here. */
+  | { kind: "signedOut"; books?: number }
   | { kind: "signingIn" }
   | { kind: "signedIn"; name: string | null }
   | { kind: "failed"; message: string };
 
+interface Asked {
+  question: Question;
+  answer(choice: Choice | null): void;
+}
+
 async function current(): Promise<State> {
   const token = await accessToken();
   if (!token) return { kind: "signedOut" };
-  return { kind: "signedIn", name: await whoAmI(token) };
+  const name = await whoAmI(token);
+  if (name) noteAccount(localStorage, name);
+  return { kind: "signedIn", name };
 }
+
+const failure = (what: string, e: unknown): State => ({
+  kind: "failed",
+  message: logFailure(what, e),
+});
+
+const stillHere = (books: number) =>
+  books
+    ? `Your ${count(books, "book")}, reading places and settings are still here.`
+    : "Your settings are still here.";
 
 export function AccountCategory() {
   const [state, setState] = useState<State>({ kind: "checking" });
+  const [moving, setMoving] = useState(false);
+  const [said, setSaid] = useState<string>();
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const waiting = useRef<Asked | null>(null);
+  const open = useRef(false);
   const { movedTo } = useSyncStatus();
 
   useEffect(() => {
-    let live = true;
+    open.current = true;
     current().then(
-      (s) => live && setState(s),
+      (s) => open.current && setState(s),
       (e: unknown) =>
-        live &&
-        setState({
-          kind: "failed",
-          message: logFailure("ACCOUNT check failed", e),
-        }),
+        open.current && setState(failure("ACCOUNT check failed", e)),
     );
     return () => {
-      live = false;
+      open.current = false;
+      // Nobody is left to answer: that is a Cancel.
+      waiting.current?.answer(null);
     };
   }, []);
 
+  function choose(question: Question): Promise<Choice | null> {
+    if (!open.current) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const next: Asked = {
+        question,
+        answer(choice) {
+          waiting.current = null;
+          setAsked(null);
+          resolve(choice);
+        },
+      };
+      waiting.current = next;
+      setAsked(next);
+    });
+  }
+
+  function done(result: SwitchResult | null) {
+    setMoving(false);
+    if (!result) return;
+    setSaid(resultNote(result));
+    if (result.kind === "joined" || result.kind === "resumed")
+      setState({ kind: "signedIn", name: result.to });
+    else if (state.kind !== "signedIn") setState({ kind: "signedOut" });
+  }
+
   async function startSignIn() {
+    setSaid(undefined);
     setState({ kind: "signingIn" });
     try {
-      // One Google screen for both parts; both start on.
-      await signIn({ books: true, pick: true });
-      setBookSyncOn(true);
-      setState(await current());
-      void syncNow();
+      done(await joinAccount({ choose, picking: () => {} }));
     } catch (e) {
-      setState({
-        kind: "failed",
-        message: logFailure("ACCOUNT sign-in failed", e),
-      });
+      setState(failure("ACCOUNT sign-in failed", e));
     }
   }
 
   async function startSignOut() {
+    setSaid(undefined);
     try {
+      // First: the job goes on with Readmax closed, and after a restart.
+      await stopUploads();
       await signOut();
       // Book sync needs the account; the books here stay.
       setBookSyncOn(false);
       clearAccountChoice();
-      setState({ kind: "signedOut", left: true });
+      const lib = await invoke<{ books: unknown[] }>("book_sync_library");
+      setState({ kind: "signedOut", books: lib.books.length });
     } catch (e) {
-      setState({
-        kind: "failed",
-        message: logFailure("ACCOUNT sign-out failed", e),
-      });
+      setState(failure("ACCOUNT sign-out failed", e));
     }
   }
 
-  return state.kind === "signedIn" ? (
-    <>
-      <Section title="Google account">
-        <p className="settings-item">{state.name ?? "Signed in"}</p>
-      </Section>
-      <SwitchAccount
-        current={state.name}
-        movedTo={movedTo}
-        onSwitched={(name) => setState({ kind: "signedIn", name })}
-      />
-      <SyncSection />
-      <button
-        className="settings-link settings-after"
-        onClick={() => void startSignOut()}
-      >
-        Sign out
-      </button>
-    </>
-  ) : (
-    <Section title="Google account">
-      <div className="settings-item">
-        <small>Sync your books and reading places across devices.</small>
-        {body()}
-      </div>
-    </Section>
+  const note = said && (
+    <p className="settings-note settings-after" role="status">
+      {said}
+    </p>
   );
+
+  return (
+    <>
+      {asked && (
+        <LibraryChoice question={asked.question} onAnswer={asked.answer} />
+      )}
+      {/* Hidden, not gone: the move under way lives in it. */}
+      <div className="account-page" hidden={asked !== null}>
+        {state.kind === "signedIn" ? signedIn(state.name) : signedOutCard()}
+      </div>
+    </>
+  );
+
+  function signedIn(name: string | null) {
+    return (
+      <>
+        <Section title="Google account">
+          <p className="settings-item">{name ?? "Signed in"}</p>
+          {!moving && (
+            <>
+              <AccountRow
+                label="Move to another account"
+                hint="Take your library and sync with you"
+                onClick={() => {
+                  setSaid(undefined);
+                  setMoving(true);
+                }}
+              />
+              <AccountRow
+                label="Sign out"
+                hint="Your books stay on this device"
+                onClick={() => void startSignOut()}
+              />
+            </>
+          )}
+        </Section>
+        {note}
+        {moving && (
+          <SwitchAccount current={name} choose={choose} onDone={done} />
+        )}
+        {movedTo && !moving && (
+          <Section title="Library moved">
+            <div className="settings-item">
+              <small>
+                Your library moved to {movedTo}. This device still syncs with{" "}
+                {name ?? "the old account"}.
+              </small>
+              <button
+                className="settings-primary"
+                onClick={() => setMoving(true)}
+              >
+                Move this device too
+              </button>
+            </div>
+          </Section>
+        )}
+        <KeptApart />
+        <SyncSection />
+      </>
+    );
+  }
+
+  function signedOutCard() {
+    return (
+      <Section title="Google account">
+        <div className="settings-item">
+          <small>
+            Sync your books and reading places across devices. Without an
+            account, everything stays on this device.
+          </small>
+          {body()}
+        </div>
+      </Section>
+    );
+  }
 
   function body() {
     switch (state.kind) {
@@ -116,10 +220,11 @@ export function AccountCategory() {
       case "signedOut":
         return (
           <>
-            {state.left && (
+            {state.books !== undefined && (
               <>
                 <p className="settings-note" role="status">
-                  Signed out on this device. Your other devices keep syncing. To
+                  Signed out on this device. {stillHere(state.books)} Sign in to
+                  any account to sync them. Your other devices keep syncing; to
                   end Readmax's access on all of them, remove it at Google.
                 </p>
                 <button
@@ -134,6 +239,7 @@ export function AccountCategory() {
                 </button>
               </>
             )}
+            {note}
             <button
               className="settings-primary"
               onClick={() => void startSignIn()}
@@ -182,4 +288,24 @@ export function AccountCategory() {
         );
     }
   }
+}
+
+function AccountRow({
+  label,
+  hint,
+  onClick,
+}: {
+  label: string;
+  hint: string;
+  onClick(): void;
+}) {
+  return (
+    <button className="account-row" onClick={onClick}>
+      <span>
+        {label}
+        <small>{hint}</small>
+      </span>
+      <Icon name="chevron" size={20} />
+    </button>
+  );
 }

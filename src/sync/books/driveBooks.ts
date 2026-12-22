@@ -160,6 +160,20 @@ async function listFolder(token: string, folder: string): Promise<DriveBook[]> {
   return books;
 }
 
+/** Every book copy in the account, for a look before anything is synced:
+ *  makes no folder and stores nothing. */
+export async function booksInAccount(token: string): Promise<DriveBook[]> {
+  const nowhere = { getItem: () => null, setItem: () => {} };
+  try {
+    return await listBooks(token, await readmaxFolders(token, false, nowhere));
+  } catch (e) {
+    // Without the permission for books, none were ever put there.
+    if (e instanceof DriveError && /insufficient/i.test(e.reason ?? ""))
+      return [];
+    throw e;
+  }
+}
+
 /** To Drive's trash, where the user can restore it for 30 days. */
 export async function trash(token: string, id: string): Promise<void> {
   try {

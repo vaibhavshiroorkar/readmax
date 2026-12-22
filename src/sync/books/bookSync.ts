@@ -17,11 +17,26 @@ import {
   buildLibraryFile,
   libraryDeviceOf,
   libraryFileName,
+  newestEntries,
   parseLibraryFile,
   type LibraryEntry,
 } from "./libraryFile";
-import { planBookSync, type LocalBook, type LocalDeleted } from "./plan";
-import { heldCopies, heldDeletes, isHeld, keptBooks, type Held } from "./turn";
+import { readKeptOut, settleKept } from "../keptOut";
+import {
+  planBookSync,
+  type DriveBook,
+  type LocalBook,
+  type LocalDeleted,
+} from "./plan";
+import {
+  HELD_KEY,
+  heldCopies,
+  heldDeletes,
+  isHeld,
+  keptBooks,
+  ORIGINS_KEY,
+  type Held,
+} from "./turn";
 import { setUploadHold } from "./uploadHold";
 import { clearUploads, queueUploads } from "./backgroundUploads";
 import { coalesce } from "./soon";
@@ -38,11 +53,8 @@ const DATA_KEY = "readmax.books.mobileData";
 const SEEN_KEY = "readmax.books.seen";
 /** The folders `seen` was read from, joined by commas. */
 const SEEN_FOLDER_KEY = "readmax.books.seenFolder";
-const ORIGINS_KEY = "readmax.books.origins";
 /** The direction of the last run (direction.ts, turnedFrom). */
 const DIRECTION_KEY = "readmax.books.direction";
-/** Deletes that stay on this device (turn.ts). */
-const HELD_KEY = "readmax.books.heldDeletes";
 const PUSHED_KEY = "readmax.books.pushed";
 const LISTS_KEY = "readmax.books.lists";
 const LAST_KEY = "readmax.books.lastSynced";
@@ -287,8 +299,9 @@ async function booksToken(): Promise<string> {
   return token;
 }
 
-/** Books in this account's Drive that this device neither has nor deleted:
- *  waiting for Wi-Fi or space, or never fetched with book sync off. */
+/** Books in this account's Drive that this device neither has, deleted nor
+ *  chose to leave there: waiting for Wi-Fi or space, or never fetched with
+ *  book sync off. */
 export async function booksOnlyInDrive(): Promise<number> {
   // Without the permission for books, none were ever put there.
   const token = await accessToken({ books: true });
@@ -301,6 +314,7 @@ export async function booksOnlyInDrive(): Promise<number> {
   const copies = await listBooks(token, folders);
   const lib = await invoke<SyncLibrary>("book_sync_library");
   const known = new Set([...lib.books, ...lib.deleted].map((b) => b.hash));
+  for (const hash of readKeptOut(localStorage).there.books) known.add(hash);
   return new Set(
     copies.filter((c) => !c.trashed && !known.has(c.hash)).map((c) => c.hash),
   ).size;
@@ -358,6 +372,35 @@ async function settleDirection(
   keepDirection(localStorage, DIRECTION_KEY, direction);
 }
 
+/** The books both sides share: what a join left apart (keptOut.ts) is not
+ *  sent, fetched, listed or trashed. */
+function withoutKept(
+  lib: SyncLibrary,
+  remote: LibraryEntry[][],
+  copies: DriveBook[],
+) {
+  const entries = newestEntries(remote);
+  const listed = (hash: string) => entries.get(hash)?.deleted === false;
+  const inDrive = new Set(
+    copies
+      .filter((c) => !c.trashed && !entries.get(c.hash)?.deleted)
+      .map((c) => c.hash),
+  );
+  const local = new Set(lib.books.map((b) => b.hash));
+  const kept = settleKept(localStorage, "books", {
+    here: (hash) => local.has(hash),
+    there: (hash) => listed(hash) || inDrive.has(hash),
+  });
+  const apart = new Set([...kept.here.books, ...kept.there.books]);
+  const shared = (b: { hash: string }) => !apart.has(b.hash);
+  return {
+    books: lib.books.filter(shared),
+    deleted: lib.deleted.filter(shared),
+    remote: remote.map((list) => list.filter(shared)),
+    copies: copies.filter(shared),
+  };
+}
+
 async function runOnce() {
   setStatus({ running: true, error: null, action: null, done: 0, total: 0 });
   try {
@@ -375,11 +418,16 @@ async function runOnce() {
     const origins = readJson<Record<string, number>>(ORIGINS_KEY, {});
     // While it only gets, a book deleted here stays away.
     const held = sends(direction) ? readJson<Held>(HELD_KEY, {}) : {};
+    const shared = withoutKept(
+      lib,
+      remote.map((l) => l.books),
+      copies,
+    );
     const plan = planBookSync({
-      books: lib.books,
-      deleted: lib.deleted.filter((d) => !isHeld(held, d)),
-      remote: [...remote.map((l) => l.books), heldCopies(held, copies)],
-      drive: copies,
+      books: shared.books,
+      deleted: shared.deleted.filter((d) => !isHeld(held, d)),
+      remote: [...shared.remote, heldCopies(held, shared.copies)],
+      drive: shared.copies,
       seen: seenIn(folders),
       origins,
       now: Date.now(),
@@ -498,6 +546,11 @@ async function runOnce() {
 
 let running: Promise<void> | null = null;
 let again = false;
+
+/** Waits for a run under way, also one that goes on after a sign-out. */
+export function bookSyncIdle(): Promise<void> {
+  return running ?? Promise.resolve();
+}
 
 /** Runs book sync now, or once more after the current run. Never rejects. */
 export function bookSyncNow(): Promise<void> {

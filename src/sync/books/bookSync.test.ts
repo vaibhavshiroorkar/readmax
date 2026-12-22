@@ -691,4 +691,152 @@ describe("book sync with progress sync off", () => {
     await autoSyncNow(false);
     expect(network.moves).toEqual(["book_sync_download"]);
   });
+
+  /** Joins the account in `network`, as a sign-in does. */
+  async function join(choice: "combine" | "mine" | "theirs", hold = true) {
+    const { planJoin } = await import("../join");
+    const { readAccountLibrary } = await import("../accountLibrary");
+    const { forgetAccountCaches } = await import("../switchAccount");
+    const files = [...network.files.values()];
+    const download = async (_t: string, id: string) =>
+      network.files.get(id)!.body;
+    const plan = planJoin({
+      choice,
+      hold,
+      account: await readAccountLibrary(
+        "token",
+        files,
+        { download },
+        network.books,
+      ),
+      local: {
+        books: network.local,
+        deleted: network.deleted,
+        snap: {},
+        known: () => true,
+        places: [],
+      },
+      storage: localStorage,
+      email: "new@x.com",
+      now: 1000,
+    });
+    forgetAccountCaches(localStorage);
+    for (const [k, v] of Object.entries(plan.storage))
+      localStorage.setItem(k, v);
+  }
+  const mineOnly = { ...book, hash: "mine", name: "mine.epub" };
+  const listedHere = () =>
+    parseLibraryFile(network.files.get("library-pc.json")!.body).books.map(
+      (b) => b.hash,
+    );
+
+  it("never sends the books kept here, nor lists or queues them", async () => {
+    network.android = true;
+    const { bookSyncNow } = await import("./bookSync");
+    network.local.push(mineOnly);
+    onPhone();
+    network.books.push(copy);
+    await join("theirs");
+    await bookSyncNow();
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_download");
+    expect(network.moves).not.toContain("book_sync_upload");
+    expect(listedHere()).toEqual(["abc"]);
+    expect(network.queues.every((q) => q === null)).toBe(true);
+  });
+
+  it("sends the books kept here once the user asks", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    const { joinKept } = await import("../keptOut");
+    network.local.push(mineOnly);
+    onPhone();
+    await join("theirs");
+    await bookSyncNow();
+    joinKept(localStorage, "here");
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_upload");
+    expect(listedHere()).toEqual(["mine"]);
+  });
+
+  it("leaves the account's other books there until the user asks", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    const { joinKept } = await import("../keptOut");
+    network.local.push(mineOnly);
+    onPhone();
+    network.books.push(copy);
+    await join("mine");
+    await bookSyncNow();
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_upload");
+    expect(network.moves).not.toContain("book_sync_download");
+    expect(network.trash).not.toHaveBeenCalled();
+    joinKept(localStorage, "there");
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_download");
+  });
+
+  it("does not trash the new account's copy of a book deleted here before", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    network.deleted.push({ hash: "abc", deletedAt: 500 });
+    onPhone();
+    network.books.push(copy);
+    await join("mine");
+    await bookSyncNow();
+    expect(network.trash).not.toHaveBeenCalled();
+    expect(network.moves).not.toContain("book_sync_download");
+  });
+
+  it("brings such a book back for Combine", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    network.deleted.push({ hash: "abc", deletedAt: 500 });
+    onPhone();
+    network.books.push(copy);
+    await join("combine");
+    await bookSyncNow();
+    expect(network.trash).not.toHaveBeenCalled();
+    expect(network.moves).toContain("book_sync_download");
+  });
+
+  it.each(["combine", "mine", "theirs"] as const)(
+    "keeps a book here that the account deleted before (%s)",
+    async (choice) => {
+      const { bookSyncNow } = await import("./bookSync");
+      network.local.push(book);
+      phoneList({ deleted: true, at: 5000 });
+      await join(choice);
+      await bookSyncNow();
+      expect(network.moves).not.toContain("book_sync_delete");
+    },
+  );
+
+  it("still deletes on both sides after the join", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    network.local.push(book);
+    onPhone();
+    network.books.push(copy);
+    await join("combine");
+    await bookSyncNow();
+    phoneList({ deleted: true, at: 9000 });
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_delete");
+  });
+
+  it("does not count books left in an account as still to download", async () => {
+    const { booksOnlyInDrive } = await import("./bookSync");
+    onPhone();
+    network.books.push(copy);
+    await join("mine");
+    expect(await booksOnlyInDrive()).toBe(0);
+  });
+
+  it("can be waited for after it was turned off in the middle of a run", async () => {
+    const { bookSyncIdle, bookSyncNow, bookSyncStatus, setBookSyncOn } =
+      await import("./bookSync");
+    network.local.push(book);
+    void bookSyncNow();
+    setBookSyncOn(false);
+    expect(bookSyncStatus().running).toBe(true);
+    await bookSyncIdle();
+    expect(bookSyncStatus().running).toBe(false);
+  });
 });

@@ -7,7 +7,7 @@ const drive = vi.hoisted(() => ({
 const syncOnce = vi.fn(async () => ({ kind: "done" as const, moved: [] }));
 vi.mock("./engine", () => ({ syncOnce, deviceKinds: () => [] }));
 vi.mock("../account/google", () => ({ accessToken: async () => "token" }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: async () => [] }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => []) }));
 vi.mock("./placesSync", () => ({ syncPlaces: async () => undefined }));
 vi.mock("./settingsSync", () => ({ syncSettings: async () => [] }));
 vi.mock("./drive", async (original) => ({
@@ -108,5 +108,26 @@ describe("a library that moved to another account", () => {
     expect(syncStatus().movedTo).toBeNull();
     await syncNow();
     expect(syncStatus().movedTo).toBeNull();
+  });
+});
+
+describe("books kept on this device", () => {
+  it("do not send their reading places", async () => {
+    vi.resetModules();
+    localStorage.clear();
+    syncOnce.mockClear();
+    const { invoke } = await import("@tauri-apps/api/core");
+    const { syncNow } = await import("./sync");
+    vi.mocked(invoke).mockResolvedValue([{ hash: "mine" }, { hash: "both" }]);
+    const side = { books: [], keys: [], places: [] };
+    localStorage.setItem(
+      "readmax.sync.keptOut",
+      JSON.stringify({ here: { ...side, books: ["mine"] }, there: side }),
+    );
+    await syncNow();
+    const [deps] = syncOnce.mock.calls[0] as unknown as [
+      { ownPositions(): Promise<{ hash: string }[]> },
+    ];
+    expect(await deps.ownPositions()).toEqual([{ hash: "both" }]);
   });
 });

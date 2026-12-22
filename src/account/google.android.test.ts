@@ -104,7 +104,8 @@ describe("switching accounts on Android", () => {
   it("lets the user pick again after signing out", async () => {
     playServices("new@x.com");
     await signOut();
-    await signIn({ books: true, pick: true });
+    await beginSwitch(null);
+    await commitSwitch();
     expect(await accessToken()).toBe("token-for-new@x.com");
   });
 
@@ -117,5 +118,30 @@ describe("switching accounts on Android", () => {
     expect(authorizeCalls()[0][1]).toMatchObject({
       args: { account: "old@x.com", interactive: true },
     });
+  });
+});
+
+describe("signing in on Android with the account held apart", () => {
+  it("uses no account until the commit", async () => {
+    playServices("new@x.com");
+    expect(await beginSwitch(null)).toBe("token-for-new@x.com");
+    expect(await accessToken()).toBeNull();
+    await cancelSwitch();
+    expect(await accessToken()).toBeNull();
+    await beginSwitch(null);
+    await commitSwitch();
+    expect(await accessToken()).toBe("token-for-new@x.com");
+  });
+
+  it("does not pick up an old grant on a fresh install", async () => {
+    playServices(null);
+    expect(await accessToken()).toBeNull();
+    expect(authorizeCalls()).toEqual([]);
+  });
+
+  it("goes on with the account an older version synced with unnamed", async () => {
+    playServices(null);
+    localStorage.setItem("readmax.sync.lastSynced", "5");
+    expect(await accessToken()).toBe("token-for-default");
   });
 });

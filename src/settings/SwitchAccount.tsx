@@ -1,86 +1,51 @@
 // Account: move the library to another Google account
 // (docs/superpowers/specs/2026-12-22-switch-account-design.md). One card
-// walks through it: finish syncing here, pick the account, ask before
-// joining a library already there, then sync into the new account.
+// walks through it: finish syncing here, then pick the account. The page
+// asks the question, if there is one (LibraryChoice.tsx).
 import { useEffect, useRef, useState } from "react";
-import {
-  accessToken,
-  beginSwitch,
-  cancelSignIn,
-  cancelSwitch,
-  commitSwitch,
-  whoAmI,
-} from "../account/google";
-import * as drive from "../sync/drive";
-import { clearUploads } from "../sync/books/backgroundUploads";
-import { holdSync } from "../sync/hold";
+import { cancelSignIn } from "../account/google";
 import {
   bookSyncNow,
   booksOnlyInDrive,
   bookSyncStatus,
-  setBookSyncOn,
 } from "../sync/books/bookSync";
-import { accountSwitched, deviceId, syncNow, syncStatus } from "../sync/sync";
-import { switchAccount, type SwitchResult } from "../sync/switchAccount";
+import type { SwitchResult } from "../sync/switchAccount";
+import { syncNow, syncStatus } from "../sync/sync";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
+import { joinAccount, type Choose } from "./joinAccount";
 import { Section } from "./Section";
 
 type Step =
-  | { kind: "closed"; note?: string }
   | { kind: "intro" }
   | { kind: "finishing" }
   | { kind: "waiting"; books: number }
   | { kind: "picking" }
   | { kind: "moving" }
-  | { kind: "merge"; email: string; devices: number }
   | { kind: "failed"; message: string };
-
-export function mergeQuestion(email: string, devices: number): string {
-  const from = devices === 1 ? "1 device" : `${devices} devices`;
-  return `${email} already has a Readmax library from ${from}. Merge your library into it? Books are matched, so none is copied twice.`;
-}
-
-/** What the card says once the flow ends without an error. */
-export function resultNote(r: SwitchResult): string | undefined {
-  switch (r.kind) {
-    case "switched":
-      return `Moving your library to ${r.to}. The Sync line shows how far it is.`;
-    case "same":
-      return "That is the account you already use.";
-    case "signedOut":
-      return "Sign in first.";
-    case "cancelled":
-      return undefined;
-  }
-}
 
 export function SwitchAccount({
   current,
-  movedTo,
-  onSwitched,
+  choose,
+  onDone,
 }: {
   /** The account in use, by email. */
   current: string | null;
-  /** Another device moved the library to this address. */
-  movedTo: string | null;
-  onSwitched(email: string): void;
+  /** Asks whose library to use; null once the page is left. */
+  choose: Choose;
+  /** Null: closed before an account was picked. */
+  onDone(result: SwitchResult | null): void;
 }) {
-  const [step, setStep] = useState<Step>({ kind: "closed" });
-  const answer = useRef<((merge: boolean) => void) | null>(null);
+  const [step, setStep] = useState<Step>({ kind: "intro" });
   const open = useRef(false);
   const picking = useRef(false);
 
-  // Leaving the page is a Cancel: nobody is left to answer the question.
+  // Leaving the page is a Cancel.
   useEffect(() => {
     open.current = true;
     return () => {
       open.current = false;
-      answer.current?.(false);
-      if (picking.current && !isAndroid)
-        cancelSignIn().catch((e: unknown) =>
-          logFailure("SWITCH cancel failed", e),
-        );
+      if (picking.current && !isAndroid) stopPicking();
     };
   }, []);
 
@@ -107,101 +72,29 @@ export function SwitchAccount({
   }
 
   async function move() {
-    setStep({ kind: "picking" });
-    holdSync(true);
     try {
-      // Runs already under way end with the account they began with.
-      await Promise.all([syncNow(), bookSyncNow()]);
-      // The next book sync gives the job its list back.
-      await clearUploads();
-      const result = await switchAccount({
-        store: drive,
-        device: deviceId(),
-        storage: localStorage,
-        now: Date.now,
-        oldToken: () => accessToken(),
-        whoAmI,
-        async begin(from) {
-          picking.current = true;
-          try {
-            return await beginSwitch(from);
-          } finally {
-            picking.current = false;
-          }
-        },
-        commit: commitSwitch,
-        cancel: cancelSwitch,
-        confirmMerge: (email, devices) =>
-          new Promise<boolean>((resolve) => {
-            if (!open.current) return resolve(false);
-            answer.current = resolve;
-            setStep({ kind: "merge", email, devices });
-          }),
-      });
-      holdSync(false);
-      if (result.kind === "switched") {
-        // Books come along as at first sign-in: the new Drive gets them.
-        setBookSyncOn(true);
-        accountSwitched();
-        onSwitched(result.to);
-      }
-      setStep({ kind: "closed", note: resultNote(result) });
+      onDone(
+        await joinAccount({
+          choose,
+          picking(now) {
+            picking.current = now;
+            setStep({ kind: now ? "picking" : "moving" });
+          },
+        }),
+      );
     } catch (e) {
       setStep({ kind: "failed", message: logFailure("SWITCH failed", e) });
-    } finally {
-      holdSync(false);
     }
   }
 
-  function decide(merge: boolean) {
-    answer.current?.(merge);
-    answer.current = null;
-    setStep({ kind: merge ? "moving" : "closed" });
-  }
-
-  if (step.kind === "closed")
-    return (
-      <>
-        {movedTo && (
-          <Section title="Library moved">
-            <div className="settings-item">
-              <small>
-                Your library moved to {movedTo}. This device still syncs with{" "}
-                {current ?? "the old account"}.
-              </small>
-              <button
-                className="settings-primary"
-                onClick={() => setStep({ kind: "intro" })}
-              >
-                Switch this device too
-              </button>
-            </div>
-          </Section>
-        )}
-        {step.note && (
-          <p className="settings-note settings-after" role="status">
-            {step.note}
-          </p>
-        )}
-        {!movedTo && (
-          <button
-            className="settings-link settings-after"
-            onClick={() => setStep({ kind: "intro" })}
-          >
-            Switch account
-          </button>
-        )}
-      </>
-    );
-
   return (
-    <Section title="Switch account">
+    <Section title="Move to another account">
       <div className="settings-item">{body()}</div>
     </Section>
   );
 
   function close() {
-    setStep({ kind: "closed" });
+    onDone(null);
   }
 
   function body() {
@@ -258,14 +151,7 @@ export function SwitchAccount({
             <p className="settings-note" role="status">
               Choose the account in your browser, then come back here.
             </p>
-            <button
-              className="settings-link"
-              onClick={() =>
-                void cancelSignIn().catch((e: unknown) =>
-                  logFailure("SWITCH cancel failed", e),
-                )
-              }
-            >
+            <button className="settings-link" onClick={stopPicking}>
               Cancel
             </button>
           </>
@@ -275,20 +161,6 @@ export function SwitchAccount({
           <p className="settings-note" role="status">
             Switching...
           </p>
-        );
-      case "merge":
-        return (
-          <>
-            <p className="settings-note" role="status">
-              {mergeQuestion(step.email, step.devices)}
-            </p>
-            <button className="settings-primary" onClick={() => decide(true)}>
-              Merge
-            </button>
-            <button className="settings-link" onClick={() => decide(false)}>
-              Cancel
-            </button>
-          </>
         );
       case "failed":
         return (
@@ -303,4 +175,8 @@ export function SwitchAccount({
         );
     }
   }
+}
+
+function stopPicking() {
+  cancelSignIn().catch((e: unknown) => logFailure("SWITCH cancel failed", e));
 }
