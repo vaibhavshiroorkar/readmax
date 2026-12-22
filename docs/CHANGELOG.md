@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.3 (2026-12-22)
+
 - Books sync again after you move or rename the Readmax folder in Google Drive. A device that signed in later did not find the moved folder and made a second one, so the two devices never saw each other's books. Readmax now finds the folder wherever it is, and every device uses the oldest one.
 - With two Readmax folders, books in both are found and none uploads twice. Readmax leaves the second folder where it is. Moving or trashing a whole folder never deletes books from your devices.
 - A book is deleted from your devices because of Google Drive only when Google says its copy is in the trash. Before, a copy that was only missing from Drive's list counted as deleted, so an empty list could have removed every book. Now a missing copy uploads again.
