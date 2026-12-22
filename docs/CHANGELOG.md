@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.6 (2026-12-22)
+
 - Signing in to an account that already has a library now asks whose library to use: combine both, this device's, or the account's. It shows how many books each side has. Nothing syncs until you answer, and Cancel leaves everything as it was.
 - Signing in or moving to another account no longer deletes anything, on this device or in the account. Before, a book deleted earlier under one account could be deleted in the other.
 - Books left out by your choice stay where they are. Account lists them under Not synced, with a button to add them later.
