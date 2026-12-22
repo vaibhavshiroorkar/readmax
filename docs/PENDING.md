@@ -297,12 +297,14 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 
 ## Requested 2026-12-22: the moved Readmax folder
 
+Released in 0.5.3.
+
 The user moved the Readmax folder into another Drive folder on 2026-12-21, and a PC that signed in the next day made a second one. The PC then waited forever for books already in the first.
 
 - [x] Find the folder anywhere, use the oldest on every device, list books from all of them. Checked in the browser with a fake Drive holding two folders. Not checked on the user's Drive.
 - [x] An X on each device row, with a confirm.
 - [x] Only a copy that Google reports as trashed counts as a delete. A missing one uploads again. Tests: an empty list, a partly missing one, a trashed copy, a hidden folder.
-- [x] Sign-out no longer revokes Readmax's access; it links to Google's permissions page. Unknown: whether revoking really hides the old folder from Readmax (one old report, not tested).
+- [x] Sign-out no longer revokes Readmax's access; it links to Google's permissions page. Checked on the emulator with a stand-in sign-in. Unknown: whether revoking really hides the old folder from Readmax (one old report, not tested).
 - [ ] A single book moved out of the Readmax folder in Drive uploads again, which leaves two copies. Listing books by what Readmax made, not by folder, would fix it.
 
 ## v1.0.0: daily driver
