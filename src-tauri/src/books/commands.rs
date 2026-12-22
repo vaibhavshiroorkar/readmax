@@ -91,7 +91,7 @@ pub(crate) async fn add_single(app: AppHandle, path: String) -> Result<BookEntry
 
 /// What adding one file did.
 pub(crate) enum AddResult {
-    Added(BookEntry),
+    Added(Box<BookEntry>),
     /// The library has this very file, so nothing was added.
     Already(Already),
 }
@@ -135,7 +135,7 @@ async fn add_new(app: AppHandle, path: String) -> Result<AddResult> {
     {
         log::error!("OPEN_FILE_COPY_FAILED {}: {e}", book.hash);
     }
-    Ok(AddResult::Added(book))
+    Ok(AddResult::Added(Box::new(book)))
 }
 
 /// What a pick added, what the library had already, and a line for each file
@@ -155,7 +155,7 @@ pub async fn pick_books(app: AppHandle) -> Result<PickedBooks> {
     let mut out = PickedBooks::default();
     for path in pick_book_paths(app.clone()).await? {
         match add_opened(app.clone(), path.clone()).await {
-            Ok(AddResult::Added(book)) => out.added.push(book),
+            Ok(AddResult::Added(book)) => out.added.push(*book),
             Ok(AddResult::Already(already)) => out.already.push(already),
             Err(e) => {
                 log::error!("PICK_ADD_FAILED {path}: {e}");

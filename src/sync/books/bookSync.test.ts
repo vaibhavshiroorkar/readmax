@@ -75,6 +75,8 @@ const copy: DriveBook = {
   createdTime: "2026-01-01",
   folder: "folder",
 };
+const stored = (): [string, string][] =>
+  Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)!]);
 let tick = 0;
 function put(name: string, body: string) {
   network.files.set(name, {
@@ -243,6 +245,53 @@ describe("book sync with progress sync off", () => {
     expect(list.books.map((e) => [e.hash, e.deleted])).toEqual([
       [book.hash, false],
     ]);
+  });
+
+  it("leaves the book in Drive and on the phone after Keep one copy on the PC", async () => {
+    // Each device has its own storage and its own library.
+    const devices: Record<
+      string,
+      { store: [string, string][]; local: LocalBook[] }
+    > = {
+      pc: { store: stored(), local: [book] },
+      phone: {
+        store: [...stored(), ["readmax.sync.device", "phone"]],
+        local: [{ ...book, name: "phone.epub", addedAt: 3 }],
+      },
+    };
+    const syncOn = async (name: string) => {
+      const d = devices[name];
+      localStorage.clear();
+      for (const [k, v] of d.store) localStorage.setItem(k, v);
+      network.local = d.local;
+      vi.resetModules();
+      const { bookSyncNow, bookSyncStatus } = await import("./bookSync");
+      await bookSyncNow();
+      expect(bookSyncStatus().error).toBeNull();
+      d.store = stored();
+    };
+    network.books = [copy];
+    await syncOn("pc");
+    await syncOn("phone");
+    // Two files of one book are one entry for sync. Keep one copy deletes a
+    // file, so the entry now names the other one (Rust: problems.rs,
+    // keeping_one_copy_deletes_the_others).
+    devices.pc.local = [{ ...book, name: "the-kept-one.epub" }];
+    network.moves = [];
+    for (const name of ["pc", "phone", "pc", "phone"]) await syncOn(name);
+    expect(network.trash).not.toHaveBeenCalled();
+    expect(network.moves).not.toContain("book_sync_delete");
+    expect(network.moves).not.toContain("book_sync_upload");
+    expect(network.books).toEqual([copy]);
+    for (const name of ["pc", "phone"]) {
+      const list = parseLibraryFile(
+        network.files.get(`library-${name}.json`)!.body,
+      );
+      expect(list.books.map((e) => [e.hash, e.deleted])).toEqual([
+        [book.hash, false],
+      ]);
+      expect(devices[name].local).toHaveLength(1);
+    }
   });
 
   it("keeps local books when a replacement folder is empty", async () => {

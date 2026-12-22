@@ -262,10 +262,11 @@ pub mod commands {
         store: State<'_, SharedStore>,
     ) -> Result<()> {
         let s = lock_state(&store)?;
-        Ok(match error {
+        match error {
             Some(message) => s.note_open_failure(&hash, &message, now_ms())?,
             None => s.clear_open_failure(&hash)?,
-        })
+        }
+        Ok(())
     }
 
     #[derive(Debug, Serialize)]
@@ -457,6 +458,12 @@ mod tests {
         let s = l.store.lock().unwrap();
         assert!(s.book(&hash).unwrap().is_some());
         assert!(s.extra_copies().unwrap().is_empty());
+        // Sync still lists the book and no delete, so Drive and the other
+        // devices keep theirs (bookSync.test.ts has the other half).
+        let sync = s.sync_library().unwrap();
+        assert_eq!(sync.books.len(), 1);
+        assert_eq!(sync.books[0].hash, hash);
+        assert!(sync.deleted.is_empty());
     }
 
     #[test]

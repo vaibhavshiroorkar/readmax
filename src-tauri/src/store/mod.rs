@@ -376,6 +376,36 @@ mod tests {
     }
 
     #[test]
+    fn v13_keeps_every_book_place_and_file() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        migrate_to(&conn, 12).unwrap();
+        for i in 0..10 {
+            conn.execute_batch(&format!(
+                "INSERT INTO books (hash, title, custom_title, last_opened, format)
+                     VALUES ('h{i}', 'Book {i}', 'Mine {i}', {i}, 'epub');
+                 INSERT INTO files (path, hash, size, mtime, seen_at)
+                     VALUES ('C:/{i}.epub', 'h{i}', 1, 1, 1);
+                 INSERT INTO positions (hash, locator, updated_at)
+                     VALUES ('h{i}', '{{\"kind\":\"page\",\"index\":{i},\"total\":20,\"fraction\":0.5}}', 7);"
+            ))
+            .unwrap();
+        }
+        migrate(&conn).unwrap();
+        let store = Store { conn };
+        let books = store.all_books().unwrap();
+        assert_eq!(books.len(), 10);
+        for b in &books {
+            assert_eq!(b.copies, 1);
+            assert_eq!(b.progress, Some(0.5));
+            assert!(b.custom_title.is_some());
+            assert_eq!(store.position(&b.hash).unwrap().unwrap().updated_at, 7);
+        }
+        assert!(store.failures().unwrap().is_empty());
+        assert!(store.extra_copies().unwrap().is_empty());
+    }
+
+    #[test]
     fn v2_keeps_the_newest_book_when_a_path_changed_content() {
         // In v1 a file regenerated in place got a new hash at the same path.
         let conn = Connection::open_in_memory().unwrap();

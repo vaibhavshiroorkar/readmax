@@ -107,7 +107,7 @@ async fn add_all(app: AppHandle, paths: Vec<PathBuf>) {
     }
     for path in sorted.books {
         match add_opened(app.clone(), path.display().to_string()).await {
-            Ok(AddResult::Added(book)) => out.added.push(book),
+            Ok(AddResult::Added(book)) => out.added.push(*book),
             Ok(AddResult::Already(already)) => out.already.push(already),
             Err(e) => {
                 log::error!("DROP_ADD_FAILED {}: {e}", path.display());
