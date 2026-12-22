@@ -18,7 +18,9 @@ use tauri::{
 use super::{Bounds, name};
 use crate::books::models::BookEntry;
 use crate::error::{Error, Result};
+use crate::library::LibraryState;
 use crate::library::problems::commands::finish_download;
+use crate::library::worker::Job;
 
 const LABEL: &str = "internet";
 
@@ -237,8 +239,13 @@ fn on_download(app: &AppHandle, event: DownloadEvent<'_>) -> bool {
             log::info!("INTERNET saved {} from {url}", note.name);
             match (folder, path) {
                 (Some((id, _)), Some(path)) => settle(app, id, path, note),
-                _ => {
+                (folder, _) => {
                     log::warn!("INTERNET no path for {}, so it was not checked", note.name);
+                    if let Some((id, _)) = folder
+                        && let Err(e) = app.state::<LibraryState>().worker.queue(Job::Folder(id))
+                    {
+                        log::warn!("INTERNET rescan after download: {e}");
+                    }
                     tell(app, "internet-download", note);
                 }
             }
