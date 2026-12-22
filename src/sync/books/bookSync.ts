@@ -5,12 +5,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { accessToken } from "../../account/google";
 import { isAndroid } from "../../ui/platform";
 import { logFailure } from "../../util/log";
-import { DriveError } from "../drive";
+import { DriveError, type DriveFile } from "../drive";
 import { openAccount, type Account } from "../accountDirection";
 import { receives, sends } from "../direction";
 import { digest } from "../engine";
 import { syncHeld } from "../hold";
-import { deviceId } from "../sync";
+import { lastSeenByDevice, readDeviceInfo } from "../devices";
+import { deviceId, kindOf, publishDevice } from "../sync";
 import { freeSpace, listBooks, readmaxFolders, trash } from "./driveBooks";
 import {
   buildLibraryFile,
@@ -20,7 +21,15 @@ import {
   type LibraryEntry,
 } from "./libraryFile";
 import { planBookSync, type LocalBook, type LocalDeleted } from "./plan";
+import { setUploadHold } from "./uploadHold";
 import { coalesce } from "./soon";
+import {
+  assignWaiting,
+  waitingHolders,
+  type DeviceList,
+  type HolderInfo,
+  type WaitingOn,
+} from "./waiting";
 
 const ON_KEY = "readmax.books.on";
 const DATA_KEY = "readmax.books.mobileData";
@@ -46,6 +55,8 @@ export interface BookSyncStatus {
   total: number;
   /** Books left for later, and why. */
   waitingForUpload: number;
+  /** The devices those books wait for. */
+  waitingOn: WaitingOn[];
   waitingForWifi: number;
   waitingForSpace: number;
   driveFull: number;
@@ -71,6 +82,7 @@ let status: BookSyncStatus = {
   done: 0,
   total: 0,
   waitingForUpload: 0,
+  waitingOn: [],
   waitingForWifi: 0,
   waitingForSpace: 0,
   driveFull: 0,
@@ -123,8 +135,21 @@ export function setUseMobileData(on: boolean) {
 export function setBookSyncOn(on: boolean) {
   if (on) localStorage.setItem(ON_KEY, "1");
   else localStorage.removeItem(ON_KEY);
+  setUploadHold(on ? null : "off");
   setStatus({ on, error: null });
   if (on) void bookSyncNow();
+  else void tellOthers();
+}
+
+/** Lets the other devices say what this one's uploads wait for. Only a
+ *  text depends on it, so a failure does not fail book sync. */
+async function tellOthers(token?: string, files: DriveFile[] = []) {
+  try {
+    token ??= (await accessToken()) ?? undefined;
+    if (token) await publishDevice(token, files);
+  } catch (e) {
+    console.warn("BOOKSYNC could not publish this device's state:", e);
+  }
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -161,27 +186,63 @@ async function readLists(
   drive: Account["drive"],
   token: string,
   self: string,
-): Promise<LibraryEntry[][]> {
+): Promise<DeviceList[]> {
   const listed = await drive.listFiles(token, "library-");
   const before = readJson<Record<string, { t: string; books: LibraryEntry[] }>>(
     LISTS_KEY,
     {},
   );
   const cache: typeof before = {};
+  const lists: DeviceList[] = [];
   for (const f of listed) {
     const owner = libraryDeviceOf(f.name);
     if (!owner || owner === self) continue;
     const seen = before[f.id];
     if (seen && seen.t === f.modifiedTime) {
       cache[f.id] = seen;
+      lists.push({ device: owner, books: seen.books });
       continue;
     }
     // A partial view could mistake a missing file for a delete.
     const file = parseLibraryFile(await drive.download(token, f.id));
     cache[f.id] = { t: f.modifiedTime, books: file.books };
+    lists.push({ device: owner, books: file.books });
   }
   localStorage.setItem(LISTS_KEY, JSON.stringify(cache));
-  return Object.values(cache).map((c) => c.books);
+  return lists;
+}
+
+/** Which devices the books with no copy in Drive wait for. */
+async function findWaiting(
+  token: string,
+  { files, drive }: Account,
+  hashes: string[],
+  lists: DeviceList[],
+): Promise<WaitingOn[]> {
+  const holders = waitingHolders(
+    hashes,
+    lists,
+    lastSeenByDevice(files),
+    Date.now(),
+  );
+  if (!holders.size) return [];
+  const ids = new Set([...holders.values()].flat());
+  const { metas, names } = await readDeviceInfo(token, files, ids, drive).catch(
+    (e: unknown) => {
+      console.warn("BOOKSYNC could not read the device names:", e);
+      return { metas: {}, names: {} } as Awaited<
+        ReturnType<typeof readDeviceInfo>
+      >;
+    },
+  );
+  const infos = new Map<string, HolderInfo>();
+  for (const id of ids)
+    infos.set(id, {
+      kind: metas[id]?.kind ?? kindOf(id),
+      name: names[id]?.trim() || metas[id]?.name || null,
+      uploads: metas[id]?.uploads ?? null,
+    });
+  return assignWaiting(holders, infos);
 }
 
 /** Publishes this device's list, when it changed. */
@@ -245,7 +306,8 @@ async function runOnce() {
   try {
     const self = deviceId();
     let token = await booksToken();
-    const { drive, direction } = await openAccount(token, self);
+    const account = await openAccount(token, self);
+    const { drive, direction } = account;
     if (!status.on) return;
     const folders = await readmaxFolders(token, sends(direction));
     const folder = folders.length ? folders[0] : null;
@@ -258,7 +320,7 @@ async function runOnce() {
     const plan = planBookSync({
       books: lib.books,
       deleted: lib.deleted,
-      remote,
+      remote: remote.map((l) => l.books),
       drive: copies,
       seen: seenIn(folders),
       origins,
@@ -278,8 +340,15 @@ async function runOnce() {
     const wifiOnly = isAndroid && device.metered && !mobileDataAllowed();
     let phoneFree = device.freeBytes;
     let driveFree = await freeSpace(token);
+    const waitingOn = await findWaiting(
+      token,
+      account,
+      plan.waitingForUpload,
+      remote,
+    );
     const waiting = {
-      waitingForUpload: plan.waitingForUpload,
+      waitingForUpload: waitingOn.reduce((sum, w) => sum + w.books, 0),
+      waitingOn,
       waitingForWifi: 0,
       waitingForSpace: 0,
       driveFull: 0,
@@ -341,11 +410,23 @@ async function runOnce() {
       for (const id of plan.trash) await trash(token, id);
     }
 
+    // Book sync was turned off meanwhile: that hold stands.
+    if (status.on) {
+      const wifi = wifiOnly && uploads.length > 0;
+      setUploadHold(wifi ? "wifi" : waiting.driveFull ? "driveFull" : null);
+      await tellOthers(token, account.files);
+    }
+
     const now = Date.now();
     localStorage.setItem(LAST_KEY, String(now));
     setStatus({ ...waiting, lastSynced: now });
   } catch (e) {
     setStatus({ error: bookErrorText(e) });
+    // Offline is no fault to report, and nothing could be sent anyway.
+    if (status.on && !(e instanceof TypeError)) {
+      setUploadHold("error");
+      await tellOthers();
+    }
   } finally {
     setStatus({ running: false, action: null });
   }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import type { BookSyncStatus } from "../sync/books/bookSync";
+import type { UploadHold } from "../sync/devices";
 import { progressText, sizeText, waitingText } from "./BookSyncControls";
 
 const idle: BookSyncStatus = {
@@ -10,6 +11,7 @@ const idle: BookSyncStatus = {
   done: 0,
   total: 0,
   waitingForUpload: 0,
+  waitingOn: [],
   waitingForWifi: 0,
   waitingForSpace: 0,
   driveFull: 0,
@@ -40,8 +42,45 @@ describe("book sync texts", () => {
       "5 books not copied: your Google Drive is almost full.",
     ]);
     expect(waitingText(idle)).toEqual([]);
-    expect(waitingText({ ...idle, waitingForUpload: 2 })).toEqual([
-      "2 books waiting for another device to upload.",
+  });
+
+  it("says which device has the books, and what it waits for", () => {
+    const phone = { kind: "android", name: "Pixel 8", books: 10 } as const;
+    const say = (w: BookSyncStatus["waitingOn"][number], onAndroid = false) =>
+      waitingText({ ...idle, waitingForUpload: 1, waitingOn: [w] }, onAndroid);
+    const hold = (hold: UploadHold | null, background = false) => ({
+      hold,
+      background,
+    });
+    // An older Readmax there: it does not say what holds its uploads.
+    expect(say({ ...phone, uploads: null })).toEqual([
+      "10 books are on your phone (Pixel 8). It uploads them on Wi-Fi with Readmax open.",
+    ]);
+    expect(say({ ...phone, uploads: hold("wifi", true) })).toEqual([
+      "10 books are on your phone (Pixel 8). It uploads them on Wi-Fi, even with Readmax closed.",
+    ]);
+    expect(say({ ...phone, uploads: hold(null, true) })).toEqual([
+      "10 books are on your phone (Pixel 8). It uploads them by itself, even with Readmax closed.",
+    ]);
+    expect(say({ ...phone, books: 1, uploads: hold(null) }, true)).toEqual([
+      "1 book is on your other phone (Pixel 8). It uploads the book when Readmax is open there.",
+    ]);
+    expect(say({ ...phone, uploads: hold("driveFull") })).toEqual([
+      "10 books are on your phone (Pixel 8). It cannot upload them: your Google Drive is almost full.",
+    ]);
+    expect(say({ ...phone, uploads: hold("off") })).toEqual([
+      "10 books are on your phone (Pixel 8). Book sync is off there. Turn it on there to upload them.",
+    ]);
+    expect(say({ ...phone, uploads: hold("error") })).toEqual([
+      "10 books are on your phone (Pixel 8). Its last upload failed. Open Readmax there to see why.",
+    ]);
+    expect(say({ kind: null, name: null, books: 2, uploads: null })).toEqual([
+      "2 books are on another device. It uploads them when Readmax is open there.",
+    ]);
+    expect(
+      say({ kind: "windows", name: null, books: 2, uploads: null }),
+    ).toEqual([
+      "2 books are on your other PC. It uploads them when Readmax is open there.",
     ]);
   });
 });

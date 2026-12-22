@@ -96,11 +96,11 @@ describe("planBookSync", () => {
   it("waits for a book whose copy is not in Drive yet", () => {
     const plan = planBookSync(input({ remote: [[present("a", 50)]] }));
     expect(plan.downloads).toEqual([]);
-    expect(plan.waitingForUpload).toBe(1);
+    expect(plan.waitingForUpload).toEqual(["a"]);
     const ready = planBookSync(
       input({ remote: [[present("a", 50)]], drive: [copy("f1", "a")] }),
     );
-    expect(ready.waitingForUpload).toBe(0);
+    expect(ready.waitingForUpload).toEqual([]);
     expect(ready.downloads).toHaveLength(1);
   });
 

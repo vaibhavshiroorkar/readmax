@@ -56,7 +56,7 @@ export interface Plan {
   /** Books Drive has no copy of. */
   uploads: LocalBook[];
   /** Another device listed these books before their copies arrived. */
-  waitingForUpload: number;
+  waitingForUpload: string[];
   /** Deletes to apply here: newer than this device's add. */
   deletes: { hash: string; at: number }[];
   /** Drive copies to move to Drive's trash: deleted books and duplicates. */
@@ -138,7 +138,7 @@ export function planBookSync(input: PlanInput): Plan {
   const plan: Plan = {
     downloads: [],
     uploads: [],
-    waitingForUpload: 0,
+    waitingForUpload: [],
     deletes: [],
     trash: [],
     own: [],
@@ -161,7 +161,7 @@ export function planBookSync(input: PlanInput): Plan {
     } else if (take && copies.length > 0) {
       plan.downloads.push({ ...copies[0], at: entry.at });
     } else if (take) {
-      plan.waitingForUpload++;
+      plan.waitingForUpload.push(hash);
     }
   }
 

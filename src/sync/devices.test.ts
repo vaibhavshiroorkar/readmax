@@ -9,6 +9,7 @@ import {
   deviceRows,
   OLD_AFTER_MS,
   publishSelf,
+  readDeviceInfo,
   readDevices,
   removeDevice,
   renameDevice,
@@ -178,6 +179,50 @@ describe("publishing this device", () => {
     await publishSelf("t", await drive.listAll(), "pc", renamed, drive, store);
     expect(drive.update).toHaveBeenCalledTimes(1);
     expect(drive.names()).toEqual(["device-pc.json"]);
+  });
+
+  it("writes it again after a week, so an idle device is not taken for gone", async () => {
+    const drive = memoryDrive();
+    const storage = new Map<string, string>();
+    const store = {
+      getItem: (k: string) => storage.get(k) ?? null,
+      setItem: (k: string, v: string) => void storage.set(k, v),
+    };
+    const pc = { name: "PC", kind: "windows" as const, test: false };
+    const publish = async (now: number) =>
+      publishSelf("t", await drive.listAll(), "pc", pc, drive, store, now);
+    await publish(NOW);
+    await publish(NOW + 6 * DAY);
+    expect(drive.update).not.toHaveBeenCalled();
+    await publish(NOW + 8 * DAY);
+    expect(drive.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("says what holds its uploads, in a file older versions still read", async () => {
+    const drive = memoryDrive();
+    const uploads = { hold: "wifi" as const, background: true };
+    const phone = { name: "Pixel 8", kind: "android" as const, test: false };
+    drive.put("device-new.json", buildMeta({ ...phone, uploads }));
+    drive.put("device-old.json", buildMeta(phone));
+    drive.put(
+      "device-odd.json",
+      JSON.stringify({ version: 1, ...phone, uploads: { hold: "later" } }),
+    );
+    const { metas } = await readDeviceInfo(
+      "t",
+      await drive.listAll(),
+      ["new", "old", "odd"],
+      drive,
+    );
+    expect(metas.new).toEqual({ ...phone, uploads });
+    expect(metas.old).toEqual(phone);
+    // A reason a newer Readmax added: known to upload, reason unknown.
+    expect(metas.odd.uploads).toEqual({ hold: null, background: false });
+    // What 0.5.1 checks before it reads name, kind and test.
+    expect(JSON.parse(buildMeta({ ...phone, uploads }))).toMatchObject({
+      version: 1,
+      ...phone,
+    });
   });
 
   it("writes it again when another device removed it", async () => {

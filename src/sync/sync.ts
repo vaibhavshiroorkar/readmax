@@ -21,6 +21,7 @@ import {
   onPlacesEdited,
   replacePlaces,
 } from "../library/placesStore";
+import { uploadNote } from "./books/uploadHold";
 import { syncHeld } from "./hold";
 import { syncPlaces } from "./placesSync";
 import { syncSettings, type SettingsDeps } from "./settingsSync";
@@ -201,9 +202,30 @@ async function selfMeta(): Promise<DeviceMeta> {
   );
   return {
     kind: SELF_KIND,
+    ...uploadNote(),
     name: isAndroid ? androidModel(navigator.userAgent) : info.name,
     test: info.test,
   };
+}
+
+let publishing: Promise<void> = Promise.resolve();
+
+/** Writes this device's name file if it needs it. Progress and book sync
+ *  both call this, so one at a time, or each could create the file. */
+export function publishDevice(
+  token: string,
+  files: drive.DriveFile[],
+): Promise<void> {
+  const name = `device-${deviceId()}.json`;
+  const publish = async () => {
+    const listed = files.some((f) => f.name === name)
+      ? files
+      : await drive.listAll(token);
+    const meta = await selfMeta();
+    await publishSelf(token, listed, deviceId(), meta, drive, localStorage);
+  };
+  publishing = publishing.then(publish, publish);
+  return publishing;
 }
 
 let running: Promise<void> | null = null;
@@ -233,14 +255,7 @@ async function runOnce() {
     await syncOwnPlaces(token, account);
     // Settings, groups and tags last: the same rule as places.
     await syncOwnSettings(token, account);
-    await publishSelf(
-      token,
-      account.files,
-      deviceId(),
-      await selfMeta(),
-      drive,
-      localStorage,
-    );
+    await publishDevice(token, account.files);
   } catch (e) {
     setStatus({ error: errorText(e) });
   } finally {

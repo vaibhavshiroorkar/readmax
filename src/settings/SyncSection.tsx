@@ -146,11 +146,13 @@ export function SyncSection() {
           disabled={asking}
           onChange={(on) => void turnAll(on)}
         />
-        {[...offParts, ...(books.on ? waitingText(books) : [])].map((line) => (
-          <p key={line} className="settings-note settings-warn" role="status">
-            {line}
-          </p>
-        ))}
+        {[...offParts, ...(books.on ? waitingText(books) : [])].map(
+          (line, i) => (
+            <p key={i} className="settings-note settings-warn" role="status">
+              {line}
+            </p>
+          ),
+        )}
         {errors.map((e) => (
           <p key={e} className="settings-note settings-error" role="alert">
             {e}

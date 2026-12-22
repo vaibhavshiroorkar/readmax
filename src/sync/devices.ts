@@ -15,12 +15,29 @@ const SENT_KEY = "readmax.sync.metaSent";
 /** Devices not seen for this long sit under Older devices. */
 export const OLD_AFTER_MS = 30 * 86_400_000;
 
+/** A device that runs rewrites its name file this often, so that one that
+ *  changes nothing is not taken for gone. */
+const STILL_HERE_MS = 7 * 86_400_000;
+
+/** Why a device's books are not in Drive yet. */
+const HOLDS = ["wifi", "driveFull", "off", "error"] as const;
+export type UploadHold = (typeof HOLDS)[number];
+
+export interface UploadNote {
+  /** Null: nothing holds them. */
+  hold: UploadHold | null;
+  /** The device also uploads with Readmax closed. */
+  background: boolean;
+}
+
 export interface DeviceMeta {
   kind: DeviceKind;
   /** The phone's model or the PC's name; null when unknown. */
   name: string | null;
   /** A debug build or another app id: not the Readmax people install. */
   test: boolean;
+  /** Left out by older versions and before the first book sync. */
+  uploads?: UploadNote;
 }
 
 export interface DeviceRow {
@@ -51,16 +68,27 @@ export function buildMeta(meta: DeviceMeta): string {
   return JSON.stringify({ version: 1, ...meta });
 }
 
+function parseUploads(value: unknown): UploadNote | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const u = value as Record<string, unknown>;
+  return {
+    hold: HOLDS.find((h) => h === u.hold) ?? null,
+    background: u.background === true,
+  };
+}
+
 function parseMeta(text: string): DeviceMeta | null {
   const d = JSON.parse(text) as Partial<DeviceMeta> & { version?: unknown };
   if (d.version !== 1 || (d.kind !== "android" && d.kind !== "windows")) {
     console.warn("A device file this version cannot read; showing its id.");
     return null;
   }
+  const uploads = parseUploads(d.uploads);
   return {
     kind: d.kind,
     name: typeof d.name === "string" && d.name.trim() ? d.name.trim() : null,
     test: d.test === true,
+    ...(uploads && { uploads }),
   };
 }
 
@@ -106,6 +134,21 @@ function ownLabel(
   return `${base} ${id.slice(0, 4)}${meta?.test ? ", test build" : ""}`;
 }
 
+/** Unix ms of each device's newest file in Drive. */
+export function lastSeenByDevice(files: DriveFile[]): Map<string, number> {
+  const seen = new Map<string, number>();
+  for (const f of files) {
+    const id = ownerOf(f.name);
+    if (id)
+      seen.set(id, Math.max(seen.get(id) ?? 0, Date.parse(f.modifiedTime)));
+  }
+  return seen;
+}
+
+export function isOld(lastSeen: number, now: number): boolean {
+  return now - lastSeen > OLD_AFTER_MS;
+}
+
 /** One row per device that has files in Drive, this device first, then
  *  the most recently seen. */
 export function deviceRows(
@@ -116,12 +159,7 @@ export function deviceRows(
   now: number,
   kindOf: KindOf,
 ): DeviceRow[] {
-  const seen = new Map<string, number>([[self, now]]);
-  for (const f of files) {
-    const id = ownerOf(f.name);
-    if (!id || id === self) continue;
-    seen.set(id, Math.max(seen.get(id) ?? 0, Date.parse(f.modifiedTime)));
-  }
+  const seen = lastSeenByDevice(files).set(self, now);
   return [...seen]
     .map(([id, lastSeen]) => ({
       id,
@@ -129,7 +167,7 @@ export function deviceRows(
         names[id]?.trim() || ownLabel(id, metas[id], kindOf(id), id === self),
       self: id === self,
       lastSeen,
-      old: id !== self && now - lastSeen > OLD_AFTER_MS,
+      old: id !== self && isOld(lastSeen, now),
     }))
     .sort(
       (a, b) =>
@@ -142,13 +180,38 @@ export function deviceRows(
 async function readNames(
   token: string,
   files: DriveFile[],
-  store: Store,
+  store: Pick<Store, "download">,
 ): Promise<{ file: DriveFile | undefined; names: Record<string, string> }> {
   const file = files.find((f) => f.name === NAMES_FILE);
   return {
     file,
     names: file ? parseNames(await store.download(token, file.id)) : {},
   };
+}
+
+/** What the named devices say about themselves, and the user's names. */
+export async function readDeviceInfo(
+  token: string,
+  files: DriveFile[],
+  ids: Iterable<string>,
+  store: Pick<Store, "download">,
+): Promise<{
+  metas: Record<string, DeviceMeta>;
+  names: Record<string, string>;
+}> {
+  const wanted = new Set(ids);
+  const metas: Record<string, DeviceMeta> = {};
+  const read = async (f: DriveFile) => {
+    const id = ownerOf(f.name);
+    if (!id || !f.name.startsWith(META_PREFIX) || !wanted.has(id)) return;
+    const meta = parseMeta(await store.download(token, f.id));
+    if (meta) metas[id] = meta;
+  };
+  const [{ names }] = await Promise.all([
+    readNames(token, files, store),
+    ...files.map(read),
+  ]);
+  return { metas, names };
 }
 
 export async function readDevices(
@@ -159,28 +222,20 @@ export async function readDevices(
   store: Store,
 ): Promise<{ rows: DeviceRow[]; files: DriveFile[] }> {
   const files = await store.listAll(token);
-  const metaFiles = files.filter((f) => f.name.startsWith(META_PREFIX));
-  const [metas, { names }] = await Promise.all([
-    Promise.all(
-      metaFiles.map(
-        async (f) =>
-          [
-            ownerOf(f.name),
-            parseMeta(await store.download(token, f.id)),
-          ] as const,
-      ),
-    ),
-    readNames(token, files, store),
-  ]);
-  const byId: Record<string, DeviceMeta> = {};
-  for (const [id, meta] of metas) if (id && meta) byId[id] = meta;
+  const { metas, names } = await readDeviceInfo(
+    token,
+    files,
+    lastSeenByDevice(files).keys(),
+    store,
+  );
   return {
-    rows: deviceRows(files, byId, names, self, now, kindOf),
+    rows: deviceRows(files, metas, names, self, now, kindOf),
     files,
   };
 }
 
-/** Writes this device's meta when Drive lacks it or it changed. */
+/** Writes this device's meta when Drive lacks it, it changed, or Drive's
+ *  copy is a week old. */
 export async function publishSelf(
   token: string,
   files: DriveFile[],
@@ -188,10 +243,12 @@ export async function publishSelf(
   meta: DeviceMeta,
   store: Store,
   storage: Pick<Storage, "getItem" | "setItem">,
+  now = Date.now(),
 ): Promise<void> {
   const body = buildMeta(meta);
   const file = files.find((f) => f.name === `${META_PREFIX}${self}.json`);
-  if (file && storage.getItem(SENT_KEY) === body) return;
+  const fresh = file && now - Date.parse(file.modifiedTime) < STILL_HERE_MS;
+  if (fresh && storage.getItem(SENT_KEY) === body) return;
   if (file) await store.update(token, file.id, body);
   else await store.create(token, `${META_PREFIX}${self}.json`, body);
   storage.setItem(SENT_KEY, body);

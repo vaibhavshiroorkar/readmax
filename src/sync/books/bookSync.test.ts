@@ -2,11 +2,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DriveBook, LocalBook } from "./plan";
 import type { DriveFile } from "../drive";
+import { buildMeta } from "../devices";
 import { buildLibraryFile, parseLibraryFile } from "./libraryFile";
 
 const network = vi.hoisted(() => ({
   files: new Map<string, DriveFile & { body: string }>(),
   books: [] as DriveBook[],
+  metered: false,
+  free: null as number | null,
+  failUpload: false,
   local: [] as LocalBook[],
   moves: [] as string[],
   folders: ["folder"],
@@ -20,27 +24,32 @@ vi.mock("../drive", async (original) => ({
   listAll: async () => [...network.files.values()],
   download: async (_token: string, id: string) => network.files.get(id)!.body,
   create: async (_token: string, name: string, body: string) => {
-    network.moves.push("create " + name);
+    if (!name.startsWith("device-")) network.moves.push("create " + name);
     put(name, body);
     return name;
   },
   update: async (_token: string, id: string, body: string) => {
-    network.moves.push("update " + id);
+    if (!id.startsWith("device-")) network.moves.push("update " + id);
     put(id, body);
   },
 }));
+vi.mock("@tauri-apps/plugin-log", () => ({ error: async () => {} }));
 vi.mock("./driveBooks", () => ({
   listBooks: async (_token: string, folders: string[]) =>
     network.books.filter((b) => folders.includes(b.folder)),
   readmaxFolders: network.readmaxFolders,
-  freeSpace: async () => null,
+  freeSpace: async () => network.free,
   trash: network.trash,
 }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string, args?: { hash?: string; parent?: string }) => {
     if (cmd === "book_sync_library")
       return { books: network.local, deleted: [] };
-    if (cmd === "book_sync_device") return { metered: false, freeBytes: null };
+    if (cmd === "book_sync_device")
+      return { metered: network.metered, freeBytes: null };
+    if (cmd === "device_info") return { name: "READING-PC", test: false };
+    if (cmd === "book_sync_upload" && network.failUpload)
+      throw new Error("the file cannot be read");
     network.moves.push(cmd);
     if (cmd === "book_sync_upload") {
       const sent = network.local.find((b) => b.hash === args?.hash)!;
@@ -82,7 +91,7 @@ function put(name: string, body: string) {
   network.files.set(name, {
     name,
     id: name,
-    modifiedTime: new Date(++tick).toISOString(),
+    modifiedTime: new Date(Date.now() + ++tick).toISOString(),
     body,
   });
 }
@@ -109,6 +118,9 @@ describe("book sync with progress sync off", () => {
     network.local = [];
     network.moves = [];
     network.folders = ["folder"];
+    network.metered = false;
+    network.free = null;
+    network.failUpload = false;
   });
 
   it("finds a late phone upload on the next automatic check without another list edit", async () => {
@@ -360,6 +372,89 @@ describe("book sync with progress sync off", () => {
     network.books = [{ ...copy, trashed: true }];
     await bookSyncNow();
     expect(network.moves).toContain("book_sync_delete");
+  });
+
+  it("names the device it waits for, and leaves out what cannot come", async () => {
+    const { bookSyncNow, bookSyncStatus } = await import("./bookSync");
+    const entry = (hash: string, size: number) => ({
+      hash,
+      size,
+      at: 5,
+      deleted: false,
+    });
+    put(
+      "library-phone.json",
+      buildLibraryFile("phone", [entry("a", 10), entry("b", 0)]),
+    );
+    put(
+      "device-phone.json",
+      buildMeta({
+        kind: "android",
+        name: "Pixel 8",
+        test: false,
+        uploads: { hold: "wifi", background: false },
+      }),
+    );
+    put("library-old.json", buildLibraryFile("old", [entry("c", 10)]));
+    network.files.get("library-old.json")!.modifiedTime =
+      "2025-01-01T00:00:00Z";
+    await bookSyncNow();
+    expect(bookSyncStatus()).toMatchObject({
+      waitingForUpload: 1,
+      waitingOn: [{ kind: "android", name: "Pixel 8", books: 1 }],
+      error: null,
+    });
+    // Not counted is not deleted.
+    expect(network.trash).not.toHaveBeenCalled();
+    expect(network.moves).toEqual(["create library-pc.json"]);
+    // The old device writes a file again: its book counts again.
+    put("positions-old.json", "{}");
+    await bookSyncNow();
+    expect(bookSyncStatus().waitingForUpload).toBe(2);
+    // The user's own name for the phone wins.
+    put(
+      "names.json",
+      JSON.stringify({ version: 1, names: { phone: "Work phone" } }),
+    );
+    await bookSyncNow();
+    expect(bookSyncStatus().waitingOn.map((w) => w.name)).toContain(
+      "Work phone",
+    );
+  });
+
+  it("still syncs when the device names cannot be read", async () => {
+    const { bookSyncNow, bookSyncStatus } = await import("./bookSync");
+    onPhone();
+    put("names.json", "not json");
+    await bookSyncNow();
+    expect(bookSyncStatus()).toMatchObject({
+      waitingForUpload: 1,
+      waitingOn: [{ kind: null, name: null, books: 1 }],
+      error: null,
+    });
+  });
+
+  it("tells the other devices what holds this one's uploads", async () => {
+    const { bookSyncNow, setBookSyncOn } = await import("./bookSync");
+    const hold = () =>
+      (
+        JSON.parse(network.files.get("device-pc.json")!.body) as {
+          uploads: { hold: string | null };
+        }
+      ).uploads.hold;
+    network.local.push(book);
+    network.free = 100;
+    await bookSyncNow();
+    expect(hold()).toBe("driveFull");
+    network.free = null;
+    network.failUpload = true;
+    await bookSyncNow();
+    expect(hold()).toBe("error");
+    network.failUpload = false;
+    await bookSyncNow();
+    expect(hold()).toBeNull();
+    setBookSyncOn(false);
+    await vi.waitFor(() => expect(hold()).toBe("off"));
   });
 
   it("adopts a new main device even when the old direction was send only", async () => {
