@@ -583,6 +583,9 @@
   accent-color: var(--accent);
 }
 
+/* A label, unlike the button the option style is made for, adds its padding
+   to its width. */
 .sheet .problem-choice {
+  box-sizing: border-box;
   padding-block: 0.5rem;
 }

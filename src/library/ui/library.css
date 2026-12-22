@@ -65,9 +65,14 @@
 
 /* Controls. The Settings page shows the reader sheets' own controls, so
    these defaults stay out of it, except on Folders, which is a
-   library page shown as a settings category. A settings switch row used in
-   a sheet stays a row too. :where keeps their weight unchanged. */
-.lib button:where(:not(.settings *, .settings-toggle), .folders *),
+   library page shown as a settings category, and in a confirm sheet's
+   buttons. A settings switch row used in a sheet stays a row too. :where keeps their weight unchanged. */
+.lib
+  button:where(
+    :not(.settings *, .settings-toggle),
+    .folders *,
+    .sheet-actions *
+  ),
 .lib input,
 .lib select,
 .lib textarea {
@@ -75,7 +80,12 @@
   color: inherit;
 }
 
-.lib button:where(:not(.settings *, .settings-toggle), .folders *),
+.lib
+  button:where(
+    :not(.settings *, .settings-toggle),
+    .folders *,
+    .sheet-actions *
+  ),
 .lib select {
   min-height: 2.5rem;
   padding: 0.45rem 1.1rem;
@@ -90,18 +100,33 @@
 }
 
 @media (hover: hover) {
-  .lib button:where(:not(.settings *, .settings-toggle), .folders *):hover,
+  .lib
+    button:where(
+      :not(.settings *, .settings-toggle),
+      .folders *,
+      .sheet-actions *
+    ):hover,
   .lib select:hover {
     background: color-mix(in srgb, var(--raised), var(--ink) 6%);
   }
 }
 
-.lib button:where(:not(.settings *, .settings-toggle), .folders *):active {
+.lib
+  button:where(
+    :not(.settings *, .settings-toggle),
+    .folders *,
+    .sheet-actions *
+  ):active {
   background: color-mix(in srgb, var(--raised), var(--ink) 11%);
   scale: 0.97;
 }
 
-.lib button:where(:not(.settings *, .settings-toggle), .folders *):disabled {
+.lib
+  button:where(
+    :not(.settings *, .settings-toggle),
+    .folders *,
+    .sheet-actions *
+  ):disabled {
   opacity: 0.45;
   cursor: default;
 }
