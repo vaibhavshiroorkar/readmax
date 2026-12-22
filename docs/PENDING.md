@@ -269,7 +269,9 @@ The user: "turning ink off causes refresh animation, make it seamless" and "also
 
 The user: "keep duplicates somewhere else, maybe like conflicts inside settings which show stuff like error dups missing etc" and "dups auto prevented if it already exists in readmax but using a stricter check rather than only name (should we?)". Design, approved the same day: [library problems](superpowers/specs/2026-12-22-library-problems-design.md).
 
-- [x] Settings > Library problems, with counts, and the full-file check on every way in. Built 2026-12-22, not released yet.
+- [x] Settings > Library problems, with counts, and the full-file check on every way in. Released in 0.5.4.
+  - Verified 2026-12-22: Rust and page tests, with two devices and a fake Drive for Keep one copy, and the upgrade of a schema 12 library with ten books; the browser at phone and PC width with a mocked backend; a debug APK as `com.readmax.problems` on the emulator with no account (Keep one copy on equal and on differing files, Choose one with its reading place, Add books and two downloads of books already there, a book that will not open, Locate with a wrong and the right file).
+  - Not verified: drag and drop, the Recycle Bin and the Internet tab's own downloads in the Windows app (no debug builds there), and Keep one copy with two real devices.
 - [ ] Left out on purpose: getting a missing book back from Drive with a button, matching one edition across formats by its text, and rescanning files outside the library folders.
 
 ## M5: Sync (v0.6.0)
