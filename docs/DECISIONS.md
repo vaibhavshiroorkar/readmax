@@ -610,3 +610,13 @@ A book counts as deleted in Drive only when Google reports every copy this devic
 - **Why:** a list can be empty or short for many reasons (no access, a hidden folder, a slow index), and the old rule then deleted every book on the device. Revoking ends sync on every device, and may hide the files Readmax made (assumed, one old report).
 - **Cost:** a book deleted for good in Drive, its trash emptied before a device syncs, uploads again from that device. A lost book is worse than an extra one. After sign-out the token stays valid at Google until the user removes the access there.
 - **Would change it:** a Drive call that says a file was deleted, not only that it is missing. The Changes API may do that (not checked).
+
+## 2026-12-22: two files are the same book only when every byte matches
+
+The user asked for duplicates to be prevented "using a stricter check rather than only name".
+
+- **What:** the book id stays the partial MD5 (12 samples of 1 KB). When a new file has the id of a file in a library folder, Readmax compares the two files in full (`src-tauri/src/library/same.rs`) before it leaves the new one out or deletes one.
+- **Why:** a file changed between the samples keeps its id. A test makes such a pair. The full read is rare, since it happens only when ids match.
+- **Title and author only suggest.** Two different files with one title and author are both added, and listed as possible duplicates. The file name is never used.
+- **Files outside the library folders are not copies.** An original in Downloads next to its copy in the main folder used to count as a duplicate.
+- **Runner-up:** a full hash for every book. It reads the whole library again on the first scan, for the same answer.

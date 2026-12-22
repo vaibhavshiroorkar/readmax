@@ -265,6 +265,13 @@ The user: "turning ink off causes refresh animation, make it seamless" and "also
 - [x] **Alignment.** Released in 0.5.2. Shared values instead of single nudges: `--row-pad`, `--row-icon` and `--row-gap` (search field, My files), `--sheet-pad` and `--sheet-row-pad` (sheets), `--inset` (Settings cards). The Internet page from 0.5.1 picks them up unchanged.
 - Verified 2026-12-22: `einkSwitch.test.ts`, written first; Edge with real frames before and after (opacity fell to 0 before, stays 1 now; two black flashes in 10 turns with e-ink on, none with it off); every screen at 390 and 1280 px, light and dark, and 360 px for overflow, with a mocked backend; the e-ink switch and four screens again in Chrome on the Android emulator. Not checked: an installed build, or a real e-ink panel.
 
+## Requested 2026-12-22: library problems and a stricter duplicate check
+
+The user: "keep duplicates somewhere else, maybe like conflicts inside settings which show stuff like error dups missing etc" and "dups auto prevented if it already exists in readmax but using a stricter check rather than only name (should we?)". Design, approved the same day: [library problems](superpowers/specs/2026-12-22-library-problems-design.md).
+
+- [x] Settings > Library problems, with counts, and the full-file check on every way in. Built 2026-12-22, not released yet.
+- [ ] Left out on purpose: getting a missing book back from Drive with a button, matching one edition across formats by its text, merging the reading places of two copies, and rescanning files outside the library folders.
+
 ## M5: Sync (v0.6.0)
 
 Research done 2026-12-12: see DECISIONS.md, "sync research (M5)". Free, no verification needed, newest page turn wins.
