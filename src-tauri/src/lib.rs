@@ -120,6 +120,7 @@ pub fn run() {
             book_sync::commands::ensure_main_folder,
             book_sync::commands::book_sync_library,
             book_sync::commands::book_sync_upload,
+            book_sync::commands::book_sync_queue,
             book_sync::commands::book_sync_download,
             book_sync::commands::book_sync_delete,
             book_sync::commands::book_sync_device,

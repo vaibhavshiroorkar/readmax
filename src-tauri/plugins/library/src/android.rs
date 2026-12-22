@@ -9,7 +9,7 @@ use crate::{
     DirListing, DocEntry, DriveDownloadArgs, DriveUploadArgs, DriveUploaded, GoogleToken,
     HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result, SharePairArgs,
     SharePaired, SiteArgs, SiteBounds, SiteVisible, StartInArgs, TokenArgs, TreeDownloadArgs,
-    TreeDownloaded, TreeListing, TreeSaved, UriArgs, WebArgs,
+    TreeDownloaded, TreeListing, TreeSaved, UploadQueueArgs, UriArgs, WebArgs,
 };
 
 use crate::{
@@ -216,6 +216,12 @@ impl<R: Runtime> Library<R> {
     /// Blocks until the book is in Drive; run it off the main thread.
     pub fn drive_upload(&self, args: DriveUploadArgs) -> Result<DriveUploaded> {
         Ok(self.0.run_mobile_plugin("driveUpload", args)?)
+    }
+
+    /// Replaces the list the upload job works through, and schedules it.
+    pub fn set_upload_queue(&self, args: UploadQueueArgs) -> Result<()> {
+        let _: Released = self.0.run_mobile_plugin("setUploadQueue", args)?;
+        Ok(())
     }
 
     pub fn drive_download(&self, args: DriveDownloadArgs) -> Result<()> {

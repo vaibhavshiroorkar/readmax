@@ -11,6 +11,8 @@ const network = vi.hoisted(() => ({
   metered: false,
   free: null as number | null,
   failUpload: false,
+  android: false,
+  queues: [] as unknown[],
   local: [] as LocalBook[],
   moves: [] as string[],
   folders: ["folder"],
@@ -18,7 +20,10 @@ const network = vi.hoisted(() => ({
   trash: vi.fn(),
 }));
 
-vi.mock("../../account/google", () => ({ accessToken: async () => "token" }));
+vi.mock("../../account/google", () => ({
+  accessToken: async () => "token",
+  accountInUse: () => "reader@example.com",
+}));
 vi.mock("../drive", async (original) => ({
   ...(await original<typeof import("../drive")>()),
   listAll: async () => [...network.files.values()],
@@ -33,6 +38,11 @@ vi.mock("../drive", async (original) => ({
     put(id, body);
   },
 }));
+vi.mock("../../ui/platform", () => ({
+  get isAndroid() {
+    return network.android;
+  },
+}));
 vi.mock("@tauri-apps/plugin-log", () => ({ error: async () => {} }));
 vi.mock("./driveBooks", () => ({
   listBooks: async (_token: string, folders: string[]) =>
@@ -42,7 +52,12 @@ vi.mock("./driveBooks", () => ({
   trash: network.trash,
 }));
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: async (cmd: string, args?: { hash?: string; parent?: string }) => {
+  invoke: async (
+    cmd: string,
+    args?: { hash?: string; parent?: string; request?: unknown },
+  ) => {
+    if (cmd === "book_sync_queue")
+      return void network.queues.push(args?.request);
     if (cmd === "book_sync_library")
       return { books: network.local, deleted: [] };
     if (cmd === "book_sync_device")
@@ -121,6 +136,8 @@ describe("book sync with progress sync off", () => {
     network.metered = false;
     network.free = null;
     network.failUpload = false;
+    network.android = false;
+    network.queues = [];
   });
 
   it("finds a late phone upload on the next automatic check without another list edit", async () => {
@@ -455,6 +472,65 @@ describe("book sync with progress sync off", () => {
     expect(hold()).toBeNull();
     setBookSyncOn(false);
     await vi.waitFor(() => expect(hold()).toBe("off"));
+  });
+
+  it("hands a phone's uploads to the background job, the list first", async () => {
+    network.android = true;
+    network.metered = true;
+    const { bookSyncNow, bookSyncStatus, setBookSyncOn, setUseMobileData } =
+      await import("./bookSync");
+    const big = { ...book, hash: "big", size: 5 * 1024 ** 3 };
+    network.local.push(book, big);
+    network.free = 3 * 1024 ** 3;
+    await bookSyncNow();
+    const request = {
+      account: "reader@example.com",
+      folder: "folder",
+      mobileData: false,
+      hashes: ["abc"],
+    };
+    expect(network.queues).toEqual([request]);
+    // The others need the list to know the copies the job will bring.
+    expect(network.moves).toEqual(["create library-pc.json"]);
+    expect(bookSyncStatus()).toMatchObject({ waitingForWifi: 1, driveFull: 1 });
+    expect(network.files.get("device-pc.json")!.body).toContain(
+      '"uploads":{"hold":"wifi","background":true}',
+    );
+
+    // Mobile data allowed: the page uploads, with the job as its backup.
+    network.queues = [];
+    network.moves = [];
+    setUseMobileData(true);
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_upload");
+    expect(network.queues[0]).toEqual({ ...request, mobileData: true });
+    expect(network.queues[network.queues.length - 1]).toBeNull();
+
+    network.queues = [];
+    setBookSyncOn(false);
+    await vi.waitFor(() => expect(network.queues).toEqual([null]));
+  });
+
+  it("lists the books once, though it writes before and after uploading", async () => {
+    network.android = true;
+    const { bookSyncNow } = await import("./bookSync");
+    network.local.push(book);
+    await bookSyncNow();
+    expect(network.moves).toEqual([
+      "create library-pc.json",
+      "book_sync_upload",
+      "update library-pc.json",
+    ]);
+  });
+
+  it("leaves the job its list when the page's own upload fails", async () => {
+    network.android = true;
+    network.failUpload = true;
+    const { bookSyncNow } = await import("./bookSync");
+    network.local.push(book);
+    await bookSyncNow();
+    expect(network.queues).toHaveLength(1);
+    expect(network.queues[0]).not.toBeNull();
   });
 
   it("adopts a new main device even when the old direction was send only", async () => {

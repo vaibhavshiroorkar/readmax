@@ -1,7 +1,7 @@
 # Books waiting for another device to upload
 
-Status: parts 1 and 2 approved 2026-12-22. Part 3 waits for a yes to one new
-Android permission.
+Status: approved 2026-12-22. Part 3 uses one new Android permission,
+`RECEIVE_BOOT_COMPLETED`, which was allowed the same day.
 
 ## What the user asked
 

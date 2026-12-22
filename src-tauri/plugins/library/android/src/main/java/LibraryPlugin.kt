@@ -170,6 +170,12 @@ class DriveUploadArgs {
 }
 
 @InvokeArg
+class UploadQueueArgs {
+    var queue: String? = null
+    var mobileData: Boolean = false
+}
+
+@InvokeArg
 class DriveDownloadArgs {
     lateinit var token: String
     lateinit var fileId: String
@@ -377,6 +383,16 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
                 put("id", done.id)
                 put("md5", done.md5)
             }
+        }
+    }
+
+    /** Replaces the list the upload job works through; null stops it. */
+    @Command
+    fun setUploadQueue(invoke: Invoke) {
+        val a = invoke.parseArgs(UploadQueueArgs::class.java)
+        runOn(worker, invoke) {
+            UploadQueue.set(activity.applicationContext, a.queue, a.mobileData)
+            JSObject()
         }
     }
 

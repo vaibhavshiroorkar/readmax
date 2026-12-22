@@ -1,7 +1,7 @@
 //! Commands for the main folder and book sync. The page names books by hash
 //! and folders by id; paths come from the store.
 
-use super::{DownloadArgs, UploadArgs, Uploaded, place, protocol};
+use super::{DownloadArgs, UploadArgs, Uploaded, place, protocol, queue};
 use crate::books::commands::{SharedStore, blocking, lock};
 use crate::error::{Error, Result};
 use crate::library::LibraryState;
@@ -136,7 +136,7 @@ pub async fn book_sync_upload(
         .into_iter()
         .find(|b| b.hash == hash)
         .ok_or_else(|| Error::UnknownBook(hash.clone()))?;
-    let session = cache_dir(&app)?.join(format!("{hash}.upload"));
+    let session_file = queue::session_file(&cache_dir(&app)?, &hash);
     let args = UploadArgs {
         token,
         size: u64::try_from(book.size).unwrap_or(0),
@@ -144,7 +144,7 @@ pub async fn book_sync_upload(
         name: book.name,
         parent,
         hash,
-        session_file: session.display().to_string(),
+        session_file,
     };
     let done = upload(&app, args).await?;
     log::info!("BOOKSYNC uploaded {} as {}", book.hash, done.id);
@@ -180,6 +180,42 @@ async fn upload(app: &AppHandle, args: UploadArgs) -> Result<Uploaded> {
         })
     })
     .await
+}
+
+/// Replaces the list of books Android's job uploads with Readmax closed;
+/// null empties it and stops the job. Windows has no such job.
+#[tauri::command]
+pub async fn book_sync_queue(
+    request: Option<queue::QueueRequest>,
+    app: AppHandle,
+    store: State<'_, SharedStore>,
+) -> Result<()> {
+    #[cfg(desktop)]
+    {
+        let _ = (request, app, store);
+        Ok(())
+    }
+    #[cfg(mobile)]
+    {
+        use tauri_plugin_library::{LibraryExt, UploadQueueArgs};
+        let queue = match request {
+            Some(r) => queue::build(r, lock(&store)?.sync_library()?, &cache_dir(&app)?),
+            None => None,
+        };
+        let args = UploadQueueArgs {
+            mobile_data: queue.as_ref().is_some_and(|q| q.mobile_data),
+            queue: queue
+                .map(|q| serde_json::to_string(&q))
+                .transpose()
+                .map_err(|e| Error::Internal(format!("upload list: {e}")))?,
+        };
+        blocking(move || {
+            app.library()
+                .set_upload_queue(args)
+                .map_err(|e| Error::Internal(e.to_string()))
+        })
+        .await
+    }
 }
 
 /// One book to fetch, as the page's plan names it (a Drive copy's fields).

@@ -11,6 +11,9 @@ mod desktop;
 mod fake_drive_tests;
 mod place;
 pub mod protocol;
+// Only Android has the upload job.
+#[cfg_attr(not(mobile), allow(dead_code))]
+pub mod queue;
 #[cfg(all(test, desktop))]
 mod real_drive_tests;
 

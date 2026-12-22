@@ -19,6 +19,11 @@ function rememberedAccount(): string | null {
   return localStorage.getItem(ACCOUNT_KEY);
 }
 
+/** Android: the account in use by email; null lets Play services choose. */
+export function accountInUse(): string | null {
+  return rememberedAccount() || null;
+}
+
 function rememberAccount(email: string) {
   localStorage.setItem(ACCOUNT_KEY, email);
 }

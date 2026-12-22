@@ -35,4 +35,5 @@ dependencies {
     // Google sign-in for sync: AuthorizationClient (GoogleAuth.kt).
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation(project(":tauri-android"))
+    testImplementation("junit:junit:4.13.2")
 }

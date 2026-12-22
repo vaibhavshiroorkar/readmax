@@ -246,6 +246,15 @@ pub struct DriveUploaded {
     pub md5: String,
 }
 
+/// The upload job's whole list as JSON (book_sync/queue.rs); None stops it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadQueueArgs {
+    pub queue: Option<String>,
+    /// Without it the job waits for an unmetered network.
+    pub mobile_data: bool,
+}
+
 /// One Drive file to download into `part`, carrying on from its length.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

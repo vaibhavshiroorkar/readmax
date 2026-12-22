@@ -9,9 +9,11 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.security.MessageDigest
 import org.json.JSONObject
 
@@ -25,12 +27,22 @@ object DriveTransfer {
     private const val UPLOAD_URL =
         "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,md5Checksum,size"
     private const val FILES_URL = "https://www.googleapis.com/drive/v3/files"
+    private const val ABOUT_URL = "https://www.googleapis.com/drive/v3/about?fields=storageQuota"
     /** 32 x 256 KiB: Drive wants chunks in multiples of 256 KiB. */
     private const val CHUNK = 32 * 256 * 1024
     private const val CONNECT_TIMEOUT_MS = 20_000
     private const val READ_TIMEOUT_MS = 60_000
 
     class Uploaded(val id: String, val md5: String)
+
+    /** Drive answered, and said no. */
+    class Refused(val status: Int, val reason: String, message: String) : IllegalStateException(message)
+
+    /** Android ended the job; the session file holds the place. */
+    class Stopped : IOException("the upload was stopped")
+
+    /** The open app and the background job (UploadJob.kt) take turns. */
+    private val uploading = Any()
 
     private fun open(url: String, method: String, token: String): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
@@ -43,7 +55,7 @@ object DriveTransfer {
         }
 
     /** Drive's refusal, worded like the Rust side so the page maps it. */
-    private fun refused(context: String, conn: HttpURLConnection): IllegalStateException {
+    private fun refused(context: String, conn: HttpURLConnection): Refused {
         val body = try {
             conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
         } catch (e: Exception) {
@@ -55,7 +67,10 @@ object DriveTransfer {
         } catch (e: Exception) {
             ""
         }
-        return IllegalStateException("$context: Google Drive answered HTTP ${conn.responseCode} $reason")
+        return Refused(
+            conn.responseCode, reason,
+            "$context: Google Drive answered HTTP ${conn.responseCode} $reason",
+        )
     }
 
     /** The next byte Drive wants, from `Range: bytes=0-42`. */
@@ -81,6 +96,35 @@ object DriveTransfer {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
+    private fun getJson(url: String, token: String, context: String): JSONObject {
+        val conn = open(url, "GET", token)
+        try {
+            if (conn.responseCode !in 200..299) throw refused(context, conn)
+            return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** The copy of this book already in the folder, if any. */
+    private fun existing(token: String, parent: String, hash: String): Uploaded? {
+        val query = "'$parent' in parents and trashed = false and " +
+            "appProperties has { key='hash' and value='$hash' }"
+        val url = "$FILES_URL?fields=files(id,md5Checksum)&q=" + URLEncoder.encode(query, "UTF-8")
+        val file = getJson(url, token, "looking for the book")
+            .optJSONArray("files")?.optJSONObject(0) ?: return null
+        return Uploaded(file.getString("id"), file.optString("md5Checksum", ""))
+    }
+
+    /** Free bytes in the account; null for a plan without a limit. */
+    fun freeInDrive(token: String): Long? {
+        val quota = getJson(ABOUT_URL, token, "asking for the free space").optJSONObject("storageQuota")
+        val limit = quota?.optString("limit", "")?.toLongOrNull() ?: return null
+        return limit - (quota.optString("usage", "").toLongOrNull() ?: 0L)
+    }
+
+    /** Uploads a book Drive has no copy of. The page's plan and the job's
+     *  list can both be a little old, so Drive is asked first. */
     fun upload(
         context: Context,
         token: String,
@@ -90,6 +134,24 @@ object DriveTransfer {
         parent: String,
         hash: String,
         sessionFile: String,
+        stopped: () -> Boolean = { false },
+    ): Uploaded = synchronized(uploading) {
+        if (stopped()) throw Stopped()
+        val there = existing(token, parent, hash)
+        if (there != null) File(sessionFile).delete()
+        there ?: send(context, token, uri, size, name, parent, hash, sessionFile, stopped)
+    }
+
+    private fun send(
+        context: Context,
+        token: String,
+        uri: String,
+        size: Long,
+        name: String,
+        parent: String,
+        hash: String,
+        sessionFile: String,
+        stopped: () -> Boolean,
     ): Uploaded {
         val saved = File(sessionFile)
         var session: String? = null
@@ -137,6 +199,7 @@ object DriveTransfer {
             }
             val buffer = ByteArray(CHUNK)
             while (true) {
+                if (stopped()) throw Stopped()
                 val len = minOf(CHUNK.toLong(), size - offset).toInt()
                 var read = 0
                 while (read < len) {
@@ -157,7 +220,7 @@ object DriveTransfer {
                         308 -> {
                             val next = nextOffset(conn.getHeaderField("Range"))
                             // Drive may keep less than was sent; go back to it.
-                            if (next != offset + len) return upload(context, token, uri, size, name, parent, hash, sessionFile)
+                            if (next != offset + len) return send(context, token, uri, size, name, parent, hash, sessionFile, stopped)
                             offset = next
                         }
                         404, 410 -> {

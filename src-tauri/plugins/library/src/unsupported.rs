@@ -8,7 +8,7 @@ use tauri::{AppHandle, Runtime, plugin::PluginApi};
 use crate::{
     ApkArgs, ApkInstall, ApkReleaseInfo, AuthorizeArgs, BarsArgs, DirListing, DocEntry, Error,
     GoogleToken, HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result,
-    TokenArgs, TreeDownloadArgs, TreeDownloaded, TreeListing, TreeSaved, UriArgs,
+    TokenArgs, TreeDownloadArgs, TreeDownloaded, TreeListing, TreeSaved, UploadQueueArgs, UriArgs,
 };
 use crate::{
     CopyIntoArgs, CreateFolderArgs, DocUri, InTreeArgs, MoveDocumentArgs, PickedMany,
@@ -138,6 +138,10 @@ impl<R: Runtime> Library<R> {
 
     pub fn drive_upload(&self, _args: DriveUploadArgs) -> Result<DriveUploaded> {
         Err(Error::Unsupported("Drive uploads from the plugin"))
+    }
+
+    pub fn set_upload_queue(&self, _args: UploadQueueArgs) -> Result<()> {
+        Err(Error::Unsupported("Uploads in the background"))
     }
 
     pub fn drive_download(&self, _args: DriveDownloadArgs) -> Result<()> {

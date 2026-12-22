@@ -12,6 +12,7 @@ import {
   whoAmI,
 } from "../account/google";
 import * as drive from "../sync/drive";
+import { clearUploads } from "../sync/books/backgroundUploads";
 import { holdSync } from "../sync/hold";
 import {
   bookSyncNow,
@@ -111,6 +112,8 @@ export function SwitchAccount({
     try {
       // Runs already under way end with the account they began with.
       await Promise.all([syncNow(), bookSyncNow()]);
+      // The next book sync gives the job its list back.
+      await clearUploads();
       const result = await switchAccount({
         store: drive,
         device: deviceId(),

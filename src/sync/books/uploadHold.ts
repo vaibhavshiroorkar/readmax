@@ -1,6 +1,7 @@
 // What holds this device's uploads, as its last book sync left it. Kept
 // apart from bookSync.ts because sync.ts publishes it too, and bookSync.ts
 // imports sync.ts.
+import { isAndroid } from "../../ui/platform";
 import type { UploadHold, UploadNote } from "../devices";
 
 const KEY = "readmax.books.uploadHold";
@@ -16,5 +17,5 @@ export function uploadNote(): { uploads?: UploadNote } {
   const kept = localStorage.getItem(KEY);
   if (kept === null) return {};
   const hold = kept === NONE ? null : (kept as UploadHold);
-  return { uploads: { hold, background: false } };
+  return { uploads: { hold, background: isAndroid } };
 }

@@ -22,6 +22,7 @@ import {
 } from "./libraryFile";
 import { planBookSync, type LocalBook, type LocalDeleted } from "./plan";
 import { setUploadHold } from "./uploadHold";
+import { clearUploads, queueUploads } from "./backgroundUploads";
 import { coalesce } from "./soon";
 import {
   assignWaiting,
@@ -127,7 +128,8 @@ export function setUseMobileData(on: boolean) {
   if (on) localStorage.setItem(DATA_KEY, "1");
   else localStorage.removeItem(DATA_KEY);
   setStatus({});
-  if (on) void bookSyncNow();
+  // Off, too: the background job must learn that it needs Wi-Fi again.
+  void bookSyncNow();
 }
 
 /** Turns book sync on or off on this device. The caller has already asked
@@ -138,7 +140,10 @@ export function setBookSyncOn(on: boolean) {
   setUploadHold(on ? null : "off");
   setStatus({ on, error: null });
   if (on) void bookSyncNow();
-  else void tellOthers();
+  else {
+    void clearUploads();
+    void tellOthers();
+  }
 }
 
 /** Lets the other devices say what this one's uploads wait for. Only a
@@ -247,7 +252,7 @@ async function findWaiting(
 
 /** Publishes this device's list, when it changed. */
 async function writeOwnList(
-  drive: Account["drive"],
+  { drive, files }: Pick<Account, "drive" | "files">,
   token: string,
   self: string,
   own: LibraryEntry[],
@@ -260,7 +265,11 @@ async function writeOwnList(
   );
   if (mine && localStorage.getItem(PUSHED_KEY) === sum) return;
   if (mine) await drive.update(token, mine.id, text);
-  else await drive.create(token, name, text);
+  else {
+    // Into the run's listing, or a second write would create another file.
+    const id = await drive.create(token, name, text);
+    files.push({ id, name, modifiedTime: new Date().toISOString() });
+  }
   localStorage.setItem(PUSHED_KEY, sum);
 }
 
@@ -301,6 +310,14 @@ function seenIn(folders: string[]): Record<string, string> {
     : {};
 }
 
+/** The smallest books first, as many as leave Drive its reserve. */
+function fitInDrive(uploads: LocalBook[], free: number | null): LocalBook[] {
+  let left = free ?? Infinity;
+  return [...uploads]
+    .sort((a, b) => a.size - b.size)
+    .filter((u) => (left -= u.size) >= DRIVE_RESERVE);
+}
+
 async function runOnce() {
   setStatus({ running: true, error: null, action: null, done: 0, total: 0 });
   try {
@@ -339,7 +356,7 @@ async function runOnce() {
     const device = await invoke<DeviceState>("book_sync_device");
     const wifiOnly = isAndroid && device.metered && !mobileDataAllowed();
     let phoneFree = device.freeBytes;
-    let driveFree = await freeSpace(token);
+    const driveFree = await freeSpace(token);
     const waitingOn = await findWaiting(
       token,
       account,
@@ -354,7 +371,16 @@ async function runOnce() {
       driveFull: 0,
     };
     const downloads = [...plan.downloads].sort((a, b) => a.size - b.size);
-    const uploads = [...plan.uploads].sort((a, b) => a.size - b.size);
+    const uploads = fitInDrive(plan.uploads, driveFree);
+    waiting.driveFull = plan.uploads.length - uploads.length;
+
+    if (isAndroid && status.on && folder && sends(direction)) {
+      const hashes = uploads.map((u) => u.hash);
+      await queueUploads(folder, hashes, mobileDataAllowed());
+      // Other devices fetch only listed books, and Readmax may be closed
+      // when the job uploads these.
+      if (hashes.length) await writeOwnList(account, token, self, plan.own);
+    }
 
     setStatus({ action: "downloading", total: downloads.length, done: 0 });
     for (const d of downloads) {
@@ -391,21 +417,17 @@ async function runOnce() {
         waiting.waitingForWifi++;
         continue;
       }
-      if (driveFree !== null && driveFree - u.size < DRIVE_RESERVE) {
-        waiting.driveFull++;
-        continue;
-      }
       token = await booksToken();
       // A previous attempt may have listed the book before the bytes arrived.
       // Invalidate the digest so receivers see a change after upload.
       localStorage.removeItem(PUSHED_KEY);
       await invoke("book_sync_upload", { token, hash: u.hash, parent: folder });
-      if (driveFree !== null) driveFree -= u.size;
       setStatus({ done: status.done + 1 });
     }
 
+    if (uploads.length && !wifiOnly) await clearUploads();
     if (status.on && sends(direction)) {
-      await writeOwnList(drive, token, self, plan.own);
+      await writeOwnList(account, token, self, plan.own);
       // Others must see the original delete time before the copy disappears.
       for (const id of plan.trash) await trash(token, id);
     }

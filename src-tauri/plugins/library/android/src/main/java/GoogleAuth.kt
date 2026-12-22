@@ -3,6 +3,7 @@ package com.readmax.library
 import android.accounts.Account
 import android.accounts.AccountManager
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
@@ -23,6 +24,9 @@ object GoogleAuth {
     const val DRIVE_FILE = "https://www.googleapis.com/auth/drive.file"
 
     fun client(activity: Activity) = Identity.getAuthorizationClient(activity)
+
+    /** For the upload job, which has no screen to ask on. */
+    fun client(context: Context) = Identity.getAuthorizationClient(context)
 
     /** `account`: the Google account by email; null lets Play services
      *  choose, as at first sign-in. */
