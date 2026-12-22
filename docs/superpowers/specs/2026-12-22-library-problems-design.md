@@ -102,8 +102,9 @@ POSSIBLE DUPLICATES
   deletes nothing, says so, and offers **Keep both** instead.
 - **Keep both** hides that pair for good, and syncs with the other settings.
 - **Choose one** opens a sheet: pick the book to keep. The other leaves the
-  library, and its file stays on the disk. The kept book takes the place of
-  the one read last, as a percentage, since the files differ (the user,
+  library, and its file stays on the disk. If another
+  one was read more recently, the kept book takes its place as a percentage,
+  since the files differ. The sheet says it may be a few pages off (the user,
   2026-12-22, after this design was approved).
 - **Remove** on a book is today's "Remove from library": it asks first and
   leaves files alone. With sync on, that also removes the book from your

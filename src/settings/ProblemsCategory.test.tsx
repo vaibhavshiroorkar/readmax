@@ -121,6 +121,9 @@ describe("Library problems", () => {
   it("gives the kept book the place read last, before the other leaves", async () => {
     places(200, 100);
     await press("Choose one");
+    expect(document.querySelector(".sheet")!.textContent).toContain(
+      "may be a few pages off",
+    );
     await pickSecond();
     await press("Remove 1 book");
     expect(changes()).toEqual([

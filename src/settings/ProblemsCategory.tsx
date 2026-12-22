@@ -335,8 +335,9 @@ export function ProblemsCategory({
               <p className="hint">
                 Choose the book to keep. The{" "}
                 {shown.books.length === 2 ? "other leaves" : "others leave"}{" "}
-                Readmax. The book you keep opens about where you last read,
-                whichever one that was in. Your files stay on your device.
+                Readmax. If you read another one more recently, the book you
+                keep opens where you stopped there. It may be a few pages off.
+                Your files stay on your device.
               </p>
               <SyncNote />
             </>
