@@ -1,3 +1,30 @@
+/* .catalog: outranks the library's pill buttons. */
+.catalog .internet-parts button {
+  min-width: 8rem;
+  border: 0;
+}
+
+.catalog .internet-parts button:not([aria-pressed="true"]) {
+  background: none;
+}
+
+/* The mouse stays on the part just picked: no hover grey, which would
+   blend it into the track. */
+.catalog .internet-parts button[aria-pressed="true"] {
+  background: var(--sheet-bg);
+}
+
+@media (min-width: 761px) {
+  .catalog .internet-parts {
+    justify-self: start;
+  }
+
+  /* No menu button here: the title lines up with the page below it. */
+  .lib-main:has(.catalog, .site-browser) .appbar h1 {
+    margin-left: 0;
+  }
+}
+
 /* An open site fills the rest of the screen: the web view is drawn by
    native code over .site-hole, so the page must not scroll under it. */
 .lib-main:has(.site-browser) {

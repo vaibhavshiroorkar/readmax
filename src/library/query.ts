@@ -1,6 +1,7 @@
 // What the library screen shows: which books, in what order, grouped how.
 // Pure functions over the full book list, which the page holds in memory.
 import type { SettingsCategory } from "../settings/categories";
+import type { InternetPart } from "../internet/part";
 import type { BookEntry } from "./books";
 
 export type View =
@@ -13,18 +14,14 @@ export type View =
   | { kind: "files" }
   | { kind: "duplicates" }
   | { kind: "missing" }
-  | { kind: "catalogs" }
-  | { kind: "internet" }
+  /** `part`: open that part, not the one open last. */
+  | { kind: "internet"; part?: InternetPart }
   | { kind: "settings"; category?: SettingsCategory };
 
 /** Views that show a page of their own rather than books: no search box,
  *  no pull to refresh. */
 export function isPageView(view: View): boolean {
-  return (
-    view.kind === "settings" ||
-    view.kind === "catalogs" ||
-    view.kind === "internet"
-  );
+  return view.kind === "settings" || view.kind === "internet";
 }
 
 export type SortKey =
@@ -53,7 +50,6 @@ export function inView(b: BookEntry, view: View): boolean {
     case "group":
     case "place":
     case "files":
-    case "catalogs":
     case "internet":
     case "settings":
       return true;

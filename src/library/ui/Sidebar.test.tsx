@@ -58,6 +58,12 @@ describe("Sidebar", () => {
     expect(labels).not.toContain("Folders");
   });
 
+  it("has one entry for the internet: catalogs are a part of that page", () => {
+    const { labels } = show({ kind: "internet" });
+    expect(labels).toContain("Internet");
+    expect(labels).not.toContain("Catalog");
+  });
+
   it("opens the settings list and the account page", () => {
     const { button, onView } = show({ kind: "all" });
     act(() => button("Settings").click());

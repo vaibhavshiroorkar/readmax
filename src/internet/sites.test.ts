@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "../util/memoryStorage";
-import { addSite, loadSites, removeSite } from "./sites";
+import { addSite, loadSites, removeSite, renameSite } from "./sites";
 
 const logged = vi.hoisted(() => [] as string[]);
 vi.mock("../util/log", () => ({
@@ -56,6 +56,17 @@ describe("saved sites", () => {
     addSite(store, "https://b.example", "");
     removeSite(store, a.id);
     expect(loadSites(store).map((s) => s.title)).toEqual(["b.example"]);
+  });
+
+  it("renames a site in place; a blank name goes back to the host", () => {
+    const store = memoryStorage();
+    const a = addSite(store, "https://a.example", "A");
+    addSite(store, "https://b.example", "B");
+    renameSite(store, a.id, " Books ");
+    expect(loadSites(store)[0]).toEqual({ ...a, title: "Books" });
+    expect(loadSites(store)[1].title).toBe("B");
+    renameSite(store, a.id, " ");
+    expect(loadSites(store)[0].title).toBe("a.example");
   });
 
   it("starts over when the saved list is unreadable", () => {

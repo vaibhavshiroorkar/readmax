@@ -5,6 +5,7 @@ import {
   hiddenBuiltIns,
   loadSources,
   removeSource,
+  renameSource,
   restoreBuiltIns,
 } from "./sources";
 
@@ -53,6 +54,18 @@ describe("catalog sources", () => {
     removeSource(store, added.id);
     removeSource(store, "gutenberg");
     expect(loadSources(store).map((s) => s.id)).toEqual(["archive"]);
+  });
+
+  it("renames an added feed; a built-in one keeps its name", () => {
+    const store = memory();
+    const added = addSource(store, "https://x.org/feed", "X");
+    renameSource(store, added.id, "My shelf");
+    renameSource(store, "gutenberg", "Other");
+    expect(loadSources(store).map((s) => s.title)).toEqual([
+      "Project Gutenberg",
+      "Internet Archive",
+      "My shelf",
+    ]);
   });
 
   it("brings hidden built-in catalogs back, with their search", () => {

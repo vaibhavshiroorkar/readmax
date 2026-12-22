@@ -1,54 +1,48 @@
-// The Internet tab: saved sites, and the one open now. The open site stays
-// loaded while the user visits other screens (SiteBrowser).
+// The Internet page: Websites and Catalogs, with a switch between them. An
+// open site or feed takes the whole page, so only the lists show the switch.
 import { useEffect, useState } from "react";
-import { useSaveFolder } from "../catalog/useSaveFolder";
+import { CatalogsView } from "../catalog/CatalogsView";
 import type { Folder } from "../library/library";
-import { SiteBrowser } from "./SiteBrowser";
-import { SiteList } from "./SiteList";
-import { loadSites, type Site } from "./sites";
+import { type InternetPart, loadPart, savePart } from "./part";
+import { SitesView } from "./SitesView";
 import "../catalog/catalog.css";
 import "./internet.css";
-import { onSettingsSynced, touches } from "../sync/signals";
 
-let lastOpen: Site | null = null;
+const PARTS: { part: InternetPart; label: string }[] = [
+  { part: "sites", label: "Websites" },
+  { part: "catalogs", label: "Catalogs" },
+];
 
 export function InternetView({
   folders,
   covered,
+  part: asked,
 }: {
   folders: Folder[];
+  /** The side menu is open over the page. */
   covered: boolean;
+  /** The part to open; without it, the one open last. */
+  part?: InternetPart;
 }) {
-  const [sites, setSites] = useState(() => loadSites());
-  useEffect(
-    () =>
-      onSettingsSynced((keys) => {
-        if (touches(keys, "site.")) setSites(loadSites());
-      }),
-    [],
+  const [part, setPart] = useState(() => asked ?? loadPart());
+  useEffect(() => savePart(localStorage, part), [part]);
+
+  const nav = (
+    <div className="seg internet-parts" role="group" aria-label="Show">
+      {PARTS.map((p) => (
+        <button
+          key={p.part}
+          aria-pressed={part === p.part}
+          onClick={() => setPart(p.part)}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
   );
-  const [open, setOpen] = useState<Site | null>(lastOpen);
-  const { target } = useSaveFolder(folders);
-
-  useEffect(() => {
-    lastOpen = open;
-  }, [open]);
-
-  if (open)
-    return (
-      <SiteBrowser
-        site={open}
-        folderId={target?.id ?? null}
-        covered={covered}
-        onClose={() => setOpen(null)}
-      />
-    );
-  return (
-    <SiteList
-      sites={sites}
-      target={target}
-      onOpen={setOpen}
-      onChange={() => setSites(loadSites())}
-    />
+  return part === "sites" ? (
+    <SitesView nav={nav} folders={folders} covered={covered} />
+  ) : (
+    <CatalogsView nav={nav} folders={folders} />
   );
 }

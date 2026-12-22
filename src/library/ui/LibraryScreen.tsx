@@ -146,17 +146,21 @@ export function LibraryScreen({
   const detailsBook = books.find((b) => b.hash === details.shown?.hash) ?? null;
 
   // Android back: closes what is open, then steps back to All books.
-  useBackLayer(view.kind !== "all" || search !== "", () => {
-    if (search) setSearch("");
-    else if (view.kind === "group") lv.up();
-    else if (
-      view.kind === "settings" &&
-      view.category !== undefined &&
-      view.category !== "account"
-    )
-      setView({ kind: "settings" });
-    else setView({ kind: "all" });
-  });
+  useBackLayer(
+    view.kind !== "all" || search !== "",
+    () => {
+      if (search) setSearch("");
+      else if (view.kind === "group") lv.up();
+      else if (
+        view.kind === "settings" &&
+        view.category !== undefined &&
+        view.category !== "account"
+      )
+        setView({ kind: "settings" });
+      else setView({ kind: "all" });
+    },
+    { page: true },
+  );
   useBackLayer(drawer, () => setDrawer(false));
   useBackLayer(requestedDetails !== null, () => setRequestedDetails(null));
   useRescanOnResume();
@@ -264,7 +268,7 @@ export function LibraryScreen({
   const place = lv.place;
   // Folders says "Use + to add a folder", so + stays on that page.
   const inFolders = view.kind === "settings" && view.category === "folders";
-  // The Internet tab's site would cover +.
+  // An open site would cover +, and + would cover the end of a feed.
   const showAdd =
     (view.kind !== "settings" || inFolders) &&
     view.kind !== "internet" &&
@@ -378,11 +382,7 @@ export function LibraryScreen({
               : undefined
           }
           fromLibraryGroups={view.kind === "place"}
-          onOnline={
-            view.kind === "catalogs"
-              ? undefined
-              : () => setView({ kind: "catalogs" })
-          }
+          onOnline={() => setView({ kind: "internet", part: "catalogs" })}
         />
       )}
       {detailsBook && (
@@ -446,12 +446,7 @@ export function LibraryScreen({
               setPreview(null);
               await addPickedFolder();
               await lib.reload();
-              if (
-                !inFolders &&
-                view.kind !== "files" &&
-                view.kind !== "catalogs"
-              )
-                setView({ kind: "all" });
+              if (!inFolders && view.kind !== "files") setView({ kind: "all" });
             })
           }
         />

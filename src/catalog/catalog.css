@@ -1,11 +1,10 @@
-/* Online catalogs. Rows and covers follow the library's own look. */
+/* Internet's lists and feeds. Rows and covers follow the library's own look. */
 .catalog {
   display: grid;
   gap: 1.25rem;
   max-width: 46rem;
 }
 
-.catalog-intro,
 .catalog-note,
 .catalog-target {
   margin: 0;
@@ -66,7 +65,9 @@
   text-align: start;
 }
 
-.catalog .catalog-remove {
+.catalog .catalog-options {
+  display: grid;
+  place-items: center;
   min-width: 3rem;
   padding: 0;
   border: none;
@@ -212,22 +213,23 @@
   font-size: 0.9rem;
 }
 
-.catalog .catalog-more,
-.catalog .catalog-restore {
+.catalog .catalog-add-row {
+  color: var(--ink-soft);
+}
+
+.catalog .catalog-more {
   justify-self: start;
 }
 
 .catalog-add {
   display: grid;
   gap: 0.75rem;
-  justify-items: start;
-  margin-top: 1rem;
 }
 
-.catalog-add h2 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
+.sheet .catalog-add .primary {
+  justify-self: end;
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
 }
 
 .catalog-add label {

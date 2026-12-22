@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { readCatalogs } from "../catalog/sources";
-import { loadSites } from "../internet/sites";
+import { addSource, readCatalogs, renameSource } from "../catalog/sources";
+import { addSite, loadSites, renameSite } from "../internet/sites";
 import { loadSettings, saveSettings } from "../reader/settings/settings";
 import { applyPrefs, isPrefKey, prefsSnapshot } from "./prefs";
 
@@ -76,6 +76,19 @@ describe("applyPrefs", () => {
       remove: ["site.site-a"],
     });
     expect(loadSites().map((s) => s.title)).toEqual(["B2", "C", "D"]);
+  });
+
+  it("carries a rename under the same key, as older versions expect", () => {
+    const site = addSite(localStorage, "https://a.example/", "A");
+    const feed = addSource(localStorage, "https://b.example/opds", "B");
+    renameSite(localStorage, site.id, "Books");
+    renameSource(localStorage, feed.id, "Shelf");
+    const snap = prefsSnapshot(localStorage);
+    expect(snap[`site.${site.id}`]).toEqual({ ...site, title: "Books" });
+    expect(snap[`catalog.added.${feed.id}`]).toEqual({
+      ...feed,
+      title: "Shelf",
+    });
   });
 
   it("hides and restores built-in catalogs", () => {

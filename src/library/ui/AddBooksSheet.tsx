@@ -88,7 +88,7 @@ export function AddBooksSheet({
           }}
         >
           <Icon name="globe" size={24} />
-          <span>Catalog</span>
+          <span>Catalogs</span>
         </button>
       )}
     </Sheet>

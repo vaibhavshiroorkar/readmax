@@ -44,6 +44,16 @@ export function addSite(store: Storage, link: string, title: string): Site {
   return site;
 }
 
+/** A blank name goes back to the site's host. */
+export function renameSite(store: Storage, id: string, title: string) {
+  saveSites(
+    store,
+    loadSites(store).map((s) =>
+      s.id === id ? { ...s, title: title.trim() || new URL(s.url).host } : s,
+    ),
+  );
+}
+
 export function removeSite(store: Storage, id: string) {
   saveSites(
     store,

@@ -5,8 +5,10 @@
 type Close = () => void;
 
 export interface BackStack {
-  /** Adds a layer. Returns a function that removes it again. */
-  push(close: Close): () => void;
+  /** Adds a layer. Returns a function that removes it again. `page`: the
+   *  layer is a page, so it goes below whatever is open in it, even when
+   *  both appear at once (React runs a child's effects first). */
+  push(close: Close, page?: boolean): () => void;
   /** Closes the newest layer. False when none is open. */
   press(): boolean;
 }
@@ -17,9 +19,10 @@ export function createBackStack(
 ): BackStack {
   const layers: { close: Close }[] = [];
   return {
-    push(close) {
+    push(close, page = false) {
       const layer = { close };
-      layers.push(layer);
+      if (page) layers.unshift(layer);
+      else layers.push(layer);
       if (layers.length === 1) onActiveChange(true);
       return () => {
         const i = layers.indexOf(layer);

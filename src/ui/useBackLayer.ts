@@ -20,14 +20,19 @@ const stack = createBackStack((active) => {
   }
 });
 
-/** While `open`, Android's back button calls `onBack` (newest layer first). */
-export function useBackLayer(open: boolean, onBack: () => void) {
+/** While `open`, Android's back button calls `onBack` (newest layer first).
+ *  `page`: a whole page, closed after everything open in it. */
+export function useBackLayer(
+  open: boolean,
+  onBack: () => void,
+  { page = false }: { page?: boolean } = {},
+) {
   const latest = useRef(onBack);
   useLayoutEffect(() => {
     latest.current = onBack;
   });
   useEffect(() => {
     if (!open) return;
-    return stack.push(() => latest.current());
-  }, [open]);
+    return stack.push(() => latest.current(), page);
+  }, [open, page]);
 }

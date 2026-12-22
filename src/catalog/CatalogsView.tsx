@@ -1,6 +1,6 @@
-// Online catalogs: browse and search OPDS feeds, save free books into a
+// Internet, Catalogs: browse and search OPDS feeds, save free books into a
 // library folder. The rescan that follows adds them to the library.
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Folder } from "../library/library";
 import { Icon } from "../ui/Icon";
 import { useBackLayer } from "../ui/useBackLayer";
@@ -19,7 +19,6 @@ import { FeedView } from "./FeedView";
 import { loadSources, type Source } from "./sources";
 import { SourceList } from "./SourceList";
 import { useSaveFolder } from "./useSaveFolder";
-import "./catalog.css";
 import { onSettingsSynced, touches } from "../sync/signals";
 
 type Page =
@@ -27,7 +26,14 @@ type Page =
   | { kind: "failed"; message: string }
   | { kind: "ready"; feed: Feed };
 
-export function CatalogsView({ folders }: { folders: Folder[] }) {
+export function CatalogsView({
+  nav,
+  folders,
+}: {
+  /** The switch between the parts of Internet, shown above the list. */
+  nav: ReactNode;
+  folders: Folder[];
+}) {
   const [sources, setSources] = useState(() => loadSources());
   useEffect(
     () =>
@@ -122,6 +128,8 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
   if (!source)
     return (
       <SourceList
+        nav={nav}
+        target={target}
         sources={sources}
         onOpen={open}
         onChange={() => setSources(loadSources())}
@@ -133,7 +141,7 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
       <div className="catalog-bar">
         <button
           className="icon-btn catalog-back"
-          aria-label={trail.length > 1 ? "Back" : "Back to Catalog"}
+          aria-label={trail.length > 1 ? "Back" : "Back to Catalogs"}
           title="Back"
           onClick={back}
         >
@@ -158,7 +166,7 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
         )}
       </div>
 
-      <SaveTarget target={target} />
+      {target === null && <SaveTarget target={target} />}
 
       {page.kind === "loading" && (
         <p className="catalog-note" role="status">
@@ -181,7 +189,7 @@ export function CatalogsView({ folders }: { folders: Folder[] }) {
       {page.kind === "ready" && (
         <FeedView
           feed={page.feed}
-          canSave={target !== null}
+          canSave={!!target}
           saving={saving}
           onOpen={(href) => go([...trail, href])}
           onSave={(pub, dl) => {

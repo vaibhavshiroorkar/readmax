@@ -74,6 +74,18 @@ export function addSource(store: Storage, link: string, title: string): Source {
   return source;
 }
 
+/** Renames a catalog the user added; a blank name goes back to its host.
+ *  Built-in ones keep theirs: sync carries only whether they are hidden. */
+export function renameSource(store: Storage, id: string, title: string) {
+  const saved = readCatalogs(store);
+  writeCatalogs(store, {
+    ...saved,
+    added: saved.added.map((s) =>
+      s.id === id ? { ...s, title: title.trim() || new URL(s.url).host } : s,
+    ),
+  });
+}
+
 export function removeSource(store: Storage, id: string) {
   const saved = readCatalogs(store);
   if (BUILT_IN.some((s) => s.id === id))

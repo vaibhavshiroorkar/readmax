@@ -70,10 +70,7 @@ export function Sidebar({
       label: "Duplicates",
       icon: "duplicates",
     });
-  items.push(
-    { to: { kind: "catalogs" }, label: "Catalog", icon: "globe" },
-    { to: { kind: "internet" }, label: "Internet", icon: "compass" },
-  );
+  items.push({ to: { kind: "internet" }, label: "Internet", icon: "compass" });
 
   return (
     <>

@@ -1,115 +1,96 @@
-// The list of OPDS catalogs, with the form that adds one.
-import { type FormEvent, useState } from "react";
+// The list of OPDS catalogs, with the ways to add one: a feed link, or on
+// Android a PC that shares its library.
+import { type ReactNode, useState } from "react";
+import { AddRow, LinkList } from "../internet/LinkList";
+import type { Folder } from "../library/library";
 import { PairForm } from "../share/PairForm";
-import { isAndroid } from "../ui/platform";
 import { Icon } from "../ui/Icon";
+import { isAndroid } from "../ui/platform";
+import { usePresence } from "../ui/presence";
+import { Sheet } from "../ui/Sheet";
 import {
   addSource,
   hiddenBuiltIns,
   removeSource,
+  renameSource,
   restoreBuiltIns,
   type Source,
 } from "./sources";
 
 export function SourceList({
+  nav,
   sources,
+  target,
   onOpen,
   onChange,
 }: {
+  nav: ReactNode;
   sources: Source[];
+  target: Folder | null | undefined;
   onOpen: (s: Source) => void;
   onChange: () => void;
 }) {
-  const [link, setLink] = useState("");
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const add = (e: FormEvent) => {
-    e.preventDefault();
-    try {
-      addSource(localStorage, link, name);
-      setLink("");
-      setName("");
-      setError(null);
-      onChange();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  };
+  const [pairing, setPairing] = useState(false);
+  const pair = usePresence(pairing || null);
+  const hidden = hiddenBuiltIns();
 
   return (
-    <div className="catalog">
-      <p className="catalog-intro">
-        Free books from OPDS catalogs, such as your own Calibre, Kavita or
-        Komga.
-      </p>
-      <ul className="catalog-list">
-        {sources.map((s) => (
-          <li key={s.id} className="catalog-source">
-            <button className="catalog-row" onClick={() => onOpen(s)}>
-              <span className="catalog-row-text">
-                <span className="catalog-row-title">{s.title}</span>
-                <span className="catalog-row-sub">{new URL(s.url).host}</span>
-              </span>
-              <Icon name="chevron" />
-            </button>
-            <button
-              className="catalog-remove"
-              aria-label={`Remove ${s.title}`}
-              title="Remove"
-              onClick={() => {
-                removeSource(localStorage, s.id);
-                onChange();
-              }}
-            >
-              <Icon name="close" />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {sources.length === 0 && (
-        <p className="catalog-note">No catalogs. Add one below.</p>
-      )}
-      {hiddenBuiltIns().length > 0 && (
-        <button
-          className="catalog-restore"
-          onClick={() => {
-            restoreBuiltIns(localStorage);
-            onChange();
-          }}
+    <>
+      <LinkList
+        nav={nav}
+        links={sources}
+        what="catalog"
+        linkLabel="Feed link"
+        placeholder="https://example.org/opds"
+        addHint="An OPDS feed, such as your own Calibre, Kavita or Komga."
+        empty="No catalogs yet."
+        target={target}
+        onOpen={onOpen}
+        onAdd={(url, name) => {
+          addSource(localStorage, url, name);
+          onChange();
+        }}
+        onRename={(id, name) => {
+          renameSource(localStorage, id, name);
+          onChange();
+        }}
+        onRemove={(id) => {
+          removeSource(localStorage, id);
+          onChange();
+        }}
+        more={
+          <>
+            {isAndroid && (
+              <AddRow label="Pair with a PC" onClick={() => setPairing(true)} />
+            )}
+            {hidden.length > 0 && (
+              <li>
+                <button
+                  className="catalog-row catalog-add-row"
+                  onClick={() => {
+                    restoreBuiltIns(localStorage);
+                    onChange();
+                  }}
+                >
+                  <Icon name="refresh" />
+                  <span>
+                    Show {hidden.map((s) => s.title).join(" and ")} again
+                  </span>
+                </button>
+              </li>
+            )}
+          </>
+        }
+      />
+      {pair.shown && (
+        <Sheet
+          title="Pair with a PC"
+          onClose={() => setPairing(false)}
+          leaving={pair.leaving}
         >
-          Show{" "}
-          {hiddenBuiltIns()
-            .map((s) => s.title)
-            .join(" and ")}{" "}
-          again
-        </button>
+          <PairForm onPaired={onChange} />
+        </Sheet>
       )}
-      <form className="catalog-add" onSubmit={add}>
-        <h2>Add a catalog</h2>
-        <label>
-          Feed link
-          <input
-            type="url"
-            inputMode="url"
-            placeholder="https://example.org/opds"
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Name (optional)
-          <input value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        {error && (
-          <p className="catalog-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit">Add</button>
-      </form>
-      {isAndroid && <PairForm onPaired={onChange} />}
-    </div>
+    </>
   );
 }

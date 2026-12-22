@@ -33,13 +33,15 @@ export function SearchForm({
   );
 }
 
-/** Where downloads go: the main folder, changed in My files. */
-export function SaveTarget({ target }: { target: Folder | null }) {
+/** Where downloads go: the main folder, changed in My files. Undefined
+ *  while it loads. */
+export function SaveTarget({ target }: { target: Folder | null | undefined }) {
+  if (target === undefined) return null;
   if (!target)
     return (
-      <div className="catalog-note">
-        <p>Use + to add a folder before downloading.</p>
-      </div>
+      <p className="catalog-note">
+        Add a folder in Settings, Folders before downloading.
+      </p>
     );
   return (
     <p className="catalog-target">

@@ -1,5 +1,4 @@
 import type { ComponentProps } from "react";
-import { CatalogsView } from "../../catalog/CatalogsView";
 import { InternetView } from "../../internet/InternetView";
 import { SettingsView } from "../../settings/SettingsView";
 import type { Snackbar } from "../../ui/Snackbar";
@@ -51,10 +50,14 @@ export function LibraryPage({
           }
         />
       );
-    case "catalogs":
-      return <CatalogsView folders={lib.folders} />;
     case "internet":
-      return <InternetView folders={lib.folders} covered={covered} />;
+      return (
+        <InternetView
+          folders={lib.folders}
+          covered={covered}
+          part={view.part}
+        />
+      );
     case "files":
       return (
         <MyFiles

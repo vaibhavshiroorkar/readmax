@@ -1,4 +1,4 @@
-// Catalog on the phone: pair with a PC sharing its library, then add
+// Internet, Catalogs on the phone: pair with a PC sharing its library, then add
 // its feed as a catalog.
 import { type FormEvent, useState } from "react";
 import { addSource, loadSources } from "../catalog/sources";
@@ -34,7 +34,6 @@ export function PairForm({ onPaired }: { onPaired: () => void }) {
 
   return (
     <form className="catalog-add" onSubmit={pair}>
-      <h2>Pair with a PC</h2>
       <p className="catalog-note">
         On the PC, turn on Settings, Share my library.
       </p>
@@ -65,7 +64,7 @@ export function PairForm({ onPaired }: { onPaired: () => void }) {
         </p>
       )}
       {note && <p className="catalog-note">{note}</p>}
-      <button type="submit" disabled={busy}>
+      <button className="primary" type="submit" disabled={busy}>
         {busy ? "Pairing..." : "Pair"}
       </button>
     </form>
