@@ -4,13 +4,20 @@
 // per key, applies what differs here, and writes this device's file if it
 // changed. Only its device writes a file, as with positions (engine.ts).
 import type { DeviceKind } from "./deviceFile";
-import { receives, sends, type Direction } from "./direction";
+import {
+  keepDirection,
+  receives,
+  sends,
+  turnedFrom,
+  type Direction,
+} from "./direction";
 import type { DriveFile } from "./drive";
 import { deviceKinds, digest, KINDS_KEY } from "./engine";
 import {
   changes,
   merge,
   parseRegisters,
+  revived,
   stamp,
   type Changes,
   type Known,
@@ -56,6 +63,7 @@ const REGISTERS_KEY = "readmax.sync.registers";
 /** What this device held right after the last sync (registers.ts, stamp). */
 const SEEN_KEY = "readmax.sync.seen";
 const PUSHED_KEY = "readmax.sync.settingsPushed";
+const DIRECTION_KEY = "readmax.sync.settingsDirection";
 
 function loadJson(storage: SettingsSyncDeps["storage"], key: string): unknown {
   try {
@@ -108,7 +116,10 @@ function diffKeys(a: Snapshot, b: Snapshot): string[] {
 export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   const { token, drive, storage, settings } = deps;
   const listed = await drive.listFiles(token, SETTINGS_PREFIX);
-  const others = receives(deps.direction) ? await pull(deps, listed) : [];
+  const last = turnedFrom(storage, DIRECTION_KEY, deps.direction);
+  const takes = receives(deps.direction);
+  const pulled = takes || last ? await pull(deps, listed) : [];
+  const others = takes ? pulled : [];
 
   if (others.length) {
     const kinds = deviceKinds(storage);
@@ -124,10 +135,10 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   // The first device to sync settings sets them; later ones join it.
   const firstAt = others.length ? 0 : now;
   const own = stamp(prev, seen, before.snap, now, before.known, firstAt);
-  const merged = merge(
-    own,
-    others.map((f) => f.registers),
-  );
+  const merged = merge(own, [
+    ...others.map((f) => f.registers),
+    last ? await unremoved(deps, listed, last, own, pulled) : {},
+  ]);
   const c = changes(merged, before.snap, before.known);
   let after = before;
   if (Object.keys(c.set).length || c.remove.length) {
@@ -136,8 +147,32 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   }
   storage.setItem(REGISTERS_KEY, JSON.stringify(merged));
   storage.setItem(SEEN_KEY, JSON.stringify(after.snap));
+  keepDirection(storage, DIRECTION_KEY, deps.direction);
   if (sends(deps.direction)) await push(deps, listed, merged);
   return diffKeys(before.snap, after.snap);
+}
+
+/** The groups and tags that a change of direction must not remove. */
+async function unremoved(
+  { token, drive, device }: SettingsSyncDeps,
+  listed: DriveFile[],
+  last: Direction,
+  own: Registers,
+  pulled: SettingsFile[],
+): Promise<Registers> {
+  const theirs = merge(
+    {},
+    pulled.map((f) => f.registers),
+  );
+  if (last === "send") return revived(own, theirs);
+  if (last !== "receive") return {};
+  // Its own file holds the removals it sent before it only got: those stand.
+  const file = listed.find((f) => f.name === settingsFileName(device));
+  const sent = file
+    ? parseSettingsFile(await drive.download(token, file.id)).registers
+    : {};
+  const unsent = Object.entries(own).filter(([key]) => sent[key]?.v !== null);
+  return revived(theirs, Object.fromEntries(unsent));
 }
 
 /** This device's register map, when it changed. */

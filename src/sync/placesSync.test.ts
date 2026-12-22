@@ -40,14 +40,15 @@ function fakeDrive() {
 function device(name: string, drive: PlacesDrive, direction?: Direction) {
   const store = new Map<string, string>();
   const state = { places: [] as Place[] };
-  return {
+  const self = {
     state,
+    direction,
     sync: () =>
       syncPlaces({
         token: "t",
         drive,
         device: name,
-        direction,
+        direction: self.direction,
         storage: {
           getItem: (k) => store.get(k) ?? null,
           setItem: (k, v) => void store.set(k, v),
@@ -56,7 +57,67 @@ function device(name: string, drive: PlacesDrive, direction?: Direction) {
           (state.places = mergePlaces(state.places, ...remote)),
       }),
   };
+  return self;
 }
+
+const gone = (places: Place[], at: number) =>
+  places.map((p) => ({ ...p, deleted: true, updatedAt: at }));
+
+describe("a direction change and deleted places", () => {
+  async function two() {
+    const { drive } = fakeDrive();
+    const pc = device("pc", drive);
+    const phone = device("phone", drive);
+    pc.state.places = addPlace([], "Anime", 1);
+    await pc.sync();
+    await phone.sync();
+    const live = () =>
+      [pc, phone].map((d) => livePlaces(d.state.places).map((p) => p.name));
+    return { pc, phone, live };
+  }
+
+  it("brings back a place deleted while this device only got", async () => {
+    const { pc, phone, live } = await two();
+    phone.direction = "receive";
+    await phone.sync();
+    phone.state.places = gone(phone.state.places, 50);
+    await phone.sync();
+    phone.direction = "both";
+    await phone.sync();
+    await pc.sync();
+    expect(live()).toEqual([["Anime"], ["Anime"]]);
+    // Deleted again, both ways: it goes everywhere.
+    phone.state.places = gone(phone.state.places, 90);
+    await phone.sync();
+    await pc.sync();
+    expect(live()).toEqual([[], []]);
+  });
+
+  it("keeps a place others deleted while this device only sent", async () => {
+    const { pc, phone, live } = await two();
+    phone.direction = "send";
+    await phone.sync();
+    pc.state.places = gone(pc.state.places, 50);
+    await pc.sync();
+    await phone.sync();
+    phone.direction = "both";
+    await phone.sync();
+    await pc.sync();
+    expect(live()).toEqual([["Anime"], ["Anime"]]);
+  });
+
+  it("does not bring back a place whose delete was sent before", async () => {
+    const { phone } = await two();
+    phone.state.places = gone(phone.state.places, 50);
+    await phone.sync();
+    // The PC has not synced since: its list still has the place.
+    phone.direction = "receive";
+    await phone.sync();
+    phone.direction = "both";
+    await phone.sync();
+    expect(livePlaces(phone.state.places)).toEqual([]);
+  });
+});
 
 describe("syncPlaces", () => {
   it("brings a place made on the PC to the phone, and a rename back", async () => {

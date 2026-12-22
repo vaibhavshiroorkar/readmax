@@ -1,6 +1,7 @@
 // Account: the devices on this account, by name, with when each was last
-// seen. Tap one to rename it, or its X to remove it. Devices not seen for 30 days sit
-// under Older devices (the user, 2026-12-21: "I see too many devices in
+// seen and its sync direction, which any device can set. Tap one to rename
+// it, or its X to remove it. Devices not seen for 30 days sit under Older
+// devices (the user, 2026-12-21: "I see too many devices in
 // sync and cannot identify them").
 import { useEffect, useState } from "react";
 import { accessToken } from "../account/google";
@@ -10,6 +11,8 @@ import {
   renameDevice,
   type DeviceRow,
 } from "../sync/devices";
+import { forgetDirection, type Directions } from "../sync/accountDirection";
+import type { Direction } from "../sync/direction";
 import * as drive from "../sync/drive";
 import { deviceId, errorText, kindOf } from "../sync/sync";
 import { Icon } from "../ui/Icon";
@@ -19,9 +22,8 @@ import { sinceText, useNow } from "./SyncControls";
 export interface Devices {
   rows: DeviceRow[] | null;
   error: string | null;
-  labelOf: (id: string) => string;
   rename: (id: string, name: string) => Promise<void>;
-  remove: (id: string, main: string | null) => Promise<void>;
+  remove: (id: string) => Promise<void>;
 }
 
 async function token(): Promise<string> {
@@ -71,27 +73,65 @@ export function useDevices(lastSynced: number | null): Devices {
   return {
     rows,
     error,
-    labelOf: (id) => {
-      const row = rows?.find((r) => r.id === id);
-      if (!row) return `device ${id.slice(0, 4)}`;
-      if (!row.self) return row.label;
-      if (row.label === "This device") return "this device";
-      return `${row.label} (this device)`;
-    },
     rename: (id, name) => act((t) => renameDevice(t, id, name, drive)),
-    remove: (id, main) =>
-      act((t) => removeDevice(t, id, deviceId(), main, drive)),
+    remove: (id) =>
+      act(async (t) => {
+        await removeDevice(t, id, deviceId(), drive);
+        await forgetDirection(t, id);
+      }),
   };
+}
+
+/** Under a device that syncs one way: what stays where, and that going back
+ *  to Both ways deletes nothing. */
+const ONE_WAY: Record<Exclude<Direction, "both">, string> = {
+  send: "Gets nothing from the others, deletes included. With Both ways, books deleted elsewhere come back everywhere.",
+  receive:
+    "Books added or deleted on this device stay on it. With Both ways, books added go out and deleted ones come back.",
+};
+
+interface DirectionProps {
+  /** Null until a sync has read the account's rule. */
+  directions: Directions | null;
+  saving: boolean;
+  onDirection: (id: string, direction: Direction) => void;
+}
+
+function DirectionChoice({
+  row,
+  directions,
+  saving,
+  onDirection,
+}: DirectionProps & { row: DeviceRow }) {
+  if (!directions) return null;
+  const direction = directions[row.id] ?? "both";
+  return (
+    <div className="settings-device-direction">
+      <select
+        className="settings-direction"
+        aria-label={`Sync direction of ${row.label}`}
+        value={direction}
+        disabled={saving}
+        onChange={(e) =>
+          onDirection(row.id, e.currentTarget.value as Direction)
+        }
+      >
+        <option value="both">Both ways</option>
+        <option value="send">Send only</option>
+        <option value="receive">Get only</option>
+      </select>
+      {direction !== "both" && <small>{ONE_WAY[direction]}</small>}
+    </div>
+  );
 }
 
 function DeviceItem({
   row,
-  main,
   now,
   devices,
-}: {
+  ...direction
+}: DirectionProps & {
   row: DeviceRow;
-  main: string | null;
   now: number;
   devices: Devices;
 }) {
@@ -112,12 +152,9 @@ function DeviceItem({
         }}
       >
         {row.label}
-        <small>
-          {row.label === "This device" ? "" : seen}
-          {row.id === main && " - main device"}
-        </small>
+        <small>{row.label === "This device" ? "" : seen}</small>
       </button>
-      {!row.self && row.id !== main && (
+      {!row.self && (
         <button
           className="icon-btn"
           aria-label={`Remove ${row.label}`}
@@ -127,6 +164,7 @@ function DeviceItem({
           <Icon name="close" />
         </button>
       )}
+      <DirectionChoice row={row} {...direction} />
       {confirm && (
         <div className="settings-device-edit" role="alert">
           <small>
@@ -135,7 +173,7 @@ function DeviceItem({
           </small>
           <button
             className="settings-link"
-            onClick={() => void devices.remove(row.id, main)}
+            onClick={() => void devices.remove(row.id)}
           >
             Remove
           </button>
@@ -168,11 +206,8 @@ function DeviceItem({
 
 export function DevicesSection({
   devices,
-  main,
-}: {
-  devices: Devices;
-  main: string | null;
-}) {
+  ...direction
+}: DirectionProps & { devices: Devices }) {
   const now = useNow();
   const { rows, error } = devices;
   if (!rows && !error) return null;
@@ -182,9 +217,9 @@ export function DevicesSection({
     <DeviceItem
       key={row.id}
       row={row}
-      main={main}
       now={now}
       devices={devices}
+      {...direction}
     />
   );
   return (
@@ -196,6 +231,12 @@ export function DevicesSection({
           {older.map(item)}
         </details>
       )}
+      {rows?.length &&
+      rows.every((r) => direction.directions?.[r.id] === "receive") ? (
+        <p className="settings-item settings-warn" role="status">
+          No device sends, so nothing new syncs. Set one to Both ways.
+        </p>
+      ) : null}
       {error && (
         <p className="settings-item settings-error" role="alert">
           {error}

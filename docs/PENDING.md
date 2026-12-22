@@ -322,6 +322,7 @@ The user, on "12 books waiting for another device to upload.": "what is this? wh
 
 - [x] Say which device the books are on, and what holds them. Built 2026-12-22, checked in the browser with a fake Drive.
 - [x] Do not count empty entries, or books only on a device not seen for 30 days. Built 2026-12-22, checked the same way.
+- [x] A sync direction for each device, set in its row from any device. Built 2026-12-22, checked in the browser with a fake Drive at phone and PC width. Not checked with two real devices.
 - [ ] Android: finish uploads with Readmax closed. Written 2026-12-22, not yet compiled or run: waits for a build slot after 0.5.3. The "run at startup" permission was allowed 2026-12-22.
 
 ## v1.0.0: daily driver

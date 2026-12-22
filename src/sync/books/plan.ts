@@ -130,9 +130,15 @@ export function planBookSync(input: PlanInput): Plan {
     ...[...webDeleted].map((hash) => deletedEntry(hash, input.now)),
   ];
   // Own entries first: on a tie the local state stays.
-  const merged = newestEntries(
-    take ? [ownBefore, ...input.remote] : [ownBefore],
-  );
+  const merged = newestEntries([ownBefore, ...input.remote]);
+  // Send only: nothing from elsewhere applies here, but this device leaves a
+  // newer change made elsewhere alone. Otherwise the two would upload and
+  // trash the same book in turns.
+  if (!take) {
+    const own = newestEntries([ownBefore]);
+    for (const [hash, entry] of merged)
+      if (own.get(hash) !== entry) merged.delete(hash);
+  }
   const local = new Map(input.books.map((b) => [b.hash, b]));
 
   const plan: Plan = {

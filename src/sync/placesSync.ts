@@ -3,8 +3,19 @@
 // devices' lists that changed, merges them (the newest copy of each place
 // wins, src/library/places.ts), and writes this device's list if it
 // changed. Only its device writes a file, as with positions (engine.ts).
-import { parsePlaces, type Place } from "../library/places";
-import { receives, sends, type Direction } from "./direction";
+import {
+  mergePlaces,
+  parsePlaces,
+  revivedPlaces,
+  type Place,
+} from "../library/places";
+import {
+  keepDirection,
+  receives,
+  sends,
+  turnedFrom,
+  type Direction,
+} from "./direction";
 import type { DriveFile } from "./drive";
 import { digest } from "./engine";
 
@@ -30,6 +41,7 @@ export interface PlacesSyncDeps {
 const PREFIX = "places-";
 const CACHE_KEY = "readmax.sync.placeFiles";
 const PUSHED_KEY = "readmax.sync.placesPushed";
+const DIRECTION_KEY = "readmax.sync.placesDirection";
 
 export const placesFileName = (device: string) => `${PREFIX}${device}.json`;
 
@@ -63,10 +75,39 @@ export async function syncPlaces(deps: PlacesSyncDeps): Promise<void> {
     (f) => f.name.startsWith(PREFIX) && f.name.endsWith(".json"),
   );
   const mine = placesFileName(device);
-  const remote = receives(deps.direction) ? await pull(deps, listed, mine) : [];
+  const last = turnedFrom(deps.storage, DIRECTION_KEY, deps.direction);
+  const remote =
+    receives(deps.direction) || last ? await pull(deps, listed, mine) : [];
+  if (last) deps.apply([await undeleted(deps, listed, mine, last, remote)]);
   // Run even with nothing to take: it returns this device's own list.
-  const own = deps.apply(remote);
+  const own = deps.apply(receives(deps.direction) ? remote : []);
+  keepDirection(deps.storage, DIRECTION_KEY, deps.direction);
   if (sends(deps.direction)) await push(deps, listed, mine, own);
+}
+
+/** The places that a change of direction must not delete. */
+async function undeleted(
+  { token, drive, apply }: PlacesSyncDeps,
+  listed: DriveFile[],
+  mine: string,
+  last: Direction,
+  remote: Place[][],
+): Promise<Place[]> {
+  const own = apply([]);
+  const others = mergePlaces([], ...remote);
+  if (last === "send") return revivedPlaces(own, others);
+  if (last !== "receive") return [];
+  // Its own file holds the deletes it sent before it only got: those stand.
+  const file = listed.find((f) => f.name === mine);
+  const sent = new Set(
+    (file ? parsePlacesFile(await drive.download(token, file.id)) : [])
+      .filter((p) => p.deleted)
+      .map((p) => p.id),
+  );
+  return revivedPlaces(
+    others,
+    own.filter((p) => !sent.has(p.id)),
+  );
 }
 
 /** The other devices' lists that changed since last time. */

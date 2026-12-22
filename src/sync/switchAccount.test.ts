@@ -355,20 +355,20 @@ describe("switching", () => {
     expect(accounts.fresh.names()).not.toContain("direction.json");
   });
 
-  it("does not make this device the main one of a library it joins", async () => {
+  it("does not carry its directions into a library it joins", async () => {
     const accounts = twoAccounts(OLD, { "library-tablet.json": "tablet" });
     await switchAccount(deps(accounts));
     expect(accounts.fresh.names()).not.toContain("direction.json");
   });
 
-  it("refuses an account that only takes changes from another device", async () => {
+  it("refuses an account where this device only gets", async () => {
     const files = {
       "library-tablet.json": "tablet",
       "direction.json": '{"version":1,"main":"tablet"}',
     };
     const accounts = twoAccounts(OLD, files);
     const d = deps(accounts);
-    await expect(switchAccount(d)).rejects.toThrow("main device");
+    await expect(switchAccount(d)).rejects.toThrow("Get only");
     expect(d.commit).not.toHaveBeenCalled();
     expect(accounts.fresh.names()).toEqual(Object.keys(files).sort());
     expect(accounts.old.names()).toEqual(Object.keys(OLD).sort());

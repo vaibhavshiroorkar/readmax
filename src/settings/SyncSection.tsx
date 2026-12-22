@@ -1,5 +1,5 @@
-// Account, signed in: one Sync switch and one status line; Books, the
-// direction and mobile data under Advanced; then the account's devices.
+// Account, signed in: one Sync switch and one status line; Books and mobile
+// data under Advanced; then the account's devices, each with its direction.
 // Progress and settings have no switch of their own: they are small, and
 // the Sync switch covers them (the user, 2026-12-21: "remove junk text and
 // unnecessary bloat of options").
@@ -12,7 +12,8 @@ import {
   setUseMobileData,
   type BookSyncStatus,
 } from "../sync/books/bookSync";
-import { accountChoice, saveMainDevice } from "../sync/accountDirection";
+import { accountChoice, saveDirection } from "../sync/accountDirection";
+import type { Direction } from "../sync/direction";
 import { errorText, setSyncOn, syncNow } from "../sync/sync";
 import { useSyncStatus } from "../sync/useSync";
 import { isAndroid } from "../ui/platform";
@@ -73,7 +74,6 @@ export function SyncSection() {
   const [error, setError] = useState<string | null>(null);
   const [mobileData, setMobileData] = useState(mobileDataAllowed);
   const [saving, setSaving] = useState(false);
-  const choice = accountChoice();
   const devices = useDevices(places.lastSynced);
   const anyOn = places.on || books.on;
   const busy = saving || places.running || books.running;
@@ -89,13 +89,13 @@ export function SyncSection() {
     };
   }, [books.on]);
 
-  async function changeDirection(main: string | null) {
+  async function changeDirection(id: string, direction: Direction) {
     setSaving(true);
     setError(null);
     try {
       const token = await accessToken();
       if (!token) throw new Error("Sign in to change sync direction.");
-      await saveMainDevice(token, main);
+      await saveDirection(token, id, direction);
       syncAllNow();
     } catch (e) {
       setError(errorText(e));
@@ -169,7 +169,7 @@ export function SyncSection() {
         </button>
       )}
       {anyOn && (
-        <More title="Advanced" open={!books.on || !!choice?.main}>
+        <More title="Advanced" open={!books.on}>
           <Toggle
             label="Books"
             note="Kept in your Drive. A delete reaches every device."
@@ -187,32 +187,14 @@ export function SyncSection() {
               }}
             />
           )}
-          <label className="sheet-label" htmlFor="sync-direction">
-            Direction
-          </label>
-          {choice ? (
-            <select
-              className="settings-direction"
-              id="sync-direction"
-              value={choice.main ?? ""}
-              disabled={busy}
-              onChange={(e) =>
-                void changeDirection(e.currentTarget.value || null)
-              }
-            >
-              <option value="">Both ways</option>
-              {choice.devices.map((id) => (
-                <option key={id} value={id}>
-                  Only from {devices.labelOf(id)}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <p className="settings-note">Waiting for the first sync.</p>
-          )}
         </More>
       )}
-      <DevicesSection devices={devices} main={choice?.main ?? null} />
+      <DevicesSection
+        devices={devices}
+        directions={anyOn ? accountChoice() : null}
+        saving={saving}
+        onDirection={(id, direction) => void changeDirection(id, direction)}
+      />
     </>
   );
 }

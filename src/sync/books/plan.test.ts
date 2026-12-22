@@ -283,6 +283,24 @@ describe("planBookSync, one direction", () => {
     ]);
   });
 
+  it("send only: leaves a newer change made elsewhere alone", () => {
+    // Deleted elsewhere: no upload, or the two devices would undo each
+    // other for ever. Added again elsewhere: that copy stays.
+    const plan = planBookSync(
+      input({
+        direction: "send",
+        books: [book("a", 100)],
+        deleted: [{ hash: "b", deletedAt: 100 }],
+        remote: [[deleted("a", 300), present("b", 300)]],
+        drive: [copy("1", "b")],
+      }),
+    );
+    expect(plan.uploads).toEqual([]);
+    expect(plan.deletes).toEqual([]);
+    expect(plan.trash).toEqual([]);
+    expect(plan.waitingForUpload).toEqual([]);
+  });
+
   it("keeps a receiver's book if the Drive copy disappears without a main device delete", () => {
     const plan = planBookSync(
       input({

@@ -79,6 +79,18 @@ export function merge(own: Registers, others: readonly Registers[]): Registers {
   return out;
 }
 
+/** The values of `kept` that `other` removed later, just newer than that:
+ *  merged in, they undo the removals (direction.ts, turnedFrom). */
+export function revived(kept: Registers, other: Registers): Registers {
+  const out: Registers = {};
+  for (const [key, r] of Object.entries(kept)) {
+    const gone = other[key];
+    if (r.v !== null && gone?.v === null && gone.at >= r.at)
+      out[key] = { v: r.v, at: gone.at + 1 };
+  }
+  return out;
+}
+
 export interface Changes {
   set: Snapshot;
   remove: string[];

@@ -61,7 +61,7 @@ function device(
       },
     },
   };
-  return { state, sync: () => syncSettings(deps) };
+  return { state, deps, sync: () => syncSettings(deps) };
 }
 
 function pair() {
@@ -77,6 +77,59 @@ function pair() {
   const phone = device(drive, "phone", { look: "light" }, tick);
   return { drive, pc, phone };
 }
+
+describe("a direction change and deleted groups", () => {
+  async function two() {
+    const { pc, phone } = pair();
+    await pc.sync();
+    await phone.sync();
+    const groups = () => [pc, phone].map((d) => "group.fiction" in d.state);
+    return { pc, phone, groups };
+  }
+
+  it("brings back a group deleted while this device only got", async () => {
+    const { pc, phone, groups } = await two();
+    phone.deps.direction = "receive";
+    await phone.sync();
+    delete phone.state["group.fiction"];
+    phone.state.look = "sepia";
+    await phone.sync();
+    phone.deps.direction = "both";
+    await phone.sync();
+    await pc.sync();
+    expect(groups()).toEqual([true, true]);
+    // A changed setting is no delete: it goes out.
+    expect(pc.state.look).toBe("sepia");
+    delete phone.state["group.fiction"];
+    await phone.sync();
+    await pc.sync();
+    expect(groups()).toEqual([false, false]);
+  });
+
+  it("keeps a group others deleted while this device only sent", async () => {
+    const { pc, phone, groups } = await two();
+    phone.deps.direction = "send";
+    await phone.sync();
+    delete pc.state["group.fiction"];
+    await pc.sync();
+    await phone.sync();
+    phone.deps.direction = "both";
+    await phone.sync();
+    await pc.sync();
+    expect(groups()).toEqual([true, true]);
+  });
+
+  it("does not bring back a group whose delete was sent before", async () => {
+    const { phone } = await two();
+    delete phone.state["group.fiction"];
+    await phone.sync();
+    phone.deps.direction = "receive";
+    await phone.sync();
+    phone.deps.direction = "both";
+    await phone.sync();
+    expect("group.fiction" in phone.state).toBe(false);
+  });
+});
 
 describe("syncSettings", () => {
   it("a new device takes the other's settings, not its own defaults", async () => {

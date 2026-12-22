@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DriveBook, LocalBook } from "./plan";
+import type { DriveBook, LocalBook, LocalDeleted } from "./plan";
 import type { DriveFile } from "../drive";
 import { buildMeta } from "../devices";
-import { buildLibraryFile, parseLibraryFile } from "./libraryFile";
+import {
+  buildLibraryFile,
+  parseLibraryFile,
+  type LibraryEntry,
+} from "./libraryFile";
 
 const network = vi.hoisted(() => ({
   files: new Map<string, DriveFile & { body: string }>(),
@@ -14,6 +18,7 @@ const network = vi.hoisted(() => ({
   android: false,
   queues: [] as unknown[],
   local: [] as LocalBook[],
+  deleted: [] as LocalDeleted[],
   moves: [] as string[],
   folders: ["folder"],
   readmaxFolders: vi.fn(async () => network.folders),
@@ -34,7 +39,8 @@ vi.mock("../drive", async (original) => ({
     return name;
   },
   update: async (_token: string, id: string, body: string) => {
-    if (!id.startsWith("device-")) network.moves.push("update " + id);
+    // direction.json: a main device is carried over once.
+    if (!/^(device-|direction)/.test(id)) network.moves.push("update " + id);
     put(id, body);
   },
 }));
@@ -59,7 +65,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "book_sync_queue")
       return void network.queues.push(args?.request);
     if (cmd === "book_sync_library")
-      return { books: network.local, deleted: [] };
+      return { books: network.local, deleted: network.deleted };
     if (cmd === "book_sync_device")
       return { metered: network.metered, freeBytes: null };
     if (cmd === "device_info") return { name: "READING-PC", test: false };
@@ -76,7 +82,10 @@ vi.mock("@tauri-apps/api/core", () => ({
         folder: args!.parent!,
       });
     }
-    if (cmd === "book_sync_download") network.local.push(book);
+    if (cmd === "book_sync_download") {
+      network.local.push(book);
+      network.deleted = [];
+    }
   },
 }));
 
@@ -113,6 +122,17 @@ function put(name: string, body: string) {
 function main(id: string | null) {
   put("direction.json", JSON.stringify({ version: 1, main: id }));
 }
+function directions(devices: Record<string, string>) {
+  put("direction.json", JSON.stringify({ version: 2, devices }));
+}
+function phoneList(entry: Partial<LibraryEntry>) {
+  put(
+    "library-phone.json",
+    buildLibraryFile("phone", [
+      { hash: "abc", deleted: false, at: 5, ...entry },
+    ]),
+  );
+}
 function onPhone() {
   put(
     "library-phone.json",
@@ -131,6 +151,7 @@ describe("book sync with progress sync off", () => {
     network.files.clear();
     network.books = [];
     network.local = [];
+    network.deleted = [];
     network.moves = [];
     network.folders = ["folder"];
     network.metered = false;
@@ -531,6 +552,130 @@ describe("book sync with progress sync off", () => {
     await bookSyncNow();
     expect(network.queues).toHaveLength(1);
     expect(network.queues[0]).not.toBeNull();
+  });
+
+  it("keeps a delete made while it only got to itself, and gets the book back", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    directions({ pc: "receive" });
+    onPhone();
+    network.local.push(book);
+    network.books.push(copy);
+    await bookSyncNow();
+    network.local = [];
+    network.deleted = [{ hash: "abc", deletedAt: 900 }];
+    await bookSyncNow();
+    // Its own library keeps the delete for now.
+    expect(network.moves).toEqual([]);
+
+    directions({});
+    network.metered = network.android = true;
+    await bookSyncNow();
+    network.metered = network.android = false;
+    // Waiting for Wi-Fi did not make it forget.
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_download");
+    expect(network.files.get("library-pc.json")!.body).not.toContain(
+      '"deleted":true',
+    );
+    expect(network.trash).not.toHaveBeenCalled();
+
+    // Deleted again, now both ways: this time it goes out.
+    network.local = [];
+    network.deleted = [{ hash: "abc", deletedAt: 9000 }];
+    await bookSyncNow();
+    expect(network.files.get("library-pc.json")!.body).toContain(
+      '"deleted":true',
+    );
+    expect(network.trash).toHaveBeenCalledWith("token", "file");
+  });
+
+  it("gets a book back that only this device had listed", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    network.local.push(book);
+    network.books.push(copy);
+    await bookSyncNow();
+    directions({ pc: "receive" });
+    network.local = [];
+    network.deleted = [{ hash: "abc", deletedAt: 900 }];
+    await bookSyncNow();
+    directions({});
+    network.moves = [];
+    await bookSyncNow();
+    expect(network.moves).toContain("book_sync_download");
+    expect(network.trash).not.toHaveBeenCalled();
+  });
+
+  it("still sends a delete it had sent before it only got", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    network.deleted = [{ hash: "abc", deletedAt: 900 }];
+    await bookSyncNow();
+    directions({ pc: "receive" });
+    await bookSyncNow();
+    directions({});
+    onPhone();
+    network.books.push(copy);
+    await bookSyncNow();
+    expect(network.moves).not.toContain("book_sync_download");
+    expect(network.trash).toHaveBeenCalledWith("token", "file");
+  });
+
+  it.each(["both", "receive"])(
+    "keeps its books after only sending, now %s, though others deleted them",
+    async (now) => {
+      const { bookSyncNow } = await import("./bookSync");
+      directions({ pc: "send" });
+      network.local.push(book);
+      network.books.push(copy);
+      await bookSyncNow();
+      // The phone deletes the book and trashes the copy.
+      phoneList({ deleted: true, at: 900 });
+      network.books = [{ ...copy, trashed: true }];
+      network.moves = [];
+      await bookSyncNow();
+      await bookSyncNow();
+      // Only sending: it neither deletes the book nor fights over it.
+      expect(network.moves).toEqual([]);
+
+      directions(now === "both" ? {} : { pc: now });
+      await bookSyncNow();
+      await bookSyncNow();
+      expect(network.moves).not.toContain("book_sync_delete");
+      if (now === "both") {
+        expect(network.moves).toContain("book_sync_upload");
+        // Newer than the phone's delete, so the phone takes it back.
+        const mine = parseLibraryFile(
+          network.files.get("library-pc.json")!.body,
+        );
+        expect(mine.books[0]).toMatchObject({ deleted: false, at: 901 });
+      }
+      // A delete made after the change does arrive.
+      phoneList({ deleted: true, at: 2000 });
+      await bookSyncNow();
+      expect(network.moves).toContain("book_sync_delete");
+    },
+  );
+
+  it("takes no copy trashed in Drive for a delete right after a change", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    directions({ pc: "receive" });
+    network.local.push(book);
+    network.books = [copy];
+    await bookSyncNow();
+    network.books = [{ ...copy, trashed: true }];
+    directions({});
+    await bookSyncNow();
+    expect(network.moves).not.toContain("book_sync_delete");
+    expect(network.moves).toContain("book_sync_upload");
+  });
+
+  it("empties the background list of a phone that only gets", async () => {
+    network.android = true;
+    const { bookSyncNow } = await import("./bookSync");
+    directions({ pc: "receive" });
+    network.local.push(book);
+    await bookSyncNow();
+    expect(network.queues).toEqual([null]);
+    expect(network.moves).toEqual([]);
   });
 
   it("adopts a new main device even when the old direction was send only", async () => {

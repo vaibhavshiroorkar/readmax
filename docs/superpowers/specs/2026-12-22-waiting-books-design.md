@@ -86,13 +86,13 @@ opened. Some phone makers end background work early. The job cannot change
 the hold in `device-<id>.json`, so other devices can show an old reason until
 Readmax is opened on the phone.
 
-## Direction per device (decided by the user 2026-12-22, not built yet)
+## Direction per device (decided by the user 2026-12-22, built the same day)
 
 Each row under Devices shows and sets that device's direction: Both ways (the default), Send only, Get only. Any device can set it for any other. The Direction setting under Advanced goes away.
 
 **File.** `direction.json` stays the one file for the account. It gains `devices`, a map from device id to `send` or `get`; a device not in the map is Both ways. Removing a device removes its entry. Saving reads the file again first and changes one entry.
 
-**Carrying over.** A file with only `main: X` reads as X = Send only and every other device known now = Get only. With `main: null`, all are Both ways. Reading never writes. The first change saves the map. A device that joins later starts with Both ways.
+**Carrying over.** A file with only `main: X` reads as X = Send only and every other device known now = Get only. With `main: null`, all are Both ways. The first device to read it on 0.5.5 writes the map out once, so that a device that joins later starts with Both ways.
 
 **Older versions.** They read `version: 1` and `main`, and ignore other fields (read in `parseMain`). So:
 
@@ -101,9 +101,19 @@ Each row under Devices shows and sets that device's direction: Both ways (the de
 
 **Whose files count.** `openAccount` drops the files of devices set to Get only from the listing, as it does now for all but the main device. Their old files can still hold deletes.
 
-**Get only, in the row.** "Gets books and deletes from the others. Books added here stay here." A Get only device never uploads and never trashes a copy.
+**Get only, in the row.** "Books added or deleted on this device stay on it. With Both ways, books added go out and deleted ones come back." A Get only device never uploads and never trashes a copy.
 
-**Changing direction moves nothing by itself.** To test: each change between the three, with books on both sides, plans no delete and no trash that was not already due. Look hard at Get only -> Both ways: deletes made on that device while it was Get only would then go out. Decide this before building.
+**A change of direction deletes nothing by itself.** Each engine (books, places, settings) remembers the direction it last ran with. When that differs, it first protects what the old direction kept apart. This works at the device's next sync, so it also covers a device that was closed when another one changed its direction.
+
+- **It only got.** Deletes made on it in the meantime are never sent. The books come back from the account, also when only this device had listed them. Deletes its own file in Drive already held were sent before, and stand. A book deleted again after the change goes everywhere.
+- **It only sent.** Books others deleted in the meantime stay on it. Their entry gets a time 1 ms after that delete, so the usual "newest wins" brings them back on every device.
+- A copy trashed in Drive before the change does not count as a delete after it.
+
+Groups, tags and places follow the same rules. Other changes, such as a new theme, are no deletes and go out as usual.
+
+**Send only next to Both ways.** With one main device nobody else could delete. In a mix, a Send only device could upload a book that a Both ways device trashes, in turns, for ever. So a Send only device reads the others' lists and leaves a newer change alone, without applying it.
+
+**Not covered.** A device set to one way and back before it synced even once never ran that way, so its deletes from that time count as usual.
 
 ## The refused covers of 2026-12-21
 

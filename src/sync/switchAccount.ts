@@ -5,7 +5,8 @@
 // its normal sync afterwards; the other devices' small files are copied
 // here, so a device that never switches still has its places and settings
 // in the new account.
-import { parseMain } from "./accountDirection";
+import { directionsOf, readRule } from "./accountDirection";
+import type { Direction } from "./direction";
 import type { DriveFile } from "./drive";
 
 export const MOVED_FILE = "moved.json";
@@ -16,7 +17,7 @@ const LIBRARY_FILE = /^(?:library|positions|places|settings)-([\w-]+)\.json$/;
 /** Every file one device writes, its name file included (devices.ts). */
 const DEVICE_FILE =
   /^(?:library|positions|places|settings|device)-([\w-]+)\.json$/;
-/** Files the whole account shares: device names and the main-device rule. */
+/** Files the whole account shares: device names and sync directions. */
 const ACCOUNT_FILES = new Set(["names.json", RULE_FILE]);
 
 /** Caches that name files or folders in one account's Drive, or say what
@@ -117,10 +118,15 @@ async function removeMarkers(token: string, store: Store) {
     if (f.name === MOVED_FILE) await store.remove(token, f.id);
 }
 
-/** The main device an account's rule names; null: both ways. */
-async function mainDevice(token: string, files: DriveFile[], store: Store) {
-  const rule = files.find((f) => f.name === RULE_FILE);
-  return rule ? parseMain(await store.download(token, rule.id)) : null;
+/** How `device` syncs under an account's rule. */
+async function directionIn(
+  token: string,
+  files: DriveFile[],
+  device: string,
+  store: Store,
+): Promise<Direction> {
+  const rule = await readRule(token, files, store);
+  return directionsOf(rule, [device])[device] ?? "both";
 }
 
 export interface SwitchDeps {
@@ -169,7 +175,7 @@ export async function switchAccount(deps: SwitchDeps): Promise<SwitchResult> {
   const markerBefore = oldMarker
     ? await store.download(oldToken, oldMarker.id)
     : null;
-  const oldMain = await mainDevice(oldToken, oldFiles, store);
+  const before = await directionIn(oldToken, oldFiles, deps.device, store);
 
   const newToken = await deps.begin(from);
   let marked = false;
@@ -181,11 +187,11 @@ export async function switchAccount(deps: SwitchDeps): Promise<SwitchResult> {
       return { kind: "same" };
     }
     const newFiles = await store.listAll(newToken);
-    const newMain = await mainDevice(newToken, newFiles, store);
+    const there = await directionIn(newToken, newFiles, deps.device, store);
     // Joining as a receiver would leave this library behind (direction.ts).
-    if (newMain !== null && newMain !== deps.device)
+    if (there === "receive")
       throw new Error(
-        `${to} only takes changes from its main device. On that device, set Direction to Both ways, then switch.`,
+        `This device is set to Get only in ${to}. On a device signed in there, set it to Both ways under Devices, then switch.`,
       );
     const devices = libraryDevices(newFiles);
     const merged = devices.length > 0;
@@ -200,8 +206,7 @@ export async function switchAccount(deps: SwitchDeps): Promise<SwitchResult> {
     const taken = new Set(newFiles.map((f) => f.name));
     // The old rule moves only to an empty account, and only when it lets
     // this device send its library there.
-    if (merged || (oldMain !== null && oldMain !== deps.device))
-      taken.add(RULE_FILE);
+    if (merged || before === "receive") taken.add(RULE_FILE);
     for (const f of carry)
       if (!taken.has(f.name)) await store.create(newToken, f.name, f.body);
     await removeMarkers(newToken, store);

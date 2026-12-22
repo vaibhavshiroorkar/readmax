@@ -137,7 +137,7 @@ describe("removing a device", () => {
     drive.put("positions-older.json", "{}");
     drive.put("direction.json", JSON.stringify({ version: 1, main: null }));
     await renameDevice("t", "old", "Old laptop", drive);
-    await removeDevice("t", "old", "pc", null, drive);
+    await removeDevice("t", "old", "pc", drive);
     expect(drive.names()).toEqual([
       "direction.json",
       "names.json",
@@ -148,16 +148,12 @@ describe("removing a device", () => {
     expect(rows.map((r) => r.id)).toEqual(["pc", "older"]);
   });
 
-  it("refuses this device and the main device", async () => {
+  it("refuses this device", async () => {
     const drive = memoryDrive();
     drive.put("positions-pc.json", "{}");
-    drive.put("positions-main.json", "{}");
-    await expect(removeDevice("t", "pc", "pc", null, drive)).rejects.toThrow(
+    await expect(removeDevice("t", "pc", "pc", drive)).rejects.toThrow(
       /this device/i,
     );
-    await expect(
-      removeDevice("t", "main", "pc", "main", drive),
-    ).rejects.toThrow(/main device/i);
     expect(drive.remove).not.toHaveBeenCalled();
   });
 });

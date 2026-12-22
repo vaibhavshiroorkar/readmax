@@ -530,6 +530,20 @@ export function orderInPlace(
   }));
 }
 
+/** The places of `kept` that `other` deleted later, just newer than that:
+ *  merged in, they undo the deletes (sync/direction.ts, turnedFrom). */
+export function revivedPlaces(kept: Place[], other: Place[]): Place[] {
+  const gone = new Map(
+    other.filter((p) => p.deleted).map((p) => [p.id, p.updatedAt]),
+  );
+  return kept.flatMap((p) => {
+    const at = gone.get(p.id);
+    return !p.deleted && at !== undefined && at >= p.updatedAt
+      ? [{ ...p, updatedAt: at + 1 }]
+      : [];
+  });
+}
+
 /** Every copy of every place, own first: the newest copy of each wins, and
  *  a tie keeps this device's. Its spot in the menu is merged apart from the
  *  rest, by the newest reorder. */

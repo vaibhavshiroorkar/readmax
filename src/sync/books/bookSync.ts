@@ -7,7 +7,7 @@ import { isAndroid } from "../../ui/platform";
 import { logFailure } from "../../util/log";
 import { DriveError, type DriveFile } from "../drive";
 import { openAccount, type Account } from "../accountDirection";
-import { receives, sends } from "../direction";
+import { keepDirection, sends, turnedFrom } from "../direction";
 import { digest } from "../engine";
 import { syncHeld } from "../hold";
 import { lastSeenByDevice, readDeviceInfo } from "../devices";
@@ -21,6 +21,7 @@ import {
   type LibraryEntry,
 } from "./libraryFile";
 import { planBookSync, type LocalBook, type LocalDeleted } from "./plan";
+import { heldCopies, heldDeletes, isHeld, keptBooks, type Held } from "./turn";
 import { setUploadHold } from "./uploadHold";
 import { clearUploads, queueUploads } from "./backgroundUploads";
 import { coalesce } from "./soon";
@@ -38,6 +39,10 @@ const SEEN_KEY = "readmax.books.seen";
 /** The folders `seen` was read from, joined by commas. */
 const SEEN_FOLDER_KEY = "readmax.books.seenFolder";
 const ORIGINS_KEY = "readmax.books.origins";
+/** The direction of the last run (direction.ts, turnedFrom). */
+const DIRECTION_KEY = "readmax.books.direction";
+/** Deletes that stay on this device (turn.ts). */
+const HELD_KEY = "readmax.books.heldDeletes";
 const PUSHED_KEY = "readmax.books.pushed";
 const LISTS_KEY = "readmax.books.lists";
 const LAST_KEY = "readmax.books.lastSynced";
@@ -318,6 +323,41 @@ function fitInDrive(uploads: LocalBook[], free: number | null): LocalBook[] {
     .filter((u) => (left -= u.size) >= DRIVE_RESERVE);
 }
 
+/** Protects this device's books when its direction changed, before anything
+ *  is planned. Stored first: a run that fails halfway must not forget it. */
+async function settleDirection(
+  { drive, direction }: Account,
+  token: string,
+  self: string,
+  lib: SyncLibrary,
+  remote: DeviceList[],
+) {
+  const last = turnedFrom(localStorage, DIRECTION_KEY, direction);
+  if (last === "receive") {
+    const mine = (await drive.listFiles(token, "library-")).find(
+      (f) => f.name === libraryFileName(self),
+    );
+    const sent = mine
+      ? parseLibraryFile(await drive.download(token, mine.id)).books
+      : [];
+    localStorage.setItem(
+      HELD_KEY,
+      JSON.stringify(heldDeletes(lib.deleted, sent)),
+    );
+  }
+  if (last === "send") {
+    const origins = readJson<Record<string, number>>(ORIGINS_KEY, {});
+    const lists = remote.map((l) => l.books);
+    localStorage.setItem(
+      ORIGINS_KEY,
+      JSON.stringify(keptBooks(lib.books, origins, lists)),
+    );
+  }
+  // A copy trashed in Drive before the change is no news after it either.
+  if (last) localStorage.removeItem(SEEN_KEY);
+  keepDirection(localStorage, DIRECTION_KEY, direction);
+}
+
 async function runOnce() {
   setStatus({ running: true, error: null, action: null, done: 0, total: 0 });
   try {
@@ -328,16 +368,17 @@ async function runOnce() {
     if (!status.on) return;
     const folders = await readmaxFolders(token, sends(direction));
     const folder = folders.length ? folders[0] : null;
-    const remote = receives(direction)
-      ? await readLists(drive, token, self)
-      : [];
+    const remote = await readLists(drive, token, self);
     const copies = await listBooks(token, folders);
     const lib = await invoke<SyncLibrary>("book_sync_library");
+    await settleDirection(account, token, self, lib, remote);
     const origins = readJson<Record<string, number>>(ORIGINS_KEY, {});
+    // While it only gets, a book deleted here stays away.
+    const held = sends(direction) ? readJson<Held>(HELD_KEY, {}) : {};
     const plan = planBookSync({
       books: lib.books,
-      deleted: lib.deleted,
-      remote: remote.map((l) => l.books),
+      deleted: lib.deleted.filter((d) => !isHeld(held, d)),
+      remote: [...remote.map((l) => l.books), heldCopies(held, copies)],
       drive: copies,
       seen: seenIn(folders),
       origins,
@@ -374,7 +415,8 @@ async function runOnce() {
     const uploads = fitInDrive(plan.uploads, driveFree);
     waiting.driveFull = plan.uploads.length - uploads.length;
 
-    if (isAndroid && status.on && folder && sends(direction)) {
+    if (!sends(direction)) await clearUploads();
+    else if (isAndroid && status.on && folder) {
       const hashes = uploads.map((u) => u.hash);
       await queueUploads(folder, hashes, mobileDataAllowed());
       // Other devices fetch only listed books, and Readmax may be closed

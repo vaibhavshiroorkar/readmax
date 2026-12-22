@@ -453,8 +453,20 @@
   color: var(--ink-soft);
 }
 
-.settings-device-edit {
+.settings-device-edit,
+.settings-device-direction {
   grid-column: 1 / -1;
+}
+
+.settings-device-direction {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  padding-bottom: 0.85rem;
+}
+
+.settings-device-direction .settings-direction {
+  padding-block: 0.45rem;
 }
 
 .settings-device-row {

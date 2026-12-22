@@ -276,12 +276,9 @@ export async function removeDevice(
   token: string,
   id: string,
   self: string,
-  main: string | null,
   store: RemovingStore,
 ): Promise<void> {
   if (id === self) throw new Error("This device cannot remove itself.");
-  if (id === main)
-    throw new Error("This is the main device. Choose Both ways first.");
   const files = await store.listAll(token);
   for (const f of files.filter((f) => ownerOf(f.name) === id))
     await store.remove(token, f.id);
