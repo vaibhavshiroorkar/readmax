@@ -118,9 +118,11 @@ pub fn hand_over(app: &tauri::AppHandle, args: &[String], cwd: &str) {
 
 pub mod commands {
     use super::{Incoming, uri_ok};
-    use crate::books::commands::{SharedStore, add_single, blocking, file_info, lock};
+    use crate::books::commands::{SharedStore, add_single, blocking, file_info, lock, track_add};
     use crate::books::models::BookEntry;
     use crate::error::{Error, Result};
+    use crate::library::problems::{self, Adding};
+    use crate::library::same::library_copy;
     use crate::library::source;
     use serde::Serialize;
     use std::path::Path;
@@ -179,14 +181,13 @@ pub mod commands {
         }
         let checked = src.clone();
         blocking(move || file_info(Path::new(&checked)).map(|_| ())).await?;
-        let book = add_single(app.clone(), src).await?;
-        let in_library = {
-            let store = app.state::<SharedStore>();
-            let s = lock(&store)?;
-            s.files_of(&book.hash)?
-                .iter()
-                .any(|f| f.folder_id.is_some() && !f.missing)
-        };
+        let book = add_single(app.clone(), src.clone()).await?;
+        let (handle, hash) = (app.clone(), book.hash.clone());
+        let in_library = blocking(move || {
+            let store = handle.state::<SharedStore>();
+            Ok(library_copy(store.inner(), &hash, &src)?.is_some())
+        })
+        .await?;
         Ok(Opened { book, in_library })
     }
 
@@ -198,7 +199,9 @@ pub mod commands {
         sources.extend(plugin_sources(&app).await?);
         let mut out = IncomingBooks::default();
         for src in sources {
-            match open_one(&app, src.clone()).await {
+            let result = open_one(&app, src.clone()).await;
+            track_add(&app, &src, result.as_ref().err());
+            match result {
                 Ok(opened) => out.opened.push(opened),
                 Err(e) => {
                     log::error!("INCOMING_OPEN_FAILED {src}: {e}");
@@ -226,18 +229,31 @@ pub mod commands {
     /// it stays readable once the sending app's access ends.
     #[tauri::command]
     pub async fn keep_incoming(hash: String, app: AppHandle) -> Result<Kept> {
-        {
+        let newest = {
             let store = app.state::<SharedStore>();
             let s = lock(&store)?;
             if s.main_folder()?.is_none() {
                 return Ok(Kept::NoMainFolder);
             }
+            s.loose_files(&hash)?.into_iter().next()
+        };
+        let Some(file) = newest else {
+            return Ok(Kept::AlreadyThere);
+        };
+        let (handle, id, path) = (app.clone(), hash.clone(), file.clone());
+        let adding = blocking(move || {
+            let store = handle.state::<SharedStore>();
+            problems::adding(store.inner(), &id, &path)
+        })
+        .await?;
+        if adding != Adding::Copy {
+            return Ok(Kept::AlreadyThere);
         }
-        let copied = crate::book_sync::commands::copy_opened_book(app, hash).await?;
+        let copied = crate::book_sync::commands::copy_into_main(app, hash, file).await?;
         Ok(if copied {
             Kept::Copied
         } else {
-            Kept::AlreadyThere
+            Kept::NoMainFolder
         })
     }
 }

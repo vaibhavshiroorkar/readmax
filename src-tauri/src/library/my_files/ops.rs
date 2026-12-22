@@ -8,6 +8,8 @@ use crate::books::BOOK_FORMATS;
 use crate::books::hash::partial_md5;
 use crate::error::{Error, Result};
 use crate::library::models::Folder;
+use crate::library::problems::Already;
+use crate::library::same::library_copy;
 use crate::library::source;
 use crate::store::Store;
 use serde::Serialize;
@@ -265,8 +267,8 @@ pub fn delete_items(
 #[serde(rename_all = "camelCase")]
 pub struct Added {
     pub added: Vec<String>,
-    /// Already in the library: the file's name and where the book is.
-    pub already: Vec<(String, String)>,
+    /// Already in the library, byte for byte.
+    pub already: Vec<Already>,
     /// Not a book Readmax opens, or could not be copied.
     pub skipped: Vec<String>,
 }
@@ -290,12 +292,8 @@ pub fn add_files(
             continue;
         }
         let hash = partial_md5(Path::new(from))?;
-        let present = {
-            let s = lock(store)?;
-            s.files_of(&hash)?.into_iter().find(|f| !f.missing)
-        };
-        if let Some(copy) = present {
-            out.already.push((name, copy.path));
+        if let Some(path) = library_copy(store, &hash, from)? {
+            out.already.push(Already { name, path, hash });
             continue;
         }
         let names: Vec<String> = source::list(dir)?
@@ -584,7 +582,11 @@ mod tests {
         assert_eq!(out.skipped, ["notes.txt is not a book Readmax opens."]);
         assert_eq!(
             out.already,
-            [("Dune again.epub".to_string(), l.id("Old Dune.epub"))]
+            [Already {
+                name: "Dune again.epub".into(),
+                path: l.id("Old Dune.epub"),
+                hash: dup_hash,
+            }]
         );
         assert_eq!(fs::read(l.id("Fantasy/Emma (2).epub")).unwrap(), b"emma");
         assert!(new.is_file(), "the original stays");

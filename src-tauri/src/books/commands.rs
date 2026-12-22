@@ -6,8 +6,10 @@ use super::hash::{partial_md5, partial_md5_of};
 use super::models::{BookEntry, Locator, Position};
 use crate::error::{Error, Result};
 use crate::library::LibraryState;
+use crate::library::problems::{self, Adding, Already};
 use crate::library::scan::import_single;
 use crate::library::source::{self, format_of};
+use crate::library::worker::Job;
 use crate::store::Store;
 use std::io::{Read, Seek};
 use std::path::Path;
@@ -87,33 +89,74 @@ pub(crate) async fn add_single(app: AppHandle, path: String) -> Result<BookEntry
     .await
 }
 
-/// Adds a file the user opened or dropped, and copies it into the main
-/// folder. The book opens from where it is; the copy is for the library and
-/// sync.
-pub(crate) async fn add_opened(app: AppHandle, path: String) -> Result<BookEntry> {
-    let book = add_single(app.clone(), path).await?;
-    if let Err(e) = crate::book_sync::commands::copy_opened_book(app, book.hash.clone()).await {
-        log::error!("OPEN_FILE_COPY_FAILED {}: {e}", book.hash);
-    }
-    Ok(book)
+/// What adding one file did.
+pub(crate) enum AddResult {
+    Added(BookEntry),
+    /// The library has this very file, so nothing was added.
+    Already(Already),
 }
 
-/// What a pick added, and a line for each file it could not add.
+/// Adds a file the user picked or dropped, and copies it into the main
+/// folder. The book opens from where it is; the copy is for the library and
+/// sync. A failure is kept for Library problems.
+pub(crate) async fn add_opened(app: AppHandle, path: String) -> Result<AddResult> {
+    let result = add_new(app.clone(), path.clone()).await;
+    track_add(&app, &path, result.as_ref().err());
+    result
+}
+
+/// Lists a file that could not be added, or clears it once it could.
+pub(crate) fn track_add(app: &AppHandle, path: &str, error: Option<&Error>) {
+    let store = app.state::<SharedStore>();
+    if let Err(e) = problems::track_add(store.inner(), path, error, now_ms()) {
+        log::error!("TRACK_ADD_FAILED {path}: {e}");
+    }
+}
+
+async fn add_new(app: AppHandle, path: String) -> Result<AddResult> {
+    let (handle, file) = (app.clone(), path.clone());
+    let (name, hash, adding) = blocking(move || {
+        // Refuses a file that is no book before it is read.
+        let name = file_info(Path::new(&file))?.name;
+        let hash = partial_md5(Path::new(&file))?;
+        let store = handle.state::<SharedStore>();
+        let adding = problems::adding(store.inner(), &hash, &file)?;
+        Ok((name, hash, adding))
+    })
+    .await?;
+    if let Adding::Already(path) = adding {
+        return Ok(AddResult::Already(Already { name, path, hash }));
+    }
+    let book = add_single(app.clone(), path.clone()).await?;
+    if let Adding::InFolder(id) = adding {
+        app.state::<LibraryState>().worker.queue(Job::Folder(id))?;
+    } else if let Err(e) =
+        crate::book_sync::commands::copy_into_main(app, book.hash.clone(), path).await
+    {
+        log::error!("OPEN_FILE_COPY_FAILED {}: {e}", book.hash);
+    }
+    Ok(AddResult::Added(book))
+}
+
+/// What a pick added, what the library had already, and a line for each file
+/// it could not add.
 #[derive(Debug, Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PickedBooks {
     pub added: Vec<BookEntry>,
+    pub already: Vec<Already>,
     pub failed: Vec<String>,
 }
 
-/// Shows the system file dialog for one or more books and adds each. Both
+/// Shows the system file dialog for one or more books and adds each. All
 /// lists are empty when the user cancels. One bad file does not stop the rest.
 #[tauri::command]
 pub async fn pick_books(app: AppHandle) -> Result<PickedBooks> {
     let mut out = PickedBooks::default();
     for path in pick_book_paths(app.clone()).await? {
         match add_opened(app.clone(), path.clone()).await {
-            Ok(book) => out.added.push(book),
+            Ok(AddResult::Added(book)) => out.added.push(book),
+            Ok(AddResult::Already(already)) => out.already.push(already),
             Err(e) => {
                 log::error!("PICK_ADD_FAILED {path}: {e}");
                 out.failed.push(format!("{}: {e}", shown_name(&path)));
@@ -135,7 +178,7 @@ fn shown_name(path: &str) -> &str {
 }
 
 #[cfg(desktop)]
-async fn pick_book_paths(app: AppHandle) -> Result<Vec<String>> {
+pub(crate) async fn pick_book_paths(app: AppHandle) -> Result<Vec<String>> {
     let picked = blocking(move || {
         Ok(app
             .dialog()
@@ -159,7 +202,7 @@ async fn pick_book_paths(app: AppHandle) -> Result<Vec<String>> {
 /// app stops, so a book opened that way failed after a restart with a
 /// permission error. This one keeps read access, as library folders do.
 #[cfg(mobile)]
-async fn pick_book_paths(app: AppHandle) -> Result<Vec<String>> {
+pub(crate) async fn pick_book_paths(app: AppHandle) -> Result<Vec<String>> {
     use tauri_plugin_library::LibraryExt;
     let picked = blocking(move || {
         app.library()

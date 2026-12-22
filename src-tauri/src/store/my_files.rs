@@ -43,6 +43,13 @@ impl Store {
         tx.commit()
     }
 
+    /// Drops one path's record, for a file Readmax itself took away again.
+    pub fn forget_path(&self, path: &str) -> rusqlite::Result<()> {
+        self.conn
+            .execute("DELETE FROM files WHERE path = ?1", [path])?;
+        Ok(())
+    }
+
     /// Files My files deleted from the disk. A book left with no present
     /// copy is deleted from the library as Readmax's Delete does, so book
     /// sync deletes it on the other devices too. Returns those books.

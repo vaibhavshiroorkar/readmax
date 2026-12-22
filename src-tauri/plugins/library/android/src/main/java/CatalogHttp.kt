@@ -85,13 +85,16 @@ object CatalogHttp {
         }
     }
 
+    /** A finished download in the folder. */
+    class Saved(val name: String, val uri: String)
+
     private fun mayWrite(context: Context, tree: Uri): Boolean =
         context.contentResolver.persistedUriPermissions.any { it.uri == tree && it.isWritePermission }
 
     /**
      * Downloads into the cache first and copies the finished file into the
      * folder, so a failed download never leaves half a book in the library.
-     * Returns the file's name there: the folder may add " (1)" to a taken one.
+     * Returns the file there: the folder may add " (1)" to a taken name.
      */
     fun downloadToTree(
         context: Context,
@@ -100,7 +103,7 @@ object CatalogHttp {
         name: String,
         site: Site?,
         onPercent: (Int) -> Unit,
-    ): String {
+    ): Saved {
         val treeUri = Uri.parse(tree)
         if (!mayWrite(context, treeUri)) throw IllegalStateException(NO_WRITE)
         val dir = File(context.cacheDir, "catalog").apply { mkdirs() }
@@ -140,7 +143,7 @@ object CatalogHttp {
         }
     }
 
-    private fun copyInto(context: Context, treeUri: Uri, file: File, name: String): String {
+    private fun copyInto(context: Context, treeUri: Uri, file: File, name: String): Saved {
         val resolver = context.contentResolver
         val parent = DocumentsContract.buildDocumentUriUsingTree(
             treeUri, DocumentsContract.getTreeDocumentId(treeUri),
@@ -160,8 +163,8 @@ object CatalogHttp {
             throw e
         }
         resolver.query(doc, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-            if (c.moveToFirst()) return c.getString(0)
+            if (c.moveToFirst()) return Saved(c.getString(0), doc.toString())
         }
-        return name
+        return Saved(name, doc.toString())
     }
 }

@@ -590,13 +590,16 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         worker.execute {
             try {
                 val site = if (args.cookies) CatalogHttp.Site(args.userAgent) else null
-                val name = CatalogHttp.downloadToTree(activity, args.url, args.tree, args.name, site) { percent ->
+                val saved = CatalogHttp.downloadToTree(activity, args.url, args.tree, args.name, site) { percent ->
                     trigger("downloadProgress", JSObject().apply {
                         put("url", args.url)
                         put("percent", percent)
                     })
                 }
-                invoke.resolve(JSObject().apply { put("name", name) })
+                invoke.resolve(JSObject().apply {
+                    put("name", saved.name)
+                    put("uri", saved.uri)
+                })
             } catch (e: Exception) {
                 invoke.reject(e.message ?: e.toString())
             }

@@ -16,9 +16,9 @@ use tauri::{
 };
 
 use super::{Bounds, name};
+use crate::books::models::BookEntry;
 use crate::error::{Error, Result};
-use crate::library::LibraryState;
-use crate::library::worker::Job;
+use crate::library::problems::commands::finish_download;
 
 const LABEL: &str = "internet";
 
@@ -32,20 +32,33 @@ struct PageNote {
 /// `internet-download`: what happened to a download, for the page's note.
 #[derive(Debug, Clone, Serialize)]
 struct DownloadNote {
-    /// saving, saved, failed, refused (not a book) or noFolder.
+    /// saving, saved, already (in the library, so not kept), failed, refused
+    /// (not a book) or noFolder.
     state: &'static str,
     name: String,
+    /// The library's own book, with `already`.
+    book: Option<BookEntry>,
 }
 
 impl DownloadNote {
     fn note(state: &'static str, name: String) -> Self {
-        Self { state, name }
+        Self {
+            state,
+            name,
+            book: None,
+        }
     }
     fn saving(name: String) -> Self {
         Self::note("saving", name)
     }
     fn saved(name: String) -> Self {
         Self::note("saved", name)
+    }
+    fn already(name: String, book: BookEntry) -> Self {
+        Self {
+            book: Some(book),
+            ..Self::note("already", name)
+        }
     }
     fn failed(name: String) -> Self {
         Self::note("failed", name)
@@ -125,8 +138,8 @@ fn failed(context: &str, e: impl std::fmt::Display) -> Error {
     Error::Internal(format!("{context}: {e}"))
 }
 
-pub fn open<R: Runtime>(
-    app: &AppHandle<R>,
+pub fn open(
+    app: &AppHandle,
     url: Url,
     folder: Option<(i64, PathBuf)>,
     bounds: Bounds,
@@ -184,7 +197,7 @@ pub fn open<R: Runtime>(
 }
 
 /// True lets WebView2 go on with the download.
-fn on_download<R: Runtime>(app: &AppHandle<R>, event: DownloadEvent<'_>) -> bool {
+fn on_download(app: &AppHandle, event: DownloadEvent<'_>) -> bool {
     let folder = app.state::<Internet>().folder();
     match event {
         DownloadEvent::Requested { url, destination } => {
@@ -216,21 +229,40 @@ fn on_download<R: Runtime>(app: &AppHandle<R>, event: DownloadEvent<'_>) -> bool
             let Some(note) = internet.finished_note(url.as_str(), path.as_deref(), success) else {
                 return true;
             };
-            if success {
-                log::info!("INTERNET saved {} from {url}", note.name);
-                if let Some((id, _)) = folder
-                    && let Err(e) = app.state::<LibraryState>().worker.queue(Job::Folder(id))
-                {
-                    log::warn!("INTERNET rescan after download: {e}");
-                }
-            } else {
+            if !success {
                 log::warn!("INTERNET download failed: {url}");
+                tell(app, "internet-download", note);
+                return true;
             }
-            tell(app, "internet-download", note);
+            log::info!("INTERNET saved {} from {url}", note.name);
+            match (folder, path) {
+                (Some((id, _)), Some(path)) => settle(app, id, path, note),
+                _ => {
+                    log::warn!("INTERNET no path for {}, so it was not checked", note.name);
+                    tell(app, "internet-download", note);
+                }
+            }
             true
         }
         _ => true,
     }
+}
+
+/// Drops the download when the library has the book, then tells the page.
+fn settle(app: &AppHandle, folder_id: i64, path: PathBuf, note: DownloadNote) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let saved = path.display().to_string();
+        let note = match finish_download(&app, folder_id, saved).await {
+            Ok(Some(book)) => DownloadNote::already(note.name, book),
+            Ok(None) => note,
+            Err(e) => {
+                log::warn!("INTERNET rescan after download: {e}");
+                note
+            }
+        };
+        tell(&app, "internet-download", note);
+    });
 }
 
 fn file_name(path: &Path) -> String {

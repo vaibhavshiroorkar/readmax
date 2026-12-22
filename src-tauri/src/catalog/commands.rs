@@ -3,8 +3,7 @@ use tauri::{AppHandle, State};
 use super::{DownloadArgs, Fetched, Saved, name};
 use crate::books::commands::SharedStore;
 use crate::error::{Error, Result};
-use crate::library::LibraryState;
-use crate::library::worker::Job;
+use crate::library::problems::commands::finish_download;
 
 /// A catalog feed (OPDS 1 Atom or OPDS 2 JSON) as text.
 #[tauri::command]
@@ -21,13 +20,12 @@ pub async fn catalog_download(
     args: DownloadArgs,
     app: AppHandle,
     store: State<'_, SharedStore>,
-    lib: State<'_, LibraryState>,
 ) -> Result<Saved> {
     name::check_url(&args.url)?;
     let folder = folder(&store, args.folder_id)?;
-    let saved = download(app, args, folder.path).await?;
-    lib.worker.queue(Job::Folder(folder.id))?;
-    Ok(saved)
+    let (name, path) = download(app.clone(), args, folder.path).await?;
+    let already = finish_download(&app, folder.id, path).await?;
+    Ok(Saved { name, already })
 }
 
 /// Android: a folder added before 0.4.13 has read access only. Opens the
@@ -80,8 +78,9 @@ async fn fetch(app: AppHandle, url: String) -> Result<Fetched> {
     app.state::<super::Http>().fetch_text(&url).await
 }
 
+/// The saved file's name and its path (Android: its URI).
 #[cfg(desktop)]
-async fn download(app: AppHandle, args: DownloadArgs, dir: String) -> Result<Saved> {
+async fn download(app: AppHandle, args: DownloadArgs, dir: String) -> Result<(String, String)> {
     use tauri::{Emitter, Manager};
     let http = app.state::<super::Http>();
     let url = args.url.clone();
@@ -108,7 +107,7 @@ async fn download(app: AppHandle, args: DownloadArgs, dir: String) -> Result<Sav
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     log::info!("CATALOG saved {name} from {}", args.url);
-    Ok(Saved { name })
+    Ok((name, path.display().to_string()))
 }
 
 #[cfg(mobile)]
@@ -128,7 +127,7 @@ async fn fetch(app: AppHandle, url: String) -> Result<Fetched> {
 }
 
 #[cfg(mobile)]
-async fn download(app: AppHandle, args: DownloadArgs, tree: String) -> Result<Saved> {
+async fn download(app: AppHandle, args: DownloadArgs, tree: String) -> Result<(String, String)> {
     use tauri_plugin_library::{LibraryExt, TreeDownloadArgs};
     // Android trusts the feed's type: the file name is fixed before Kotlin
     // starts, so only this code decides names.
@@ -153,5 +152,5 @@ async fn download(app: AppHandle, args: DownloadArgs, tree: String) -> Result<Sa
     })
     .await?;
     log::info!("CATALOG saved {} from {}", saved.name, args.url);
-    Ok(Saved { name: saved.name })
+    Ok((saved.name, saved.uri))
 }

@@ -16,7 +16,7 @@ use crate::books::commands::file_info;
 use crate::books::hash::partial_md5;
 use crate::books::models::BookEntry;
 use crate::error::{Error, Result};
-use crate::store::{FileState, ImportedMeta, Store};
+use crate::store::{FailedFile, FileState, ImportedMeta, Store};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
@@ -189,12 +189,24 @@ pub fn import(
                     report.added += 1;
                 }
                 hashes.push((f, hash));
+                lock(store)?.clear_failed_file(&f.path)?;
             }
-            Ok(None) => {}
-            Err(e) => report.problems.push(format!(
-                "{}: {e}",
-                relative(root, &f.logical.to_string_lossy())
-            )),
+            Ok(None) => lock(store)?.clear_failed_file(&f.path)?,
+            Err(e) => {
+                let shown = relative(root, &f.logical.to_string_lossy());
+                lock(store)?.note_failed_file(
+                    &FailedFile {
+                        path: &f.path,
+                        folder_id: Some(folder.id),
+                        name: &shown,
+                        message: &e.to_string(),
+                        size: f.size,
+                        mtime: f.mtime,
+                    },
+                    now,
+                )?;
+                report.problems.push(format!("{shown}: {e}"));
+            }
         }
     }
     progress(total, total);
@@ -220,6 +232,11 @@ pub fn import(
     }
     for path in skipped.keys().filter(|p| !seen.contains(p.as_str())) {
         s.remove_skipped_file(path)?;
+    }
+    for path in s.failed_files_in(folder.id)? {
+        if !seen.contains(path.as_str()) {
+            s.clear_failed_file(&path)?;
+        }
     }
     s.prune_orphans()?;
     s.set_folder_scanned(folder.id, now)?;
@@ -706,5 +723,68 @@ mod tests {
             "{:?}",
             r.problems
         );
+    }
+
+    /// A file another program holds open cannot be read. It is listed under
+    /// Library problems until a scan reads it, or until it is gone.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_that_cannot_be_read_is_listed_until_it_can() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (dir, store, folder) = setup();
+        let covers = dir.path().join("covers");
+        let rules = Rules::default();
+        let path = Path::new(&folder.path).join("Real Book.pdf");
+        let scan = |now| import(&store, &folder, &rules, &covers, now, |_, _| {}).unwrap();
+        let listed = || store.lock().unwrap().failures().unwrap();
+        let held = || {
+            std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0)
+                .open(&path)
+                .unwrap()
+        };
+
+        let hold = held();
+        scan(1);
+        assert_eq!(listed().len(), 1);
+        assert_eq!(listed()[0].name, "Real Book.pdf");
+        assert_eq!(listed()[0].folder_id, Some(folder.id));
+        drop(hold);
+        scan(2);
+        assert!(listed().is_empty(), "{:?}", listed());
+        assert!(
+            store
+                .lock()
+                .unwrap()
+                .all_books()
+                .unwrap()
+                .iter()
+                .any(|b| b.file_name == "Real Book.pdf")
+        );
+    }
+
+    #[test]
+    fn a_failed_file_that_is_gone_leaves_the_list() {
+        let (dir, store, folder) = setup();
+        let gone = Path::new(&folder.path).join("gone.epub");
+        store
+            .lock()
+            .unwrap()
+            .note_failed_file(
+                &FailedFile {
+                    path: &gone.display().to_string(),
+                    folder_id: Some(folder.id),
+                    name: "gone.epub",
+                    message: "x",
+                    size: 1,
+                    mtime: 1,
+                },
+                1,
+            )
+            .unwrap();
+        let covers = dir.path().join("covers");
+        import(&store, &folder, &Rules::default(), &covers, 2, |_, _| {}).unwrap();
+        assert!(store.lock().unwrap().failures().unwrap().is_empty());
     }
 }

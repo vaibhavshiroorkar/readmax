@@ -139,6 +139,13 @@ pub struct TreeSaved {
     pub name: String,
 }
 
+/// A finished download: its name in the folder, as above, and its URI.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TreeDownloaded {
+    pub name: String,
+    pub uri: String,
+}
+
 /// `installing`: Android's installer is open. `needsPermission`: the
 /// "Install unknown apps" setting is open instead.
 #[derive(Debug, Clone, Serialize, Deserialize)]

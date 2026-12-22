@@ -29,7 +29,7 @@ pub use models::{
     DirListing, DocEntry, DriveDownloadArgs, DriveUploadArgs, DriveUploaded, GoogleToken,
     HttpGetArgs, HttpText, ListMethod, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs,
     SharePairArgs, SharePaired, SiteArgs, SiteBounds, SiteVisible, StartInArgs, TokenArgs,
-    TreeDownloadArgs, TreeListing, TreeSaved, UriArgs, WebArgs,
+    TreeDownloadArgs, TreeDownloaded, TreeListing, TreeSaved, UriArgs, WebArgs,
 };
 pub use models::{
     CopyIntoArgs, CreateFolderArgs, DocUri, InTreeArgs, MoveDocumentArgs, PickedMany,

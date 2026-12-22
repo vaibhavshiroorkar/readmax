@@ -4,8 +4,9 @@
 //! the copy into the main folder included.
 
 use super::BOOK_FORMATS;
-use super::commands::add_opened;
+use super::commands::{AddResult, add_opened};
 use super::models::BookEntry;
+use crate::library::problems::Already;
 use crate::library::source::format_of;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -54,8 +55,8 @@ struct Dropped {
     added: Vec<BookEntry>,
     /// Copied into the folder open in My files; the rescan adds the books.
     copied: Vec<String>,
-    /// Names of books already in the library, so not copied.
-    already: Vec<String>,
+    /// Books already in the library, so not copied.
+    already: Vec<Already>,
     skipped: Vec<String>,
     failed: Vec<String>,
 }
@@ -77,7 +78,7 @@ async fn copy_all(
     match crate::library::my_files::commands::copy_in(app.clone(), folder_id, dir, sources).await {
         Ok(added) => {
             out.copied = added.added;
-            out.already = added.already.into_iter().map(|(name, _)| name).collect();
+            out.already = added.already;
             out.failed.extend(added.skipped);
         }
         Err(e) => {
@@ -106,7 +107,8 @@ async fn add_all(app: AppHandle, paths: Vec<PathBuf>) {
     }
     for path in sorted.books {
         match add_opened(app.clone(), path.display().to_string()).await {
-            Ok(book) => out.added.push(book),
+            Ok(AddResult::Added(book)) => out.added.push(book),
+            Ok(AddResult::Already(already)) => out.already.push(already),
             Err(e) => {
                 log::error!("DROP_ADD_FAILED {}: {e}", path.display());
                 out.failed.push(name_of(&path));

@@ -39,6 +39,9 @@ pub struct DownloadArgs {
 pub struct Saved {
     /// The file's name in the folder.
     pub name: String,
+    /// The book, when the library already had this very file: the download
+    /// was not kept.
+    pub already: Option<crate::books::models::BookEntry>,
 }
 
 /// Windows download progress for the page, as `{ url, percent }`.

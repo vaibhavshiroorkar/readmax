@@ -9,7 +9,7 @@ use crate::{
     DirListing, DocEntry, DriveDownloadArgs, DriveUploadArgs, DriveUploaded, GoogleToken,
     HttpGetArgs, HttpText, ListTreeArgs, OpenedFile, Picked, ReaderModeArgs, Result, SharePairArgs,
     SharePaired, SiteArgs, SiteBounds, SiteVisible, StartInArgs, TokenArgs, TreeDownloadArgs,
-    TreeListing, TreeSaved, UriArgs, WebArgs,
+    TreeDownloaded, TreeListing, TreeSaved, UriArgs, WebArgs,
 };
 
 use crate::{
@@ -101,7 +101,7 @@ impl<R: Runtime> Library<R> {
 
     /// Blocking: downloads a book into a folder grant, reporting
     /// `downloadProgress` events as `{ url, percent }`.
-    pub fn download_to_tree(&self, args: TreeDownloadArgs) -> Result<TreeSaved> {
+    pub fn download_to_tree(&self, args: TreeDownloadArgs) -> Result<TreeDownloaded> {
         Ok(self.0.run_mobile_plugin("downloadToTree", args)?)
     }
 

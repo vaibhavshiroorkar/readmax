@@ -3,6 +3,7 @@
 
 mod book_sync;
 mod books;
+mod failures;
 mod groups;
 mod library;
 mod my_files;
@@ -12,6 +13,7 @@ mod sync;
 mod sync_library;
 
 pub use book_sync::{SyncLibrary, name_from_path};
+pub use failures::{ExtraCopies, FailedFile, Failure};
 pub use library::{FileState, ImportedMeta};
 pub use sync::{OwnPosition, SyncedPosition};
 pub use sync_library::{LibraryChanges, LibraryState};
@@ -139,6 +141,21 @@ const MIGRATIONS: &[&str] = &[
     // 12: Rename. The title the user gave a book, shown in place of its own;
     // NULL shows the book's own. Scans and the reader write `title` only.
     "ALTER TABLE books ADD COLUMN custom_title TEXT",
+    // 13: Library problems. A file that was not imported (path) or a book
+    // that would not open (hash). hidden: the user cleared the row, which
+    // holds while size and mtime stay the same (store/failures.rs).
+    "CREATE TABLE failures (
+         id        INTEGER PRIMARY KEY,
+         path      TEXT UNIQUE,
+         hash      TEXT UNIQUE REFERENCES books(hash) ON DELETE CASCADE,
+         folder_id INTEGER REFERENCES folders(id) ON DELETE CASCADE,
+         name      TEXT NOT NULL,
+         message   TEXT NOT NULL,
+         size      INTEGER NOT NULL DEFAULT 0,
+         mtime     INTEGER NOT NULL DEFAULT 0,
+         hidden    INTEGER NOT NULL DEFAULT 0,
+         at        INTEGER NOT NULL
+     )",
 ];
 
 pub struct Store {

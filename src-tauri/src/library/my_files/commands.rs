@@ -47,14 +47,16 @@ fn folder(app: &AppHandle, id: i64) -> Result<Folder> {
         .ok_or_else(|| Error::Internal("That folder is no longer in your library.".into()))
 }
 
-fn disk(app: &AppHandle) -> Result<Box<dyn Disk>> {
+/// `recycle`: deletes go to the Recycle Bin (Windows; Android has none).
+pub(crate) fn disk(app: &AppHandle, recycle: bool) -> Result<Box<dyn Disk>> {
     #[cfg(desktop)]
     {
         let _ = app;
-        Ok(Box::new(super::disk::Desktop { recycle: true }))
+        Ok(Box::new(super::disk::Desktop { recycle }))
     }
     #[cfg(mobile)]
     {
+        let _ = recycle;
         let store = store_of(app);
         let s = store
             .lock()
@@ -135,7 +137,7 @@ pub struct NewFolderArgs {
 pub async fn files_new_folder(args: NewFolderArgs, app: AppHandle) -> Result<String> {
     blocking(move || {
         let folder = folder(&app, args.folder_id)?;
-        ops::new_folder(disk(&app)?.as_ref(), &folder, &args.dir, &args.name)
+        ops::new_folder(disk(&app, true)?.as_ref(), &folder, &args.dir, &args.name)
     })
     .await
 }
@@ -156,7 +158,7 @@ pub async fn files_rename(args: RenameArgs, app: AppHandle) -> Result<String> {
         let store = store_of(&app);
         let new = ops::rename(
             store.inner(),
-            disk(&app)?.as_ref(),
+            disk(&app, true)?.as_ref(),
             &folder,
             &args.dir,
             &args.id,
@@ -186,7 +188,7 @@ pub async fn files_move(args: MoveArgs, app: AppHandle) -> Result<Outcome> {
         let store = store_of(&app);
         let out = ops::move_items(
             store.inner(),
-            disk(&app)?.as_ref(),
+            disk(&app, true)?.as_ref(),
             Place {
                 folder: &from,
                 dir: &args.from_dir,
@@ -230,7 +232,7 @@ pub async fn files_delete(args: DeleteArgs, app: AppHandle) -> Result<Outcome> {
         };
         let out = ops::delete_items(
             store.inner(),
-            disk(&app)?.as_ref(),
+            disk(&app, true)?.as_ref(),
             folder.as_ref(),
             &args.ids,
             now_ms(),
@@ -268,7 +270,13 @@ pub(crate) async fn copy_in(
     blocking(move || {
         let folder = folder(&app, folder_id)?;
         let store = store_of(&app);
-        let out = ops::add_files(store.inner(), disk(&app)?.as_ref(), &folder, &dir, &sources)?;
+        let out = ops::add_files(
+            store.inner(),
+            disk(&app, true)?.as_ref(),
+            &folder,
+            &dir,
+            &sources,
+        )?;
         rescan(&app, &[folder.id]);
         Ok(out)
     })

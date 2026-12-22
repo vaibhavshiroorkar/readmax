@@ -87,28 +87,23 @@ pub fn ensure_main_folder(
     }
 }
 
-/// After Open a file: a book from outside the library gets a copy in the
-/// main folder, so it stays and syncs. False when no copy was needed.
-pub(crate) async fn copy_opened_book(app: AppHandle, hash: String) -> Result<bool> {
-    let (main, source, name) = {
+/// Copies `source`, a file of the book from outside the library folders,
+/// into the main folder, so it stays and syncs. False: no main folder.
+pub(crate) async fn copy_into_main(app: AppHandle, hash: String, source: String) -> Result<bool> {
+    let (main, name) = {
         let store = app.state::<SharedStore>();
         let s = lock(&store)?;
         let files = s.files_of(&hash)?;
-        if files.iter().any(|f| f.folder_id.is_some() && !f.missing) {
-            return Ok(false);
-        }
-        let Some(file) = files.into_iter().find(|f| !f.missing) else {
-            return Ok(false);
-        };
         let Some(main) = s.main_folder()? else {
             log::warn!("OPEN_FILE no main folder, so {hash} stays where it is");
             return Ok(false);
         };
-        let name = file
-            .name
-            .clone()
-            .unwrap_or_else(|| crate::store::name_from_path(&file.path));
-        (main, file.path, name)
+        let name = files
+            .into_iter()
+            .find(|f| f.path == source)
+            .and_then(|f| f.name)
+            .unwrap_or_else(|| crate::store::name_from_path(&source));
+        (main, name)
     };
     let folder_id = main.id;
     let placer = app.clone();

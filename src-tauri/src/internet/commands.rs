@@ -69,7 +69,6 @@ pub async fn internet_download(
     args: super::SiteDownload,
     app: AppHandle,
     store: State<'_, SharedStore>,
-    lib: State<'_, crate::library::LibraryState>,
 ) -> Result<crate::catalog::Saved> {
     use super::name;
     use crate::error::Error;
@@ -97,9 +96,12 @@ pub async fn internet_download(
     })
     .await?;
     log::info!("INTERNET saved {} from {}", saved.name, args.url);
-    lib.worker
-        .queue(crate::library::worker::Job::Folder(folder.id))?;
-    Ok(crate::catalog::Saved { name: saved.name })
+    let already =
+        crate::library::problems::commands::finish_download(&app, folder.id, saved.uri).await?;
+    Ok(crate::catalog::Saved {
+        name: saved.name,
+        already,
+    })
 }
 
 #[cfg(desktop)]
