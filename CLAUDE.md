@@ -170,7 +170,10 @@
    SSH pushes got exit 141 and the HTTPS push went through.
 5. Watch the Release run by the FULL commit SHA:
    `gh run list --workflow release.yml --commit <full sha>`. A short SHA
-   finds nothing. If the Android job fails with "os error 183" under
+   finds nothing. Before waiting, confirm the tag with
+   `git ls-remote origin refs/tags/vX.Y.Z` and that a run is listed; a watcher
+   must stop with an error if either is missing (0.5.5: the network dropped
+   and it waited on nothing). If the Android job fails with "os error 183" under
    `~/.cargo/registry/src/.../android/.tauri`, another build on this PC
    wrote the same plugin folder at once (seen on 0.4.31). Run
    `gh run rerun <id> --failed`; it passed on the rerun.
