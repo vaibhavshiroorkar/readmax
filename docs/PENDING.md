@@ -261,8 +261,8 @@ The user: "option to sort the sub libs maybe instead of add, keep customize wher
 
 The user: "turning ink off causes refresh animation, make it seamless" and "also fix all misalignments".
 
-- [x] **E-ink off.** `html.eink` used `animation: none`. Taking it away gave every element its animation back, and CSS plays an animation again when its name returns, so the whole book screen and the open sheet faded and slid in. Now e-ink mode only takes their time away (0s). `applySettings` also sent foliate every attribute and stylesheet on each change, which laid the book out twice; it now sends what changed.
-- [x] **Alignment.** Shared values instead of single nudges: `--row-pad`, `--row-icon` and `--row-gap` (search field, My files), `--sheet-pad` and `--sheet-row-pad` (sheets), `--inset` (Settings cards). Catalog and Internet are left to the Internet page work.
+- [x] **E-ink off.** Released in 0.5.2. `html.eink` used `animation: none`. Taking it away gave every element its animation back, and CSS plays an animation again when its name returns, so the whole book screen and the open sheet faded and slid in. Now e-ink mode only takes their time away (0s). `applySettings` also sent foliate every attribute and stylesheet on each change, which laid the book out twice; it now sends what changed.
+- [x] **Alignment.** Released in 0.5.2. Shared values instead of single nudges: `--row-pad`, `--row-icon` and `--row-gap` (search field, My files), `--sheet-pad` and `--sheet-row-pad` (sheets), `--inset` (Settings cards). The Internet page from 0.5.1 picks them up unchanged.
 - Verified 2026-12-22: `einkSwitch.test.ts`, written first; Edge with real frames before and after (opacity fell to 0 before, stays 1 now; two black flashes in 10 turns with e-ink on, none with it off); every screen at 390 and 1280 px, light and dark, and 360 px for overflow, with a mocked backend; the e-ink switch and four screens again in Chrome on the Android emulator. Not checked: an installed build, or a real e-ink panel.
 
 ## M5: Sync (v0.6.0)
