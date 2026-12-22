@@ -2,6 +2,7 @@
 // loaded while the user visits other screens (SiteBrowser).
 import { type ReactNode, useEffect, useState } from "react";
 import { useSaveFolder } from "../catalog/useSaveFolder";
+import type { BookEntry } from "../library/books";
 import type { Folder } from "../library/library";
 import { SiteBrowser } from "./SiteBrowser";
 import { onSettingsSynced, touches } from "../sync/signals";
@@ -14,11 +15,13 @@ export function SitesView({
   nav,
   folders,
   covered,
+  onOpenBook,
 }: {
   /** The switch between the parts, shown above the list. */
   nav: ReactNode;
   folders: Folder[];
   covered: boolean;
+  onOpenBook: (book: BookEntry) => void;
 }) {
   const [sites, setSites] = useState(() => loadSites());
   useEffect(
@@ -42,6 +45,7 @@ export function SitesView({
         site={open}
         folderId={target?.id ?? null}
         covered={covered}
+        onOpen={onOpenBook}
         onClose={() => setOpen(null)}
       />
     );

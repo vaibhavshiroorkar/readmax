@@ -1,10 +1,12 @@
 import type { ComponentProps } from "react";
 import { InternetView } from "../../internet/InternetView";
+import { ProblemsCategory } from "../../settings/ProblemsCategory";
 import { SettingsView } from "../../settings/SettingsView";
 import type { Snackbar } from "../../ui/Snackbar";
 import type { Updates } from "../../update/useUpdate";
 import { MyFiles } from "../files/MyFiles";
 import type { LibraryState } from "../useLibrary";
+import type { ProblemsState } from "../useProblems";
 import { BookViews } from "./BookViews";
 import { FoldersView } from "./FoldersView";
 import { useGroupMotion } from "./groupMotion";
@@ -19,6 +21,7 @@ export function LibraryPage({
   noLibrary,
   covered,
   onAddFolder,
+  problems,
   snack,
   ...actions
 }: Omit<BookProps, "dir"> & {
@@ -26,9 +29,10 @@ export function LibraryPage({
   lib: LibraryState;
   updates: Updates;
   noLibrary: boolean;
-  /** The side menu is open over the page. */
+  /** The side menu or a book is open over the page. */
   covered: boolean;
   onAddFolder: () => void;
+  problems: ProblemsState;
   snack: Pick<Snackbar, "show" | "dismiss">;
 }) {
   const { view, setView } = lv;
@@ -48,6 +52,15 @@ export function LibraryPage({
               onChanged={lib.reload}
             />
           }
+          problems={problems.count}
+          problemsPage={
+            <ProblemsCategory
+              state={problems}
+              onOpen={actions.onOpen}
+              onChanged={lib.reload}
+              snack={snack}
+            />
+          }
         />
       );
     case "internet":
@@ -56,6 +69,7 @@ export function LibraryPage({
           folders={lib.folders}
           covered={covered}
           part={view.part}
+          onOpen={actions.onOpen}
         />
       );
     case "files":

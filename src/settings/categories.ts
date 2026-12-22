@@ -8,6 +8,7 @@ export type SettingsCategory =
   | "colours"
   | "pages"
   | "folders"
+  | "problems"
   | "window"
   | "share"
   | "about";
@@ -56,6 +57,13 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     label: "Folders",
     hint: "Watched folders, what to skip",
     icon: "folder",
+    group: "app",
+  },
+  {
+    id: "problems",
+    label: "Library problems",
+    hint: "Missing files, duplicates",
+    icon: "missing",
     group: "app",
   },
   {

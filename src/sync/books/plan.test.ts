@@ -58,6 +58,26 @@ function input(patch: Partial<PlanInput>): PlanInput {
 }
 
 describe("planBookSync", () => {
+  it("keeps a second Drive copy whose bytes differ", () => {
+    const drive = [
+      copy("1", "a"),
+      copy("2", "a", { createdTime: "2026-12-17T00:00:00Z" }),
+      copy("3", "a", { createdTime: "2026-12-18T00:00:00Z", md5: "other" }),
+    ];
+    const plan = planBookSync(input({ books: [book("a")], drive }));
+    expect(plan.trash).toEqual(["2"]);
+  });
+
+  it("keeps Drive copies with no checksum to compare", () => {
+    const drive = [
+      copy("1", "a", { md5: "" }),
+      copy("2", "a", { createdTime: "2026-12-17T00:00:00Z", md5: "" }),
+    ];
+    expect(planBookSync(input({ books: [book("a")], drive })).trash).toEqual(
+      [],
+    );
+  });
+
   it("uploads a book Drive has no copy of, once", () => {
     const plan = planBookSync(
       input({ books: [book("a"), book("b")], drive: [copy("f1", "b")] }),

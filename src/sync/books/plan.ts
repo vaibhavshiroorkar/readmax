@@ -71,13 +71,17 @@ function byCreated(a: DriveBook, b: DriveBook): number {
   return a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id);
 }
 
-/** All but the oldest copy in each folder. A copy in a second Readmax
- *  folder stays: that folder is the user's to tidy. */
+/** All but the oldest of the copies that are the same file in one folder.
+ *  The id samples the file, so only Drive's checksum of the whole file proves
+ *  two copies the same. A copy in a second Readmax folder stays: that folder
+ *  is the user's to tidy. */
 function duplicates(oldestFirst: DriveBook[]): DriveBook[] {
   const kept = new Set<string>();
   return oldestFirst.filter((c) => {
-    if (kept.has(c.folder)) return true;
-    kept.add(c.folder);
+    if (!c.md5) return false;
+    const file = `${c.folder} ${c.md5}`;
+    if (kept.has(file)) return true;
+    kept.add(file);
     return false;
   });
 }

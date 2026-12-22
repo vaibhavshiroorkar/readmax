@@ -40,13 +40,8 @@ export function PlacePicker({
   const nodes = flatten(tree ?? []).filter(
     (g) => !filter || g.path.toLowerCase().includes(filter),
   );
-  const sorted = useMemo(
-    () => booksFor(books, { kind: "all" }, "", "title"),
-    [books],
-  );
-  const matching = filter
-    ? booksFor(sorted, { kind: "all" }, typed, "title")
-    : sorted;
+  const sorted = useMemo(() => booksFor(books, "", "title"), [books]);
+  const matching = filter ? booksFor(sorted, typed, "title") : sorted;
 
   const toggle = <T,>(set: Set<T>, value: T) => {
     const next = new Set(set);

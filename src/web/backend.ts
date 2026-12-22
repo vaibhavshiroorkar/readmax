@@ -154,6 +154,9 @@ export class WebBackend {
         this.updateEntry(hash, (b) => ({ ...b, progress: locator.fraction }));
         return null;
       }
+      // The web version has no library, so no list of its problems.
+      case "note_open":
+        return undefined;
       case "set_book_meta":
         this.updateEntry(String(args.hash), (b) => ({
           ...b,

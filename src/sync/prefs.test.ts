@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { addSource, readCatalogs, renameSource } from "../catalog/sources";
 import { addSite, loadSites, renameSite } from "../internet/sites";
+import { loadKept, saveKept } from "../library/kept";
 import { loadSettings, saveSettings } from "../reader/settings/settings";
 import { applyPrefs, isPrefKey, prefsSnapshot } from "./prefs";
 
@@ -99,6 +100,14 @@ describe("applyPrefs", () => {
     expect(readCatalogs(localStorage).hidden).toEqual(["archive"]);
     applyPrefs(localStorage, { set: {}, remove: ["catalog.hidden.archive"] });
     expect(readCatalogs(localStorage).hidden).toEqual([]);
+  });
+
+  it("carries the duplicates kept on another device", () => {
+    saveKept(["a+b"]);
+    expect(prefsSnapshot(localStorage)["library.kept.a+b"]).toBe(true);
+    applyPrefs(localStorage, { set: { "library.kept.c": true }, remove: [] });
+    expect(loadKept()).toEqual(["a+b", "c"]);
+    expect(isPrefKey("library.kept.c")).toBe(true);
   });
 
   it("round-trips: applying a snapshot to a fresh device reproduces it", () => {

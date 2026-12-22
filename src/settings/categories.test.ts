@@ -11,6 +11,7 @@ describe("the Settings list", () => {
     expect(labels(false, "reading")).toEqual(["Text", "Colours", "Pages"]);
     expect(labels(false, "app")).toEqual([
       "Folders",
+      "Library problems",
       "Window",
       "Share my library",
       "About",
@@ -18,7 +19,11 @@ describe("the Settings list", () => {
   });
 
   it("leaves the PC-only pages and Account off the phone's list", () => {
-    expect(labels(true, "app")).toEqual(["Folders", "About"]);
+    expect(labels(true, "app")).toEqual([
+      "Folders",
+      "Library problems",
+      "About",
+    ]);
     expect(listedCategories(false).some((c) => c.id === "account")).toBe(false);
   });
 

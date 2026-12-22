@@ -51,7 +51,9 @@
 
 .settings-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
   align-items: center;
   gap: 1rem;
   min-height: 4rem;
@@ -79,7 +81,7 @@
   }
 }
 
-.settings-row > span,
+.settings-row > span:not(.count),
 .settings-toggle > span:first-child {
   display: grid;
   gap: 0.15rem;
@@ -545,4 +547,42 @@
 .folders > .settings-section,
 .folders > .rules > .settings-section {
   margin-top: 0;
+}
+
+/* Library problems: what is wrong, where, and what to do about it. */
+.problem > span {
+  font-weight: 600;
+}
+
+/* A path has no spaces to break at. */
+.problem > :is(span, small),
+.problem-choice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.problem small > span {
+  display: block;
+}
+
+.problem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.problem-actions button:disabled {
+  opacity: 0.5;
+}
+
+.problem-choice > input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--accent);
+}
+
+.sheet .problem-choice {
+  padding-block: 0.5rem;
 }

@@ -4,15 +4,23 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import type { BookEntry } from "../books";
 import { FORMAT_NAMES } from "../formats";
+import { alreadyText } from "../problems";
 import { displayTitle } from "../query";
 import { logFailure } from "../../util/log";
+
+/** A file the library already has (src-tauri/src/library/problems.rs). */
+export interface AlreadyThere {
+  name: string;
+  path: string;
+  hash: string;
+}
 
 export interface Dropped {
   added: BookEntry[];
   /** Copied into the folder open in My files; a rescan adds the books. */
   copied: string[];
-  /** Already in the library, so not copied. */
-  already: string[];
+  /** Already in the library, byte for byte, so not added. */
+  already: AlreadyThere[];
   /** Folders and files Readmax does not open. */
   skipped: string[];
   failed: string[];
@@ -27,8 +35,11 @@ export function hoverText(books: number | null): string | null {
   return `Drop to add ${plural(books, "book")}`;
 }
 
-/** What the library says after a drop. */
-export function droppedText(d: Dropped): {
+/** What the library says after a drop. `titleOf` names a book it has. */
+export function droppedText(
+  d: Dropped,
+  titleOf: (hash: string) => string | null = () => null,
+): {
   notice: string | null;
   error: string | null;
 } {
@@ -40,8 +51,8 @@ export function droppedText(d: Dropped): {
     parts.push(`Added ${d.copied[0]} to the open folder.`);
   else if (d.copied.length > 1)
     parts.push(`Added ${plural(d.copied.length, "book")} to the open folder.`);
-  for (const name of d.already)
-    parts.push(`${name} is already in your library.`);
+  const already = alreadyText(d.already.map((a) => titleOf(a.hash) ?? a.name));
+  if (already) parts.push(already);
   if (d.skipped.length)
     parts.push(
       `Left out ${d.skipped.length === 1 ? d.skipped[0] : plural(d.skipped.length, "item")}: Readmax adds ${FORMAT_NAMES} files, and folders through Add books.`,

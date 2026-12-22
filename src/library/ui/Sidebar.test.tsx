@@ -17,13 +17,13 @@ afterEach(() => {
   resetPlacesStore();
 });
 
-function show(view: View, onView = vi.fn()) {
+function show(view: View, onView = vi.fn(), problems = 0) {
   const host = document.createElement("div");
   document.body.append(host);
   act(() => {
     createRoot(host).render(
       <Sidebar
-        books={[]}
+        problems={problems}
         view={view}
         progress={null}
         open
@@ -62,6 +62,17 @@ describe("Sidebar", () => {
     const { labels } = show({ kind: "internet" });
     expect(labels).toContain("Internet");
     expect(labels).not.toContain("Catalog");
+  });
+
+  it("counts library problems on Settings, and only when there are some", () => {
+    const { host, labels } = show({ kind: "all" });
+    expect(host.querySelector(".count")).toBeNull();
+    expect(labels).not.toContain("Missing files");
+    expect(labels).not.toContain("Duplicates");
+    const counted = show({ kind: "all" }, vi.fn(), 3).host;
+    const count = counted.querySelector(".count");
+    expect(count?.textContent).toBe("3");
+    expect(count?.closest("button")?.textContent).toBe("Settings3");
   });
 
   it("opens the settings list and the account page", () => {

@@ -1,6 +1,7 @@
 // Internet, Catalogs: browse and search OPDS feeds, save free books into a
 // library folder. The rescan that follows adds them to the library.
 import { type ReactNode, useEffect, useState } from "react";
+import type { BookEntry } from "../library/books";
 import type { Folder } from "../library/library";
 import { Icon } from "../ui/Icon";
 import { useBackLayer } from "../ui/useBackLayer";
@@ -29,10 +30,12 @@ type Page =
 export function CatalogsView({
   nav,
   folders,
+  onOpen: onOpenBook,
 }: {
   /** The switch between the parts of Internet, shown above the list. */
   nav: ReactNode;
   folders: Folder[];
+  onOpen: (book: BookEntry) => void;
 }) {
   const [sources, setSources] = useState(() => loadSources());
   useEffect(
@@ -100,10 +103,13 @@ export function CatalogsView({
       [dl.href]: { kind: "progress", percent: null },
     }));
     try {
-      const name = await downloadBook(dl, pub, target.id, (percent) =>
+      const saved = await downloadBook(dl, pub, target.id, (percent) =>
         setSaving((s) => ({ ...s, [dl.href]: { kind: "progress", percent } })),
       );
-      setSaving((s) => ({ ...s, [dl.href]: { kind: "saved", name } }));
+      const done: Saving = saved.already
+        ? { kind: "already", book: saved.already }
+        : { kind: "saved", name: saved.name };
+      setSaving((s) => ({ ...s, [dl.href]: done }));
     } catch (e) {
       const message = logFailure("CATALOG download", e);
       const readOnly = isReadOnlyFolder(message);
@@ -191,6 +197,7 @@ export function CatalogsView({
           feed={page.feed}
           canSave={!!target}
           saving={saving}
+          onOpenBook={onOpenBook}
           onOpen={(href) => go([...trail, href])}
           onSave={(pub, dl) => {
             const last = saving[dl.href];

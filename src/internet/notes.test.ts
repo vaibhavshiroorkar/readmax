@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { book } from "../library/testing";
 import { downloadText } from "./notes";
 
 describe("download notes", () => {
@@ -17,6 +18,13 @@ describe("download notes", () => {
   it("says where a saved book went", () => {
     expect(downloadText({ state: "saved", name: "pg11.epub" })).toBe(
       "Saved pg11.epub to your library.",
+    );
+  });
+
+  it("says when the library already has the book", () => {
+    const dune = book({ title: "Dune" });
+    expect(downloadText({ state: "already", name: "d.epub", book: dune })).toBe(
+      "Dune is already in your library.",
     );
   });
 

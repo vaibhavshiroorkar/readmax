@@ -258,6 +258,19 @@
   white-space: nowrap;
 }
 
+/* How many library problems wait, on Settings and on their own row. */
+.count {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
 @media (hover: hover) {
   .lib .side-item:hover {
     background: var(--hover);

@@ -12,8 +12,6 @@ export type View =
   /** One of the user's places: a sub-library (places.ts). */
   | { kind: "place"; id: string }
   | { kind: "files" }
-  | { kind: "duplicates" }
-  | { kind: "missing" }
   /** `part`: open that part, not the one open last. */
   | { kind: "internet"; part?: InternetPart }
   | { kind: "settings"; category?: SettingsCategory };
@@ -42,22 +40,6 @@ export const SORT_LABELS: Record<SortKey, string> = {
  *  title, else its file name without extension. */
 export function displayTitle(b: BookEntry): string {
   return b.customTitle ?? b.title ?? b.fileName.replace(/\.[^.]+$/, "");
-}
-
-export function inView(b: BookEntry, view: View): boolean {
-  switch (view.kind) {
-    case "all":
-    case "group":
-    case "place":
-    case "files":
-    case "internet":
-    case "settings":
-      return true;
-    case "duplicates":
-      return b.copies > 1;
-    case "missing":
-      return b.copies === 0;
-  }
 }
 
 /** Every word must appear in the title, author, series, tags or file name.
@@ -108,12 +90,11 @@ export function compareBooks(a: BookEntry, b: BookEntry, key: SortKey): number {
 
 export function booksFor(
   books: BookEntry[],
-  view: View,
   search: string,
   sort: SortKey,
   manualOrder: string[] = [],
 ): BookEntry[] {
-  const shown = books.filter((b) => inView(b, view) && matches(b, search));
+  const shown = books.filter((b) => matches(b, search));
   if (sort !== "manual" || manualOrder.length === 0)
     return shown.sort((a, b) => compareBooks(a, b, sort));
   const rank = new Map(manualOrder.map((hash, index) => [hash, index]));

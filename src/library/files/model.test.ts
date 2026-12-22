@@ -139,7 +139,9 @@ describe("messages", () => {
       addedText(
         {
           added: ["a.epub", "b.epub"],
-          already: [["Emma.epub", "C:\\Books\\Emma.epub"]],
+          already: [
+            { name: "Emma.epub", path: "C:\\Books\\Emma.epub", hash: "e" },
+          ],
           skipped: ["notes.txt is not a book Readmax opens."],
         },
         "Readmax",

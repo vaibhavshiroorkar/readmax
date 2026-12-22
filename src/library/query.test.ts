@@ -28,10 +28,7 @@ describe("library query", () => {
       book({ title: "Aaa", customTitle: "Zed" }),
       book({ title: "Bee" }),
     ];
-    expect(titles(booksFor(bs, { kind: "all" }, "", "title"))).toEqual([
-      "Bee",
-      "Zed",
-    ]);
+    expect(titles(booksFor(bs, "", "title"))).toEqual(["Bee", "Zed"]);
   });
 
   it("sorts titles naturally and ignores leading articles", () => {
@@ -41,7 +38,7 @@ describe("library query", () => {
       book({ title: "Vol 2" }),
       book({ title: "a Game of Thrones" }),
     ];
-    expect(titles(booksFor(bs, { kind: "all" }, "", "title"))).toEqual([
+    expect(titles(booksFor(bs, "", "title"))).toEqual([
       "a Game of Thrones",
       "The Hobbit",
       "Vol 2",
@@ -67,9 +64,12 @@ describe("library query", () => {
     const now = book({ title: "Now", lastOpened: 9 });
     const b = book({ title: "B" });
     const a = book({ title: "A" });
-    expect(
-      titles(booksFor([b, old, a, now], { kind: "all" }, "", "opened")),
-    ).toEqual(["Now", "Old", "A", "B"]);
+    expect(titles(booksFor([b, old, a, now], "", "opened"))).toEqual([
+      "Now",
+      "Old",
+      "A",
+      "B",
+    ]);
   });
 
   it("defaults to manual order and keeps the dragged order when another book is added", () => {
@@ -85,28 +85,18 @@ describe("library query", () => {
       a.hash,
     ]);
     const moved = placeBook(order, c.hash, a.hash, false);
-    expect(
-      titles(
-        booksFor([next, a, b, c], { kind: "all" }, "", DEFAULT_SORT, moved),
-      ),
-    ).toEqual(["C", "A", "B", "New"]);
-    expect(
-      titles(booksFor([a, b, c], { kind: "all" }, "", "title", moved)),
-    ).toEqual(["A", "B", "C"]);
+    expect(titles(booksFor([next, a, b, c], "", DEFAULT_SORT, moved))).toEqual([
+      "C",
+      "A",
+      "B",
+      "New",
+    ]);
+    expect(titles(booksFor([a, b, c], "", "title", moved))).toEqual([
+      "A",
+      "B",
+      "C",
+    ]);
     expect(placeBook(order, b.hash, a.hash, true)).toBe(order);
-  });
-
-  it("views: missing, duplicates", () => {
-    const done = book({ title: "D", lastOpened: 9, progress: 1 });
-    const gone = book({ title: "G", copies: 0, shelves: [7] });
-    const twice = book({ title: "T", copies: 2, tags: ["x"] });
-    const all = [done, gone, twice];
-    expect(titles(booksFor(all, { kind: "missing" }, "", "title"))).toEqual([
-      "G",
-    ]);
-    expect(titles(booksFor(all, { kind: "duplicates" }, "", "title"))).toEqual([
-      "T",
-    ]);
   });
 
   it("gives each book a stable cover tone", () => {

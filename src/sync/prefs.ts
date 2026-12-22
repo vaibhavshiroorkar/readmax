@@ -4,6 +4,7 @@
 // users will carry like font size the same for pc and mobile".
 import { readCatalogs, writeCatalogs, type Source } from "../catalog/sources";
 import { loadSites, saveSites, type Site } from "../internet/sites";
+import { loadKept, saveKept } from "../library/kept";
 import {
   ORDER_KEY,
   PROGRESS_KEY,
@@ -44,6 +45,7 @@ const ORDER = "library.order.";
 const CATALOG = "catalog.added.";
 const HIDDEN = "catalog.hidden.";
 const SITE = "site.";
+const KEPT = "library.kept.";
 /** Plain strings kept under their own localStorage key. */
 const STRINGS: Record<string, string> = {
   look: LOOK_KEY,
@@ -78,6 +80,7 @@ export function prefsSnapshot(store: Storage): Snapshot {
   for (const s of catalogs.added) snap[CATALOG + s.id] = { ...s } as Json;
   for (const id of catalogs.hidden) snap[HIDDEN + id] = true;
   for (const s of loadSites(store)) snap[SITE + s.id] = { ...s };
+  for (const key of loadKept(store)) snap[KEPT + key] = true;
   return snap;
 }
 
@@ -89,7 +92,8 @@ export function isPrefKey(key: string): boolean {
     key.startsWith(ORDER) ||
     key.startsWith(CATALOG) ||
     key.startsWith(HIDDEN) ||
-    key.startsWith(SITE)
+    key.startsWith(SITE) ||
+    key.startsWith(KEPT)
   );
 }
 
@@ -159,6 +163,14 @@ export function applyPrefs(store: Storage, c: Changes): string[] {
       added: patchList<Source>(saved.added, CATALOG, c),
       hidden: [...hidden],
     });
+  }
+  if (touches(c, KEPT)) {
+    const kept = new Set(loadKept(store));
+    for (const k of c.remove)
+      if (k.startsWith(KEPT)) kept.delete(k.slice(KEPT.length));
+    for (const k of Object.keys(c.set))
+      if (k.startsWith(KEPT)) kept.add(k.slice(KEPT.length));
+    saveKept(kept, store);
   }
   if (touches(c, SITE))
     saveSites(store, patchList<Site>(loadSites(store), SITE, c));

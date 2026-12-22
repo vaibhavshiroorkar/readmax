@@ -67,6 +67,7 @@ describe("SiteBrowser", () => {
           site={{ id: "s", title: "Site", url: "https://example.org/" }}
           folderId={1}
           covered={false}
+          onOpen={() => undefined}
           onClose={() => undefined}
         />,
       );
@@ -88,6 +89,7 @@ describe("SiteBrowser", () => {
             site={{ id: "s2", title: "Site", url: "https://example.org/" }}
             folderId={1}
             covered={false}
+            onOpen={() => undefined}
             onClose={() => undefined}
           />,
         ),
@@ -115,6 +117,7 @@ describe("SiteBrowser", () => {
           }}
           folderId={1}
           covered={false}
+          onOpen={() => undefined}
           onClose={() => undefined}
         />,
       ),

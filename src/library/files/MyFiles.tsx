@@ -112,8 +112,13 @@ export function MyFiles({
     setSortState(next);
     localStorage.setItem(SORT_KEY, JSON.stringify(next));
   };
-  const say = ({ notice, error }: Said) => {
-    if (notice) snack.show({ text: notice });
+  /** `open`: the one book the message is about, to open from it. */
+  const say = ({ notice, error }: Said, open?: BookEntry) => {
+    if (notice)
+      snack.show({
+        text: notice,
+        action: open && { label: "Open", run: () => onOpen(open) },
+      });
     if (error) snack.show({ key: "files-error", text: error, tone: "error" });
   };
 
@@ -501,10 +506,13 @@ export function MyFiles({
             setSheet(null);
             void attempt("FILES_ADD", async () => {
               const out = await api.addFiles(where.folderId!, dir!);
-              const already = out.already.map(
-                ([name, at]) => [name, displayPath(at)] as [string, string],
-              );
-              say(addedText({ ...out, already }, here!.name));
+              const already = out.already.map((a) => ({
+                ...a,
+                path: displayPath(a.path),
+              }));
+              const there =
+                already.length === 1 ? byHash.get(already[0].hash) : undefined;
+              say(addedText({ ...out, already }, here!.name), there);
               if (out.added.length) bookSyncSoon();
               await changed();
             });

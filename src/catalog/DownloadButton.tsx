@@ -1,8 +1,10 @@
+import type { BookEntry } from "../library/books";
 import type { Download } from "./feed";
 
 export type Saving =
   | { kind: "progress"; percent: number | null }
   | { kind: "saved"; name: string }
+  | { kind: "already"; book: BookEntry }
   | { kind: "failed"; message: string; readOnly?: boolean };
 
 export function DownloadButton({
@@ -10,11 +12,13 @@ export function DownloadButton({
   state,
   disabled,
   onSave,
+  onOpen,
 }: {
   download: Download;
   state: Saving | undefined;
   disabled: boolean;
   onSave: () => void;
+  onOpen: (book: BookEntry) => void;
 }) {
   if (state?.kind === "progress")
     return (
@@ -28,6 +32,15 @@ export function DownloadButton({
       <span className="catalog-status catalog-saved" role="status">
         Saved as {state.name}
       </span>
+    );
+  if (state?.kind === "already")
+    return (
+      <>
+        <span className="catalog-status catalog-saved" role="status">
+          Already in your library
+        </span>
+        <button onClick={() => onOpen(state.book)}>Open</button>
+      </>
     );
   return (
     <>

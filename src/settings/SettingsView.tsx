@@ -37,12 +37,17 @@ export function SettingsView({
   category,
   onCategory,
   foldersPage,
+  problemsPage,
+  problems,
 }: {
   updates: Updates;
   category: SettingsCategory | undefined;
   onCategory: (category: SettingsCategory) => void;
   /** Folders needs the library's state, which the caller holds. */
   foldersPage: ReactNode;
+  problemsPage: ReactNode;
+  /** How many library problems there are to fix. */
+  problems: number;
 }) {
   const [reader, setReader] = useState<ReaderSettings>(() => loadSettings());
   useEffect(
@@ -88,6 +93,8 @@ export function SettingsView({
         return <AccountCategory />;
       case "folders":
         return foldersPage;
+      case "problems":
+        return problemsPage;
       case "text":
         return (
           <TextCategory
@@ -110,6 +117,7 @@ export function SettingsView({
         return (
           <CategoryList
             aboutHint={aboutHint(updates.state, updates.version)}
+            problems={problems}
             onCategory={onCategory}
             onReset={() => changeReader(DEFAULT_SETTINGS)}
           />
@@ -131,10 +139,12 @@ export function SettingsView({
 
 function CategoryList({
   aboutHint,
+  problems,
   onCategory,
   onReset,
 }: {
   aboutHint: string;
+  problems: number;
   onCategory: (category: SettingsCategory) => void;
   onReset: () => void;
 }) {
@@ -159,6 +169,7 @@ function CategoryList({
                   icon={c.icon}
                   label={c.label}
                   hint={c.id === "about" ? aboutHint : c.hint}
+                  count={c.id === "problems" ? problems : 0}
                   onClick={() => onCategory(c.id)}
                 />
               ))}
@@ -196,11 +207,14 @@ function Row({
   icon,
   label,
   hint,
+  count,
   onClick,
 }: {
   icon: IconName;
   label: string;
   hint: string;
+  /** Things to fix; 0 shows nothing. */
+  count: number;
   onClick: () => void;
 }) {
   return (
@@ -210,6 +224,11 @@ function Row({
         {label}
         <small>{hint}</small>
       </span>
+      {count > 0 && (
+        <span className="count" aria-label={`${count} to fix`}>
+          {count}
+        </span>
+      )}
       <Icon name="chevron" size={20} />
     </button>
   );

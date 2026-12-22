@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pickBooks, type BookEntry } from "../books";
 import { bookSyncSoon } from "../../sync/books/bookSync";
-import { isPageView } from "../query";
+import { displayTitle, isPageView } from "../query";
 import { Icon } from "../../ui/Icon";
 import {
   addPickedFolder,
@@ -12,6 +12,7 @@ import {
   type Preview,
 } from "../library";
 import { useLibrary } from "../useLibrary";
+import { useProblems } from "../useProblems";
 import { useRescanOnResume } from "../resumeRescan";
 import { updateSnack } from "../../update/updateSnack";
 import { useUpdate } from "../../update/useUpdate";
@@ -23,7 +24,12 @@ import { useBackLayer } from "../../ui/useBackLayer";
 import { useSyncStatus } from "../../sync/useSync";
 import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
 import { isAndroid } from "../../ui/platform";
-import { droppedText, hoverText, useFileDrop } from "./useFileDrop";
+import {
+  droppedText,
+  hoverText,
+  useFileDrop,
+  type Dropped,
+} from "./useFileDrop";
 import { useIncomingBooks } from "./useIncomingBooks";
 import { usePullToRefresh } from "../../ui/usePullToRefresh";
 import { AddBooksSheet } from "./AddBooksSheet";
@@ -65,6 +71,7 @@ export function LibraryScreen({
   onBench,
 }: Props) {
   const lib = useLibrary();
+  const problems = useProblems(lib.books);
   const { dark } = useLook();
   // The library page colors in library.css.
   useSystemBars(dark ? "#0f1012" : "#ffffff", !dark, active);
@@ -185,23 +192,32 @@ export function LibraryScreen({
     attempt("PICK_FOLDER_FAILED", async () =>
       setPreview(await pickLibraryFolder()),
     );
+  /** Says what arrived. A single book that was there already can be opened. */
+  const sayAdded = (d: Dropped) => {
+    const bookOf = (hash: string) => books.find((b) => b.hash === hash);
+    const said = droppedText(d, (hash) => {
+      const book = bookOf(hash);
+      return book ? displayTitle(book) : null;
+    });
+    const there = d.already.length === 1 ? bookOf(d.already[0].hash) : null;
+    if (said.notice)
+      snack.show({
+        text: said.notice,
+        action: there ? { label: "Open", run: () => onOpen(there) } : undefined,
+      });
+    setError(said.error);
+  };
   const addFile = () =>
     attempt("PICK_FAILED", async () => {
-      const { added, failed } = await pickBooks();
+      const { added, already, failed } = await pickBooks();
       if (added.length) {
         bookSyncSoon();
         await lib.reload();
         setView({ kind: view.kind === "files" ? "files" : "all" });
       }
-      const said = droppedText({
-        added,
-        failed,
-        copied: [],
-        already: [],
-        skipped: [],
-      });
-      setNotice(said.notice);
-      setError(said.error);
+      // A failed file is now listed under Library problems.
+      else if (failed.length) await lib.reload();
+      sayAdded({ added, already, failed, copied: [], skipped: [] });
     });
 
   const hovering = hoverText(
@@ -212,10 +228,8 @@ export function LibraryScreen({
             bookSyncSoon();
             await lib.reload();
             setView({ kind: view.kind === "files" ? "files" : "all" });
-          }
-          const said = droppedText(d);
-          setNotice(said.notice);
-          setError(said.error);
+          } else if (d.failed.length) await lib.reload();
+          sayAdded(d);
         }),
     ),
   );
@@ -285,7 +299,7 @@ export function LibraryScreen({
         </div>
       )}
       <Sidebar
-        books={books}
+        problems={problems.count}
         view={view}
         progress={lib.progress}
         open={drawer}
@@ -354,7 +368,8 @@ export function LibraryScreen({
           onDetails={(b) => setRequestedDetails({ hash: b.hash })}
           onGroupMenu={groupMenu.show}
           run={run}
-          covered={drawer}
+          covered={drawer || !active}
+          problems={problems}
           onAddFolder={() => void addFolder()}
           snack={snack}
         />

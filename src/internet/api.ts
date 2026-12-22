@@ -3,6 +3,8 @@
 // the page leaves for it under its bar.
 import { addPluginListener, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { Saved } from "../catalog/api";
+import type { BookEntry } from "../library/books";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 
@@ -27,6 +29,8 @@ export interface PageNote {
 export type DownloadNote =
   | { state: "saving"; name: string; percent?: number }
   | { state: "saved"; name: string }
+  /** The library has it, so the download was not kept. */
+  | { state: "already"; name: string; book: BookEntry }
   | { state: "failed"; name: string; message?: string }
   | { state: "refused"; name: string; message?: string }
   | { state: "noFolder"; name: string };
@@ -62,10 +66,15 @@ async function saveOnAndroid(
   }
   onDownload({ state: "saving", name: "" });
   try {
-    const saved = await invoke<{ name: string }>("internet_download", {
+    const saved = await invoke<Saved>("internet_download", {
       args: { ...d, folderId },
     });
-    onDownload({ state: "saved", name: saved.name });
+    const { name, already } = saved;
+    onDownload(
+      already
+        ? { state: "already", name, book: already }
+        : { state: "saved", name },
+    );
   } catch (e) {
     const message = logFailure("INTERNET download", e);
     const notBook = message.includes("is not a book");

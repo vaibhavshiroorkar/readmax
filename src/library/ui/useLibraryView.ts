@@ -86,8 +86,6 @@ const TITLES: Record<View["kind"], string> = {
   group: "Library",
   place: "Library",
   files: "My files",
-  duplicates: "Duplicates",
-  missing: "Missing files",
   internet: "Internet",
   settings: "Settings",
 };
@@ -180,16 +178,15 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
           : search
             ? booksUnder(shelved, node)
             : booksIn(shelved, node);
-    const filter: View = inPlace ? { kind: "all" } : view;
-    return booksFor(members, filter, search, sort, manualOrder);
+    return booksFor(members, search, sort, manualOrder);
   }, [inPlace, inside, shelved, node, books, view, search, sort, manualOrder]);
   const tiles = useMemo(() => {
     if (search || (view.kind !== "all" && !node && !inPlace)) return [];
-    const sorted = booksFor(shelved, { kind: "all" }, "", sort);
+    const sorted = booksFor(shelved, "", sort);
     const level = node ? node.children : tree;
     // A tile previews its books in the order its opened group shows them.
     return groupTiles(level, sorted, 4, (n, own) =>
-      booksFor(own, { kind: "all" }, "", sort, orderOf(n)),
+      booksFor(own, "", sort, orderOf(n)),
     );
   }, [search, view.kind, node, inPlace, shelved, tree, sort, orderOf]);
   const sections = useMemo(

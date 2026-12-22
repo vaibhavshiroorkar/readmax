@@ -1,13 +1,13 @@
 import type { CSSProperties } from "react";
-import type { BookEntry } from "../books";
 import type { ScanProgress } from "../library";
-import { inView, type View } from "../query";
+import type { View } from "../query";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useSwipeClose } from "../../ui/useSwipeClose";
 import { placeOnScreen, useSidePlaces } from "./SidePlaces";
 
 interface SidebarProps {
-  books: BookEntry[];
+  /** Library problems to fix, shown on Settings. */
+  problems: number;
   view: View;
   progress: ScanProgress | null;
   open: boolean;
@@ -20,11 +20,13 @@ function Item({
   label,
   icon,
   active,
+  count = 0,
   onClick,
 }: {
   label: string;
   icon: IconName;
   active: boolean;
+  count?: number;
   onClick: () => void;
 }) {
   return (
@@ -36,13 +38,18 @@ function Item({
       >
         <Icon name={icon} />
         <span className="side-label">{label}</span>
+        {count > 0 && (
+          <span className="count" aria-label={`${count} to fix`}>
+            {count}
+          </span>
+        )}
       </button>
     </li>
   );
 }
 
 export function Sidebar({
-  books,
+  problems,
   view,
   progress,
   open,
@@ -55,22 +62,9 @@ export function Sidebar({
   const items: { to: View; label: string; icon: IconName }[] = [
     { to: { kind: "all" }, label: "All books", icon: "books" },
     { to: { kind: "files" }, label: "My files", icon: "file" },
+    // Last above the divider and the user's places.
+    { to: { kind: "internet" }, label: "Internet", icon: "compass" },
   ];
-  // File problems sit with My files, so Internet stays last above the
-  // divider and the user's places.
-  if (books.some((book) => inView(book, { kind: "missing" })))
-    items.push({
-      to: { kind: "missing" },
-      label: "Missing files",
-      icon: "missing",
-    });
-  if (books.some((book) => inView(book, { kind: "duplicates" })))
-    items.push({
-      to: { kind: "duplicates" },
-      label: "Duplicates",
-      icon: "duplicates",
-    });
-  items.push({ to: { kind: "internet" }, label: "Internet", icon: "compass" });
 
   return (
     <>
@@ -125,6 +119,7 @@ export function Sidebar({
             <Item
               label="Settings"
               icon="settings"
+              count={problems}
               active={view.kind === "settings" && view.category !== "account"}
               onClick={() => onView({ kind: "settings" })}
             />

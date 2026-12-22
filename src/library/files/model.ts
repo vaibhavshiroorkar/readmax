@@ -156,8 +156,8 @@ export interface Outcome {
 
 export interface Added {
   added: string[];
-  /** [file name, where the book already is] */
-  already: [string, string][];
+  /** Files the library already has, and where. */
+  already: { name: string; path: string; hash: string }[];
   skipped: string[];
 }
 
@@ -182,8 +182,11 @@ export function addedText(out: Added, into: string): Said {
   if (out.added.length === 1) parts.push(`Added ${out.added[0]} to ${into}.`);
   else if (out.added.length > 1)
     parts.push(`Added ${count(out.added.length, "book")} to ${into}.`);
-  for (const [name, at] of out.already)
-    parts.push(`${name} is already in your library, at ${at}.`);
+  if (out.already.length === 1) {
+    const [{ name, path }] = out.already;
+    parts.push(`${name} is already in your library, at ${path}.`);
+  } else if (out.already.length > 1)
+    parts.push(`${out.already.length} books are already in your library.`);
   return {
     notice: parts.length ? parts.join(" ") : null,
     error: out.skipped.length ? out.skipped.join(" ") : null,

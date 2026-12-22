@@ -46,10 +46,12 @@ export interface Position {
 /** What a pick added, and a line for each file it could not add. */
 export interface PickedBooks {
   added: BookEntry[];
+  /** Files the library already has. */
+  already: { name: string; path: string; hash: string }[];
   failed: string[];
 }
 
-/** Adds one or more books from the system file dialog. Both lists are
+/** Adds one or more books from the system file dialog. All lists are
  *  empty when the user cancels. */
 export function pickBooks(): Promise<PickedBooks> {
   return invoke("pick_books");

@@ -11,7 +11,18 @@ const dropped = (over: Partial<Dropped>): Dropped => ({
   ...over,
 });
 
+const there = (name: string) => ({ name, path: `C:/${name}`, hash: name });
+
 describe("dropping files from File Explorer", () => {
+  it("names a book it already has by its title, and counts several", () => {
+    const already = [there("a.epub"), there("b.epub")];
+    const title = (hash: string) => (hash === "a.epub" ? "Dune" : null);
+    const say = (n: number) =>
+      droppedText(dropped({ already: already.slice(0, n) }), title).notice;
+    expect(say(1)).toBe("Dune is already in your library.");
+    expect(say(2)).toBe("2 books are already in your library.");
+  });
+
   it("says how many books will be added, or what Readmax takes", () => {
     expect(hoverText(null)).toBeNull();
     expect(hoverText(1)).toBe("Drop to add 1 book");
@@ -42,7 +53,9 @@ describe("dropping files from File Explorer", () => {
 
   it("says what a drop on a folder open in My files copied", () => {
     expect(
-      droppedText(dropped({ copied: ["Dune.epub"], already: ["Emma.epub"] })),
+      droppedText(
+        dropped({ copied: ["Dune.epub"], already: [there("Emma.epub")] }),
+      ),
     ).toEqual({
       notice:
         "Added Dune.epub to the open folder. Emma.epub is already in your library.",

@@ -35,7 +35,7 @@ import { SelectionBar, type BookSelection } from "./SelectionBar";
 import { ProgressText, statusRoom } from "./ReaderStatus";
 import { ReaderStage } from "./ReaderStage";
 import { applySettings, themeStyle } from "./readerStyle";
-import { useBookFile, useUserFonts } from "./useBookFile";
+import { noteOpened, useBookFile, useUserFonts } from "./useBookFile";
 import { useSyncNotice } from "./SyncNotice";
 import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
 import { useSavedPlace } from "./useSavedPlace";
@@ -330,12 +330,17 @@ export function ReaderScreen({
         stageRef={stageRef}
         onTap={handleTap}
         onOpen={handleOpen}
-        onReady={() => (ready.current = true)}
+        onReady={() => {
+          ready.current = true;
+          noteOpened(entry, null);
+        }}
         onRelocate={handleRelocate}
         onLoad={handleDocLoad}
-        onError={(e) =>
-          setLoad({ kind: "failed", message: logFailure("OPEN_FAILED", e) })
-        }
+        onError={(e) => {
+          const message = logFailure("OPEN_FAILED", e);
+          noteOpened(entry, message);
+          setLoad({ kind: "failed", message });
+        }}
       />
 
       <div

@@ -7,6 +7,7 @@ import {
   type BookEntry,
   type Position,
 } from "../../library/books";
+import { noteOpen } from "../../library/problems";
 import { isLargeJump } from "../../sync/deviceFile";
 import { syncBeforeOpen } from "../../sync/sync";
 import { logFailure } from "../../util/log";
@@ -52,6 +53,14 @@ async function syncedPosition(
   ];
 }
 
+/** For Library problems: a book that would not open is listed there until
+ *  it opens. */
+export function noteOpened(entry: BookEntry, error: string | null) {
+  noteOpen(entry.hash, error).catch((e: unknown) =>
+    logFailure("NOTE_OPEN_FAILED", e),
+  );
+}
+
 export function useBookFile(entry: BookEntry) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   useEffect(() => {
@@ -69,11 +78,10 @@ export function useBookFile(entry: BookEntry) {
         });
       })
       .catch((error: unknown) => {
-        if (!cancelled)
-          setLoad({
-            kind: "failed",
-            message: logFailure("OPEN_FAILED", error),
-          });
+        if (cancelled) return;
+        const message = logFailure("OPEN_FAILED", error);
+        noteOpened(entry, message);
+        setLoad({ kind: "failed", message });
       });
     return () => {
       cancelled = true;

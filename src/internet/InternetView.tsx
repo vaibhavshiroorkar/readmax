@@ -2,6 +2,7 @@
 // open site or feed takes the whole page, so only the lists show the switch.
 import { useEffect, useState } from "react";
 import { CatalogsView } from "../catalog/CatalogsView";
+import type { BookEntry } from "../library/books";
 import type { Folder } from "../library/library";
 import { type InternetPart, loadPart, savePart } from "./part";
 import { SitesView } from "./SitesView";
@@ -17,12 +18,15 @@ export function InternetView({
   folders,
   covered,
   part: asked,
+  onOpen,
 }: {
   folders: Folder[];
   /** The side menu is open over the page. */
   covered: boolean;
   /** The part to open; without it, the one open last. */
   part?: InternetPart;
+  /** Opens a book that was there already. */
+  onOpen: (book: BookEntry) => void;
 }) {
   const [part, setPart] = useState(() => asked ?? loadPart());
   useEffect(() => savePart(localStorage, part), [part]);
@@ -41,8 +45,13 @@ export function InternetView({
     </div>
   );
   return part === "sites" ? (
-    <SitesView nav={nav} folders={folders} covered={covered} />
+    <SitesView
+      nav={nav}
+      folders={folders}
+      covered={covered}
+      onOpenBook={onOpen}
+    />
   ) : (
-    <CatalogsView nav={nav} folders={folders} />
+    <CatalogsView nav={nav} folders={folders} onOpen={onOpen} />
   );
 }

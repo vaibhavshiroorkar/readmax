@@ -1,6 +1,7 @@
 // One page of a catalog: its sections, its books and a "More" button.
 import { useState } from "react";
 import { Icon } from "../ui/Icon";
+import type { BookEntry } from "../library/books";
 import { DownloadButton, type Saving } from "./DownloadButton";
 import type { Download, Feed, Publication } from "./feed";
 
@@ -8,6 +9,7 @@ export function FeedView({
   feed,
   canSave,
   saving,
+  onOpenBook,
   onOpen,
   onSave,
   onMore,
@@ -15,6 +17,7 @@ export function FeedView({
   feed: Feed;
   canSave: boolean;
   saving: Record<string, Saving>;
+  onOpenBook: (book: BookEntry) => void;
   onOpen: (href: string) => void;
   onSave: (pub: Publication, dl: Download) => void;
   onMore: (next: string) => Promise<void>;
@@ -74,6 +77,7 @@ export function FeedView({
                       state={saving[dl.href]}
                       disabled={!canSave}
                       onSave={() => onSave(pub, dl)}
+                      onOpen={onOpenBook}
                     />
                   ))}
                 </div>

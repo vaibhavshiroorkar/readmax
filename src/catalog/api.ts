@@ -3,6 +3,7 @@
 import { addPluginListener, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getOpenSearch } from "foliate-js/opds.js";
+import type { BookEntry } from "../library/books";
 import { isAndroid } from "../ui/platform";
 import { type Download, type Feed, fillTemplate, parseFeed } from "./feed";
 import type { Source } from "./sources";
@@ -49,13 +50,21 @@ export function allowWrites(folderId: number): Promise<boolean> {
   return invoke<boolean>("catalog_allow_writes", { folderId });
 }
 
-/** Saves a book into a library folder; resolves with its file name. */
+export interface Saved {
+  /** The file's name in the folder. */
+  name: string;
+  /** The library's own book, when it had this very file: the download was
+   *  not kept. */
+  already: BookEntry | null;
+}
+
+/** Saves a book into a library folder. */
 export async function downloadBook(
   download: Download,
   book: { title: string; authors: string[] },
   folderId: number,
   onPercent: (percent: number) => void,
-): Promise<string> {
+): Promise<Saved> {
   const onProgress = (e: { url: string; percent: number }) => {
     if (e.url === download.href) onPercent(e.percent);
   };
@@ -65,7 +74,7 @@ export async function downloadBook(
         onProgress(e.payload),
       );
   try {
-    const saved = await invoke<{ name: string }>("catalog_download", {
+    return await invoke<Saved>("catalog_download", {
       args: {
         url: download.href,
         mime: download.type,
@@ -74,7 +83,6 @@ export async function downloadBook(
         folderId,
       },
     });
-    return saved.name;
   } finally {
     if (typeof stop === "function") stop();
     else void stop.unregister();

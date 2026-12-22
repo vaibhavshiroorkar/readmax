@@ -40,7 +40,14 @@ async function show(part?: "sites" | "catalogs") {
   document.body.append(host);
   root = createRoot(host);
   await act(async () =>
-    root.render(<InternetView folders={[]} covered={false} part={part} />),
+    root.render(
+      <InternetView
+        folders={[]}
+        covered={false}
+        onOpen={() => undefined}
+        part={part}
+      />,
+    ),
   );
 }
 const button = (name: string) =>

@@ -2,6 +2,7 @@
 // below it (the "hole"). The page measures the hole and tells native code
 // where to draw; the web view hides while the side menu covers it.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { BookEntry } from "../library/books";
 import { Icon } from "../ui/Icon";
 import { useBackLayer } from "../ui/useBackLayer";
 import { logFailure } from "../util/log";
@@ -30,11 +31,13 @@ export function SiteBrowser({
   site,
   folderId,
   covered,
+  onOpen,
   onClose,
 }: {
   site: Site;
   folderId: number | null;
   covered: boolean;
+  onOpen: (book: BookEntry) => void;
   onClose: () => void;
 }) {
   const hole = useRef<HTMLDivElement>(null);
@@ -179,6 +182,12 @@ export function SiteBrowser({
           role="status"
         >
           {error ?? (note && downloadText(note))}
+          {!error && note?.state === "already" && (
+            <>
+              {" "}
+              <button onClick={() => onOpen(note.book)}>Open</button>
+            </>
+          )}
         </p>
       )}
       <div className="site-hole" ref={hole} />
