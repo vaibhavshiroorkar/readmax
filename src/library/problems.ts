@@ -2,7 +2,8 @@
 // list and from what Rust recorded (src-tauri/src/library/problems.rs).
 // Design: docs/superpowers/specs/2026-12-22-library-problems-design.md.
 import { invoke } from "@tauri-apps/api/core";
-import type { BookEntry } from "./books";
+import { placeAt } from "../reader/engine/locator";
+import { getPosition, savePosition, type BookEntry } from "./books";
 import { compareBooks } from "./query";
 
 /** A file that was not imported (`path`), or a book that would not open
@@ -157,4 +158,22 @@ export function alreadyText(titles: readonly string[]): string | null {
   return titles.length === 1
     ? `${titles[0]} is already in your library.`
     : `${titles.length} books are already in your library.`;
+}
+
+/** Before `leaving` are removed: gives `kept` the place of the one read last,
+ *  as a fraction. Null when `kept` was itself read last. */
+export async function takeLatestPlace(
+  kept: BookEntry,
+  leaving: readonly BookEntry[],
+): Promise<number | null> {
+  const [own, ...others] = await Promise.all(
+    [kept, ...leaving].map((b) => getPosition(b.hash)),
+  );
+  const latest = others.reduce(
+    (best, p) => (p && p.updatedAt > (best?.updatedAt ?? 0) ? p : best),
+    own,
+  );
+  if (!latest || latest === own) return null;
+  await savePosition(kept.hash, placeAt(latest.locator.fraction));
+  return latest.locator.fraction;
 }

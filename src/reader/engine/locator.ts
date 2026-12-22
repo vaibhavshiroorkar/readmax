@@ -44,7 +44,18 @@ export function toLocator(
   };
 }
 
-/** What foliate's `init({ lastLocation })` accepts: a CFI or a section index. */
-export function toInitTarget(locator: Locator): string | number {
-  return locator.kind === "cfi" ? locator.cfi : locator.index;
+/** Where foliate can open a book: a CFI, a section index, or how far in. */
+export type InitTarget = string | number | { fraction: number };
+
+/** A place known only by how far in it is, as when a book takes over the
+ *  place of another file: a CFI fits only the file it was made in. The first
+ *  page turn saves an exact place over it. The empty CFI is a form that older
+ *  versions of Readmax can sync. */
+export function placeAt(fraction: number): Locator {
+  return { kind: "cfi", cfi: "", fraction, snippet: null };
+}
+
+export function toInitTarget(locator: Locator): InitTarget {
+  if (locator.kind === "page") return locator.index;
+  return locator.cfi || { fraction: locator.fraction };
 }

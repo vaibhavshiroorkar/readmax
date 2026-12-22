@@ -12,7 +12,7 @@ import { isLargeJump } from "../../sync/deviceFile";
 import { syncBeforeOpen } from "../../sync/sync";
 import { logFailure } from "../../util/log";
 import { kindleLock } from "../engine/kindle";
-import { toInitTarget, type Locator } from "../engine/locator";
+import { toInitTarget, type InitTarget, type Locator } from "../engine/locator";
 import { loadUserFonts, type FontFile } from "../settings/userFonts";
 
 /** Another device moved this book a long way since this one last read it. */
@@ -28,7 +28,7 @@ export type Load =
   | {
       kind: "ready";
       file: File;
-      start: string | number | null;
+      start: InitTarget | null;
       jump: SyncedJump | null;
     }
   | { kind: "failed"; message: string };

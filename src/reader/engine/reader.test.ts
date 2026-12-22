@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { bookCss, OPTIONAL_ATTRIBUTES, rendererAttributes } from "./layout";
 import { cssFamily, faceName, type FontFile } from "../settings/userFonts";
-import { fractionOf, snippetOf, toInitTarget, toLocator } from "./locator";
+import {
+  fractionOf,
+  placeAt,
+  snippetOf,
+  toInitTarget,
+  toLocator,
+} from "./locator";
 import { formatAuthors, fromLanguageMap, realTitle } from "./metadata";
 import {
   DEFAULT_SETTINGS,
@@ -252,6 +258,10 @@ describe("locator", () => {
       snippet: "It was a dark night",
     });
     expect(toInitTarget(loc!)).toBe("epubcfi(/6/4!/4/2)");
+  });
+
+  it("opens a place taken over from another file by its fraction", () => {
+    expect(toInitTarget(placeAt(0.42))).toEqual({ fraction: 0.42 });
   });
 
   it("uses the page index for fixed-layout books", () => {

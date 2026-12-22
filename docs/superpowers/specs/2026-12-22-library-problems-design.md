@@ -102,7 +102,9 @@ POSSIBLE DUPLICATES
   deletes nothing, says so, and offers **Keep both** instead.
 - **Keep both** hides that pair for good, and syncs with the other settings.
 - **Choose one** opens a sheet: pick the book to keep. The other leaves the
-  library, and its file stays on the disk.
+  library, and its file stays on the disk. The kept book takes the place of
+  the one read last, as a percentage, since the files differ (the user,
+  2026-12-22, after this design was approved).
 - **Remove** on a book is today's "Remove from library": it asks first and
   leaves files alone. With sync on, that also removes the book from your
   other devices and moves its Drive copy to the trash, so the sheet says so.
@@ -144,6 +146,5 @@ since Duplicates and Missing files leave that menu.
 
 - Getting a missing book back from Drive with a button.
 - Comparing text to find the same edition in two formats.
-- Merging the reading places of two possible duplicates.
 - Files outside library folders are not rescanned. A missing one shows only
   after it fails to open, as now.

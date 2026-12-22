@@ -1,5 +1,6 @@
 // Typed surface over foliate-js's <foliate-view> element. Only what Readmax
 // uses is declared here; add members as features need them.
+import type { InitTarget } from "./locator";
 import type { OpeningBook } from "./opening";
 import "foliate-js/view.js";
 
@@ -49,14 +50,14 @@ export interface FoliateRenderer extends HTMLElement {
 export interface FoliateView extends HTMLElement {
   open(book: Blob | File | string): Promise<void>;
   init(options: {
-    lastLocation?: string | number;
+    lastLocation?: InitTarget;
     showTextStart?: boolean;
   }): Promise<void>;
   next(distance?: number): Promise<void>;
   prev(distance?: number): Promise<void>;
   goLeft(): Promise<void>;
   goRight(): Promise<void>;
-  goTo(target: string | number): Promise<unknown>;
+  goTo(target: InitTarget): Promise<unknown>;
   goToFraction(fraction: number): Promise<void>;
   close(): void;
   readonly book: FoliateBook;

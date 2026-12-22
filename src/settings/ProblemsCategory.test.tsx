@@ -14,7 +14,11 @@ vi.mock("@tauri-apps/api/core", () => ({
   addPluginListener: vi.fn(),
   convertFileSrc: (p: string) => p,
 }));
+vi.mock("@tauri-apps/plugin-log", () => ({
+  error: async () => undefined,
+}));
 vi.mock("../sync/books/bookSync", () => ({ bookSyncSoon: vi.fn() }));
+vi.mock("../sync/sync", () => ({ syncSoon: vi.fn() }));
 vi.mock("../sync/useSync", () => ({ useSyncStatus: () => ({ on: true }) }));
 vi.mock("../ui/useBackLayer", () => ({ useBackLayer: () => undefined }));
 
@@ -99,11 +103,66 @@ describe("Library problems", () => {
     expect(keep).toHaveBeenCalledWith([emma.hash]);
   });
 
+  const places = (first: number, second: number) =>
+    invoke.mockImplementation((cmd: string, args: { hash: string }) =>
+      Promise.resolve(
+        cmd !== "get_position"
+          ? null
+          : {
+              locator: { kind: "page", index: 1, total: 9, fraction: 0.42 },
+              updatedAt: args.hash === one.hash ? first : second,
+              device: null,
+            },
+      ),
+    );
+  const changes = () =>
+    invoke.mock.calls.filter(([cmd]) => cmd !== "get_position");
+
+  it("gives the kept book the place read last, before the other leaves", async () => {
+    places(200, 100);
+    await press("Choose one");
+    await pickSecond();
+    await press("Remove 1 book");
+    expect(changes()).toEqual([
+      [
+        "save_position",
+        {
+          hash: two.hash,
+          locator: { kind: "cfi", cfi: "", fraction: 0.42, snippet: null },
+        },
+      ],
+      ["delete_book", { hash: one.hash }],
+    ]);
+    expect(show.mock.calls[0][0].text).toContain("opens at 42%");
+  });
+
+  it("keeps the kept book's own place when that was read last", async () => {
+    places(100, 200);
+    await press("Choose one");
+    await pickSecond();
+    await press("Remove 1 book");
+    expect(changes()).toEqual([["delete_book", { hash: one.hash }]]);
+  });
+
+  it("removes no book when the place cannot be saved", async () => {
+    places(200, 100);
+    const answer = invoke.getMockImplementation()!;
+    invoke.mockImplementation((cmd: string, args: { hash: string }) =>
+      cmd === "save_position"
+        ? Promise.reject(new Error("disk full"))
+        : answer(cmd, args),
+    );
+    await press("Choose one");
+    await pickSecond();
+    await press("Remove 1 book");
+    expect(changes().map(([cmd]) => cmd)).not.toContain("delete_book");
+  });
+
   it("removes the other book, not the chosen one", async () => {
     await press("Choose one");
     await pickSecond();
     expect(invoke).not.toHaveBeenCalled();
     await press("Remove 1 book");
-    expect(invoke.mock.calls).toEqual([["delete_book", { hash: one.hash }]]);
+    expect(changes()).toEqual([["delete_book", { hash: one.hash }]]);
   });
 });

@@ -7,16 +7,17 @@ import {
   type RelocateDetail,
   type RelocateReason,
 } from "../engine/foliate";
+import type { InitTarget } from "../engine/locator";
 import { coverPage } from "../engine/opening";
 import "./ReaderView.css";
 
 export interface ReaderViewProps {
   book: Blob;
   /**
-   * Where to start: a CFI or section index, null for the start of the text, or
-   * undefined for the first page (the benchmark uses this).
+   * Where to start: a CFI, section index or fraction, null for the start of
+   * the text, or undefined for the first page (the benchmark uses this).
    */
-  initialLocation?: string | number | null;
+  initialLocation?: InitTarget | null;
   /** After the book is parsed and before the first page shows. */
   onOpen?: (view: FoliateView) => void;
   /** After the first page shows. */
@@ -91,7 +92,7 @@ export function ReaderView({
 
 async function initAt(
   view: FoliateView,
-  location: string | number | null | undefined,
+  location: InitTarget | null | undefined,
 ): Promise<void> {
   if (location === undefined) return view.init({ showTextStart: false });
   if (location === null) {
@@ -109,7 +110,7 @@ async function initAt(
     else await view.init({ lastLocation: location });
   } catch (error) {
     void warn(
-      `Saved position ${String(location)} did not resolve, opening at the start: ${String(error)}`,
+      `Saved position ${JSON.stringify(location)} did not resolve, opening at the start: ${String(error)}`,
     );
     await view.init({ showTextStart: true });
   }

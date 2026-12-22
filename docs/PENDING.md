@@ -270,7 +270,7 @@ The user: "turning ink off causes refresh animation, make it seamless" and "also
 The user: "keep duplicates somewhere else, maybe like conflicts inside settings which show stuff like error dups missing etc" and "dups auto prevented if it already exists in readmax but using a stricter check rather than only name (should we?)". Design, approved the same day: [library problems](superpowers/specs/2026-12-22-library-problems-design.md).
 
 - [x] Settings > Library problems, with counts, and the full-file check on every way in. Built 2026-12-22, not released yet.
-- [ ] Left out on purpose: getting a missing book back from Drive with a button, matching one edition across formats by its text, merging the reading places of two copies, and rescanning files outside the library folders.
+- [ ] Left out on purpose: getting a missing book back from Drive with a button, matching one edition across formats by its text, and rescanning files outside the library folders.
 
 ## M5: Sync (v0.6.0)
 

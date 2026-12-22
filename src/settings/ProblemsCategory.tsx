@@ -12,6 +12,7 @@ import {
   keepOneCopy,
   locateBook,
   pairKeys,
+  takeLatestPlace,
   retryFailedFile,
   type CopyFile,
   type Failure,
@@ -20,6 +21,7 @@ import { displayTitle } from "../library/query";
 import type { ProblemsState } from "../library/useProblems";
 import { openErrorText } from "../reader/engine/openError";
 import { bookSyncSoon } from "../sync/books/bookSync";
+import { syncSoon } from "../sync/sync";
 import { useSyncStatus } from "../sync/useSync";
 import { isAndroid } from "../ui/platform";
 import { usePresence } from "../ui/presence";
@@ -99,13 +101,18 @@ export function ProblemsCategory({
         });
     });
 
-  const remove = (books: BookEntry[]) => {
+  const remove = (books: BookEntry[], kept?: BookEntry) => {
     close();
     void run("DELETE_BOOK_FAILED", async () => {
+      const place = kept ? await takeLatestPlace(kept, books) : null;
+      if (place !== null) syncSoon();
       for (const b of books) await deleteBook(b.hash);
       bookSyncSoon();
       say(
-        `Removed ${books.length === 1 ? displayTitle(books[0]) : plural(books.length, "book")}.`,
+        `Removed ${books.length === 1 ? displayTitle(books[0]) : plural(books.length, "book")}.` +
+          (place === null
+            ? ""
+            : ` The one you kept opens at ${Math.round(place * 100)}%, where you last read.`),
       );
     });
   };
@@ -328,8 +335,8 @@ export function ProblemsCategory({
               <p className="hint">
                 Choose the book to keep. The{" "}
                 {shown.books.length === 2 ? "other leaves" : "others leave"}{" "}
-                Readmax with {shown.books.length === 2 ? "its" : "their"}{" "}
-                reading progress. Your files stay on your device.
+                Readmax. The book you keep opens about where you last read,
+                whichever one that was in. Your files stay on your device.
               </p>
               <SyncNote />
             </>
@@ -338,7 +345,10 @@ export function ProblemsCategory({
           leaving={sheet.leaving}
           onClose={close}
           onChoose={(hash) =>
-            remove(shown.books.filter((b) => b.hash !== hash))
+            remove(
+              shown.books.filter((b) => b.hash !== hash),
+              shown.books.find((b) => b.hash === hash),
+            )
           }
         />
       )}
