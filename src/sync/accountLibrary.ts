@@ -21,7 +21,7 @@ export interface AccountLibrary {
   books: Set<string>;
   /** Every book its devices list, deleted ones too: the newest entry. */
   entries: Map<string, LibraryEntry>;
-  /** Hashes with a copy in its Readmax folder. */
+  /** Hashes with a copy in its Drive. */
   copies: Set<string>;
   registers: Registers;
   places: Place[];

@@ -20,7 +20,7 @@ export interface LocalDeleted {
   deletedAt: number;
 }
 
-/** A file in the Readmax folder in Drive. */
+/** A copy of a book that Readmax put in Drive. */
 export interface DriveBook {
   id: string;
   hash: string;
@@ -29,8 +29,9 @@ export interface DriveBook {
   md5: string;
   trashed: boolean;
   createdTime: string;
-  /** The Readmax folder it is in: there can be several (driveBooks.ts). */
-  folder: string;
+  /** The Readmax folder it is in: there can be several (driveBooks.ts).
+   *  Null: the user moved it somewhere else in Drive. */
+  folder: string | null;
 }
 
 export interface PlanInput {
@@ -71,13 +72,19 @@ function byCreated(a: DriveBook, b: DriveBook): number {
   return a.createdTime.localeCompare(b.createdTime) || a.id.localeCompare(b.id);
 }
 
+/** The copies Readmax may put in the trash. One outside its folders is where
+ *  the user put it, and stays. */
+function inOurFolders(copies: DriveBook[]): DriveBook[] {
+  return copies.filter((c) => c.folder !== null);
+}
+
 /** All but the oldest of the copies that are the same file in one folder.
  *  The id samples the file, so only Drive's checksum of the whole file proves
  *  two copies the same. A copy in a second Readmax folder stays: that folder
  *  is the user's to tidy. */
 function duplicates(oldestFirst: DriveBook[]): DriveBook[] {
   const kept = new Set<string>();
-  return oldestFirst.filter((c) => {
+  return inOurFolders(oldestFirst).filter((c) => {
     if (!c.md5) return false;
     const file = `${c.folder} ${c.md5}`;
     if (kept.has(file)) return true;
@@ -157,7 +164,7 @@ export function planBookSync(input: PlanInput): Plan {
     if (entry.deleted) {
       if (take && here && entry.at > presentAt(here, input.origins))
         plan.deletes.push({ hash, at: entry.at });
-      if (give) plan.trash.push(...copies.map((c) => c.id));
+      if (give) plan.trash.push(...inOurFolders(copies).map((c) => c.id));
       continue;
     }
     // Two devices uploaded the same book at once.

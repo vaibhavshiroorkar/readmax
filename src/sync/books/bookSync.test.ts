@@ -52,7 +52,7 @@ vi.mock("../../ui/platform", () => ({
 vi.mock("@tauri-apps/plugin-log", () => ({ error: async () => {} }));
 vi.mock("./driveBooks", () => ({
   listBooks: async (_token: string, folders: string[]) =>
-    network.books.filter((b) => folders.includes(b.folder)),
+    network.books.filter((b) => !b.folder || folders.includes(b.folder)),
   readmaxFolders: network.readmaxFolders,
   freeSpace: async () => network.free,
   trash: network.trash,
@@ -379,6 +379,18 @@ describe("book sync with progress sync off", () => {
       "create library-pc.json",
     ]);
     expect(network.books.find((b) => b.hash === "pc2")?.folder).toBe("moved");
+    expect(network.trash).not.toHaveBeenCalled();
+  });
+
+  it("moves nothing after the user moves a book to another Drive folder", async () => {
+    const { bookSyncNow } = await import("./bookSync");
+    network.local.push(book);
+    network.books = [copy];
+    await bookSyncNow();
+    network.moves = [];
+    network.books = [{ ...copy, folder: null }];
+    await bookSyncNow();
+    expect(network.moves).toEqual([]);
     expect(network.trash).not.toHaveBeenCalled();
   });
 

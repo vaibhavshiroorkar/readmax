@@ -70,6 +70,7 @@ function drive(url: string, init: RequestInit = {}): Response {
   const test = (part: string): ((i: Item) => boolean) => {
     if (part === `mimeType = '${FOLDER}'`)
       return (i) => i.mimeType === FOLDER && !lagging.includes(i.id);
+    if (part === `mimeType != '${FOLDER}'`) return (i) => i.mimeType !== FOLDER;
     if (part === "trashed = false") return (i) => !i.trashed;
     const within = /^'([^']+)' in parents$/.exec(part);
     if (within) return (i) => i.parent === within[1];
@@ -77,7 +78,9 @@ function drive(url: string, init: RequestInit = {}): Response {
   };
   const tests = q.split(" and ").map(test);
   return Response.json({
-    files: items.filter((i) => tests.every((t) => t(i))),
+    files: items
+      .filter((i) => tests.every((t) => t(i)))
+      .map(({ parent, ...i }) => ({ ...i, parents: [parent] })),
   });
 }
 
@@ -160,6 +163,36 @@ describe("the Readmax folder in Drive", () => {
       ["1", "a", false],
       ["2", "b", true],
     ]);
+  });
+
+  // It used to look missing, so it uploaded again and left two copies.
+  it("finds a copy the user moved out, and marks it as outside", async () => {
+    items = [folder("a", 16), file("1", "a"), file("2", "novels")];
+    const books = await listBooks("t", ["a"]);
+    expect(books.map((b) => [b.id, b.folder])).toEqual([
+      ["1", "a"],
+      ["2", null],
+    ]);
+  });
+
+  it("finds the copies when no Readmax folder is left", async () => {
+    items = [file("1", "novels")];
+    expect(await listBooks("t", [])).toHaveLength(1);
+  });
+
+  it("lists nothing Readmax did not mark as a book", async () => {
+    items = [file("1", "a", { appProperties: undefined })];
+    expect(await listBooks("t", ["a"])).toEqual([]);
+  });
+
+  // The user trashed a folder, not each book in it: missing, not deleted.
+  it("leaves out a copy that went to the trash with another folder", async () => {
+    items = [
+      file("1", "a"),
+      file("2", "old", { trashed: true, explicitlyTrashed: false }),
+    ];
+    const books = await listBooks("t", ["a"]);
+    expect(books.map((b) => b.id)).toEqual(["1"]);
   });
 
   it("refuses a listing from a folder trashed a moment ago", async () => {

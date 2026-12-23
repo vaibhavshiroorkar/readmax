@@ -24,6 +24,7 @@ interface Listed {
   explicitlyTrashed?: boolean;
   createdTime: string;
   appProperties?: { hash?: string };
+  parents?: string[];
 }
 
 interface Folder {
@@ -110,24 +111,20 @@ export async function readmaxFolders(
   return ids;
 }
 
-/** Every book copy in the folders, trashed ones too: a trashed copy is how
- *  a delete in Drive shows. */
+/** Every book copy Readmax put in this Drive, wherever the user moved it:
+ *  drive.file shows Readmax only what it made, and `hash` marks the books.
+ *  Trashed ones too: a trashed copy is how a delete in Drive shows. */
 export async function listBooks(
   token: string,
   folders: string[],
 ): Promise<DriveBook[]> {
-  const lists = await Promise.all(folders.map((f) => listFolder(token, f)));
-  return lists.flat();
-}
-
-async function listFolder(token: string, folder: string): Promise<DriveBook[]> {
   const books: DriveBook[] = [];
   let page: string | undefined;
   do {
     const query = new URLSearchParams({
-      q: `'${folder}' in parents`,
+      q: `mimeType != '${FOLDER_MIME}'`,
       fields:
-        "nextPageToken,files(id,name,size,md5Checksum,trashed,explicitlyTrashed,createdTime,appProperties)",
+        "nextPageToken,files(id,name,size,md5Checksum,trashed,explicitlyTrashed,createdTime,appProperties,parents)",
       pageSize: "1000",
     });
     if (page) query.set("pageToken", page);
@@ -138,12 +135,17 @@ async function listFolder(token: string, folder: string): Promise<DriveBook[]> {
     for (const f of r.files ?? []) {
       const hash = f.appProperties?.hash;
       if (!hash) continue;
-      // Trashed with the folder, just after it was found: no book was
-      // deleted, but it would look so.
-      if (f.trashed && f.explicitlyTrashed === false)
+      const folder = f.parents?.find((p) => folders.includes(p)) ?? null;
+      if (f.trashed && f.explicitlyTrashed === false) {
+        // It went to the trash with a folder: no book was deleted, but it
+        // would look so. Left out, it counts as missing.
+        if (!folder) continue;
+        // The Readmax folder, just after it was found: nothing may upload
+        // into it.
         throw new Error(
           "The Readmax folder in your Drive was just put in the trash. Readmax tries again soon.",
         );
+      }
       books.push({
         id: f.id,
         hash,

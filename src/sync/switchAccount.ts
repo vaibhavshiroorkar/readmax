@@ -227,7 +227,7 @@ export interface SwitchDeps {
   cancel(): Promise<void>;
   /** What this device holds. */
   local(): Promise<LocalLibrary>;
-  /** The copies in the account's Readmax folder. Writes nothing. */
+  /** The book copies in the account's Drive. Writes nothing. */
   driveBooks(token: string): Promise<DriveBook[]>;
   setPlaces(places: LocalLibrary["places"]): void;
   /** Whose library to use; null: neither, stay as it was. */

@@ -246,6 +246,57 @@ describe("planBookSync", () => {
     expect(gone.trash).toEqual(["f1", "f2"]);
   });
 
+  it("counts a copy moved out of the Readmax folder: no second upload", () => {
+    const plan = planBookSync(
+      input({
+        books: [book("a")],
+        drive: [copy("f1", "a", { folder: null })],
+        seen: { f1: "a" },
+      }),
+    );
+    expect(plan.uploads).toEqual([]);
+    expect(plan.trash).toEqual([]);
+    expect(plan.deletes).toEqual([]);
+    expect(plan.seen).toEqual({ f1: "a" });
+  });
+
+  it("downloads a book whose only copy was moved out", () => {
+    const plan = planBookSync(
+      input({
+        remote: [[present("a", 100)]],
+        drive: [copy("f1", "a", { folder: null })],
+      }),
+    );
+    expect(plan.downloads.map((d) => d.id)).toEqual(["f1"]);
+  });
+
+  // Copies outside were invisible until 0.5.8. Seeing them must not send one
+  // to the trash: the user put them there.
+  it("never trashes copies outside the Readmax folder, alike or not", () => {
+    const plan = planBookSync(
+      input({
+        books: [book("a")],
+        drive: [
+          copy("f1", "a", { folder: null }),
+          copy("f2", "a", { folder: null }),
+          copy("f3", "a"),
+        ],
+      }),
+    );
+    expect(plan.trash).toEqual([]);
+  });
+
+  it("trashes only the Readmax folder's copy of a deleted book", () => {
+    const plan = planBookSync(
+      input({
+        deleted: [{ hash: "a", deletedAt: 200 }],
+        drive: [copy("f1", "a", { folder: null }), copy("f2", "a")],
+      }),
+    );
+    expect(plan.trash).toEqual(["f2"]);
+    expect(plan.downloads).toEqual([]);
+  });
+
   it("lists every book here and its deletes in this device's file", () => {
     const plan = planBookSync(
       input({
