@@ -621,6 +621,14 @@ The user asked for duplicates to be prevented "using a stricter check rather tha
 - **Files outside the library folders are not copies.** An original in Downloads next to its copy in the main folder used to count as a duplicate.
 - **Runner-up:** a full hash for every book. It reads the whole library again on the first scan, for the same answer.
 
+## 2026-12-23: a test build on Windows shares nothing with the installed app
+
+- **The bug:** Credential Manager had one fixed entry, `google-refresh-token.com.readmax.app`, so every Windows build used the user's real sign-in and synced with their real Drive.
+- **The rule:** everything follows the identifier the app runs under (`src-tauri/src/identity.rs`). A debug build with the real identifier runs as `com.readmax.app.debug`, set before Tauri starts. Why not only rename the sign-in entry: the data folder, the page's storage (with the sync state) and the single-instance lock follow the identifier too, so a debug build with the real one also opened the installed app's library.
+- **Books folder:** Documents is one place for every build, so a test build makes `Documents\Readmax (<identifier>)`.
+- **The installed app keeps its entry name.** A test compares the exact Windows name; another name would sign everyone out on update.
+- **Still shared, on purpose:** the share port 41751 (a second build takes a free one), and Update, which runs the real installer.
+
 ## 2026-12-22: joining an account deletes nothing
 
 Signing in and moving to another account go through one join step, then normal sync. What the user leaves out is kept in a list on the device (`src/sync/keptOut.ts`) that filters every sync.

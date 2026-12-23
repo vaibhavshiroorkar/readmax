@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Windows: test builds of Readmax now have their own Google sign-in, library data and books folder, so testing can no longer touch your account, your Drive or your library. The installed app keeps its sign-in; you stay signed in.
+
 ## 0.5.6 (2026-12-22)
 
 - Signing in to an account that already has a library now asks whose library to use: combine both, this device's, or the account's. It shows how many books each side has. Nothing syncs until you answer, and Cancel leaves everything as it was.

@@ -111,9 +111,6 @@ pub fn set_app_settings(settings: AppSettings, shared: State<'_, Shared>) -> Res
     Ok(())
 }
 
-/// The app id people install. Any other is a test build.
-const RELEASE_ID: &str = "com.readmax.app";
-
 /// What sync tells other devices about this one: the PC's name (Android's
 /// model comes from the page), and whether this is a test build, so the
 /// Account page can say which device is which.
@@ -124,30 +121,19 @@ pub struct DeviceInfo {
     test: bool,
 }
 
-pub fn is_test_build(debug: bool, identifier: &str) -> bool {
-    debug || identifier != RELEASE_ID
-}
-
 #[tauri::command]
 pub fn device_info(app: tauri::AppHandle) -> DeviceInfo {
     DeviceInfo {
         name: std::env::var("COMPUTERNAME")
             .ok()
             .filter(|n| !n.trim().is_empty()),
-        test: is_test_build(cfg!(debug_assertions), &app.config().identifier),
+        test: crate::identity::is_test_build(cfg!(debug_assertions), &app.config().identifier),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_a_release_build_of_the_real_id_is_not_a_test_build() {
-        assert!(!is_test_build(false, RELEASE_ID));
-        assert!(is_test_build(true, RELEASE_ID));
-        assert!(is_test_build(false, "com.readmax.check"));
-    }
 
     fn temp_file(name: &str) -> PathBuf {
         let dir =

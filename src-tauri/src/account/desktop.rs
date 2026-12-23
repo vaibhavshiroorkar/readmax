@@ -52,7 +52,7 @@ fn client() -> Result<&'static Client> {
 }
 
 impl Account {
-    pub fn new() -> Result<Self> {
+    pub fn new(identifier: &str) -> Result<Self> {
         crate::net::install_crypto_provider();
         let store = windows_native_keyring_store::Store::new()
             .map_err(|e| internal("Credential Manager", e))?;
@@ -60,7 +60,7 @@ impl Account {
             .timeout(Duration::from_secs(30))
             .build()
             .map_err(|e| internal("HTTP client", e))?;
-        Ok(Self::with_store(TokenStore::new(store), http))
+        Ok(Self::with_store(TokenStore::new(store, identifier), http))
     }
 
     fn with_store(store: TokenStore, http: reqwest::Client) -> Self {
@@ -321,7 +321,10 @@ mod tests {
 
     fn account() -> Account {
         crate::net::install_crypto_provider();
-        let store = TokenStore::new(keyring_core::mock::Store::new().unwrap());
+        let store = TokenStore::new(
+            keyring_core::mock::Store::new().unwrap(),
+            "com.readmax.check",
+        );
         Account::with_store(store, reqwest::Client::new())
     }
 

@@ -48,9 +48,10 @@ pub fn adopt_main_folder(id: i64, store: State<'_, SharedStore>) -> Result<()> {
     Ok(())
 }
 
-/// The main folder, made when there is none: on Windows `Documents\Readmax`,
-/// added to the library. Android cannot make one without the folder picker,
-/// so there it returns null and the page asks the user to pick a folder.
+/// The main folder, made when there is none: on Windows `Documents\Readmax`
+/// (a test build has its own), added to the library. Android cannot make one
+/// without the folder picker, so there it returns null and the page asks the
+/// user to pick a folder.
 #[tauri::command]
 pub fn ensure_main_folder(
     app: AppHandle,
@@ -66,7 +67,7 @@ pub fn ensure_main_folder(
             .path()
             .document_dir()
             .map_err(|e| Error::Internal(format!("Documents folder: {e}")))?
-            .join("Readmax");
+            .join(crate::identity::books_folder_name(&app.config().identifier));
         std::fs::create_dir_all(&dir)?;
         let folder = {
             let s = lock(&store)?;

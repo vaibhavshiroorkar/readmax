@@ -6,6 +6,7 @@ mod catalog;
 mod dictionary;
 mod error;
 mod fonts;
+mod identity;
 mod internet;
 mod library;
 #[cfg(desktop)]
@@ -19,6 +20,15 @@ mod web_search;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg_attr(mobile, allow(unused_mut))]
+    let mut context = tauri::generate_context!();
+    // Before anything reads it: the data folder and the sign-in follow it.
+    // On Android the package name decides both.
+    #[cfg(desktop)]
+    {
+        let config = context.config_mut();
+        config.identifier = identity::running_id(cfg!(debug_assertions), &config.identifier);
+    }
     let builder = tauri::Builder::default();
     // Self-update on desktop. Android updates come from the releases repo through
     // Obtainium, because the Tauri updater does not support mobile.
@@ -53,7 +63,7 @@ pub fn run() {
             #[cfg(desktop)]
             books::drop::setup(app);
             #[cfg(desktop)]
-            tauri::Manager::manage(app, account::Account::new()?);
+            tauri::Manager::manage(app, account::Account::new(&app.config().identifier)?);
             #[cfg(desktop)]
             tauri::Manager::manage(app, catalog::Http::new()?);
             #[cfg(desktop)]
@@ -170,6 +180,6 @@ pub fn run() {
             library::commands::reset_custom_cover,
             library::commands::mark_no_cover,
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }

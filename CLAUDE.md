@@ -46,9 +46,18 @@
 
 ## Driving a debug build
 
-- A Windows debug build is signed in to the real Google account whatever its
-  identifier: Credential Manager has one fixed entry (`token_store.rs`).
-  Never sign out or switch accounts in one.
+- A Windows test build has its own sign-in, data folder and books folder,
+  all named after its identifier (`src-tauri/src/identity.rs`). A debug build
+  with the real identifier runs as `com.readmax.app.debug`. So it starts
+  signed out, and signing out or switching accounts in one is safe.
+- That holds from 0.5.7 on. A debug build of an older commit still uses the
+  user's real sign-in and syncs with their real Drive: do not run one.
+- Do not sign a test build in to the user's real account: it would then sync
+  with the real Drive like any other device.
+- A release build (not `--debug`) with the real identifier is the real app:
+  it uses the real sign-in and library. Give it another identifier.
+- Do not press Update in a test build: the installer replaces the installed
+  Readmax.
 
 - Windows: `npx tauri build --debug --no-bundle --config
 '{"identifier":"com.readmax.check"}'`, then start `readmax.exe` with
