@@ -1,6 +1,9 @@
-// Groups, their books, tags and renamed titles as registers (registers.ts). Rust reads and
-// writes the tables (src-tauri/src/store/sync_library.rs); the key format
-// lives only here. Group names match ignoring case, as on one device.
+// Groups, their books, tags, renamed titles and reading marks as registers
+// (registers.ts). Rust reads and writes the tables
+// (src-tauri/src/store/sync_library.rs); the key format lives only here. Group
+// names match ignoring case, as on one device.
+import type { ReadMark } from "../library/books";
+import { isReadMark } from "../library/status";
 import type { Changes, Known, Snapshot } from "./registers";
 
 export interface SyncGroup {
@@ -20,6 +23,11 @@ export interface SyncTitle {
   hash: string;
   title: string;
 }
+/** A book marked To read or Finished by hand. */
+export interface SyncReadMark {
+  hash: string;
+  mark: ReadMark;
+}
 
 export interface OrganizationState {
   /** The library database's own id (Rust: Store::library_id). */
@@ -29,6 +37,7 @@ export interface OrganizationState {
   members: SyncMember[];
   tags: SyncTag[];
   titles: SyncTitle[];
+  readMarks: SyncReadMark[];
 }
 
 export interface OrganizationChanges {
@@ -41,6 +50,9 @@ export interface OrganizationChanges {
   setTitles: SyncTitle[];
   /** Hashes that go back to their own title. */
   removeTitles: string[];
+  setReadMarks: SyncReadMark[];
+  /** Hashes whose status comes from progress again. */
+  removeReadMarks: string[];
 }
 
 const GROUP = "group.";
@@ -48,6 +60,8 @@ const MEMBER = "member.";
 const TAG = "tag.";
 /** `title.<hash>`: the book's title set by Rename. */
 const TITLE = "title.";
+/** `readMark.<hash>`: "toRead" or "finished". */
+const READ_MARK = "readMark.";
 
 /** A book hash is hex, so `|` can split a key safely. */
 const memberKey = (group: string, hash: string) =>
@@ -73,12 +87,13 @@ export function keyParts(key: string): { group?: string; book?: string } {
     return { group: GROUP + group, book: hash };
   }
   if (key.startsWith(TAG)) return { book: splitTag(key).hash };
-  if (key.startsWith(TITLE)) return { book: key.slice(TITLE.length) };
+  for (const own of [TITLE, READ_MARK])
+    if (key.startsWith(own)) return { book: key.slice(own.length) };
   return {};
 }
 
 export function isOrganizationKey(key: string): boolean {
-  return [GROUP, MEMBER, TAG, TITLE].some((p) => key.startsWith(p));
+  return [GROUP, MEMBER, TAG, TITLE, READ_MARK].some((p) => key.startsWith(p));
 }
 
 export function organizationSnapshot(state: OrganizationState): Snapshot {
@@ -88,17 +103,16 @@ export function organizationSnapshot(state: OrganizationState): Snapshot {
   for (const m of state.members) snap[memberKey(m.group, m.hash)] = true;
   for (const t of state.tags) snap[tagKey(t.hash, t.tag)] = true;
   for (const t of state.titles) snap[TITLE + t.hash] = t.title;
+  for (const m of state.readMarks) snap[READ_MARK + m.hash] = m.mark;
   return snap;
 }
 
-/** A book's group or tag can only be held while the book is here. */
+/** What belongs to a book can only be held while the book is here. */
 export function organizationKnown(state: OrganizationState): Known {
   const here = new Set(state.hashes);
   return (key) => {
-    if (key.startsWith(MEMBER)) return here.has(splitMember(key).hash);
-    if (key.startsWith(TAG)) return here.has(splitTag(key).hash);
-    if (key.startsWith(TITLE)) return here.has(key.slice(TITLE.length));
-    return true;
+    const { book } = keyParts(key);
+    return book === undefined || here.has(book);
   };
 }
 
@@ -122,6 +136,8 @@ export function organizationChanges(c: Changes): OrganizationChanges | null {
     removeTags: [],
     setTitles: [],
     removeTitles: [],
+    setReadMarks: [],
+    removeReadMarks: [],
   };
   for (const [key, v] of Object.entries(c.set)) {
     if (key.startsWith(GROUP) && isGroup(v)) out.groups.push(v);
@@ -129,6 +145,8 @@ export function organizationChanges(c: Changes): OrganizationChanges | null {
     else if (key.startsWith(TAG)) out.addTags.push(splitTag(key));
     else if (key.startsWith(TITLE) && typeof v === "string" && v)
       out.setTitles.push({ hash: key.slice(TITLE.length), title: v });
+    else if (key.startsWith(READ_MARK) && isReadMark(v))
+      out.setReadMarks.push({ hash: key.slice(READ_MARK.length), mark: v });
   }
   for (const key of c.remove) {
     if (key.startsWith(GROUP)) out.removeGroups.push(key.slice(GROUP.length));
@@ -136,6 +154,8 @@ export function organizationChanges(c: Changes): OrganizationChanges | null {
     else if (key.startsWith(TAG)) out.removeTags.push(splitTag(key));
     else if (key.startsWith(TITLE))
       out.removeTitles.push(key.slice(TITLE.length));
+    else if (key.startsWith(READ_MARK))
+      out.removeReadMarks.push(key.slice(READ_MARK.length));
   }
   const empty = Object.values(out).every((list) => list.length === 0);
   return empty ? null : out;

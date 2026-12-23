@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { BookEntry } from "../books";
+import type { BookEntry, ReadMark } from "../books";
 import {
   bookFiles,
   deleteBook,
@@ -7,12 +7,14 @@ import {
   renameBook,
   resetCustomCover,
   saveCover,
+  setReadMark,
   setSeries,
   setTags,
   type CoverDirs,
   type FileEntry,
 } from "../library";
 import { displayTitle } from "../query";
+import { MARKS, progressStatus, STATUS_LABELS } from "../status";
 import { logFailure } from "../../util/log";
 import { bookSyncSoon } from "../../sync/books/bookSync";
 import { Cover } from "./Cover";
@@ -26,6 +28,23 @@ interface Props {
   onChanged: () => Promise<void>;
   /** Closed already, and playing its exit. */
   leaving?: boolean;
+}
+
+const MARK_CHOICES: [ReadMark | null, string][] = [
+  [null, "Automatic"],
+  ...MARKS.map((m): [ReadMark, string] => [m, STATUS_LABELS[m]]),
+];
+
+/** What the chosen status means, under the buttons. */
+function statusNote(book: BookEntry): string {
+  switch (book.readMark) {
+    case null:
+      return `${STATUS_LABELS[progressStatus(book)]}, from your progress.`;
+    case "toRead":
+      return "Opening the book clears this mark.";
+    case "finished":
+      return "Stays Finished until you change it, even if you read it again.";
+  }
 }
 
 export function BookDetails({
@@ -231,6 +250,26 @@ export function BookDetails({
           {error}
         </p>
       )}
+
+      <section className="details-section">
+        <h3>Status</h3>
+        <div className="seg" role="group" aria-label="Status">
+          {MARK_CHOICES.map(([mark, label]) => (
+            <button
+              key={label}
+              aria-pressed={book.readMark === mark}
+              onClick={() =>
+                void run("SET_READ_MARK_FAILED", () =>
+                  setReadMark([book.hash], mark),
+                )
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="details-note">{statusNote(book)}</p>
+      </section>
 
       <section className="details-section">
         <h3>Series</h3>

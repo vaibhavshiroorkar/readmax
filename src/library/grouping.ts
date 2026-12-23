@@ -3,6 +3,7 @@ import type { BookEntry } from "./books";
 import type { GroupTile } from "./groupTree";
 import type { Folder } from "./library";
 import { collator } from "./query";
+import { STATUS_LABELS, statusOf, type Status } from "./status";
 
 export type SectionBy =
   "none" | "series" | "authors" | "tags" | "status" | "folders";
@@ -34,13 +35,7 @@ const REST_LABELS: Record<Exclude<SectionBy, "none">, string> = {
   folders: "Not in a library folder",
 };
 
-const STATUS: Section[] = [
-  ["status:notStarted", "Not started"],
-  ["status:reading", "Reading"],
-  ["status:finished", "Finished"],
-];
-
-const isRead = (b: BookEntry) => (b.progress ?? 0) >= 0.99;
+const statusSection = (s: Status): Section => [`status:${s}`, STATUS_LABELS[s]];
 
 /** Books keep the order of the current list within each section, and tiles
  *  the order of `tiles`. A tile goes in every section one of its books is
@@ -74,7 +69,7 @@ export function bookSections(
   found.delete("rest");
   const sections = [...found.values()];
   if (by === "status") {
-    const order = STATUS.map(([key]) => key);
+    const order = Object.keys(STATUS_LABELS).map((s) => `status:${s}`);
     sections.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
   } else {
     sections.sort((a, b) => collator.compare(a.name, b.name));
@@ -95,7 +90,7 @@ function sectionFinder(
     case "tags":
       return (b) => b.tags.map((t) => [`tag:${t}`, t]);
     case "status":
-      return (b) => [STATUS[b.lastOpened === 0 ? 0 : isRead(b) ? 2 : 1]];
+      return (b) => [statusSection(statusOf(b))];
     case "folders":
       return (b) => {
         const f = folderOf(b.path, folders);

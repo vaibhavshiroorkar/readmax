@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import type { BookEntry } from "../books";
+import type { BookEntry, ReadMark } from "../books";
 import { displayTitle } from "../query";
 import { flatten, type GroupNode } from "../groupTree";
-import { deleteBook, renameBook, type Shelf } from "../library";
+import { deleteBook, renameBook, setReadMark, type Shelf } from "../library";
+import { MARKS, STATUS_LABELS } from "../status";
 import type { Organizer } from "../organizer";
 import { bookSyncSoon } from "../../sync/books/bookSync";
 import { Sheet } from "../../ui/Sheet";
@@ -110,6 +111,14 @@ export function SelectionBar({
     say(`Took ${n} out of ${where}.`);
   }
 
+  function mark(to: ReadMark | null) {
+    setPicking(null);
+    run(
+      () => setReadMark(hashes, to),
+      to ? `Marked ${n} as ${STATUS_LABELS[to]}.` : `Cleared the mark on ${n}.`,
+    );
+  }
+
   /** One at a time: each delete takes the store's lock anyway. */
   function remove() {
     setPicking(null);
@@ -137,8 +146,8 @@ export function SelectionBar({
         )}
         <button
           className="icon-btn"
-          aria-label="Groups and places"
-          title="Groups and places"
+          aria-label="More actions"
+          title="More actions"
           onClick={() => setPicking("organize")}
         >
           <Icon name="more" size={24} />
@@ -201,7 +210,7 @@ export function SelectionBar({
       )}
       {sheet.shown === "organize" && (
         <Sheet
-          title="Groups and places"
+          title="More actions"
           leaving={sheet.leaving}
           onClose={() => setPicking(null)}
         >
@@ -216,6 +225,16 @@ export function SelectionBar({
           <button className="sheet-option" onClick={() => setPicking("place")}>
             Add to a place
           </button>
+          {MARKS.map((m) => (
+            <button className="sheet-option" key={m} onClick={() => mark(m)}>
+              Mark as {STATUS_LABELS[m]}
+            </button>
+          ))}
+          {selected.some((b) => b.readMark) && (
+            <button className="sheet-option" onClick={() => mark(null)}>
+              Clear mark
+            </button>
+          )}
         </Sheet>
       )}
       {sheet.shown === "place" && (

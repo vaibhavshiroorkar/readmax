@@ -445,3 +445,12 @@ Released in 0.5.8.
   - Limit: an older copy of the database put back by hand has the same id, so it is not noticed and newer groups still count as deleted. This includes the `readmax.db.vN.bak` copies made from this version on.
   - Limit: the first sync after the update has no id to compare, so a library lost just before it is not noticed.
 - [ ] Not fixed, found on the way: if the page's storage is lost and the database stays, deletes made while a device was on Get only count as normal deletes. The Drive copy then goes to Drive's trash (checked with `planBookSync`, 2026-12-24).
+
+## Requested 2026-12-23: mark a book To read or Finished (feature gaps, L1)
+
+- [x] Set or clear the mark in More info, and for several selected books from the ... menu. The hold menu keeps its four buttons. Rules in DECISIONS, 2026-12-23. Schema version 14.
+  - Tests first: status and sections, the tile, More info, the selection, and two devices through a fake Drive (newest wins, an older Readmax in between, Send only, Get only, the three sign-in choices).
+  - Checked in the browser with a mocked library at phone and PC width.
+- [x] Rust tests and Windows clippy pass, 2026-12-25. A schema 13 library made by a test keeps its books, files, groups, tags, titles, places and library id in schema 14, and no book gets a mark. A lost library file clears no marks on other devices either (`lostLibrary.test.ts`).
+- [ ] Clippy for Android, and the emulator check with an update over 0.5.8: after the 0.5.8 release build.
+- [ ] Found, not changed: a book read only on another device shows as Not started here, because "never opened" is kept per device and does not sync.

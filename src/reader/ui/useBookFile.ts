@@ -9,6 +9,7 @@ import {
 } from "../../library/books";
 import { noteOpen } from "../../library/problems";
 import { isLargeJump } from "../../sync/deviceFile";
+import { settingsChanged } from "../../sync/signals";
 import { syncBeforeOpen } from "../../sync/sync";
 import { logFailure } from "../../util/log";
 import { kindleLock } from "../engine/kindle";
@@ -61,11 +62,19 @@ export function noteOpened(entry: BookEntry, error: string | null) {
   );
 }
 
+/** Recording the open drops a To read mark (store/books.rs); sync hears of
+ *  it as of any other change to the library. */
+async function openBytes(entry: BookEntry): Promise<ArrayBuffer> {
+  const bytes = await readBook(entry.hash);
+  if (entry.readMark === "toRead") settingsChanged();
+  return bytes;
+}
+
 export function useBookFile(entry: BookEntry) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   useEffect(() => {
     let cancelled = false;
-    Promise.all([readBook(entry.hash), syncedPosition(entry.hash)])
+    Promise.all([openBytes(entry), syncedPosition(entry.hash)])
       .then(([bytes, [position, jump]]) => {
         if (cancelled) return;
         const locked = kindleLock(bytes);

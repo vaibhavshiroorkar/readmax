@@ -89,6 +89,27 @@ describe("grouping", () => {
     expect(some.map((x) => x.name)).toEqual(["Not started"]);
   });
 
+  it("puts a book marked by hand under its mark, whatever its progress", () => {
+    const half = { lastOpened: 5, progress: 0.5 };
+    const g = bookSections(
+      [
+        book({ title: "New" }),
+        book({ title: "Skimmed", ...half, readMark: "finished" }),
+        book({ title: "Again", ...half, progress: 1, readMark: "toRead" }),
+        book({ title: "Paper", readMark: "finished" }),
+        book({ title: "Half", ...half }),
+      ],
+      "status",
+      noFolders,
+    );
+    expect(g.map((x) => [x.key, x.name, titles(x.books)])).toEqual([
+      ["status:toRead", "To read", ["Again"]],
+      ["status:notStarted", "Not started", ["New"]],
+      ["status:reading", "Reading", ["Half"]],
+      ["status:finished", "Finished", ["Skimmed", "Paper"]],
+    ]);
+  });
+
   it("names folders on Windows", () => {
     const lib = [folder("C:\\Lib\\Books")];
     expect(folderOf("C:\\Lib\\Books\\Comics\\x.cbz", lib)).toBe("Books/Comics");

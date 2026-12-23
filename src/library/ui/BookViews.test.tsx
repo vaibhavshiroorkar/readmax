@@ -185,3 +185,46 @@ it("labels a started book with its percent read, and only that one", () => {
 it("shows no progress when the setting is off", () => {
   expect(progressLabels(false)).toEqual([null, null]);
 });
+
+/** What the tile of `b` shows over its cover, as a screen reader says it. */
+function tileSigns(b: Parameters<typeof book>[0], showProgress = true) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  act(() =>
+    createRoot(host).render(
+      <BookGrid
+        books={[book(b)]}
+        dir={{ cached: "", custom: "" }}
+        onOpen={vi.fn()}
+        onDetails={vi.fn()}
+        order={[]}
+        selected={new Set()}
+        showProgress={showProgress}
+      />,
+    ),
+  );
+  return {
+    signs: [
+      ...host.querySelectorAll('.book-cover [aria-label]:not([aria-label=""])'),
+    ].map((e) => e.getAttribute("aria-label")),
+    text: host.querySelector(".book-cover .progress-pct")?.textContent ?? null,
+  };
+}
+
+it("shows one quiet sign for a mark, in place of the progress", () => {
+  const half = { title: "Dune", progress: 0.4 };
+  expect(tileSigns({ ...half, readMark: "finished" })).toEqual({
+    signs: ["Finished"],
+    text: null,
+  });
+  expect(tileSigns({ title: "Emma", readMark: "toRead" }).signs).toEqual([
+    "To read",
+  ]);
+  expect(tileSigns(half).signs).toEqual(["40% read"]);
+});
+
+it("keeps marks when the percent read is off", () => {
+  expect(tileSigns({ title: "Dune", readMark: "toRead" }, false).signs).toEqual(
+    ["To read"],
+  );
+});

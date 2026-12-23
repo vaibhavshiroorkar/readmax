@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  keyParts,
   organizationChanges,
   organizationKnown,
   organizationSnapshot,
@@ -14,6 +15,7 @@ const state: OrganizationState = {
   members: [{ group: "Fiction/Fantasy", hash: "aa" }],
   tags: [{ hash: "bb", tag: "to|read" }],
   titles: [{ hash: "aa", title: "Mine" }],
+  readMarks: [{ hash: "bb", mark: "toRead" }],
 };
 
 describe("library registers", () => {
@@ -28,6 +30,8 @@ describe("library registers", () => {
       removeTags: [],
       setTitles: [{ hash: "aa", title: "Mine" }],
       removeTitles: [],
+      setReadMarks: [{ hash: "bb", mark: "toRead" }],
+      removeReadMarks: [],
     });
   });
 
@@ -39,6 +43,8 @@ describe("library registers", () => {
     expect(known("group.anything")).toBe(true);
     expect(known("title.aa")).toBe(true);
     expect(known("title.cc")).toBe(false);
+    expect(known("readMark.aa")).toBe(true);
+    expect(known("readMark.cc")).toBe(false);
   });
 
   it("a book removed from a group on the phone leaves it on the PC", () => {
@@ -96,6 +102,22 @@ describe("library registers", () => {
       ),
     );
     expect(c?.removeTitles).toEqual(["aa"]);
+  });
+
+  it("sets and clears a reading mark", () => {
+    const c = organizationChanges({
+      set: { "readMark.aa": "finished" },
+      remove: ["readMark.bb"],
+    });
+    expect(c?.setReadMarks).toEqual([{ hash: "aa", mark: "finished" }]);
+    expect(c?.removeReadMarks).toEqual(["bb"]);
+    expect(keyParts("readMark.aa")).toEqual({ book: "aa" });
+  });
+
+  it("leaves out a mark from a newer Readmax", () => {
+    expect(
+      organizationChanges({ set: { "readMark.aa": "paused" }, remove: [] }),
+    ).toBeNull();
   });
 
   it("says nothing when nothing changed", () => {

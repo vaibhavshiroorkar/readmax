@@ -105,6 +105,7 @@ pub fn run() {
             books::commands::read_book,
             books::commands::set_book_meta,
             books::commands::set_book_title,
+            books::commands::set_read_mark,
             books::commands::get_position,
             account::commands::account_signed_in,
             account::commands::account_sign_in,

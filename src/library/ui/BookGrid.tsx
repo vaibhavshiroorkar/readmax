@@ -1,7 +1,9 @@
 import { useRef, type ReactNode } from "react";
-import type { BookEntry } from "../books";
+import type { BookEntry, ReadMark } from "../books";
 import type { CoverDirs } from "../library";
 import { displayTitle } from "../query";
+import { STATUS_LABELS } from "../status";
+import { Icon } from "../../ui/Icon";
 import { isAndroid } from "../../ui/platform";
 import { Cover } from "./Cover";
 import { useGridMotion } from "./gridMotion";
@@ -25,6 +27,17 @@ function Progress({ value }: { value: number | null }) {
         <div className="progress-fill" style={{ width: `${pct}%` }} />
       </div>
     </>
+  );
+}
+
+/** A mark set by hand, in the percent's place: a tile shows one or the
+ *  other, never both. */
+function Mark({ mark }: { mark: ReadMark }) {
+  const label = STATUS_LABELS[mark];
+  return (
+    <span className="read-mark" role="img" title={label} aria-label={label}>
+      <Icon name={mark === "finished" ? "check" : "clock"} size={14} />
+    </span>
   );
 }
 
@@ -63,7 +76,8 @@ export function BookGrid({
   /** Starts or changes a selection. `range` is this grid's order, for a
    *  Shift-click; null toggles one book. */
   onSelect?: (b: BookEntry, range: string[] | null) => void;
-  /** The percent read on each started book (the library view's setting). */
+  /** The percent read on each started book (the library view's setting).
+   *  Marks set by hand always show. */
   showProgress?: boolean;
 }) {
   const selecting = selected.size > 0;
@@ -112,7 +126,11 @@ export function BookGrid({
             aria-pressed={selecting ? selected?.has(b.hash) : undefined}
           >
             <Cover book={b} dir={dir} />
-            {showProgress && <Progress value={b.progress} />}
+            {b.readMark ? (
+              <Mark mark={b.readMark} />
+            ) : (
+              showProgress && <Progress value={b.progress} />
+            )}
           </button>
           <button
             className="book-text"

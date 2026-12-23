@@ -9,7 +9,7 @@ import type { Registers } from "./registers";
 export interface Side {
   /** Book hashes. */
   books: string[];
-  /** Settings keys: groups, tags, titles, sites (registers.ts). */
+  /** Settings keys: groups, tags, titles, reading marks, sites (registers.ts). */
   keys: string[];
   /** Place ids. */
   places: string[];

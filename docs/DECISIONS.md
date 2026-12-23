@@ -637,3 +637,14 @@ Signing in and moving to another account go through one join step, then normal s
 - **Runner-up:** a separate library per account. A cleaner split, but it needs a database per account, and the user wants the local library to move into the new account.
 - **Refused:** one-way sync for "this device's" and "the account's". A direction lasts, so reading places would stop flowing one way.
 - **Cost:** a book deleted before the join can come back from the account. An extra book is better than a lost one.
+
+## 2026-12-23: a mark set by hand wins over progress, and reading clears only To read
+
+A book's status is its mark (`books.read_mark`), else what its progress says (`src/library/status.ts`). The mark and the reading place never change each other, with one exception: opening the book, or turning a page in it, clears To read.
+
+- **Why To read clears:** it says "next", and opening the book answers it. Not started turns into Reading at the same moment.
+- **Why Finished stays:** looking something up in a finished book must not unfinish it. Someone reading it again sets Automatic or To read.
+- **Why a page turn clears it too:** a sync runs while a book opens, and can bring the mark in just after the open cleared it.
+- **Tile:** one sign, a clock or a check, in place of the percent and the ribbon. It shows with Show percent read off too, since it is only on books the user marked.
+- **Sync:** `readMark.<hash>` in the settings file, like a renamed title. So the newest change is the one a device noticed last: a mark set offline gets its time when that device next syncs.
+- **Runner-up:** keep Finished only until the book is opened again. Refused: one tap on the wrong book would lose the mark.

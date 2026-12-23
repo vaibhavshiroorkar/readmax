@@ -3,6 +3,9 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Locator } from "../reader/engine/locator";
 import { MIME_TYPES } from "./formats";
 
+/** A status set by hand, in place of the one from progress (status.ts). */
+export type ReadMark = "toRead" | "finished";
+
 export interface BookEntry {
   /** Partial MD5 of the content: the book's id. */
   hash: string;
@@ -32,6 +35,8 @@ export interface BookEntry {
   copies: number;
   /** 0 to 1, from the saved position. */
   progress: number | null;
+  /** null: none, the status comes from progress. */
+  readMark: ReadMark | null;
   shelves: number[];
   tags: string[];
 }

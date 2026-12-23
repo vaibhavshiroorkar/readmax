@@ -71,6 +71,7 @@ export function newEntry(
     lastOpened: now,
     copies: 1,
     progress: null,
+    readMark: null,
     shelves: [],
     tags: [],
   };

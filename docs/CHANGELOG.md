@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Mark a book To read or Finished by hand, under Status in More info, or for several selected books in the ... menu at the top. Automatic goes back to the status from your progress. Your reading place never changes.
+- Opening a To read book clears that mark. Finished stays until you change it, also when you read the book again.
+- A marked book shows a small clock or check on its cover in place of the percent read, and Section by Status has a new To read section at the top.
+- Marks sync between your devices, newest change per book first. A device on an older Readmax ignores them and passes them on.
+
 ## 0.5.8 (2026-12-25)
 
 - Web version: scripts hidden in a book no longer run. Before, a book made for it could reach the other books and settings kept in that browser. The Windows and Android apps already blocked this.

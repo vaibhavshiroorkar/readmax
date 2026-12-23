@@ -66,10 +66,11 @@
 /* Controls. The Settings page shows the reader sheets' own controls, so
    these defaults stay out of it, except on Folders, which is a
    library page shown as a settings category, and in a confirm sheet's
-   buttons. A settings switch row used in a sheet stays a row too. :where keeps their weight unchanged. */
+   buttons. A settings switch row and a segmented row keep their own look
+   too. :where keeps their weight unchanged. */
 .lib
   button:where(
-    :not(.settings *, .settings-toggle),
+    :not(.settings *, .settings-toggle, .seg *),
     .folders *,
     .sheet-actions *
   ),
@@ -82,7 +83,7 @@
 
 .lib
   button:where(
-    :not(.settings *, .settings-toggle),
+    :not(.settings *, .settings-toggle, .seg *),
     .folders *,
     .sheet-actions *
   ),
@@ -102,7 +103,7 @@
 @media (hover: hover) {
   .lib
     button:where(
-      :not(.settings *, .settings-toggle),
+      :not(.settings *, .settings-toggle, .seg *),
       .folders *,
       .sheet-actions *
     ):hover,
@@ -113,7 +114,7 @@
 
 .lib
   button:where(
-    :not(.settings *, .settings-toggle),
+    :not(.settings *, .settings-toggle, .seg *),
     .folders *,
     .sheet-actions *
   ):active {
@@ -123,7 +124,7 @@
 
 .lib
   button:where(
-    :not(.settings *, .settings-toggle),
+    :not(.settings *, .settings-toggle, .seg *),
     .folders *,
     .sheet-actions *
   ):disabled {
@@ -663,6 +664,21 @@
   white-space: nowrap;
 }
 
+/* A mark set by hand: the percent's tag, holding an icon. */
+.read-mark {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  pointer-events: none;
+}
+
 .book-missing .cover {
   opacity: 0.4;
   filter: grayscale(1);
@@ -800,6 +816,10 @@
 .details-section h3 {
   margin: 0 0 0.5rem;
   font-size: 0.9rem;
+}
+
+.details-section .seg + .details-note {
+  margin: 0.5rem 0 0;
 }
 
 .details-section form {

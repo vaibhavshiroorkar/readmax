@@ -26,6 +26,7 @@ export function book(over: Partial<BookEntry>): BookEntry {
     lastOpened: 0,
     copies: 1,
     progress: null,
+    readMark: null,
     shelves: [],
     tags: [],
     ...over,

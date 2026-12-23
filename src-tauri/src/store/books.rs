@@ -1,7 +1,7 @@
 //! Books, their files and reading positions.
 
 use super::Store;
-use crate::books::models::{BookEntry, Locator, Position};
+use crate::books::models::{BookEntry, Locator, Position, ReadMark};
 use rusqlite::{OptionalExtension, Row, params};
 
 /// One row per book. `path` is a present file if any, else the newest seen.
@@ -15,7 +15,7 @@ const BOOK_SELECT: &str = "
         (SELECT group_concat(shelf_id) FROM shelf_books WHERE hash = b.hash),
         (SELECT group_concat(tag, char(31)) FROM book_tags WHERE hash = b.hash),
         (SELECT name FROM files WHERE hash = b.hash ORDER BY missing, seen_at DESC LIMIT 1),
-        b.custom_cover_version, b.custom_title
+        b.custom_cover_version, b.custom_title, b.read_mark
     FROM books b LEFT JOIN positions p ON p.hash = b.hash";
 
 impl Store {
@@ -91,7 +91,34 @@ impl Store {
             "UPDATE books SET last_opened = ?2 WHERE hash = ?1",
             params![hash, now],
         )?;
+        self.clear_to_read(hash)
+    }
+
+    /// Reading a book answers its To read mark. Finished stays: looking
+    /// something up in a finished book must not unfinish it.
+    fn clear_to_read(&self, hash: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE books SET read_mark = NULL WHERE hash = ?1 AND read_mark = ?2",
+            params![hash, ReadMark::ToRead],
+        )?;
         Ok(())
+    }
+
+    /// Marks the books by hand, all or none; None clears their marks. Never
+    /// touches a reading place. Books not in the library are skipped.
+    pub fn set_read_mark(
+        &mut self,
+        hashes: &[String],
+        mark: Option<ReadMark>,
+    ) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        for hash in hashes {
+            tx.execute(
+                "UPDATE books SET read_mark = ?2 WHERE hash = ?1",
+                params![hash, mark],
+            )?;
+        }
+        tx.commit()
     }
 
     /// Title and author as the reader found them when opening the book.
@@ -131,7 +158,8 @@ impl Store {
                 locator = excluded.locator, updated_at = excluded.updated_at, device = NULL",
             params![hash, json, now],
         )?;
-        Ok(())
+        // Again here: sync may bring the mark in just after the open.
+        self.clear_to_read(hash)
     }
 
     pub fn position(&self, hash: &str) -> rusqlite::Result<Option<Position>> {
@@ -198,6 +226,7 @@ fn row_to_book(row: &Row) -> rusqlite::Result<BookEntry> {
         last_opened: row.get(11)?,
         copies: row.get(12)?,
         progress: row.get(13)?,
+        read_mark: row.get(19)?,
         shelves: shelves
             .map(|s| s.split(',').filter_map(|id| id.parse().ok()).collect())
             .unwrap_or_default(),
@@ -286,6 +315,51 @@ mod tests {
             s.set_custom_title("nope", Some("X")),
             Err(rusqlite::Error::QueryReturnedNoRows)
         ));
+    }
+
+    fn mark_of(s: &Store, hash: &str) -> Option<ReadMark> {
+        s.book(hash).unwrap().unwrap().read_mark
+    }
+
+    #[test]
+    fn marks_several_books_and_never_moves_a_reading_place() {
+        let mut s = Store::in_memory().unwrap();
+        for h in ["a", "b", "c"] {
+            s.upsert_book(h, &format!("{h}.epub"), "epub", 1, 1, 1)
+                .unwrap();
+        }
+        s.save_position("a", &cfi("x"), 5).unwrap();
+        let before = s.position("a").unwrap();
+
+        let both = ["a".to_owned(), "b".to_owned(), "gone".to_owned()];
+        s.set_read_mark(&both, Some(ReadMark::Finished)).unwrap();
+        assert_eq!(mark_of(&s, "a"), Some(ReadMark::Finished));
+        assert_eq!(mark_of(&s, "b"), Some(ReadMark::Finished));
+        assert_eq!(mark_of(&s, "c"), None);
+
+        s.set_read_mark(&both, None).unwrap();
+        assert_eq!(mark_of(&s, "a"), None);
+        assert_eq!(s.position("a").unwrap(), before);
+    }
+
+    #[test]
+    fn reading_clears_to_read_and_keeps_finished() {
+        let mut s = Store::in_memory().unwrap();
+        s.upsert_book("a", "a.epub", "epub", 1, 1, 1).unwrap();
+        let a = ["a".to_owned()];
+
+        s.set_read_mark(&a, Some(ReadMark::ToRead)).unwrap();
+        s.touch_book("a", 2).unwrap();
+        assert_eq!(mark_of(&s, "a"), None);
+
+        s.set_read_mark(&a, Some(ReadMark::ToRead)).unwrap();
+        s.save_position("a", &cfi("x"), 3).unwrap();
+        assert_eq!(mark_of(&s, "a"), None);
+
+        s.set_read_mark(&a, Some(ReadMark::Finished)).unwrap();
+        s.touch_book("a", 4).unwrap();
+        s.save_position("a", &cfi("y"), 5).unwrap();
+        assert_eq!(mark_of(&s, "a"), Some(ReadMark::Finished));
     }
 
     #[test]

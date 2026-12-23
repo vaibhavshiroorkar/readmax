@@ -1,4 +1,37 @@
+use rusqlite::types::{Assign, FromSql, FromSqlError, FromSqlResult, ToSql, ValueRef};
 use serde::{Deserialize, Serialize};
+
+/// A status the user set by hand, in place of the one from progress.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReadMark {
+    /// Cleared when the book is opened or read.
+    ToRead,
+    /// Stays until the user changes it.
+    Finished,
+}
+
+impl ToSql for ReadMark {
+    fn to_sql(&self, a: Assign<'_>) -> rusqlite::Result<()> {
+        match self {
+            Self::ToRead => "toRead",
+            Self::Finished => "finished",
+        }
+        .to_sql(a)
+    }
+}
+
+impl FromSql for ReadMark {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        match value.as_str()? {
+            "toRead" => Ok(Self::ToRead),
+            "finished" => Ok(Self::Finished),
+            other => Err(FromSqlError::Other(
+                format!("unknown read mark: {other}").into(),
+            )),
+        }
+    }
+}
 
 /// A book: one content hash, which may live at several paths.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -32,6 +65,8 @@ pub struct BookEntry {
     pub copies: i64,
     /// Reading progress from the saved position, 0 to 1.
     pub progress: Option<f64>,
+    /// None: the status comes from progress.
+    pub read_mark: Option<ReadMark>,
     pub shelves: Vec<i64>,
     pub tags: Vec<String>,
 }

@@ -1,7 +1,7 @@
 // Typed calls into the Rust library commands (src-tauri/src/library/commands.rs).
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { BookEntry } from "./books";
+import type { BookEntry, ReadMark } from "./books";
 import { waitForScans } from "./refresh";
 import { settingsChanged } from "../sync/signals";
 
@@ -143,6 +143,12 @@ export const setTags = (hash: string, tags: string[]): Promise<void> =>
  *  Null or blank goes back to the book's own title. Syncs like tags do. */
 export const renameBook = (hash: string, title: string | null): Promise<void> =>
   organize("set_book_title", { hash, title: title?.trim() || null });
+/** Marks the books by hand, or with null gives them back the status their
+ *  progress says. Never touches a reading place. Syncs like tags do. */
+export const setReadMark = (
+  hashes: string[],
+  mark: ReadMark | null,
+): Promise<void> => organize("set_read_mark", { hashes, mark });
 export const listShelves = (): Promise<Shelf[]> => invoke("list_shelves");
 export const createShelf = (name: string): Promise<Shelf> =>
   organize("create_shelf", { name });

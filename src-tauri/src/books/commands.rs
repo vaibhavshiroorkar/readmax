@@ -3,7 +3,7 @@
 //! a book cannot ask Rust for arbitrary files.
 
 use super::hash::{partial_md5, partial_md5_of};
-use super::models::{BookEntry, Locator, Position};
+use super::models::{BookEntry, Locator, Position, ReadMark};
 use crate::error::{Error, Result};
 use crate::library::LibraryState;
 use crate::library::problems::{self, Adding, Already};
@@ -306,6 +306,16 @@ pub fn set_book_title(
     store: State<'_, SharedStore>,
 ) -> Result<()> {
     Ok(lock(&store)?.set_custom_title(&hash, title.as_deref())?)
+}
+
+/// Marks books To read or Finished by hand; None clears their marks.
+#[tauri::command]
+pub fn set_read_mark(
+    hashes: Vec<String>,
+    mark: Option<ReadMark>,
+    store: State<'_, SharedStore>,
+) -> Result<()> {
+    Ok(lock(&store)?.set_read_mark(&hashes, mark)?)
 }
 
 #[tauri::command]

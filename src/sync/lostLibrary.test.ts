@@ -21,6 +21,7 @@ const EMPTY: Library = {
   members: [],
   tags: [],
   titles: [],
+  readMarks: [],
 };
 const FULL: Library = {
   hashes: ["aa"],
@@ -28,6 +29,7 @@ const FULL: Library = {
   members: [{ group: "fiction", hash: "aa" }],
   tags: [{ hash: "aa", tag: "later" }],
   titles: [{ hash: "aa", title: "Mine" }],
+  readMarks: [{ hash: "aa", mark: "toRead" }],
 };
 
 /** A Drive app-data folder in memory. */
@@ -117,6 +119,10 @@ function device(drive: ReturnType<typeof fakeDrive>, name: string) {
               .filter((t) => !o.setTitles.some((s) => s.hash === t.hash))
               .concat(o.setTitles)
               .filter((t) => !o.removeTitles.includes(t.hash));
+            l.readMarks = l.readMarks
+              .filter((m) => !o.setReadMarks.some((s) => s.hash === m.hash))
+              .concat(o.setReadMarks)
+              .filter((m) => !o.removeReadMarks.includes(m.hash));
           },
         },
       }),
@@ -155,7 +161,7 @@ describe("a library lost while the sync notes stay", () => {
     expect(pc.groups()).toEqual(["Fiction"]);
   });
 
-  it("keeps tags, titles and groups of books that a scan found again", async () => {
+  it("keeps tags, titles, marks and groups of books that a scan found again", async () => {
     const { pc, phone, both } = await pair();
     pc.replaceLibrary({ ...EMPTY, hashes: ["aa"] });
     await both();

@@ -1,10 +1,11 @@
-//! Groups, their books, tags and renamed titles as sync sees them. The page turns these into
-//! registers and merges them with other devices' (src/sync/library.ts); this
+//! Groups, their books, tags, renamed titles and reading marks as sync sees
+//! them. The page turns these into registers and merges them with other devices' (src/sync/library.ts); this
 //! side only reads the tables and applies what the merge decided. Groups are
 //! matched by name ignoring case, as `create_shelf` does, never by row id:
 //! ids differ between devices.
 
 use super::Store;
+use crate::books::models::ReadMark;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -34,9 +35,17 @@ pub struct SyncTitle {
     pub title: String,
 }
 
+/// A book marked To read or Finished by hand.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SyncReadMark {
+    pub hash: String,
+    pub mark: ReadMark,
+}
+
 /// What this device holds now. `hashes` lists every book in the library,
 /// so the page can tell a removed tag from one on a book not here yet.
 #[derive(Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LibraryState {
     /// This database's own id (`Store::library_id`).
     pub library: String,
@@ -45,6 +54,7 @@ pub struct LibraryState {
     pub members: Vec<SyncMember>,
     pub tags: Vec<SyncTag>,
     pub titles: Vec<SyncTitle>,
+    pub read_marks: Vec<SyncReadMark>,
 }
 
 /// What to change. Removals run last, so a group renamed elsewhere (old name
@@ -61,6 +71,9 @@ pub struct LibraryChanges {
     pub set_titles: Vec<SyncTitle>,
     /// Books that go back to their own title.
     pub remove_titles: Vec<String>,
+    pub set_read_marks: Vec<SyncReadMark>,
+    /// Books whose status comes from progress again.
+    pub remove_read_marks: Vec<String>,
 }
 
 fn key(name: &str) -> String {
@@ -137,6 +150,17 @@ impl Store {
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;
+        let mut read_marks = self.conn.prepare(
+            "SELECT hash, read_mark FROM books WHERE read_mark IS NOT NULL ORDER BY hash",
+        )?;
+        let read_marks = read_marks
+            .query_map([], |r| {
+                Ok(SyncReadMark {
+                    hash: r.get(0)?,
+                    mark: r.get(1)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
         Ok(LibraryState {
             library: self.library_id()?,
             hashes: strings("SELECT hash FROM books ORDER BY hash")?,
@@ -144,6 +168,7 @@ impl Store {
             members,
             tags,
             titles,
+            read_marks,
         })
     }
 
@@ -213,6 +238,15 @@ impl Store {
                 "UPDATE books SET custom_title = NULL WHERE hash = ?1",
                 [hash],
             )?;
+        }
+        for m in &c.set_read_marks {
+            tx.execute(
+                "UPDATE books SET read_mark = ?2 WHERE hash = ?1",
+                params![m.hash, m.mark],
+            )?;
+        }
+        for hash in &c.remove_read_marks {
+            tx.execute("UPDATE books SET read_mark = NULL WHERE hash = ?1", [hash])?;
         }
         for name in &c.remove_groups {
             if let Some(id) = ids.remove(&key(name)) {
@@ -384,6 +418,34 @@ mod tests {
         .unwrap();
         assert_eq!(s.library_state().unwrap().titles, [title("b", "Theirs")]);
         assert_eq!(s.book("a").unwrap().unwrap().custom_title, None);
+    }
+
+    /// Through JSON, as the page sends and reads it.
+    #[test]
+    fn read_marks_travel_and_clear() {
+        let mut s = store_with(&["a", "b"]);
+        s.set_read_mark(&["a".into()], Some(ReadMark::ToRead))
+            .unwrap();
+        let sent = serde_json::to_value(s.library_state().unwrap()).unwrap();
+        assert_eq!(
+            sent["readMarks"],
+            serde_json::json!([{ "hash": "a", "mark": "toRead" }])
+        );
+
+        let changes: LibraryChanges = serde_json::from_value(serde_json::json!({
+            "setReadMarks": [
+                { "hash": "b", "mark": "finished" },
+                { "hash": "zz", "mark": "finished" },
+            ],
+            "removeReadMarks": ["a"],
+        }))
+        .unwrap();
+        s.apply_library(&changes, 5).unwrap();
+        let b = SyncReadMark {
+            hash: "b".into(),
+            mark: ReadMark::Finished,
+        };
+        assert_eq!(s.library_state().unwrap().read_marks, [b]);
     }
 
     #[test]

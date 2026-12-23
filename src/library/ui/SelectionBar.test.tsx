@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { book, shelf } from "../testing";
 import { groupTree } from "../groupTree";
-import { changeShelves, renameBook } from "../library";
+import type { ReadMark } from "../books";
+import { changeShelves, renameBook, setReadMark } from "../library";
 import { addPlace, type Place } from "../places";
 import { getPlaces, replacePlaces } from "../placesStore";
 
@@ -16,6 +17,7 @@ vi.mock("../library", () => ({
   deleteBook: (hash: string) => deleteBook(hash),
   changeShelves: vi.fn(),
   renameBook: vi.fn(),
+  setReadMark: vi.fn(),
   createShelf: vi.fn(),
 }));
 vi.mock("../../sync/books/bookSync", () => ({ bookSyncSoon: vi.fn() }));
@@ -36,6 +38,7 @@ function show(
   memberships: number[] = [],
   inGroup = false,
   place: Place | null = null,
+  readMark: ReadMark | null = null,
 ) {
   const onDetails = vi.fn();
   const fiction = shelf(1, "Fiction");
@@ -49,7 +52,7 @@ function show(
     createRoot(host).render(
       <SelectionBar
         selected={hashes.map((hash) =>
-          book({ hash, title: "Dune", shelves: memberships }),
+          book({ hash, title: "Dune", shelves: memberships, readMark }),
         )}
         onDetails={onDetails}
         visible={hashes}
@@ -184,13 +187,33 @@ it("asks which group to leave outside a group", () => {
   expect(changeShelves).toHaveBeenCalledWith(["a"], null, 2);
 });
 
-it("keeps group and place actions available from the header", () => {
-  const { button } = show(["a"], [1], true);
+const openMore = () =>
   act(() =>
     document
-      .querySelector<HTMLButtonElement>('[aria-label="Groups and places"]')!
+      .querySelector<HTMLButtonElement>('[aria-label="More actions"]')!
       .click(),
   );
+
+it("marks every selected book from the header", () => {
+  const { button, run } = show(["a", "b"]);
+  openMore();
+  expect(button("Clear mark")).toBeUndefined();
+  act(() => button("Mark as Finished")!.click());
+  expect(setReadMark).toHaveBeenCalledWith(["a", "b"], "finished");
+  expect(run.mock.calls[0][1]).toBe("Marked 2 books as Finished.");
+});
+
+it("clears the marks of selected books that have one", () => {
+  const { button, run } = show(["a"], [], false, null, "toRead");
+  openMore();
+  act(() => button("Clear mark")!.click());
+  expect(setReadMark).toHaveBeenCalledWith(["a"], null);
+  expect(run.mock.calls[0][1]).toBe("Cleared the mark on 1 book.");
+});
+
+it("keeps group and place actions available from the header", () => {
+  const { button } = show(["a"], [1], true);
+  openMore();
   for (const label of ["Add to group", "Move to group", "Add to a place"])
     expect(button(label)).toBeDefined();
 });

@@ -156,6 +156,9 @@ const MIGRATIONS: &[&str] = &[
          hidden    INTEGER NOT NULL DEFAULT 0,
          at        INTEGER NOT NULL
      )",
+    // 14: a status set by hand, "toRead" or "finished", shown in place of the
+    // one that comes from progress. NULL: none.
+    "ALTER TABLE books ADD COLUMN read_mark TEXT",
 ];
 
 pub struct Store {
@@ -403,6 +406,68 @@ mod tests {
         }
         assert!(store.failures().unwrap().is_empty());
         assert!(store.extra_copies().unwrap().is_empty());
+    }
+
+    /// A 0.5.8 library file, opened as the update opens it: only the mark
+    /// column is new, and sync sees the same library as before.
+    #[test]
+    fn v14_keeps_the_library_and_marks_no_book() {
+        let dir = tempfile::tempdir().unwrap();
+        let made = dir.path().join("made.db");
+        {
+            let conn = Connection::open(&made).unwrap();
+            conn.pragma_update(None, "foreign_keys", true).unwrap();
+            migrate_to(&conn, 13).unwrap();
+            for i in 0..10 {
+                conn.execute_batch(&format!(
+                    "INSERT INTO books (hash, title, custom_title, last_opened, format)
+                         VALUES ('h{i}', 'Book {i}', 'Mine {i}', {i}, 'epub');
+                     INSERT INTO files (path, hash, size, mtime, seen_at)
+                         VALUES ('C:/{i}.epub', 'h{i}', 1, 1, 1);
+                     INSERT INTO book_tags (hash, tag) VALUES ('h{i}', 'later');
+                     INSERT INTO positions (hash, locator, updated_at)
+                         VALUES ('h{i}', '{{\"kind\":\"page\",\"index\":{i},\"total\":20,\"fraction\":0.5}}', {i});"
+                ))
+                .unwrap();
+            }
+            conn.execute_batch(
+                "INSERT INTO shelves (id, name, created_at, position)
+                     VALUES (1, 'Fiction', 1, 2), (2, 'Fiction/Fantasy', 1, NULL);
+                 INSERT INTO shelf_books (shelf_id, hash) VALUES (1, 'h1'), (2, 'h2');
+                 INSERT INTO settings (key, value) VALUES ('library_id', 'the-same-id');",
+            )
+            .unwrap();
+        }
+        let path = dir.path().join("readmax.db");
+        std::fs::copy(&made, &path).unwrap();
+
+        let store = Store::open(&path).unwrap();
+        let books = store.all_books().unwrap();
+        assert_eq!(books.len(), 10);
+        for b in &books {
+            assert_eq!(b.read_mark, None);
+            assert_eq!((b.copies, b.progress), (1, Some(0.5)));
+            assert_eq!(b.last_opened.to_string(), b.hash[1..]);
+            let place = store.position(&b.hash).unwrap().unwrap();
+            assert_eq!(place.updated_at, b.last_opened);
+        }
+        let state = store.library_state().unwrap();
+        assert_eq!(state.library, "the-same-id");
+        let groups: Vec<_> = state
+            .groups
+            .iter()
+            .map(|g| (&*g.name, g.position))
+            .collect();
+        assert_eq!(groups, [("Fiction", Some(2)), ("Fiction/Fantasy", None)]);
+        let members: Vec<_> = state
+            .members
+            .iter()
+            .map(|m| (&*m.group, &*m.hash))
+            .collect();
+        assert_eq!(members, [("Fiction", "h1"), ("Fiction/Fantasy", "h2")]);
+        assert_eq!((state.tags.len(), state.titles.len()), (10, 10));
+        assert!(state.read_marks.is_empty());
+        assert!(dir.path().join("readmax.db.v13.bak").exists());
     }
 
     #[test]
