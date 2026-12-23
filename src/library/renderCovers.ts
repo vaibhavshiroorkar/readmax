@@ -1,5 +1,6 @@
 import { readBook, toFile, type BookEntry } from "./books";
 import { coversToRender, markNoCover, saveCover } from "./library";
+import { pdfLock } from "../reader/engine/pdfSupport";
 import { logFailure } from "../util/log";
 
 async function imageThumbnail(image: Blob): Promise<Blob | null> {
@@ -66,7 +67,8 @@ async function drawEach(
 ) {
   for (const hash of hashes) {
     const entry = books.get(hash);
-    if (!entry) continue;
+    // Left unmarked, so an update of the WebView draws it.
+    if (!entry || pdfLock(entry.format)) continue;
     try {
       const book = await makeBook(toFile(entry, await readBook(hash, false)));
       try {

@@ -17,6 +17,7 @@ import type { FoliateView } from "../engine/foliate";
 import { kindleLock } from "../engine/kindle";
 import { toInitTarget, type InitTarget, type Locator } from "../engine/locator";
 import { formatAuthors, fromLanguageMap, realTitle } from "../engine/metadata";
+import { pdfLock } from "../engine/pdfSupport";
 import { loadUserFonts, type FontFile } from "../settings/userFonts";
 
 /** Another device moved this book a long way since this one last read it. */
@@ -80,7 +81,7 @@ export function useBookFile(entry: BookEntry) {
     Promise.all([openBytes(entry), syncedPosition(entry.hash)])
       .then(([bytes, [position, jump]]) => {
         if (cancelled) return;
-        const locked = kindleLock(bytes);
+        const locked = pdfLock(entry.format) ?? kindleLock(bytes);
         if (locked) throw new Error(locked);
         setLoad({
           kind: "ready",

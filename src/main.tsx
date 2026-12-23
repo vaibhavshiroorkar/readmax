@@ -3,6 +3,9 @@ import ReactDOM from "react-dom/client";
 import { setEinkScreen } from "./reader/engine/eink";
 import { loadSettings } from "./reader/settings/settings";
 import { initLook } from "./ui/look";
+import { addGroupBy } from "./util/groupBy";
+
+addGroupBy(Object, Map);
 
 // Before the first paint, so an e-ink screen never shows the opening motion.
 setEinkScreen(loadSettings().eink);

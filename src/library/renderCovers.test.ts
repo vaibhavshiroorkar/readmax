@@ -20,12 +20,37 @@ vi.mock("foliate-js/view.js", () => ({
 }));
 
 const { renderCovers } = await import("./renderCovers");
+const { markNoCover } = await import("./library");
+const map = Map.prototype as { getOrInsertComputed?: unknown };
 const entry = (hash: string) =>
   [hash, { hash, format: "pdf" }] as [string, never];
 
 describe("renderCovers", () => {
   beforeEach(() => {
     saved.length = 0;
+    // The newest thing PDF.js needs; Node may not have it.
+    map.getOrInsertComputed ??= () => undefined;
+  });
+
+  // On such a WebView PDF.js can hang, which stopped every cover after it.
+  // The PDF is not marked either, so an update of the WebView draws it.
+  it("leaves PDFs for later on a WebView too old for them", async () => {
+    delete map.getOrInsertComputed;
+    const books = new Map([
+      entry("a"),
+      ["b", { hash: "b", format: "mobi" }] as [string, never],
+    ]);
+    vi.stubGlobal("URL", { createObjectURL: () => "", revokeObjectURL() {} });
+    vi.stubGlobal(
+      "Image",
+      class {
+        decode = async () => {};
+      },
+    );
+    await renderCovers(books, vi.fn());
+    vi.unstubAllGlobals();
+    expect(saved).toEqual([]);
+    expect(vi.mocked(markNoCover).mock.calls).toEqual([["b"]]);
   });
 
   // Each notice reloads the whole library and redraws the grid, so a pass

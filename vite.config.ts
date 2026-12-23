@@ -55,7 +55,12 @@ const webAliases = (web: boolean): Record<string, string> =>
 export default defineConfig(({ command, mode }) => ({
   plugins: [react(), foliatePatches(), webPolicy()],
   base: mode === "web" ? "/app/" : "/",
-  build: mode === "web" ? { outDir: "dist-web" } : undefined,
+  build: {
+    ...(mode === "web" ? { outDir: "dist-web" } : {}),
+    // Vite's own list with Chrome lowered from 111 to 103, the oldest WebView
+    // public/old-webview.js lets through.
+    target: ["chrome103", "edge111", "firefox114", "safari16.4", "ios16.4"],
+  },
 
   define: {
     __WEB__: JSON.stringify(mode === "web"),
