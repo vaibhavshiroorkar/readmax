@@ -6,6 +6,11 @@ import { settingsChanged } from "../../sync/signals";
 
 export type Flow = "paginated" | "scrolled";
 export type ThemeName = "light" | "sepia" | "dark" | "black" | "contrast";
+export type LightTheme = "light" | "sepia" | "contrast";
+export type DarkTheme = "dark" | "black";
+/** One theme for the system's light mode and one for its dark mode. A type,
+ *  not an interface, so that sync can carry it as JSON. */
+export type SystemTheme = { on: boolean; light: LightTheme; dark: DarkTheme };
 export type BuiltInFont =
   "garamond" | "literata" | "publisher" | "serif" | "sans";
 /** A built-in font, or a family the user added, as "user:Bookerly". */
@@ -36,9 +41,15 @@ export type FontWeight = 400 | 500 | 600;
  *  hand. off: a tap anywhere shows or hides the bars. */
 export type TapZones = "sides" | "forward" | "off";
 
+/** auto: as the phone turns. */
+export type Orientation = "auto" | "portrait" | "landscape";
+
 export interface ReaderSettings {
   flow: Flow;
   theme: ThemeName;
+  /** Null until the user first asks for it. Sync leaves null out: an update
+   *  must not send "off" over a choice made on another device. */
+  systemTheme: SystemTheme | null;
   font: FontChoice;
   /** Percent of the book's own size. */
   fontSize: number;
@@ -68,6 +79,8 @@ export interface ReaderSettings {
   tapZones: TapZones;
   /** Android: the screen stays on while a book is open. */
   keepAwake: boolean;
+  /** Android: how the screen is held while a book is open. */
+  orientation: Orientation;
   /** What the line under the page shows while the bars are hidden. */
   statusChapter: boolean;
   statusTimeLeft: boolean;
@@ -78,6 +91,7 @@ export interface ReaderSettings {
 export const DEFAULT_SETTINGS: ReaderSettings = {
   flow: "paginated",
   theme: "light",
+  systemTheme: null,
   font: "garamond",
   fontSize: 100,
   lineHeight: 1.5,
@@ -97,6 +111,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   animate: true,
   tapZones: "sides",
   keepAwake: true,
+  orientation: "auto",
   statusChapter: true,
   statusTimeLeft: true,
   statusProgress: true,
@@ -124,11 +139,14 @@ export const RANGES: Record<NumericKey, [number, number, number]> = {
 const CHOICES = {
   flow: ["paginated", "scrolled"],
   theme: ["light", "sepia", "dark", "black", "contrast"],
+  lightTheme: ["light", "sepia", "contrast"],
+  darkTheme: ["dark", "black"],
   font: ["garamond", "literata", "publisher", "serif", "sans"],
   pageFit: ["fit-page", "fit-width"],
   indent: ["book", "none", "indent"],
   paragraphSpacing: ["book", "none", "small", "large"],
   tapZones: ["sides", "forward", "off"],
+  orientation: ["auto", "portrait", "landscape"],
 } as const;
 
 const FONT_WEIGHTS: readonly FontWeight[] = [400, 500, 600];
@@ -156,6 +174,16 @@ function clampNumber(value: unknown, key: NumericKey): number {
     : DEFAULT_SETTINGS[key];
 }
 
+function parseSystemTheme(value: unknown): SystemTheme | null {
+  if (typeof value !== "object" || value === null) return null;
+  const v = value as Record<string, unknown>;
+  return {
+    on: bool(v.on, false),
+    light: pick(v.light, CHOICES.lightTheme, "light"),
+    dark: pick(v.dark, CHOICES.darkTheme, "dark"),
+  };
+}
+
 /** Turns stored data into valid settings. Bad or missing fields get defaults. */
 export function parseSettings(raw: unknown): ReaderSettings {
   const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<
@@ -167,6 +195,7 @@ export function parseSettings(raw: unknown): ReaderSettings {
   return {
     flow: pick(r.flow, CHOICES.flow, d.flow),
     theme: pick(r.theme, CHOICES.theme, d.theme),
+    systemTheme: parseSystemTheme(r.systemTheme),
     font: parseFont(r.font),
     fontSize: clampNumber(r.fontSize, "fontSize"),
     lineHeight: clampNumber(r.lineHeight, "lineHeight"),
@@ -195,6 +224,7 @@ export function parseSettings(raw: unknown): ReaderSettings {
     animate: bool(r.animate, d.animate),
     tapZones: pick(r.tapZones, CHOICES.tapZones, d.tapZones),
     keepAwake: bool(r.keepAwake, d.keepAwake),
+    orientation: pick(r.orientation, CHOICES.orientation, d.orientation),
     statusChapter: bool(r.statusChapter, d.statusChapter),
     statusTimeLeft: bool(r.statusTimeLeft, d.statusTimeLeft),
     statusProgress: bool(r.statusProgress, d.statusProgress),

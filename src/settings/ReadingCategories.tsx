@@ -4,6 +4,7 @@
 import {
   Choices,
   FlowControls,
+  OrientationControls,
   PageFitControls,
   ThemeControls,
   VolumeKeyControls,
@@ -15,9 +16,10 @@ import {
   userFamily,
   type ReaderSettings,
 } from "../reader/settings/settings";
+import { themeNow } from "../reader/settings/systemTheme";
 import { THEMES } from "../reader/settings/themes";
 import { cssFamily, type FontFile } from "../reader/settings/userFonts";
-import { LOOKS, setLook, useLook, type Look } from "../ui/look";
+import { LOOKS, setLook, useLook, useSystemDark, type Look } from "../ui/look";
 import { isAndroid } from "../ui/platform";
 import { More, Section } from "./Section";
 
@@ -158,7 +160,7 @@ function TextPreview({
   settings: ReaderSettings;
   userFonts: readonly FontFile[];
 }) {
-  const theme = THEMES[s.theme];
+  const theme = THEMES[themeNow(s, useSystemDark())];
   const family = userFamily(s.font);
   const fontFamily =
     family !== null && userFonts.some((f) => f.family === family)
@@ -286,6 +288,7 @@ export function PagesCategory(controls: ControlProps) {
             setting="keepAwake"
             label="Keep the screen on while reading"
           />
+          <OrientationControls {...controls} />
         </Section>
       )}
     </>

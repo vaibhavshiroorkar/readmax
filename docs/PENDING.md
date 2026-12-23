@@ -420,3 +420,10 @@ The user: "even if we logout, whatever was saved remains, so we can log in with 
 - [x] Updating from 0.5.5: checked in the browser with 0.5.5's own page code signing in first, then this version on the same storage. Still signed in, no question, books and deletes sync both ways.
 - [ ] Known limit: the app killed within about a second of a sign-out or a join on Android forgets it, and is as it was before. On Windows a power cut in that moment could keep the new account but lose the choice (assumed, from how the page's storage is written; not tested).
 - [ ] Not checkable here: a real sign-in with two Google accounts.
+
+## Requested 2026-12-23: feature gaps R6 and R10
+
+- [x] **Book theme like the system (R6).** Theme offers One theme or Like the system, with one theme for light mode and one for dark mode. It is a separate synced setting (`systemTheme`), so `theme` keeps a name that older versions know, and nothing is sent until someone chooses it.
+- [x] **Orientation lock on Android (R10).** Follow phone, Portrait or Landscape, in the Layout sheet and Settings > Pages. Per device. Android 16 and later ignore an app's orientation on tablets (screens 600 dp and wider), so there the choice does nothing (assumed from Android's rules, not tried).
+- Checked in the browser at phone and PC width, light and dark: the theme switches in an open book, e-ink on and off keeps it, and the place holds over five turns of the screen in pages and in scroll.
+- [ ] Check both on the emulator.

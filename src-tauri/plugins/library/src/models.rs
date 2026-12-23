@@ -40,6 +40,16 @@ pub struct ReaderModeArgs {
     pub keep_awake: bool,
     /// Volume keys turn pages; the plugin sends a `volumeKey` event.
     pub volume_keys: bool,
+    pub orientation: Orientation,
+}
+
+/// How the screen is held. `Auto` follows the phone.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Orientation {
+    Auto,
+    Portrait,
+    Landscape,
 }
 
 /// `interactive`: show Google's screens when consent is needed.

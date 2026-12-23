@@ -2,6 +2,7 @@ package com.readmax.library
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Environment
 import android.os.SystemClock
@@ -139,6 +140,7 @@ class BarsArgs {
 class ReaderModeArgs {
     var keepAwake: Boolean = false
     var volumeKeys: Boolean = false
+    lateinit var orientation: String
 }
 
 @InvokeArg
@@ -421,11 +423,19 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun setReaderMode(invoke: Invoke) {
         val args = invoke.parseArgs(ReaderModeArgs::class.java)
+        val orientation = when (args.orientation) {
+            "auto" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            "portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            // Either side up, for whichever hand holds the phone.
+            "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else -> return invoke.reject("Unknown orientation: ${args.orientation}")
+        }
         activity.runOnUiThread {
             val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
             if (args.keepAwake) activity.window.addFlags(flag)
             else activity.window.clearFlags(flag)
             volumeKeyTarget = if (args.volumeKeys) this else null
+            activity.requestedOrientation = orientation
             invoke.resolve()
         }
     }

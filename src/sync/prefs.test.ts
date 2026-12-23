@@ -5,6 +5,7 @@ import { addSite, loadSites, renameSite } from "../internet/sites";
 import { loadKept, saveKept } from "../library/kept";
 import { loadSettings, saveSettings } from "../reader/settings/settings";
 import { applyPrefs, isPrefKey, prefsSnapshot } from "./prefs";
+import { stamp } from "./registers";
 
 beforeEach(() => localStorage.clear());
 
@@ -143,5 +144,41 @@ describe("the progress label setting", () => {
       remove: [],
     });
     expect(localStorage.getItem("readmax.showProgress")).toBe("off");
+  });
+});
+
+describe("the book theme that follows the system", () => {
+  const picks = { on: true, light: "sepia", dark: "black" } as const;
+  const KEY = "reader.systemTheme";
+
+  it("leaves reader.theme a name that older versions know", () => {
+    saveSettings({ ...loadSettings(), theme: "sepia", systemTheme: picks });
+    const snap = prefsSnapshot(localStorage);
+    expect(snap["reader.theme"]).toBe("sepia");
+    expect(snap[KEY]).toEqual(picks);
+  });
+
+  // The other device chose it while this one ran an older Readmax, which
+  // kept the register but could not hold the value.
+  it("is not switched off by a device that has just been updated", () => {
+    const prev = { [KEY]: { v: picks, at: 5 } };
+    const snap = prefsSnapshot(localStorage);
+    // What it held before the update: everything but the new key.
+    const seen = { ...snap };
+    delete seen[KEY];
+    expect(stamp(prev, seen, snap, 9, () => true)[KEY]).toEqual(prev[KEY]);
+  });
+
+  it("goes back to one theme when another device resets its settings", () => {
+    saveSettings({ ...loadSettings(), theme: "dark", systemTheme: picks });
+    applyPrefs(localStorage, { set: {}, remove: [KEY] });
+    expect(loadSettings()).toMatchObject({ theme: "dark", systemTheme: null });
+  });
+
+  it("does not carry the screen's orientation", () => {
+    saveSettings({ ...loadSettings(), orientation: "landscape" });
+    expect(prefsSnapshot(localStorage)).not.toHaveProperty(
+      "reader.orientation",
+    );
   });
 });

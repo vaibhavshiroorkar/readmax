@@ -25,6 +25,7 @@ type Store = Pick<Storage, "getItem" | "setItem">;
 /** Reader settings that are a matter of taste, so they sync. */
 export const TASTE = [
   "theme",
+  "systemTheme",
   "font",
   "fontWeight",
   "lineHeight",
@@ -69,7 +70,10 @@ function readOrders(store: Store): Record<string, string[]> {
 export function prefsSnapshot(store: Storage): Snapshot {
   const snap: Snapshot = {};
   const reader = loadSettings(store);
-  for (const key of TASTE) snap[READER + key] = reader[key];
+  for (const key of TASTE) {
+    const value = reader[key];
+    if (value !== null) snap[READER + key] = value;
+  }
   for (const [key, storageKey] of Object.entries(STRINGS)) {
     const value = store.getItem(storageKey);
     if (value !== null) snap[key] = value;
@@ -141,6 +145,9 @@ export function applyPrefs(store: Storage, c: Changes): string[] {
     const patch: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(c.set))
       if (k.startsWith(READER)) patch[k.slice(READER.length)] = v;
+    // Back to the default: the other device reset its settings.
+    for (const k of c.remove)
+      if (k.startsWith(READER)) patch[k.slice(READER.length)] = undefined;
     // parseSettings drops a value this version does not allow.
     saveSettings(parseSettings({ ...loadSettings(store), ...patch }), store);
   }

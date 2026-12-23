@@ -23,10 +23,12 @@ import {
   tapZone,
 } from "../engine/taps";
 import { loadSettings, saveSettings } from "../settings/settings";
+import { themeNow } from "../settings/systemTheme";
 import { THEMES } from "../settings/themes";
 import { textToSearch, wordToDefine } from "../text/selection";
 import { reducedMotion, usePresence } from "../../ui/presence";
 import { useReaderMode } from "../../ui/readerMode";
+import { useSystemDark } from "../../ui/look";
 import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
 import { ReaderBars, type Panel } from "./ReaderBars";
@@ -69,6 +71,7 @@ export function ReaderScreen({
       }),
     [],
   );
+  const themeName = themeNow(settings, useSystemDark());
   const [view, setView] = useState<FoliateView | null>(null);
   const [userFonts, setUserFonts] = useUserFonts();
 
@@ -129,11 +132,11 @@ export function ReaderScreen({
     saveSettings(settings);
     // First: applySettings asks whether motion is on.
     setEinkScreen(settings.eink);
-    if (view) applySettings(view, settings, userFonts);
-  }, [view, settings, userFonts]);
+    if (view) applySettings(view, { ...settings, theme: themeName }, userFonts);
+  }, [view, settings, themeName, userFonts]);
 
   function handleOpen(opened: FoliateView) {
-    applySettings(opened, settings, userFonts);
+    applySettings(opened, { ...settings, theme: themeName }, userFonts);
     setView(opened);
     swipe.current?.destroy();
     swipe.current = opened.isFixedLayout
@@ -298,7 +301,7 @@ export function ReaderScreen({
     swipe.current?.listen(doc);
   }
 
-  const theme = THEMES[settings.theme];
+  const theme = THEMES[themeName];
   // With the bars shown, the system bars sit next to them, not the page.
   useSystemBars(chrome ? theme.panel : theme.bg, !theme.dark, !leaving);
   const style = themeStyle(theme);

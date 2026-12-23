@@ -9,8 +9,9 @@ import { ThemeControls } from "./ReaderSheets";
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** Renders the controls, clicks the e-ink button `label`, returns the result. */
-function toggleEink(start: ReaderSettings, label: "On" | "Off") {
+/** Renders the controls, clicks the button `label` (inside the
+ *  group named `group`, if given), returns the result. */
+function click(start: ReaderSettings, label: string, group?: string) {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -20,8 +21,9 @@ function toggleEink(start: ReaderSettings, label: "On" | "Off") {
       <ThemeControls settings={start} onChange={(s) => (changed = s)} />,
     ),
   );
-  const button = [...host.querySelectorAll(".seg button")].find(
-    (b) => b.textContent === label,
+  const inside = group ? `[aria-label="${group}"] button` : "button";
+  const button = [...host.querySelectorAll(inside)].find(
+    (b) => b.textContent?.replace("Aa", "") === label,
   ) as HTMLButtonElement;
   act(() => button.click());
   act(() => root.unmount());
@@ -38,11 +40,48 @@ describe("E-ink screen toggle", () => {
   };
 
   it("turns e-ink on and changes nothing else", () => {
-    expect(toggleEink(mine, "On")).toEqual({ ...mine, eink: true });
+    expect(click(mine, "On")).toEqual({ ...mine, eink: true });
   });
 
   it("turns e-ink off back to exactly what was there", () => {
-    const on = toggleEink(mine, "On");
-    expect(toggleEink(on, "Off")).toEqual(mine);
+    const on = click(mine, "On");
+    expect(click(on, "Off")).toEqual(mine);
+  });
+
+  it("keeps the themes that follow the system, on and off", () => {
+    const following: ReaderSettings = {
+      ...mine,
+      systemTheme: { on: true, light: "sepia", dark: "black" },
+    };
+    const on = click(following, "On");
+    expect(on).toEqual({ ...following, eink: true });
+    expect(click(on, "Off")).toEqual(following);
+  });
+});
+
+describe("Like the system", () => {
+  const following: ReaderSettings = {
+    ...DEFAULT_SETTINGS,
+    theme: "dark",
+    systemTheme: { on: true, light: "light", dark: "dark" },
+  };
+
+  it("starts following from the present theme", () => {
+    const next = click(
+      { ...DEFAULT_SETTINGS, theme: "dark" },
+      "Like the system",
+    );
+    expect(next).toEqual(following);
+  });
+
+  it("picks a theme for each side without touching the one theme", () => {
+    expect(click(following, "Sepia", "Light mode")).toEqual({
+      ...following,
+      systemTheme: { on: true, light: "sepia", dark: "dark" },
+    });
+    expect(click(following, "Black", "Dark mode")).toEqual({
+      ...following,
+      systemTheme: { on: true, light: "light", dark: "black" },
+    });
   });
 });

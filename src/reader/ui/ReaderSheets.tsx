@@ -4,17 +4,22 @@ import { REFRESH_CHOICES } from "../engine/eink";
 import { Sheet } from "../../ui/Sheet";
 import { isAndroid } from "../../ui/platform";
 import type { ReaderSettings, ThemeName } from "../settings/settings";
+import { followSystem } from "../settings/systemTheme";
 import { THEMES } from "../settings/themes";
 
 export type Change = (settings: ReaderSettings) => void;
 
-const THEME_LABELS: [ThemeName, string][] = [
+const CONTRAST = ["contrast", "Contrast"] as const;
+const LIGHT_SEPIA = [
   ["light", "Light"],
   ["sepia", "Sepia"],
+] as const;
+const LIGHT_LABELS = [...LIGHT_SEPIA, CONTRAST] as const;
+const DARK_LABELS = [
   ["dark", "Dark"],
   ["black", "Black"],
-  ["contrast", "Contrast"],
-];
+] as const;
+const THEME_LABELS = [...LIGHT_SEPIA, ...DARK_LABELS, CONTRAST] as const;
 
 export interface ControlProps {
   settings: ReaderSettings;
@@ -33,27 +38,95 @@ export function ThemeSheet({
   );
 }
 
-/** Colour theme and e-ink: the Theme sheet's body. */
-export function ThemeControls({ settings, onChange }: ControlProps) {
+function Swatches<T extends ThemeName>({
+  label,
+  themes,
+  chosen,
+  onChoose,
+}: {
+  label: string;
+  themes: readonly (readonly [T, string])[];
+  chosen: T;
+  onChoose: (theme: T) => void;
+}) {
+  return (
+    <div className="swatches" role="group" aria-label={label}>
+      {themes.map(([name, text]) => (
+        <button
+          key={name}
+          className="swatch"
+          aria-pressed={chosen === name}
+          onClick={() => onChoose(name)}
+        >
+          <span style={{ background: THEMES[name].bg, color: THEMES[name].fg }}>
+            Aa
+          </span>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One theme, or one for each mode of the system. */
+function ThemeChoice({ settings, onChange }: ControlProps) {
+  const picks = settings.systemTheme;
   return (
     <>
-      <div className="swatches">
-        {THEME_LABELS.map(([name, label]) => (
+      <div className="seg">
+        {(
+          [
+            [false, "One theme"],
+            [true, "Like the system"],
+          ] as const
+        ).map(([on, label]) => (
           <button
-            key={name}
-            className="swatch"
-            aria-pressed={settings.theme === name}
-            onClick={() => onChange({ ...settings, theme: name })}
+            key={label}
+            aria-pressed={!!picks?.on === on}
+            onClick={() => onChange(followSystem(settings, on))}
           >
-            <span
-              style={{ background: THEMES[name].bg, color: THEMES[name].fg }}
-            >
-              Aa
-            </span>
             {label}
           </button>
         ))}
       </div>
+      {picks?.on ? (
+        <>
+          <p className="sheet-label">Light mode</p>
+          <Swatches
+            label="Light mode"
+            themes={LIGHT_LABELS}
+            chosen={picks.light}
+            onChoose={(light) =>
+              onChange({ ...settings, systemTheme: { ...picks, light } })
+            }
+          />
+          <p className="sheet-label">Dark mode</p>
+          <Swatches
+            label="Dark mode"
+            themes={DARK_LABELS}
+            chosen={picks.dark}
+            onChoose={(dark) =>
+              onChange({ ...settings, systemTheme: { ...picks, dark } })
+            }
+          />
+        </>
+      ) : (
+        <Swatches
+          label="Theme"
+          themes={THEME_LABELS}
+          chosen={settings.theme}
+          onChoose={(theme) => onChange({ ...settings, theme })}
+        />
+      )}
+    </>
+  );
+}
+
+/** Colour theme and e-ink: the Theme sheet's body. */
+export function ThemeControls({ settings, onChange }: ControlProps) {
+  return (
+    <>
+      <ThemeChoice settings={settings} onChange={onChange} />
       <p className="sheet-label">E-ink screen</p>
       <div className="seg">
         {(
@@ -116,6 +189,7 @@ export function LayoutSheet({
         <FlowControls settings={settings} onChange={onChange} />
       )}
       <VolumeKeyControls settings={settings} onChange={onChange} />
+      <OrientationControls settings={settings} onChange={onChange} />
     </Sheet>
   );
 }
@@ -185,6 +259,25 @@ export function VolumeKeyControls(props: ControlProps) {
         options={[
           [true, "Turn pages"],
           [false, "Change volume"],
+        ]}
+      />
+    </>
+  );
+}
+
+/** Android only; renders nothing elsewhere. */
+export function OrientationControls(props: ControlProps) {
+  if (!isAndroid) return null;
+  return (
+    <>
+      <p className="sheet-label">Orientation while reading</p>
+      <Choices
+        {...props}
+        setting="orientation"
+        options={[
+          ["auto", "Follow phone"],
+          ["portrait", "Portrait"],
+          ["landscape", "Landscape"],
         ]}
       />
     </>

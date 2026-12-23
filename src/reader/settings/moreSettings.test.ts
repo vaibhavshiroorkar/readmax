@@ -8,6 +8,14 @@ const css = (patch: Partial<typeof DEFAULT_SETTINGS>) =>
   bookCss({ ...DEFAULT_SETTINGS, ...patch }, "http://app");
 
 describe("new reader settings", () => {
+  it("follow the phone until an orientation is picked", () => {
+    expect(parseSettings({}).orientation).toBe("auto");
+    expect(parseSettings({ orientation: "landscape" }).orientation).toBe(
+      "landscape",
+    );
+    expect(parseSettings({ orientation: "upside" }).orientation).toBe("auto");
+  });
+
   it("default to leaving the book's own paragraphs alone", () => {
     const s = parseSettings({});
     expect(s.indent).toBe("book");

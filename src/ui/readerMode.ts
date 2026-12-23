@@ -1,14 +1,24 @@
 import { addPluginListener, invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef } from "react";
+import type { ReaderSettings } from "../reader/settings/settings";
 import { logFailure } from "../util/log";
 import { isAndroid } from "./platform";
 
+type Mode = Pick<ReaderSettings, "keepAwake" | "volumeKeys" | "orientation">;
+
+const RELEASED: Mode = {
+  keepAwake: false,
+  volumeKeys: false,
+  orientation: "auto",
+};
+
 /** While a book is open on Android: keep the screen on when `keepAwake`
- *  is set, and take the volume keys to turn pages when `volumeKeys` is.
- *  Leaving the book gives both back. Does nothing on a PC. */
+ *  is set, take the volume keys to turn pages when `volumeKeys` is, and hold
+ *  the screen's orientation. Leaving the book gives all of it back. Does
+ *  nothing on a PC. */
 export function useReaderMode(
   open: boolean,
-  { keepAwake, volumeKeys }: { keepAwake: boolean; volumeKeys: boolean },
+  { keepAwake, volumeKeys, orientation }: Mode,
   onVolumeKey: (next: boolean) => void,
 ) {
   const latest = useRef(onVolumeKey);
@@ -18,9 +28,18 @@ export function useReaderMode(
 
   useEffect(() => {
     if (!isAndroid) return;
-    const takeKeys = open && volumeKeys;
-    setMode(open && keepAwake, takeKeys);
-    if (!takeKeys) return () => setMode(false, false);
+    setMode(open ? { keepAwake, volumeKeys, orientation } : RELEASED);
+  }, [open, keepAwake, volumeKeys, orientation]);
+
+  // Apart from the effect above: releasing between two settings would turn
+  // the screen back and forth.
+  useEffect(() => {
+    if (!isAndroid) return;
+    return () => setMode(RELEASED);
+  }, []);
+
+  useEffect(() => {
+    if (!isAndroid || !open || !volumeKeys) return;
     const listener = addPluginListener<{ next: boolean }>(
       "library",
       "volumeKey",
@@ -30,18 +49,17 @@ export function useReaderMode(
       return null;
     });
     return () => {
-      setMode(false, false);
       void listener.then((l) =>
         l
           ?.unregister()
           .catch((e: unknown) => logFailure("VOLUME_KEYS_OFF_FAILED", e)),
       );
     };
-  }, [open, keepAwake, volumeKeys]);
+  }, [open, volumeKeys]);
 }
 
-function setMode(keepAwake: boolean, volumeKeys: boolean) {
-  invoke("plugin:library|set_reader_mode", {
-    args: { keepAwake, volumeKeys },
-  }).catch((e: unknown) => logFailure("READER_MODE_FAILED", e));
+function setMode(args: Mode) {
+  invoke("plugin:library|set_reader_mode", { args }).catch((e: unknown) =>
+    logFailure("READER_MODE_FAILED", e),
+  );
 }
