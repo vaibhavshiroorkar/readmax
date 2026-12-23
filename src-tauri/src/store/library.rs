@@ -57,12 +57,11 @@ impl Store {
     }
 
     /// Forgets the folder and its files. Books that then have no file and no
-    /// user data (position, shelf, tag) go too.
-    pub fn remove_folder(&self, id: i64) -> rusqlite::Result<()> {
+    /// user data (position, shelf, tag) go too; returns their hashes.
+    pub fn remove_folder(&self, id: i64) -> rusqlite::Result<Vec<String>> {
         self.conn
             .execute("DELETE FROM folders WHERE id = ?1", [id])?;
-        self.prune_orphans()?;
-        Ok(())
+        self.prune_orphans()
     }
 
     pub fn set_folder_scanned(&self, id: i64, now: i64) -> rusqlite::Result<()> {
@@ -325,17 +324,19 @@ impl Store {
         Ok(())
     }
 
-    /// Deletes books with no file and no user data. Returns how many.
-    pub fn prune_orphans(&self) -> rusqlite::Result<usize> {
-        self.conn.execute(
+    /// Deletes books with no file and no user data. Returns their hashes, for
+    /// the caller to delete their cached covers.
+    pub fn prune_orphans(&self) -> rusqlite::Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
             "DELETE FROM books WHERE
                 NOT EXISTS (SELECT 1 FROM files WHERE files.hash = books.hash)
                 AND NOT EXISTS (SELECT 1 FROM positions WHERE positions.hash = books.hash)
                 AND NOT EXISTS (SELECT 1 FROM shelf_books WHERE shelf_books.hash = books.hash)
                 AND NOT EXISTS (SELECT 1 FROM book_tags WHERE book_tags.hash = books.hash)
-                AND custom_cover_version IS NULL",
-            [],
-        )
+                AND custom_cover_version IS NULL
+             RETURNING hash",
+        )?;
+        stmt.query_map([], |row| row.get(0))?.collect()
     }
 
     /// Keep watched folders from bringing back a book the user deleted.
@@ -502,7 +503,7 @@ mod tests {
             fraction: 0.1,
         };
         s.save_position("read", &page, 2).unwrap();
-        s.remove_folder(f).unwrap();
+        assert_eq!(s.remove_folder(f).unwrap(), ["unread"]);
         let left: Vec<_> = s.all_books().unwrap().into_iter().map(|b| b.hash).collect();
         assert_eq!(left, ["read"]);
         assert_eq!(s.book("read").unwrap().unwrap().copies, 0);

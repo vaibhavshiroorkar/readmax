@@ -621,6 +621,26 @@ The user asked for duplicates to be prevented "using a stricter check rather tha
 - **Files outside the library folders are not copies.** An original in Downloads next to its copy in the main folder used to count as a duplicate.
 - **Runner-up:** a full hash for every book. It reads the whole library again on the first scan, for the same answer.
 
+## 2026-12-23: how old a WebView can be
+
+Reading needs Chrome 103; a PDF needs 145. `public/old-webview.js` shows a message below 103, and `src/reader/engine/pdfSupport.ts` one for PDFs.
+
+- **What sets 103:** unpacking an EPUB with `DecompressionStream("deflate-raw")`. Next below it come `findLastIndex` (97, foliate-js's page view) and the syntax `??=` (85, all of the app: older engines cannot parse it, which is the blank page). `Object.groupBy` (117) was the old limit for EPUBs; `src/util/groupBy.ts` adds it.
+- **What sets 145:** PDF.js 5.5 calls `Map.getOrInsertComputed`, in the page and in its worker. From 119 to 127 a PDF never opened and said nothing.
+- **How it was found:** the built web version ran in Chromium with every feature newer than version N removed, for N from 96 to 145, and opened the sample EPUB, CBZ and PDF. This shows missing JavaScript, not differences in layout.
+- **The check asks for the feature, not the version number.** WebViews only gain features, so the newest one needed stands for the rest. The script is plain ES5 and outside the bundle, since an old engine cannot parse the bundle.
+- **Runner-up:** our own inflate, to reach 97. Refused: more code for few devices, and the e-ink devices on WebView 83 to 86 stay out either way.
+- **Would change it:** a new PDF.js or foliate-js in `vendor/`. Check both limits again then.
+
+## 2026-12-23: books in Drive are found by their mark, not by folder
+
+Book sync lists every file Readmax made in the account and takes those with a `hash` in `appProperties`. Before, it listed the Readmax folders, so a book the user moved elsewhere looked missing and uploaded again.
+
+- **A copy outside the Readmax folder is never put in the trash,** also when the book is deleted in Readmax or has two copies there. The user put it there. Copies moved out long ago become visible with this change, and the old rules would have trashed them at once.
+- **Trashed with a folder means missing, not deleted.** Drive marks such a file `trashed` but not `explicitlyTrashed`. Only a copy trashed by itself can count as a delete, as before.
+- **Cost:** deleting a book in Readmax leaves a moved-out copy in Drive.
+- **Assumed:** Drive names a file's folder in `parents` when Readmax made that folder. If it did not, the copy would count as outside and Readmax would trash nothing.
+
 ## 2026-12-23: a test build on Windows shares nothing with the installed app
 
 - **The bug:** Credential Manager had one fixed entry, `google-refresh-token.com.readmax.app`, so every Windows build used the user's real sign-in and synced with their real Drive.

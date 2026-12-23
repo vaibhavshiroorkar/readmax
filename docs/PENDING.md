@@ -29,7 +29,7 @@ Research still open for M4:
 - [ ] **Moon+ gap list.** The user's feature-by-feature comparison with Moon+ Reader: which Moon+ features they use daily. Ranked, it orders the work after the phone UI pass.
 - [x] Research: platform design. Done 2026-12-21: keep one shared look, plus Fluent overlay scrollbars on Windows, each platform's focus ring, and a check that Android's predictive Back runs. No Material or Fluent skin. See [the note](superpowers/specs/2026-12-21-platform-look.md).
 - [x] Research: e-ink devices. Done 2026-12-21: buy a Boox Go 7 (B&W, about $270) first, waiting on your OK. Keep the black flash; add the Onyx SDK only if the flash falls short. See [the note](superpowers/specs/2026-12-21-eink-devices.md).
-- [ ] Show a clear "WebView too old" message instead of a blank page. Some e-ink devices are stuck on WebView 83 to 86 (e-ink note above).
+- [x] Show a clear "WebView too old" message instead of a blank page. Built: below WebView 103, and for PDFs below 145 (DECISIONS.md, 2026-12-23). Some e-ink devices are stuck on WebView 83 to 86 (e-ink note above).
 - [ ] **Hands-on rival testing on the emulator** (started 2026-12-12). Moon+ Reader 10.8, ReadEra 26.12.04 and Lithium 0.26 are installed from Google Play; the same four sample books sit in `Documents/TestBooks`. Done for Moon+, ReadEra, Lithium and Readest (COMPETITORS.md, the "Hands-on" sections). Still to do: KOReader, which waits for the user to allow "All files access"; and page-turn frame timing for Readest, rerun when nothing else loads the PC.
 - [x] Page-turn smoothness: on the emulator Readmax had 13 to 16% late frames over 20 swipes (two runs), Moon+ 4% (`dumpsys gfxinfo`). Cause found and fixed in the smoothness pass (Requested 2026-12-14, item 2): the page was repainted on every frame of a turn. Released in 0.4.30.
 - [x] Swipe to turn PDF and comic pages. foliate's fixed-layout view has no swipe; taps work (found in the smoothness pass, DECISIONS 2026-12-16). Built 2026-12-21 (`fxlSwipe.ts`, DECISIONS "fixed-layout swipe and the visible-text walk"). Checked on the emulator with the sample CBZ and PDF: swipes both ways, a short slow drag springs back, an up or down drag and a tap work as before, page turn animation on and off. Rechecked 2026-12-22 on 0.4.48's code: swipes, a tap and the saved place work in MOBI, AZW3, FB2, FBZ, EPUB, PDF and CBZ. Released in 0.4.49.
@@ -217,7 +217,8 @@ The user: "during setup ask for main folder or if possible create a main folder 
 - [x] **Open with Readmax.** Released in 0.4.47. A book from Telegram, Gmail, a browser download or File Explorer opens straight in Readmax. Built: Rust takes the sources itself (`src-tauri/src/books/incoming.rs`): the Windows command line and the single-instance hand-over, or Android VIEW and SEND intents caught in `LibraryPlugin.kt`; only `content://` URIs from other apps, only book names. The book opens in the reader, which offers Add to library (a copy into the main folder) when it is in no library folder. The installer adds Readmax to Open with for EPUB, PDF and CBZ without taking the default (`src-tauri/windows/open-with.nsh`).
   - Verified 2026-12-21: Rust tests (`books::incoming`; the own-provider and flag rules were broken on purpose and the tests failed) and page tests (`src/library/incoming.test.ts`, `useAddOffer.test.tsx`, which failed against the old once-only offer). Windows debug build over CDP: started with a book argument, the reader opened it; a second launch from another folder with a relative path and a `.txt` handed over to the running window (the book opened, the `.txt` left out); a missing path said `Could not open Ghost.epub.`; Add to library copied into a scratch main folder. The NSIS hook in a test install: `.epub`, `.pdf` and `.cbz` gained `Readmax.Book` under OpenWithProgids, the `.pdf` default stayed `PDF document`, and uninstall removed every entry. Emulator, debug APK as `com.readmax.openwith`: a tap in Files on a book (cold start, VIEW), a share from Files (SEND) and a second share while running (`onNewIntent`) each opened the book; Add to library copied the shared CBZ from the Downloads provider into a picked folder.
   - Not verified: Explorer's Open with menu by eye (the registry was read instead), real Telegram and Gmail (not on the emulator).
-  - [ ] Follow-up: the emulator's WebView 113 cannot open EPUBs at all (`Object.groupBy` in `vendor/foliate-js/epub.js`, Chrome 117+). Phones with an updated WebView are fine; a polyfill would cover old ones.
+  - [x] Follow-up: the emulator's WebView 113 could not open EPUBs at all (`Object.groupBy` in `vendor/foliate-js/epub.js`, Chrome 117+). Built: a polyfill (`src/util/groupBy.ts`).
+  - [ ] Suggestion: PDFs on WebView 119 to 144 fail only for want of a few small functions (`Map.getOrInsertComputed`, `Uint8Array.toHex`, `Promise.try`, `URL.parse`). Adding them in the page and in the PDF.js worker would lower the limit.
   - [ ] Follow-up: on Android a book opened from another app and not added keeps its library record; once the sender's grant ends it shows as missing.
 
 ## Requested 2026-12-21: more book formats
@@ -325,7 +326,7 @@ The user moved the Readmax folder into another Drive folder on 2026-12-21, and a
 - [x] An X on each device row, with a confirm.
 - [x] Only a copy that Google reports as trashed counts as a delete. A missing one uploads again. Tests: an empty list, a partly missing one, a trashed copy, a hidden folder.
 - [x] Sign-out no longer revokes Readmax's access; it links to Google's permissions page. Checked on the emulator with a stand-in sign-in. Unknown: whether revoking really hides the old folder from Readmax (one old report, not tested).
-- [ ] A single book moved out of the Readmax folder in Drive uploads again, which leaves two copies. Listing books by what Readmax made, not by folder, would fix it.
+- [x] A single book moved out of the Readmax folder in Drive uploaded again, which left two copies. Built: books are listed by Readmax's own mark, not by folder. Not verified: a real Drive account (tests use a fake one).
 
 ## Requested 2026-12-22: books waiting for another device
 
@@ -372,7 +373,7 @@ Released in 0.5.5.
 Findings: COMPETITORS.md ("Top 10 pains", "ReadEra deep-dive") and DECISIONS.md (2026-12-14).
 
 - [ ] Virtualize the library grid. At 10,000 books a search keystroke takes 0.5 s on the PC and 2.6 s at a quarter of its speed. Folder groups (above) shrink the top-level grid, but a group or a search can still hold thousands.
-- [ ] Delete a book's cached cover when the book is pruned.
+- [x] Delete a book's cached cover when the book is pruned. Covers left by books pruned before this stay in the cache folder.
 - [ ] Before asking ReadEra users to switch: backup and restore of library data in one file (suggestion).
   - A restore must remove `library_id` from the restored database's `settings` table, so it gets a new id (`Store::library_id`). With the old id, a group made since the backup counts as deleted, on every device.
   - A restore must also handle old book deletes. A book deleted before the backup and added again after it counts as deleted once more. If no other device lists it, its Drive copy goes to Drive's trash (checked with `planBookSync`, 2026-12-24).
@@ -392,7 +393,8 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 - [x] **Move releases into readmax** (DECISIONS.md, 2026-12-17). Pages and the Google Branding URLs switched; 0.4.36 was the bridge release; the older releases were copied into readmax and readmax-releases was deleted, all on 2026-12-17.
 - [ ] Move the release builds to GitHub-hosted runners, now free for a public repo, so a release no longer needs this PC online. Needs the Google client values and the signing keys as secrets.
 - [x] **Test builds get their own Google sign-in on Windows.** Approved by the user. Released in 0.5.7. The sign-in entry, data folder and books folder follow the app identifier; a debug build with the real identifier runs as `com.readmax.app.debug`. Verified: Rust tests (`identity`, `account::token_store`; four failed first), among them that the installed app's entry name is unchanged. Not verified: a debug build running on Windows (held back until this is released).
-- [ ] The homepage (`site/index.html`) still says sync is "on the way"; sync shipped in 0.4.32.
+- [x] The homepage (`site/index.html`) said sync was "on the way"; sync shipped in 0.4.32.
+- [ ] The privacy policy (`site/privacy.html`) says Readmax "does not put notes or settings in your Drive". Settings, groups and device names sync now, so it needs a correction.
 
 - Research before any public release: a trademark and store search for "Readmax" (US, EU, India, Google Play, Microsoft Store). Renaming late is costly.
 - Research: import from rivals. Backup formats of Moon+ (.mrpro), ReadEra and KOReader (`.sdr` sidecar folders): can Readmax import positions, highlights and shelves in one step? Possibly the strongest growth lever.

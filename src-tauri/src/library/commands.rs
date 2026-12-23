@@ -223,11 +223,16 @@ pub fn rescan_folder(id: Option<i64>, lib: State<'_, LibraryState>) -> Result<()
 }
 
 #[tauri::command]
-pub fn remove_folder(id: i64, app: AppHandle, store: State<'_, SharedStore>) -> Result<()> {
+pub fn remove_folder(
+    id: i64,
+    app: AppHandle,
+    store: State<'_, SharedStore>,
+    lib: State<'_, LibraryState>,
+) -> Result<()> {
     let path = {
         let s = lock(&store)?;
         let path = s.folder(id)?.map(|f| f.path);
-        s.remove_folder(id)?;
+        covers::remove_pruned(&lib.covers_dir, &s.remove_folder(id)?);
         path
     };
     if let Some(uri) = path.filter(|p| source::is_content(p)) {
@@ -342,8 +347,15 @@ pub fn order_groups(ids: Vec<i64>, store: State<'_, SharedStore>) -> Result<()> 
 
 /// Deletes a group, with its subgroups or moving them up a level.
 #[tauri::command]
-pub fn delete_group(path: String, subgroups: bool, store: State<'_, SharedStore>) -> Result<()> {
-    lock(&store)?.delete_group(&path, subgroups)
+pub fn delete_group(
+    path: String,
+    subgroups: bool,
+    store: State<'_, SharedStore>,
+    lib: State<'_, LibraryState>,
+) -> Result<()> {
+    let mut s = lock(&store)?;
+    covers::remove_pruned(&lib.covers_dir, &s.delete_group(&path, subgroups)?);
+    Ok(())
 }
 
 #[tauri::command]
@@ -389,18 +401,10 @@ pub fn covers_to_render(store: State<'_, SharedStore>) -> Result<Vec<String>> {
 /// A deleted book's cached and custom covers.
 pub(crate) fn remove_covers(lib: &LibraryState, hash: &str, custom: Option<i64>) {
     if covers::is_valid_hash(hash) {
-        remove_cover_file(&lib.covers_dir, hash);
+        covers::remove(&lib.covers_dir, hash);
         if let Some(version) = custom {
-            remove_cover_file(&lib.custom_covers_dir, &format!("{hash}-{version}"));
+            covers::remove(&lib.custom_covers_dir, &format!("{hash}-{version}"));
         }
-    }
-}
-
-fn remove_cover_file(dir: &std::path::Path, key: &str) {
-    if let Err(error) = std::fs::remove_file(covers::path(dir, key))
-        && error.kind() != std::io::ErrorKind::NotFound
-    {
-        log::warn!("Could not remove cover {key}: {error}");
     }
 }
 
@@ -473,11 +477,11 @@ pub async fn save_cover(
         let key = format!("{hash}-{version}");
         covers::save(&lib.custom_covers_dir, &key, &jpeg)?;
         if let Err(error) = s.set_custom_cover(&hash, Some(version)) {
-            remove_cover_file(&lib.custom_covers_dir, &key);
+            covers::remove(&lib.custom_covers_dir, &key);
             return Err(error.into());
         }
         if let Some(old) = book.custom_cover_version {
-            remove_cover_file(&lib.custom_covers_dir, &format!("{hash}-{old}"));
+            covers::remove(&lib.custom_covers_dir, &format!("{hash}-{old}"));
         }
     } else {
         covers::save(&lib.covers_dir, &hash, &jpeg)?;
@@ -500,7 +504,7 @@ pub fn reset_custom_cover(
     if let Some(version) = book.custom_cover_version
         && covers::is_valid_hash(&hash)
     {
-        remove_cover_file(&lib.custom_covers_dir, &format!("{hash}-{version}"));
+        covers::remove(&lib.custom_covers_dir, &format!("{hash}-{version}"));
     }
     Ok(())
 }

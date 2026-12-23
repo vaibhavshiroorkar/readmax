@@ -238,7 +238,7 @@ pub fn import(
             s.clear_failed_file(&path)?;
         }
     }
-    s.prune_orphans()?;
+    covers::remove_pruned(covers_dir, &s.prune_orphans()?);
     s.set_folder_scanned(folder.id, now)?;
     Ok(report)
 }
@@ -481,6 +481,40 @@ mod tests {
         write_zip(&books.join("Saga/Saga 02.cbz"), &[("1.png", b"x")]);
         pdf(&books.join("Real Book.pdf"), 40);
         pdf(&books.join("Boarding pass.pdf"), 1);
+    }
+
+    #[test]
+    fn a_pruned_books_cached_cover_goes_with_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let books = dir.path().join("Books");
+        std::fs::create_dir_all(&books).unwrap();
+        let png = crate::library::meta::testing_png();
+        let covers = dir.path().join("covers");
+        let store = Mutex::new(Store::in_memory().unwrap());
+        let folder = store
+            .lock()
+            .unwrap()
+            .add_folder(books.to_str().unwrap(), 1)
+            .unwrap();
+        let scan =
+            |now| import(&store, &folder, &Rules::default(), &covers, now, |_, _| {}).unwrap();
+        let hashes = || -> Vec<String> {
+            let books = store.lock().unwrap().all_books().unwrap();
+            books.into_iter().map(|b| b.hash).collect()
+        };
+        write_zip(&books.join("a.cbz"), &[("1.png", &png)]);
+        scan(1);
+        let old = hashes().remove(0);
+        assert!(covers::path(&covers, &old).is_file());
+
+        // Other bytes in the same file: a new book, and the old one is pruned.
+        write_zip(&books.join("a.cbz"), &[("1.png", &png), ("2.png", &png)]);
+        scan(2);
+        let new = hashes();
+        assert_eq!(new.len(), 1);
+        assert_ne!(new[0], old);
+        assert!(!covers::path(&covers, &old).exists());
+        assert!(covers::path(&covers, &new[0]).is_file());
     }
 
     #[test]

@@ -138,7 +138,7 @@ impl Store {
 
     /// Deletes `path` and, with `subgroups`, every group below it. Without,
     /// the groups below move up a level. Books stay in the library.
-    pub fn delete_group(&mut self, path: &str, subgroups: bool) -> Result<()> {
+    pub fn delete_group(&mut self, path: &str, subgroups: bool) -> Result<Vec<String>> {
         let path = clean(path)?;
         let (tree, others) = self.split_at(&path)?;
         let depth = levels(&path).len();
@@ -159,8 +159,7 @@ impl Store {
             check_free(&renames, &others)?;
         }
         self.rewrite(&renames, &deletes)?;
-        self.prune_orphans()?;
-        Ok(())
+        Ok(self.prune_orphans()?)
     }
 
     /// The groups at `root` or below it, and the rest. Refuses an unknown root.
@@ -414,6 +413,20 @@ mod tests {
         s.delete_group("fiction", true).unwrap();
         assert_eq!(names(&s), ["Poems"]);
         assert_eq!(s.book("h").unwrap().unwrap().shelves, [ids[2]]);
+    }
+
+    /// The caller deletes their cached covers.
+    #[test]
+    fn deleting_a_group_names_the_books_it_was_the_last_hold_on() {
+        let mut s = store_with_books(&["gone"]);
+        make(&s, &["Fiction"]);
+        let id = s.shelves().unwrap()[0].id;
+        s.change_shelves(&["gone".to_owned()], Some(id), None)
+            .unwrap();
+        let folder = s.folders().unwrap()[0].id;
+        assert!(s.remove_folder(folder).unwrap().is_empty());
+        assert_eq!(s.delete_group("Fiction", true).unwrap(), ["gone"]);
+        assert!(s.book("gone").unwrap().is_none());
     }
 
     #[test]

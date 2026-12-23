@@ -50,6 +50,25 @@ pub fn save(dir: &Path, hash: &str, jpeg: &[u8]) -> std::io::Result<()> {
     std::fs::rename(&tmp, path(dir, hash))
 }
 
+/// Deletes a cover. One that is not there is fine, and a failure costs only
+/// disk space, so it is logged.
+pub fn remove(dir: &Path, key: &str) {
+    if let Err(error) = std::fs::remove_file(path(dir, key))
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        log::warn!("Could not remove cover {key}: {error}");
+    }
+}
+
+/// Deletes the cached covers of books the store pruned. Call it with the
+/// store still locked, so that a new import of the same book cannot save its
+/// cover in between.
+pub fn remove_pruned(dir: &Path, hashes: &[String]) {
+    for hash in hashes.iter().filter(|h| is_valid_hash(h)) {
+        remove(dir, hash);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
