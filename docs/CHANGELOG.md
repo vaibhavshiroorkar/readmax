@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.7 (2026-12-23)
+
 - Windows: test builds of Readmax now have their own Google sign-in, library data and books folder, so testing can no longer touch your account, your Drive or your library. The installed app keeps its sign-in; you stay signed in.
 
 ## 0.5.6 (2026-12-22)
