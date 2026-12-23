@@ -378,7 +378,7 @@ Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its o
 
 - [x] **Move releases into readmax** (DECISIONS.md, 2026-12-17). Pages and the Google Branding URLs switched; 0.4.36 was the bridge release; the older releases were copied into readmax and readmax-releases was deleted, all on 2026-12-17.
 - [ ] Move the release builds to GitHub-hosted runners, now free for a public repo, so a release no longer needs this PC online. Needs the Google client values and the signing keys as secrets.
-- [x] **Test builds get their own Google sign-in on Windows.** Approved by the user. The sign-in entry, data folder and books folder follow the app identifier; a debug build with the real identifier runs as `com.readmax.app.debug`. Verified: Rust tests (`identity`, `account::token_store`; four failed first), among them that the installed app's entry name is unchanged. Not verified: a debug build running on Windows (held back until this is released).
+- [x] **Test builds get their own Google sign-in on Windows.** Approved by the user. Released in 0.5.7. The sign-in entry, data folder and books folder follow the app identifier; a debug build with the real identifier runs as `com.readmax.app.debug`. Verified: Rust tests (`identity`, `account::token_store`; four failed first), among them that the installed app's entry name is unchanged. Not verified: a debug build running on Windows (held back until this is released).
 - [ ] The homepage (`site/index.html`) still says sync is "on the way"; sync shipped in 0.4.32.
 
 - Research before any public release: a trademark and store search for "Readmax" (US, EU, India, Google Play, Microsoft Store). Renaming late is costly.
