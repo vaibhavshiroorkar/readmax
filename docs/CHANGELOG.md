@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.8 (2026-12-25)
+
 - Web version: scripts hidden in a book no longer run. Before, a book made for it could reach the other books and settings kept in that browser. The Windows and Android apps already blocked this.
 - Book theme: choose "Like the system" to read in one theme while your device is in light mode and another in dark mode. It switches while a book is open. Your present theme stays until you choose this. The choice syncs, and each device follows its own mode.
 - Android: hold the screen in portrait or landscape while reading (Layout in a book, or Settings > Pages). It lets go when you close the book, and each device keeps its own choice.
