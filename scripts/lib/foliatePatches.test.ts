@@ -50,6 +50,32 @@ describe("foliate-js patches", () => {
     );
   });
 
+  it("counts a line at the very top of scrolled text as in view", () => {
+    const code = patchFoliate(
+      "vendor/foliate-js/paginator.js",
+      vendored("paginator.js"),
+    );
+    expect(code).toContain("this.start + this.#margin - 1,");
+  });
+
+  it("reports the page after a jump inside a spread", () => {
+    const code = patchFoliate(
+      "vendor/foliate-js/fixed-layout.js",
+      vendored("fixed-layout.js"),
+    )!;
+    const jump = code.slice(code.indexOf("if (index === this.#index) {"));
+    const sameSpread = jump.slice(0, jump.indexOf("return"));
+    expect(sameSpread).toContain("this.#reportLocation(reason)");
+  });
+
+  it("replaces a PDF page's text at a new size", () => {
+    const code = patchFoliate("vendor/foliate-js/pdf.js", vendored("pdf.js"))!;
+    const swap = code.indexOf(
+      "doc.querySelector('.textLayer').replaceWith(container)",
+    );
+    expect(swap).toBeGreaterThan(code.indexOf("await textLayer.render()"));
+  });
+
   it("keeps the PDF.js path rewrite", () => {
     const code = patchFoliate("vendor/foliate-js/pdf.js", vendored("pdf.js"));
     expect(code).toContain("new URL(`pdfjs/${path}`, document.baseURI)");

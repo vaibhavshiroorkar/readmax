@@ -53,7 +53,9 @@ A comic is made of pictures, so it has no [Q], and Ctrl+F does nothing there.
 - The line of text is the first text on the page. A PDF page without text and
   a comic page show "Page 12". Comics show no chapter: theirs are file names.
 - "This page has a bookmark" means the bookmarked spot is on the visible page.
-  So it still works after a change of font size or on another screen.
+  So it still works after a change of font size or on another screen. The spot
+  is a few letters into the first line: the exact edge of a page moves by a
+  letter between visits (measured in scrolled text, 2026-12-24).
 
 ### Store (schema version 15)
 

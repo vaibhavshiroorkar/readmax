@@ -18,6 +18,7 @@ import {
   restored,
   type Mark,
 } from "./marks";
+import { bookmarkPlace } from "./place";
 import { bookMarks, marksSignal, saveMarks } from "./marksApi";
 
 /** A bookmark is a rare, single change: no need to wait for more. */
@@ -75,13 +76,14 @@ export function useBookmarks(
 
   /** Bookmarks this page, or takes its bookmark away. */
   function toggle() {
-    if (!place || !view) return;
+    const at = view && location && bookmarkPlace(view, location);
+    if (!at) return;
     const now = Date.now();
     if (onPage.length) return save(onPage.map((m) => removed(m, now)));
     // A comic's "chapters" are the names of its picture files.
     const chapter =
       entry.format === "cbz" ? null : location?.tocItem?.label?.trim() || null;
-    save([newBookmark(hash, place, chapter, textAt(view, place), now)]);
+    save([newBookmark(hash, at, chapter, textAt(view, at), now)]);
   }
 
   function remove(mark: Mark) {

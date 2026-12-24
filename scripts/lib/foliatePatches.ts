@@ -33,6 +33,22 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     original: "        isEvalSupported: false,",
     replacement: "        isEvalSupported: false,\n        useWasm: false,",
   },
+  // Each new size of a PDF page added a second copy of its text over the
+  // first, so a selection on the page took every word twice. Draw the text
+  // apart and put it in place of the old one.
+  {
+    file: "pdf.js",
+    original: "const container = doc.querySelector('.textLayer')",
+    replacement:
+      "const container = doc.querySelector('.textLayer').cloneNode(false)",
+  },
+  {
+    file: "pdf.js",
+    original:
+      "container.onpointerup = () => container.classList.remove('selecting')",
+    replacement:
+      "container.onpointerup = () => container.classList.remove('selecting')\n    doc.querySelector('.textLayer').replaceWith(container)",
+  },
   // Match the archive scanner: ignore auxiliary files and accept upper-case extensions.
   {
     file: "comic-book.js",
@@ -57,6 +73,15 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     file: "paginator.js",
     original: "if (element[scrollProp] === offset) {",
     replacement: "if (Math.abs(element[scrollProp] - offset) < 1) {",
+  },
+  // The same rounding in scrolled text: a jump puts a line at the top edge, a
+  // fraction of a pixel above it once rounded, and foliate then counted that
+  // line as out of view. The place saved began a line late, and a bookmark
+  // looked unset right after a jump to it.
+  {
+    file: "paginator.js",
+    original: "this.start + this.#margin, this.end - this.#margin,",
+    replacement: "this.start + this.#margin - 1, this.end - this.#margin,",
   },
   // An `overflow: hidden` scroller is not composited, so every frame of a
   // page turn repainted and re-rastered the whole page: about 440 raster

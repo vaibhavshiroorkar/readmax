@@ -66,6 +66,8 @@ export interface FoliateView extends HTMLElement {
   goRight(): Promise<void>;
   goTo(target: InitTarget): Promise<unknown>;
   goToFraction(fraction: number): Promise<void>;
+  /** The place of a range in a section's document. */
+  getCFI(index: number, range: Range): string;
   close(): void;
   readonly book: FoliateBook;
   readonly isFixedLayout: boolean;

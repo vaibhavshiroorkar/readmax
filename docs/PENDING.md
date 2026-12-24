@@ -301,8 +301,8 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 
 - [x] EPUB footnote popups. Released in 0.4.42.
 - [x] R5 footnotes, the rest: endnotes and rearnotes, EPUB 2 notes found by their target (aside, notes list, short note with a back-link, empty anchor), Go to note, inline EPUB 3 footnotes hidden. Test book: `npm run samples` writes `footnotes.epub`. Released in 0.4.52.
-- [ ] **Bookmarks (R2).** Built 2026-12-24 ([design](superpowers/specs/2026-12-23-bookmarks-and-search-design.md)): icon, ribbon, Bookmarks tab in Contents, sync file `marks-<device>.json`, schema 15. Page tests cover sync between two devices, removals, each direction and a join. Checked in the browser (web build) at phone and PC width with EPUB, PDF and CBZ.
-  - Still to do: compile and test the Rust (`store/marks.rs`; it needs schema 14 before it), check on the emulator, and MOBI, AZW3 and FB2 by hand.
+- [ ] **Bookmarks (R2).** Built 2026-12-24 ([design](superpowers/specs/2026-12-23-bookmarks-and-search-design.md)): icon, ribbon, Bookmarks tab in Contents, sync file `marks-<device>.json`, schema 15. Page tests cover sync between two devices, removals, each direction and a join. Checked in the browser (web build) at phone and PC width with EPUB, FB2, PDF and CBZ, paged and scrolled.
+  - Still to do: compile and test the Rust (`store/marks.rs`; it needs schema 14 before it), check on the emulator, and MOBI and AZW3 by hand.
 - [ ] EPUB highlights and notes, per-book annotation list.
       Reuse the `marks` table, the sync file and the Contents tabs. Clear `readmax.sync.marksRead` once in that version: an older one skipped the highlights in files it had read.
 - [ ] Annotation sync, merged as a set by ID.
