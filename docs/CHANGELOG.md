@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Search on selected text now opens Google in a sheet over the book, instead of a full browser. A tap on the book closes it, and you are where you were. On Android the sheet is half the screen and can be dragged to full height; on a wide screen it comes from the side. On Windows it has Back and Open in browser, and Esc closes it.
+
 ## 0.5.12 (2026-12-26)
 
 - EPUBs open on older Android phones: Readmax now needs WebView 103 or newer, down from 117. An older WebView shows a message that says what to update, not a blank page.

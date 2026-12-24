@@ -123,7 +123,7 @@ The user asked for these. Focus: text books (comics on hold). Proposed order, sm
 
 The user asked for these on 2026-12-14 and for advice on what else to put first.
 
-1. **Search the web for selected text**, like Google's own "Search" on a selection. Built 2026-12-14: Search sits beside Define in the selection bar and takes any selection with a letter or a digit. Rust builds the Google link (whitespace collapsed, at most 32 words and 400 characters, tested in `web_search.rs`); Windows opens the browser, Android a Custom Tab (`WebTab.kt`). Google refuses to load inside another app's frame (assumed), so the results cannot show in a sheet.
+1. **Search the web for selected text**, like Google's own "Search" on a selection. Built 2026-12-14: Search sits beside Define in the selection bar and takes any selection with a letter or a digit. Rust builds the Google link (whitespace collapsed, at most 32 words and 400 characters, tested in `web_search.rs`); Windows opens the browser, Android a Custom Tab (`WebTab.kt`). Google refuses to load inside another app's frame (assumed), so the results cannot show in a frame of the page. 0.5.13 shows them in a sheet by other means (see "Google search in a sheet").
    - Checked on the emulator 2026-12-14: one word shows Define and Search; Select all shows Search alone; Search opened a Chrome tab with the first 32 words; Back returned to the page with the selection cleared; Define still opens the definition.
    - Released in 0.4.20.
    - [ ] Check on Windows by hand: select a paragraph, tap Search, the browser opens Google.
@@ -471,3 +471,9 @@ Released in 0.5.8.
   - With real taps: two books marked at once, Finished from More info, and Section by Status. Opening a To read book cleared its mark and kept its place. A Finished book stayed Finished after a page turn and a restart.
 - [x] Released in 0.5.9.
 - [ ] Found, not changed: a book read only on another device shows as Not started here, because "never opened" is kept per device and does not sync.
+
+## Requested 2026-12-24: Google search in a sheet
+
+The user: "also instead of openin google browser, can we keep it like the way you can do inside google? bottom thing rises up with small google".
+
+- [ ] **Search opens Google in a sheet over the book.** [Design note](superpowers/specs/2026-12-24-search-sheet-design.md), approved 2026-12-24: a tap on the book closes the sheet. Planned for 0.5.13. Page side built and tested (`src/reader/google`), placement checked in the browser with a fake native side. Written, not yet compiled: `google_sheet.rs` and `child_view.rs` (Windows), `WebSheet.kt` (Android). Then: the emulator checks and the Windows checks in the design note.

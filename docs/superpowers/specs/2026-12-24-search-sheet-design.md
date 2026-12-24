@@ -1,6 +1,7 @@
 # Google search in a sheet over the book
 
-Status: waiting for approval (2026-12-24). Planned for 0.5.13.
+Status: approved 2026-12-24, with choice A: a tap on the book closes the
+sheet. Planned for 0.5.13.
 
 ## What the user asked
 
@@ -67,7 +68,7 @@ PC:
 
 The web version keeps its new browser tab.
 
-## Decision for you
+## Decision: A
 
 **What does a tap on the book do while Google is up?**
 

@@ -9,14 +9,12 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 
-use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, WebviewBuilder};
-use tauri::{
-    AppHandle, Emitter, EventTarget, LogicalPosition, LogicalSize, Manager, Runtime, Url, Webview,
-    WebviewUrl,
-};
+use tauri::webview::{DownloadEvent, PageLoadEvent, WebviewBuilder};
+use tauri::{AppHandle, Emitter, EventTarget, Manager, Runtime, Url, Webview, WebviewUrl};
 
 use super::{Bounds, name};
 use crate::books::models::BookEntry;
+use crate::child_view::{self, failed};
 use crate::error::{Error, Result};
 use crate::library::LibraryState;
 use crate::library::problems::commands::finish_download;
@@ -117,10 +115,6 @@ pub fn target(dir: &Path, suggested: &Path, url: &str) -> Option<PathBuf> {
     Some(crate::catalog::free_path(dir, &name))
 }
 
-fn is_web(url: &Url) -> bool {
-    matches!(url.scheme(), "http" | "https") || url.as_str() == "about:blank"
-}
-
 /// Only to the app's own page: the site must not hear about its downloads.
 fn tell<R: Runtime, S: Serialize + Clone>(app: &AppHandle<R>, event: &str, payload: S) {
     if let Err(e) = app.emit_to(EventTarget::webview("main"), event, payload) {
@@ -134,10 +128,6 @@ fn webview<R: Runtime>(app: &AppHandle<R>) -> Option<Webview<R>> {
 
 fn existing<R: Runtime>(app: &AppHandle<R>) -> Result<Webview<R>> {
     webview(app).ok_or_else(|| Error::Internal("no site is open".into()))
-}
-
-fn failed(context: &str, e: impl std::fmt::Display) -> Error {
-    Error::Internal(format!("{context}: {e}"))
 }
 
 pub fn open(
@@ -158,23 +148,9 @@ pub fn open(
     let window = app
         .get_window("main")
         .ok_or_else(|| Error::Internal("no main window".into()))?;
-    let navigator = app.clone();
     let builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url))
-        .on_navigation(is_web)
-        // A link that opens a new window opens here instead.
-        .on_new_window(move |url, _| {
-            if is_web(&url) {
-                let app = navigator.clone();
-                tauri::async_runtime::spawn(async move {
-                    if let Some(view) = webview(&app)
-                        && let Err(e) = view.navigate(url)
-                    {
-                        log::warn!("INTERNET new window: {e}");
-                    }
-                });
-            }
-            NewWindowResponse::Deny
-        })
+        .on_navigation(child_view::is_web)
+        .on_new_window(child_view::new_window_here(app.clone(), LABEL))
         .on_page_load(|view, load| {
             if load.event() == PageLoadEvent::Started {
                 let note = PageNote {
@@ -193,7 +169,11 @@ pub fn open(
         })
         .on_download(|view, event| on_download(view.app_handle(), event));
     window
-        .add_child(builder, position(&bounds), size(&bounds))
+        .add_child(
+            builder,
+            child_view::position(&bounds),
+            child_view::size(&bounds),
+        )
         .map_err(|e| failed("open site", e))?;
     Ok(())
 }
@@ -278,19 +258,8 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-fn position(b: &Bounds) -> LogicalPosition<f64> {
-    LogicalPosition::new(b.x, b.y)
-}
-
-fn size(b: &Bounds) -> LogicalSize<f64> {
-    LogicalSize::new(b.width.max(1.0), b.height.max(1.0))
-}
-
 pub fn set_bounds<R: Runtime>(app: &AppHandle<R>, bounds: Bounds) -> Result<()> {
-    let view = existing(app)?;
-    view.set_position(position(&bounds))
-        .and_then(|_| view.set_size(size(&bounds)))
-        .map_err(|e| failed("place site", e))
+    child_view::place(&existing(app)?, &bounds)
 }
 
 pub fn set_visible<R: Runtime>(app: &AppHandle<R>, visible: bool) -> Result<()> {
@@ -314,14 +283,7 @@ pub fn reload<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
 }
 
 pub fn in_browser<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
-    let url = existing(app)?
-        .url()
-        .map_err(|e| failed("site address", e))?;
-    if !matches!(url.scheme(), "http" | "https") {
-        return Err(Error::Internal(format!("not a web page: {url}")));
-    }
-    tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
-        .map_err(|e| failed("could not open the browser", e))
+    child_view::in_browser(&existing(app)?)
 }
 
 pub fn close<R: Runtime>(app: &AppHandle<R>) -> Result<()> {

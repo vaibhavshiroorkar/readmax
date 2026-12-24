@@ -3,9 +3,13 @@ mod app_settings;
 mod book_sync;
 mod books;
 mod catalog;
+#[cfg(desktop)]
+mod child_view;
 mod dictionary;
 mod error;
 mod fonts;
+#[cfg(desktop)]
+mod google_sheet;
 mod identity;
 mod internet;
 mod library;
@@ -79,6 +83,18 @@ pub fn run() {
             dictionary::commands::define_word,
             web_search::search_web,
             web_search::open_google_permissions,
+            #[cfg(desktop)]
+            google_sheet::google_open,
+            #[cfg(desktop)]
+            google_sheet::google_bounds,
+            #[cfg(desktop)]
+            google_sheet::google_visible,
+            #[cfg(desktop)]
+            google_sheet::google_back,
+            #[cfg(desktop)]
+            google_sheet::google_in_browser,
+            #[cfg(desktop)]
+            google_sheet::google_close,
             catalog::commands::catalog_fetch,
             share::commands::share_status,
             share::commands::share_pair,

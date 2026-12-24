@@ -16,6 +16,7 @@ import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.IntentSenderRequest
+import androidx.appcompat.app.AppCompatActivity
 import com.google.android.gms.common.api.ApiException
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
@@ -225,6 +226,11 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         if (intent != null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
             remember(intent)
         }
+    }
+
+    override fun onResume(activity: AppCompatActivity) {
+        super.onResume(activity)
+        WebSheet.closed()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -557,14 +563,16 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
-    /** A Google search for text selected in a book (see WebTab). */
+    /** A Google search for text selected in a book (see WebSheet), or
+     *  Google's permissions page (see WebTab). */
     @Command
     fun openWeb(invoke: Invoke) {
         val args = invoke.parseArgs(WebArgs::class.java)
         activity.runOnUiThread {
             try {
                 WebTab.checkLink(args.url)
-                WebTab.open(activity, args.url)
+                if (WebTab.isSearch(args.url)) WebSheet.open(activity, args.url)
+                else WebTab.open(activity, args.url)
                 invoke.resolve()
             } catch (e: Exception) {
                 invoke.reject(e.message)

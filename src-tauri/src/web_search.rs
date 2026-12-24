@@ -24,8 +24,9 @@ pub fn search_url(text: &str) -> Result<String> {
     Ok(format!("{SEARCH_PREFIX}{query}"))
 }
 
-/// Opens a Google search for text selected in a book: the browser on
-/// Windows, a Chrome tab over Readmax on Android.
+/// Opens a Google search for text selected in a book. Android raises a Chrome
+/// sheet over the book. On Windows this is the browser, for when the sheet of
+/// `google_sheet.rs` cannot show.
 #[tauri::command]
 pub fn search_web(text: String, app: tauri::AppHandle) -> Result<()> {
     open(&app, search_url(&text)?)
