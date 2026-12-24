@@ -1,7 +1,7 @@
 // Shown while text is selected in the book: Define for a word or a short
 // phrase, Search for any selection.
-import { invoke } from "@tauri-apps/api/core";
 import { Icon } from "../../ui/Icon";
+import { hasGoogleSheet, searchInBrowser } from "../google/api";
 import { logFailure } from "../../util/log";
 import "./SelectionBar.css";
 
@@ -15,20 +15,24 @@ export interface BookSelection {
 export function SelectionBar({
   selection,
   onDefine,
+  onGoogle,
   onDone,
   onError,
 }: {
   selection: BookSelection;
   onDefine: (word: string) => void;
+  /** Windows: show Google in Readmax's own sheet. */
+  onGoogle: (text: string) => void;
   /** The bar has done its job: clear the selection. */
   onDone: () => void;
   onError: (message: string) => void;
 }) {
   const { text, word } = selection;
   function search() {
+    if (hasGoogleSheet()) return onGoogle(text);
     // Rust builds the Google link and opens it (web_search.rs); on the web
     // src/web/backend.ts opens it.
-    invoke("search_web", { text }).then(onDone, (e: unknown) =>
+    searchInBrowser(text).then(onDone, (e: unknown) =>
       onError(`Could not open the search: ${logFailure("SEARCH_FAILED", e)}`),
     );
   }

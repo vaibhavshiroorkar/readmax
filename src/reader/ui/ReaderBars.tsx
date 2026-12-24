@@ -13,6 +13,7 @@ export type Panel =
   | "define"
   | "find"
   | { footnote: string; href: string }
+  | { google: string }
   | null;
 
 export function ReaderBars({

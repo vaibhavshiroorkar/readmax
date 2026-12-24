@@ -3,11 +3,11 @@
 // where to draw; the web view hides while the side menu covers it.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { BookEntry } from "../library/books";
+import { boundsOf, watchBounds } from "../ui/bounds";
 import { Icon } from "../ui/Icon";
 import { useBackLayer } from "../ui/useBackLayer";
 import { logFailure } from "../util/log";
 import {
-  boundsOf,
   closeSite,
   type DownloadNote,
   listenToSite,
@@ -93,20 +93,11 @@ export function SiteBrowser({
     start.then(() => {
       ready = true;
     }, fail("INTERNET open"));
-    let frame = 0;
-    const place = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (ready) placeSite(boundsOf(el)).catch(fail("INTERNET place"));
-      });
-    };
-    const watch = new ResizeObserver(place);
-    watch.observe(el);
-    window.addEventListener("resize", place);
+    const stopPlacing = watchBounds(el, (b) => {
+      if (ready) placeSite(b).catch(fail("INTERNET place"));
+    });
     return () => {
-      cancelAnimationFrame(frame);
-      watch.disconnect();
-      window.removeEventListener("resize", place);
+      stopPlacing();
       showSite(false).catch(fail("INTERNET hide"));
     };
   }, [site.id, site.url]);

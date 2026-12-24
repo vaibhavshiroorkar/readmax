@@ -190,6 +190,11 @@ export function ReaderScreen({
     move.catch((e: unknown) => setNavError(logFailure("JUMP_FAILED", e)));
   }
 
+  function searchGoogle(text: string) {
+    clearSelection();
+    setPanel({ google: text });
+  }
+
   const theme = THEMES[themeName];
   // With the bars shown, the system bars sit next to them, not the page.
   useSystemBars(chrome ? theme.panel : theme.bg, !theme.dark, !leaving);
@@ -272,6 +277,7 @@ export function ReaderScreen({
         <SelectionBar
           selection={selected}
           onDefine={define}
+          onGoogle={searchGoogle}
           onDone={clearSelection}
           onError={setNavError}
         />
@@ -291,6 +297,7 @@ export function ReaderScreen({
         format={entry.format}
         onClose={close}
         onJump={jump}
+        onError={setNavError}
       />
     </div>
   );

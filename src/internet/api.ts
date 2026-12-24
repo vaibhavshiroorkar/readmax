@@ -5,21 +5,9 @@ import { addPluginListener, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Saved } from "../catalog/api";
 import type { BookEntry } from "../library/books";
+import type { Bounds } from "../ui/bounds";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
-
-export interface Bounds {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** Where `el` sits in the window, in CSS pixels. */
-export function boundsOf(el: Element): Bounds {
-  const r = el.getBoundingClientRect();
-  return { x: r.left, y: r.top, width: r.width, height: r.height };
-}
 
 export interface PageNote {
   url?: string;

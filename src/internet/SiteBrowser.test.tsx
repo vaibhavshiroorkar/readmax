@@ -14,7 +14,6 @@ const native = vi.hoisted(() => ({
 }));
 
 vi.mock("./api", () => ({
-  boundsOf: () => ({ x: 0, y: 0, width: 100, height: 100 }),
   listenToSite: async (_folder: unknown, onPage: typeof native.page) => {
     native.page = onPage;
     return () => undefined;

@@ -20,6 +20,8 @@ export function Sheet({
   leaving = false,
   waiting = false,
   head,
+  className,
+  onDragging,
   children,
 }: {
   title: string;
@@ -34,10 +36,15 @@ export function Sheet({
   /** Shown in place of the title, above the part that scrolls: tabs, or a
    *  search field. */
   head?: ReactNode;
+  className?: string;
+  /** True when a finger or the mouse starts to pull the sheet, false when it
+   *  settles back. Not called when the pull closes it. */
+  onDragging?: (dragging: boolean) => void;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
   const drag = useRef<DragTracker | null>(null);
+  const pulled = useRef(false);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   useBackLayer(!leaving, onClose);
@@ -59,17 +66,27 @@ export function Sheet({
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLElement>) => {
-    if (drag.current)
-      setOffset(Math.max(0, drag.current.move(e.clientY, e.timeStamp)));
+    if (!drag.current) return;
+    const next = Math.max(0, drag.current.move(e.clientY, e.timeStamp));
+    if (next > 0 && !pulled.current) {
+      pulled.current = true;
+      onDragging?.(true);
+    }
+    setOffset(next);
   };
   const release = () => {
     const tracker = drag.current;
     drag.current = null;
     setDragging(false);
     if (!tracker) return;
+    const wasPulled = pulled.current;
+    pulled.current = false;
     const height = panel.current?.offsetHeight ?? 1;
     if (dragCompletes(offset, height, tracker.velocity)) onClose();
-    else setOffset(0);
+    else {
+      setOffset(0);
+      if (wasPulled) onDragging?.(false);
+    }
   };
 
   return (
@@ -81,7 +98,12 @@ export function Sheet({
       <div className="sheet-scrim" onClick={onClose} />
       <section
         ref={panel}
-        className={["sheet", tall && "sheet-tall", dragging && "dragging"]
+        className={[
+          "sheet",
+          tall && "sheet-tall",
+          dragging && "dragging",
+          className,
+        ]
           .filter(Boolean)
           .join(" ")}
         style={

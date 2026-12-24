@@ -6,6 +6,7 @@ import type { ReaderSettings } from "../settings/settings";
 import type { FontFile } from "../settings/userFonts";
 import { FindSheet } from "../find/FindSheet";
 import type { Find } from "../find/useFind";
+import { GoogleSheet } from "../google/GoogleSheet";
 import { ContentsSheet } from "./ContentsSheet";
 import { DefinitionSheet } from "./DefinitionSheet";
 import { FootnoteSheet } from "./FootnoteSheet";
@@ -28,6 +29,7 @@ export function ReaderPanels({
   format,
   onClose: close,
   onJump,
+  onError,
 }: {
   /** The open sheet, kept while it plays its exit. */
   sheet: { shown: Panel; leaving: boolean };
@@ -44,10 +46,13 @@ export function ReaderPanels({
   format: string;
   onClose: () => void;
   onJump: (move: Promise<unknown>) => void;
+  onError: (message: string) => void;
 }) {
   const toc = view?.book.toc ?? [];
   const fixed = !!view?.isFixedLayout;
-  const note = typeof sheet.shown === "object" ? sheet.shown : null;
+  const shown = typeof sheet.shown === "object" ? sheet.shown : null;
+  const note = shown && "footnote" in shown ? shown : null;
+  const google = shown && "google" in shown ? shown : null;
   return (
     <>
       {note && (
@@ -61,6 +66,14 @@ export function ReaderPanels({
             close();
             if (view) onJump(view.goTo(note.href));
           }}
+        />
+      )}
+      {google && (
+        <GoogleSheet
+          text={google.google}
+          leaving={sheet.leaving}
+          onClose={close}
+          onError={onError}
         />
       )}
       {sheet.shown === "define" && defining && (
