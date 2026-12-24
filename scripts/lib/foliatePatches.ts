@@ -40,6 +40,15 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     replacement:
       ".filter(name => !name.startsWith('__MACOSX/') && !name.split('/').pop().startsWith('.') && exts.some(ext => name.toLowerCase().endsWith(ext)))",
   },
+  // A jump to the other page of the spread on screen: in portrait foliate
+  // showed that page but still said it was on the first one, so the page
+  // number, the saved place and the bookmark icon were all wrong.
+  {
+    file: "fixed-layout.js",
+    original: "            this.#render(side)\n            return\n        }",
+    replacement:
+      "            if (side !== this.#side) {\n                this.#side = side\n                this.#render()\n                this.#reportLocation(reason)\n            }\n            return\n        }",
+  },
   // The WebView rounds scrollLeft to device pixels, so a page offset such as
   // 386.75 reads back as 386.667 and never equals the target. The snap that
   // follows every touch then animated "back" to the page it was on, and after

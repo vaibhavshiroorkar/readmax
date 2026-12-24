@@ -48,6 +48,14 @@ export function isTapForReader(event: MouseEvent): boolean {
 
 export type KeyAction = "left" | "right" | "next" | "prev";
 
+/** Ctrl+D, or Cmd+D on a Mac: bookmark this page. */
+export function isBookmarkKey(event: KeyboardEvent): boolean {
+  return withCtrl(event) && event.key.toLowerCase() === "d";
+}
+
+const withCtrl = (e: KeyboardEvent) =>
+  (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+
 /** Keyboard paging. Arrow keys follow the screen; the rest follow reading order. */
 export function keyAction(event: KeyboardEvent): KeyAction | null {
   if (event.altKey || event.ctrlKey || event.metaKey) return null;

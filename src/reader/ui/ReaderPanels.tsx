@@ -1,13 +1,15 @@
 import type { FoliateView, RelocateDetail } from "../engine/foliate";
+import { toInitTarget } from "../engine/locator";
+import type { Mark } from "../marks/marks";
 import { jumpTo } from "../engine/navigate";
 import type { ReaderSettings } from "../settings/settings";
 import type { FontFile } from "../settings/userFonts";
+import { ContentsSheet } from "./ContentsSheet";
 import { DefinitionSheet } from "./DefinitionSheet";
 import { FootnoteSheet } from "./FootnoteSheet";
 import type { Panel } from "./ReaderBars";
 import { LayoutSheet, ThemeSheet } from "./ReaderSheets";
 import { TextSheet } from "./TextControls";
-import { TocSheet } from "./TocSheet";
 
 export function ReaderPanels({
   sheet,
@@ -18,6 +20,8 @@ export function ReaderPanels({
   onSettings,
   userFonts,
   onFontsChange,
+  bookmarks,
+  onRemoveBookmark,
   onClose: close,
   onJump,
 }: {
@@ -30,6 +34,8 @@ export function ReaderPanels({
   onSettings: (settings: ReaderSettings) => void;
   userFonts: readonly FontFile[];
   onFontsChange: (files: readonly FontFile[]) => void;
+  bookmarks: readonly Mark[];
+  onRemoveBookmark: (mark: Mark) => void;
   onClose: () => void;
   onJump: (move: Promise<unknown>) => void;
 }) {
@@ -59,10 +65,16 @@ export function ReaderPanels({
         />
       )}
       {sheet.shown === "toc" && (
-        <TocSheet
+        <ContentsSheet
           leaving={sheet.leaving}
           toc={toc}
           currentHref={location?.tocItem?.href}
+          bookmarks={bookmarks}
+          onRemoveBookmark={onRemoveBookmark}
+          onSelectPlace={(place) => {
+            close();
+            if (view) onJump(view.goTo(toInitTarget(place)));
+          }}
           onClose={close}
           onSelect={(href) => {
             close();

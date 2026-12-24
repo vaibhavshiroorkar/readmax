@@ -31,6 +31,7 @@ import { noteOpened, useBookFile, useUserFonts } from "./useBookFile";
 import { useSyncNotice } from "./SyncNotice";
 import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
 import { useReaderInput } from "./useReaderInput";
+import { useBookmarks } from "../marks/useBookmarks";
 import { useSavedPlace } from "./useSavedPlace";
 import { useTextSelection } from "./useTextSelection";
 import { useAddOffer } from "./useAddOffer";
@@ -102,6 +103,7 @@ export function ReaderScreen({
     setChrome,
     leaving,
     onSelection: handleSelection,
+    onBookmark: () => bookmarks.toggle(),
     onError: setNavError,
   });
   const { saveError, savePlace } = useSavedPlace(entry.hash, view);
@@ -117,6 +119,7 @@ export function ReaderScreen({
   const snack = useSnackbar();
   useSnackFor(snack, "sync", syncNotice.snack);
   useAddOffer(snack, entry.hash, offerAdd);
+  const bookmarks = useBookmarks(entry, view, location, snack, setNavError);
   const error =
     navError ?? (saveError && `Could not save your place: ${saveError}`);
   useSnackFor(
@@ -238,6 +241,12 @@ export function ReaderScreen({
           settings={settings}
         />
       </div>
+      {bookmarks.here && (
+        <div
+          className={chrome ? "reader-ribbon" : "reader-ribbon shown"}
+          aria-hidden="true"
+        />
+      )}
       {snack.element}
 
       <ReaderBars
@@ -249,6 +258,8 @@ export function ReaderScreen({
         onPanel={setPanel}
         onExit={onExit}
         onJump={jump}
+        bookmarked={bookmarks.here}
+        onBookmark={bookmarks.toggle}
       />
 
       {selected && !panel && (
@@ -268,6 +279,8 @@ export function ReaderScreen({
         onSettings={setSettings}
         userFonts={userFonts}
         onFontsChange={setUserFonts}
+        bookmarks={bookmarks.list}
+        onRemoveBookmark={bookmarks.remove}
         onClose={close}
         onJump={jump}
       />

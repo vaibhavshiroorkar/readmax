@@ -1,20 +1,15 @@
-// The Contents sheet: the book's table of contents, scrolled to where you are.
+// The book's table of contents, scrolled to where you are.
 import { useEffect, useRef } from "react";
-import { Sheet } from "../../ui/Sheet";
 import type { TocItem } from "../engine/foliate";
 
-export function TocSheet({
+export function TocList({
   toc,
   currentHref,
   onSelect,
-  onClose,
-  leaving,
 }: {
   toc: TocItem[];
   currentHref: string | undefined;
   onSelect: (href: string) => void;
-  onClose: () => void;
-  leaving?: boolean;
 }) {
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -22,16 +17,12 @@ export function TocSheet({
       ?.querySelector('[aria-current="location"]')
       ?.scrollIntoView({ block: "center" });
   }, []);
+  if (toc.length === 0)
+    return <p className="sheet-empty">This book has no table of contents.</p>;
   return (
-    <Sheet title="Contents" tall onClose={onClose} leaving={leaving}>
-      {toc.length === 0 ? (
-        <p className="sheet-empty">This book has no table of contents.</p>
-      ) : (
-        <ol className="toc-list" ref={list}>
-          <TocItems items={toc} currentHref={currentHref} onSelect={onSelect} />
-        </ol>
-      )}
-    </Sheet>
+    <ol className="toc-list" ref={list}>
+      <TocItems items={toc} currentHref={currentHref} onSelect={onSelect} />
+    </ol>
   );
 }
 

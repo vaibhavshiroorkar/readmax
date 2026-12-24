@@ -95,6 +95,11 @@
   font-weight: 600;
 }
 
+.sheet-tabs {
+  flex: none;
+  margin-bottom: 0.75rem;
+}
+
 /* As wide as the sheet, so a row's highlight can reach past the text
    without being cut off. */
 .sheet-body {

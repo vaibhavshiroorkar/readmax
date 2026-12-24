@@ -6,6 +6,7 @@ import type { FoliateView } from "../engine/foliate";
 import { fxlSwipe, type SwipeTurn } from "../engine/fxlSwipe";
 import {
   clientXInWindow,
+  isBookmarkKey,
   isTapForReader,
   keyAction,
   tapAction,
@@ -25,6 +26,7 @@ export function useReaderInput({
   setChrome,
   leaving,
   onSelection,
+  onBookmark,
   onError,
 }: {
   view: FoliateView | null;
@@ -36,6 +38,7 @@ export function useReaderInput({
   setChrome: (next: boolean | ((shown: boolean) => boolean)) => void;
   leaving: boolean;
   onSelection: (doc: Document) => void;
+  onBookmark: () => void;
   onError: (message: string) => void;
 }) {
   // PDF and comic pages: foliate's fixed-layout view has no swipe of its own.
@@ -69,6 +72,12 @@ export function useReaderInput({
   }
 
   function handleKey(event: KeyboardEvent) {
+    if (isBookmarkKey(event)) {
+      // The browser would open its own bookmark dialog.
+      event.preventDefault();
+      if (!panel && !event.repeat) onBookmark();
+      return;
+    }
     if (event.key === "Escape") return setPanel(null);
     if (panel) return;
     const target = event.target as Element | null;

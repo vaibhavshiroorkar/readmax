@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Bookmarks. The new icon at the top right of a book bookmarks the page, and a second tap takes the bookmark away; on Windows Ctrl+D does the same. With the bars hidden, a bookmarked page shows a small ribbon.
+- Contents has a second tab, Bookmarks: each with its chapter, how far in it is and its first words, in book order. Tap one to go there, or x to remove it, with Undo.
+- Bookmarks work in every format and sync between your devices. Two devices that both add some keep them all. Joining another account deletes none, and a deleted book has its bookmarks again when it comes back.
+- PDF and comics in portrait: jumping to the second page of a pair from Contents now updates the page number and your saved place.
+
 ## 0.5.9 (2026-12-25)
 
 - Mark a book To read or Finished by hand, under Status in More info, or for several selected books in the ... menu at the top. Automatic goes back to the status from your progress. Your reading place never changes.

@@ -45,6 +45,13 @@ export interface FoliateBook extends OpeningBook {
 
 export interface FoliateRenderer extends HTMLElement {
   setStyles?(css: string): void;
+  /** The documents on screen: one chapter, or the frames of a spread, left
+   *  one first and an empty one included. */
+  getContents(): { doc: Document }[];
+  /** Fixed pages only: where a page sits among the spreads. */
+  getSpreadOf?(
+    section: unknown,
+  ): { index: number; side: "left" | "right" | "center" } | undefined;
 }
 
 export interface FoliateView extends HTMLElement {

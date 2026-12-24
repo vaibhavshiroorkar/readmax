@@ -2,6 +2,7 @@
 // tool buttons). They stay mounted, so they slide out as well as in.
 import type { FoliateView, RelocateDetail } from "../engine/foliate";
 import { Icon, type IconName } from "../../ui/Icon";
+import { isAndroid } from "../../ui/platform";
 import { Scrubber } from "./ReaderStatus";
 
 export type Panel =
@@ -22,6 +23,8 @@ export function ReaderBars({
   onPanel,
   onExit,
   onJump,
+  bookmarked,
+  onBookmark,
 }: {
   shown: boolean;
   title: string;
@@ -31,6 +34,9 @@ export function ReaderBars({
   onPanel: (panel: Panel) => void;
   onExit: () => void;
   onJump: (move: Promise<unknown>) => void;
+  /** This page has a bookmark. */
+  bookmarked: boolean;
+  onBookmark: () => void;
 }) {
   const fixed = !!view?.isFixedLayout;
   const tools: [Extract<Panel, string>, IconName, string][] = fixed
@@ -66,6 +72,16 @@ export function ReaderBars({
           <h1 title={title}>{title}</h1>
           {location?.tocItem?.label && <p>{location.tocItem.label.trim()}</p>}
         </div>
+        <button
+          className="reader-icon-btn reader-mark-btn"
+          aria-label="Bookmark this page"
+          aria-pressed={bookmarked}
+          title={isAndroid ? undefined : "Bookmark this page (Ctrl+D)"}
+          disabled={!location}
+          onClick={onBookmark}
+        >
+          <Icon name="bookmark" size={24} />
+        </button>
       </header>
       <footer
         className={

@@ -82,7 +82,7 @@
   align-items: center;
   gap: 0.25rem;
   min-height: 3.75rem;
-  padding: 0 0.75rem 0 0.25rem;
+  padding: 0 0.25rem;
   border-bottom: 1px solid var(--reader-border);
 }
 
@@ -133,6 +133,30 @@
   border: 0;
   border-radius: 50%;
   background: none;
+}
+
+/* This page has a bookmark. */
+.reader-mark-btn[aria-pressed="true"] .icon {
+  fill: currentColor;
+}
+
+/* The same, while the bars are hidden. Not a button. */
+.reader-ribbon {
+  position: absolute;
+  top: 0;
+  right: 1.1rem;
+  z-index: 5;
+  width: 0.85rem;
+  height: 1.35rem;
+  background: var(--reader-fg);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.reader-ribbon.shown {
+  opacity: 0.55;
 }
 
 .reader-icon-btn,
@@ -249,6 +273,69 @@
 
 .sheet-empty {
   opacity: 0.7;
+}
+
+.mark-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mark-row {
+  display: flex;
+  align-items: center;
+  margin-inline: calc(-1 * var(--sheet-row-pad)) -0.5rem;
+}
+
+.mark-go {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.6rem var(--sheet-row-pad);
+  border: 0;
+  border-radius: 0.9rem;
+  background: none;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.mark-go:active {
+  background: var(--sheet-fill);
+}
+
+.mark-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.mark-head span:last-child {
+  flex: none;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+
+.mark-head span:first-child,
+.mark-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mark-text {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.88rem;
+  opacity: 0.75;
+}
+
+/* Undo has to show above the list it belongs to. */
+.reader-screen:has(.mark-panel) {
+  --snack-bottom: 1.5rem;
+  --snack-z: 21;
 }
 
 .font-cards {
@@ -401,6 +488,7 @@
   .reader-screen,
   .reader-bar,
   .reader-running,
+  .reader-ribbon,
   .reader-icon-btn,
   .reader-tool,
   .reader-stage .reader-view {
