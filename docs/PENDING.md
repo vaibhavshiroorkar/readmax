@@ -452,5 +452,8 @@ Released in 0.5.8.
   - Tests first: status and sections, the tile, More info, the selection, and two devices through a fake Drive (newest wins, an older Readmax in between, Send only, Get only, the three sign-in choices).
   - Checked in the browser with a mocked library at phone and PC width.
 - [x] Rust tests and Windows clippy pass, 2026-12-25. A schema 13 library made by a test keeps its books, files, groups, tags, titles, places and library id in schema 14, and no book gets a mark. A lost library file clears no marks on other devices either (`lostLibrary.test.ts`).
-- [ ] Clippy for Android, and the emulator check with an update over 0.5.8: after the 0.5.8 release build.
+- [x] Clippy for Android passes, 2026-12-25. On the emulator, with debug APKs and no Google account:
+  - An update from 0.5.8 (schema 13 to 14) kept 7 books, 2 groups, tags, a changed title, a reading place and the library id. No book got a mark, and `readmax.db.v13.bak` was made.
+  - With real taps: two books marked at once, Finished from More info, and Section by Status. Opening a To read book cleared its mark and kept its place. A Finished book stayed Finished after a page turn and a restart.
+- [x] Released in 0.5.9.
 - [ ] Found, not changed: a book read only on another device shows as Not started here, because "never opened" is kept per device and does not sync.
