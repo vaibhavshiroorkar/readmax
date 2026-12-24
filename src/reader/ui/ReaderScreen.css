@@ -551,7 +551,25 @@
   cursor: pointer;
 }
 
+/* A small arrow: down when closed, up when open. */
+.sheet-more > summary::after {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin: 0 0.25rem 0.2rem 0;
+  border: solid var(--sheet-ink-2);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+.sheet-more[open] > summary::after {
+  margin-bottom: -0.2rem;
+  rotate: 225deg;
+}
+
 .sheet-more > summary small {
+  margin-left: auto;
   color: var(--sheet-ink-2);
   font-size: 0.82rem;
   font-weight: 400;

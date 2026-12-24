@@ -14,7 +14,14 @@ export function SheetMore({
   children: ReactNode;
 }) {
   return (
-    <details className="sheet-more">
+    <details
+      className="sheet-more"
+      // Its rows open below the edge of a full sheet: bring them up.
+      onToggle={(e) =>
+        e.currentTarget.open &&
+        e.currentTarget.scrollIntoView({ block: "start" })
+      }
+    >
       <summary>
         More <small>{hint}</small>
       </summary>
@@ -64,7 +71,7 @@ export function SpacingControls(props: ControlProps) {
         {...props}
         setting="paragraphSpacing"
         options={[
-          ["book", "Book's own"],
+          ["book", "Book's"],
           ["none", "None"],
           ["small", "Small"],
           ["large", "Large"],
