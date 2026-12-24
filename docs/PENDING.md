@@ -488,3 +488,17 @@ Released in 0.5.13.
   - Not checked: a tablet, a real phone, and a default browser other than Chrome.
 - [x] Installed on this PC on 2026-12-26: the library and the sign-in entry are unchanged. The installed app was not opened.
 - [x] The privacy page says where the results open on each platform. The user approved the text on 2026-12-26.
+
+## Requested 2026-12-24: more options while reading
+
+The user: "The PC view is so limited, we need alot more options I think for PC and Mobile both while reading right? plan this". Approved the same day ("Approve both"), in the order A to F: [the design](superpowers/specs/2026-12-24-reading-options-design.md).
+
+- [x] **A. Every option inside the book, one or two columns, dark PDF pages.** The sheets and Settings share the same controls (`src/reader/ui/MoreControls.tsx`). Columns and dark pages stay on each device.
+  - Checked in the browser (web build) at 390 and 1440 px with an EPUB, two PDFs (one with a photo and a coloured diagram) and a CBZ, light, sepia, dark and black. The reading place holds when the columns change. The Settings pages were drawn on their own, not in the app.
+  - [ ] Check on the emulator: the More rows on Android (volume keys, orientation and keep awake show only there), and how fast dark PDF pages turn.
+  - Known limit: photos in a dark PDF look like negatives. Keeping them as they are would need a change in how PDF pages are drawn, and a scan, which is one big picture, must still turn dark.
+- [ ] B. PC layout: a panel beside the page, buttons in the top bar. After 0.5.11 has landed.
+- [ ] C. Keys, mouse wheel and full screen on PC.
+- [ ] D. PDF and comic zoom, one page or two.
+- [ ] E. Settings for one book only, right to left comics.
+- [ ] F. Brightness on the phone.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Every reading option is now inside the open book. Text has a More row with weight, indent, paragraph, word and letter spacing, and hyphenation. Layout has one with taps, page turn animation and the status line. Before, these were only in Settings.
+- On a wide window, or a phone held sideways, choose one or two columns, or Auto as before (Layout in a book, or Settings > Pages).
+- PDF: "Dark PDF pages" turns white pages dark with the Dark and Black themes (Theme in a PDF, or Settings > Colours). It is off at first: photos look like negatives, and colours shift. Comics are never changed.
+
 ## 0.5.13 (2026-12-26)
 
 - Search on selected text is now called Search Google, and it opens Google in a sheet over the book instead of a full browser. A tap on the book closes it, and you are where you were. On Android the sheet is half the screen and can be dragged to full height; on a wide screen it comes from the side. On Windows it has Back and Open in browser, and Esc closes it.

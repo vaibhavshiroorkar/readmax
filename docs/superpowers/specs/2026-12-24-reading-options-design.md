@@ -1,6 +1,7 @@
 # More options while reading, on PC and phone
 
-Status: waiting for approval, 2026-12-24. Nothing is built.
+Status: approved 2026-12-24 with every recommended choice ("Approve both").
+Release A is built, B to F are not.
 
 The user, 2026-12-24: "The PC view is so limited, we need alot more options I
 think for PC and Mobile both while reading right? plan this"

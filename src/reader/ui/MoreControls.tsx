@@ -187,7 +187,7 @@ export function DarkPagesControl(props: ControlProps) {
       {...props}
       setting="darkPages"
       label="Dark PDF pages"
-      note="With the Dark and Black themes. Photos look like negatives."
+      note="With the Dark and Black themes. Photos look like negatives, and colours shift."
     />
   );
 }

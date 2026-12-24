@@ -40,7 +40,7 @@ export function rendererAttributes(
 export const OPTIONAL_ATTRIBUTES = ["animated", "max-column-count"];
 
 /** Turns white paper into each dark theme's page colour. The half turn of
- *  the hues brings colours back: a red line stays red. */
+ *  the hues brings colours most of the way back: red turns pink, not cyan. */
 const DARK_PAGES: Partial<Record<ThemeName, string>> = {
   dark: "invert(0.93) hue-rotate(180deg)",
   black: "invert(1) hue-rotate(180deg) brightness(0.8)",
