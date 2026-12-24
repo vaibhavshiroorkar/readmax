@@ -373,7 +373,7 @@ Findings: COMPETITORS.md ("Top 10 pains", "ReadEra deep-dive") and DECISIONS.md 
 Line counts from `git ls-files | xargs wc -l` on 2026-12-13. Each split is its own commit, with no behavior change; tests stay green.
 
 - [ ] Split `src/library/ui` (28 loose files on 2026-12-14, over the 20-file limit) into subfolders by purpose.
-- [ ] Split `src/reader/ui/ReaderScreen.tsx` (335 lines on 2026-12-15, over the 300-line limit): move text selection (the selection bar, Define, the selection timer) into its own hook.
+- [x] Split `src/reader/ui/ReaderScreen.tsx` (391 lines, over the 300-line limit): text selection is in `useTextSelection.ts`, taps, keys and swipes in `useReaderInput.ts` (2026-12-24).
 - [ ] `displayPath` in `src/library/library.ts` decodes Android URIs with its own `decodeURIComponent`, which gives up on a malformed escape. Make it use `readable()` from `grouping.ts` and add it to `androidPaths.cases.json`.
 
 ## Release follow-ups (suggestions)
