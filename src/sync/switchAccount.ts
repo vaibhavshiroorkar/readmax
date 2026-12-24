@@ -19,10 +19,11 @@ import { parseSettingsFile } from "./settingsFile";
 export const MOVED_FILE = "moved.json";
 
 /** Files one device writes, holding its part of the library. */
-const LIBRARY_FILE = /^(?:library|positions|places|settings)-([\w-]+)\.json$/;
+const LIBRARY_FILE =
+  /^(?:library|positions|places|settings|marks)-([\w-]+)\.json$/;
 /** Every file one device writes, its name file included (devices.ts). */
 const DEVICE_FILE =
-  /^(?:library|positions|places|settings|device)-([\w-]+)\.json$/;
+  /^(?:library|positions|places|settings|marks|device)-([\w-]+)\.json$/;
 /** Files the whole account shares. Not its sync directions: those belong to
  *  one account, and a device starts both ways in the next. */
 const ACCOUNT_FILES = new Set(["names.json"]);
@@ -39,6 +40,8 @@ export const ACCOUNT_CACHE_KEYS = [
   "readmax.sync.settingsPushed",
   "readmax.sync.placeFiles",
   "readmax.sync.placesPushed",
+  "readmax.sync.marksRead",
+  "readmax.sync.marksPushed",
   "readmax.sync.metaSent",
   "readmax.sync.remoteSeen",
   "readmax.books.folder",
@@ -55,6 +58,7 @@ const DIRECTION_KEYS = [
   "readmax.books.direction",
   "readmax.sync.settingsDirection",
   "readmax.sync.placesDirection",
+  "readmax.sync.marksDirection",
 ];
 
 export function forgetAccountCaches(storage: Pick<Storage, "removeItem">) {
@@ -99,6 +103,17 @@ function withoutDeletes(name: string, body: string): string | null {
       return JSON.stringify({
         ...file,
         places: parsePlaces(file.places).filter((p) => !p.deleted),
+      });
+    }
+    if (name.startsWith("marks-")) {
+      const file = JSON.parse(body) as { version?: unknown; marks?: unknown };
+      if (file.version !== 1 || !Array.isArray(file.marks))
+        throw new Error("not version 1");
+      // Not parseMarks: it drops the kinds a newer Readmax added.
+      const marks = file.marks as { deleted?: unknown }[];
+      return JSON.stringify({
+        ...file,
+        marks: marks.filter((m) => !m.deleted),
       });
     }
     if (name.startsWith("settings-")) {

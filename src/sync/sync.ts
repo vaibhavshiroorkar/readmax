@@ -21,9 +21,16 @@ import {
   onPlacesEdited,
   replacePlaces,
 } from "../library/placesStore";
+import {
+  forgetDeletedMarks,
+  marksSignal,
+  marksState,
+  saveMarks,
+} from "../reader/marks/marksApi";
 import { uploadNote } from "./books/uploadHold";
 import { syncHeld } from "./hold";
 import { readKeptOut } from "./keptOut";
+import { syncMarks } from "./marksSync";
 import { syncPlaces } from "./placesSync";
 import { syncSettings, type SettingsDeps } from "./settingsSync";
 import { movedTo } from "./switchAccount";
@@ -201,6 +208,20 @@ async function syncOwnSettings(token: string, account: Account) {
   announceSynced(changed);
 }
 
+/** Bookmarks (marksSync.ts). */
+async function syncOwnMarks(token: string, account: Account) {
+  const changed = await syncMarks({
+    token,
+    ...account,
+    device: deviceId(),
+    storage: localStorage,
+    state: marksState,
+    apply: saveMarks,
+    forgetDeleted: forgetDeletedMarks,
+  });
+  if (changed.length) announceSynced(changed.map(marksSignal));
+}
+
 /** How the Account page names this device on the others. */
 async function selfMeta(): Promise<DeviceMeta> {
   const info = await invoke<{ name: string | null; test: boolean }>(
@@ -259,8 +280,9 @@ async function runOnce() {
     // Places after page turns: a place that fails to sync must not hold
     // back the reading positions, already in.
     await syncOwnPlaces(token, account);
-    // Settings, groups and tags last: the same rule as places.
+    // Settings, groups and tags, then bookmarks: the same rule as places.
     await syncOwnSettings(token, account);
+    await syncOwnMarks(token, account);
     await publishDevice(token, account.files);
   } catch (e) {
     setStatus({ error: errorText(e) });

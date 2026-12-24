@@ -131,7 +131,14 @@ describe("old devices", () => {
 describe("removing a device", () => {
   it("deletes that device's files and its name, nothing else", async () => {
     const drive = memoryDrive();
-    for (const p of ["library", "positions", "places", "settings", "device"])
+    for (const p of [
+      "library",
+      "positions",
+      "places",
+      "settings",
+      "marks",
+      "device",
+    ])
       drive.put(`${p}-old.json`, "{}");
     drive.put("positions-pc.json", "{}");
     drive.put("positions-older.json", "{}");

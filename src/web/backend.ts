@@ -5,6 +5,7 @@
 import type { BookEntry, Position } from "../library/books";
 import { BOOK_FORMATS, FORMAT_NAMES } from "../library/formats";
 import type { Locator } from "../reader/engine/locator";
+import { mergeMarks, type Mark } from "../reader/marks/marks";
 
 /** Where book bytes are kept between visits. */
 export interface BookStore {
@@ -20,6 +21,7 @@ export type KeyValue = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export const KEPT_BOOKS = 5;
 
 const RECENT_KEY = "readmax.web.recent";
+const marksKey = (hash: string) => `readmax.web.marks.${hash}`;
 const positionKey = (hash: string) => `readmax.web.position.${hash}`;
 
 export class NotOnWeb extends Error {
@@ -96,7 +98,7 @@ export class WebBackend {
   }
 
   /** Keeps a file the user picked and returns its entry, newest first in
-   *  the recent list. Books past KEPT_BOOKS lose their bytes and place. */
+   *  the recent list. Books past KEPT_BOOKS are forgotten. */
   async addFile(file: File): Promise<BookEntry> {
     if (!formatOf(file.name))
       throw new Error(`Readmax opens ${FORMAT_NAMES} files.`);
@@ -109,18 +111,27 @@ export class WebBackend {
     await this.books.put(hash, bytes);
     const list = [entry, ...this.recent().filter((b) => b.hash !== hash)];
     for (const gone of list.slice(KEPT_BOOKS)) {
-      await this.books.delete(gone.hash);
-      this.kv.removeItem(positionKey(gone.hash));
+      await this.forget(gone.hash);
     }
     this.saveRecent(list.slice(0, KEPT_BOOKS));
     return entry;
   }
 
-  /** Forgets a book: its bytes, its place and its entry. */
-  async remove(hash: string): Promise<void> {
+  /** Drops a book's bytes, place and bookmarks. */
+  private async forget(hash: string): Promise<void> {
     await this.books.delete(hash);
     this.kv.removeItem(positionKey(hash));
+    this.kv.removeItem(marksKey(hash));
+  }
+
+  /** Forgets a book, its entry in the recent list included. */
+  async remove(hash: string): Promise<void> {
+    await this.forget(hash);
     this.saveRecent(this.recent().filter((b) => b.hash !== hash));
+  }
+
+  private marks(hash: string): Mark[] {
+    return JSON.parse(this.kv.getItem(marksKey(hash)) ?? "[]") as Mark[];
   }
 
   private updateEntry(hash: string, change: (b: BookEntry) => BookEntry) {
@@ -154,6 +165,20 @@ export class WebBackend {
         this.kv.setItem(positionKey(hash), JSON.stringify(position));
         this.updateEntry(hash, (b) => ({ ...b, progress: locator.fraction }));
         return null;
+      }
+      case "book_marks":
+        return this.marks(String(args.hash));
+      // Nothing syncs here, so a removed mark leaves no marker.
+      case "save_marks": {
+        const marks = args.marks as Mark[];
+        const books = [...new Set(marks.map((m) => m.hash))];
+        for (const hash of books) {
+          const changed = marks.filter((m) => m.hash === hash);
+          const next = mergeMarks(this.marks(hash), changed);
+          const live = next.filter((m) => !m.deleted);
+          this.kv.setItem(marksKey(hash), JSON.stringify(live));
+        }
+        return books;
       }
       // The web version has no library, so no list of its problems.
       case "note_open":

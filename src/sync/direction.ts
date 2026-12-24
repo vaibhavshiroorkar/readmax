@@ -31,3 +31,24 @@ export function keepDirection(
 ) {
   storage.setItem(key, now);
 }
+
+/** Something each device keeps a copy of, a deleted one as a marker. */
+interface Synced {
+  id: string;
+  updatedAt: number;
+  deleted: boolean;
+}
+
+/** The entries of `kept` that `other` deleted later, just newer than that:
+ *  merged in, they undo the deletes (turnedFrom). */
+export function revived<T extends Synced>(kept: T[], other: Synced[]): T[] {
+  const gone = new Map(
+    other.filter((x) => x.deleted).map((x) => [x.id, x.updatedAt]),
+  );
+  return kept.flatMap((x) => {
+    const at = gone.get(x.id);
+    return !x.deleted && at !== undefined && at >= x.updatedAt
+      ? [{ ...x, updatedAt: at + 1 }]
+      : [];
+  });
+}

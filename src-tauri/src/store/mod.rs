@@ -6,6 +6,7 @@ mod books;
 mod failures;
 mod groups;
 mod library;
+mod marks;
 mod my_files;
 #[cfg(desktop)]
 mod share;
@@ -15,6 +16,7 @@ mod sync_library;
 pub use book_sync::{SyncLibrary, name_from_path};
 pub use failures::{ExtraCopies, FailedFile, Failure};
 pub use library::{FileState, ImportedMeta};
+pub use marks::{Mark, MarksState};
 pub use sync::{OwnPosition, SyncedPosition};
 pub use sync_library::{LibraryChanges, LibraryState};
 
@@ -159,6 +161,20 @@ const MIGRATIONS: &[&str] = &[
     // 14: a status set by hand, "toRead" or "finished", shown in place of the
     // one that comes from progress. NULL: none.
     "ALTER TABLE books ADD COLUMN read_mark TEXT",
+    // 15: marks in books, bookmarks first (store/marks.rs). `hash` does not
+    // point at `books`: a deleted book keeps its marks for when it comes back.
+    "CREATE TABLE marks (
+         id         TEXT PRIMARY KEY,
+         hash       TEXT NOT NULL,
+         kind       TEXT NOT NULL,
+         locator    TEXT,
+         chapter    TEXT,
+         text       TEXT,
+         created_at INTEGER NOT NULL,
+         updated_at INTEGER NOT NULL,
+         deleted    INTEGER NOT NULL DEFAULT 0
+     );
+     CREATE INDEX marks_by_hash ON marks(hash)",
 ];
 
 pub struct Store {

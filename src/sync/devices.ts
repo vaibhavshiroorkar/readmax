@@ -9,7 +9,8 @@ import type { DriveFile } from "./drive";
 const NAMES_FILE = "names.json";
 const META_PREFIX = "device-";
 /** Files one device writes and no other. */
-const OWNED = /^(?:library|positions|places|settings|device)-([\w-]+)\.json$/;
+const OWNED =
+  /^(?:library|positions|places|settings|marks|device)-([\w-]+)\.json$/;
 const SENT_KEY = "readmax.sync.metaSent";
 
 /** Devices not seen for this long sit under Older devices. */

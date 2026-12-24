@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { newBookmark, removed } from "../reader/marks/marks";
 import {
   KEPT_BOOKS,
   NotOnWeb,
@@ -53,6 +54,20 @@ describe("formatOf", () => {
 });
 
 describe("WebBackend", () => {
+  it("keeps a book's bookmarks until the book is forgotten", async () => {
+    const { backend, kv } = setup();
+    const { hash } = await backend.addFile(file("a.epub", "aaa"));
+    const place = { kind: "page" as const, index: 3, total: 9, fraction: 0.3 };
+    const a = newBookmark(hash, place, null, "a", 1);
+    const b = newBookmark(hash, place, null, "b", 2);
+    await backend.invoke("save_marks", { marks: [a, b] });
+    await backend.invoke("save_marks", { marks: [removed(a, 5)] });
+    expect(await backend.invoke("book_marks", { hash })).toEqual([b]);
+    expect(await backend.invoke("book_marks", { hash: "other" })).toEqual([]);
+    await backend.remove(hash);
+    expect(kv.map.has(`readmax.web.marks.${hash}`)).toBe(false);
+  });
+
   it("keeps an opened file and reads its bytes back", async () => {
     const { backend } = setup();
     const entry = await backend.addFile(file("book.epub", "hello"));

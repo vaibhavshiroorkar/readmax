@@ -127,6 +127,8 @@ describe("account caches", () => {
   it("forgets file ids and pushed digests but keeps the settings registers", () => {
     const storage = memoryStorage({
       "readmax.sync.pushed": "1",
+      "readmax.sync.marksRead": "{}",
+      "readmax.sync.marksPushed": "1",
       "readmax.books.seen": "{}",
       "readmax.books.seenFolder": "folder",
       "readmax.sync.registers": "{}",
@@ -215,6 +217,16 @@ describe("switching", () => {
         look: { v: "dark", at: 3 },
       }),
       "settings-later.json": '{"version":9}',
+      "marks-phone.json": JSON.stringify({
+        version: 1,
+        device: "phone",
+        marks: [
+          { id: "a", kind: "bookmark", deleted: false },
+          { id: "b", kind: "bookmark", deleted: true },
+          // From a newer version: not this one's to drop.
+          { id: "c", kind: "highlight", deleted: false },
+        ],
+      }),
     });
     await switchAccount(deps(accounts));
     const at = (name: string) => JSON.parse(accounts.fresh.body(name)!);
@@ -226,6 +238,8 @@ describe("switching", () => {
       look: { v: "dark", at: 3 },
     });
     expect(accounts.fresh.names()).not.toContain("settings-later.json");
+    const { marks } = at("marks-phone.json") as { marks: { id: string }[] };
+    expect(marks.map((m) => m.id)).toEqual(["a", "c"]);
   });
 
   it("clears the caches before the new account is in use", async () => {

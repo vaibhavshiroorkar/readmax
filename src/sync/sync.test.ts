@@ -9,6 +9,7 @@ vi.mock("./engine", () => ({ syncOnce, deviceKinds: () => [] }));
 vi.mock("../account/google", () => ({ accessToken: async () => "token" }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => []) }));
 vi.mock("./placesSync", () => ({ syncPlaces: async () => undefined }));
+vi.mock("./marksSync", () => ({ syncMarks: async () => [] }));
 vi.mock("./settingsSync", () => ({ syncSettings: async () => [] }));
 vi.mock("./drive", async (original) => ({
   ...(await original<typeof import("./drive")>()),

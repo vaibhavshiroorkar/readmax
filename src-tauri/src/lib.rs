@@ -9,6 +9,7 @@ mod fonts;
 mod identity;
 mod internet;
 mod library;
+mod marks;
 #[cfg(desktop)]
 mod net;
 mod share;
@@ -125,6 +126,10 @@ pub fn run() {
             books::commands::save_position,
             sync::sync_own_positions,
             sync::sync_apply_positions,
+            marks::book_marks,
+            marks::save_marks,
+            marks::sync_marks_state,
+            marks::sync_forget_deleted_marks,
             book_sync::commands::main_folder,
             book_sync::commands::set_main_folder,
             book_sync::commands::adopt_main_folder,

@@ -17,3 +17,11 @@ declare module "foliate-js/opds.js" {
     search: (map: Map<string | null, Map<string, string>>) => string;
   };
 }
+
+// Places in a book as EPUB CFIs.
+declare module "foliate-js/epubcfi.js" {
+  export const isCFI: RegExp;
+  /** The start of a range CFI, or its end. */
+  export function collapse(cfi: string, toEnd?: boolean): string;
+  export function compare(a: string, b: string): number;
+}

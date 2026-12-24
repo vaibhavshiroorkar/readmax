@@ -3,15 +3,11 @@
 // devices' lists that changed, merges them (the newest copy of each place
 // wins, src/library/places.ts), and writes this device's list if it
 // changed. Only its device writes a file, as with positions (engine.ts).
-import {
-  mergePlaces,
-  parsePlaces,
-  revivedPlaces,
-  type Place,
-} from "../library/places";
+import { mergePlaces, parsePlaces, type Place } from "../library/places";
 import {
   keepDirection,
   receives,
+  revived,
   sends,
   turnedFrom,
   type Direction,
@@ -89,7 +85,7 @@ export async function syncPlaces(deps: PlacesSyncDeps): Promise<void> {
     const old = taken.map((l) =>
       l.filter((p) => p.deleted && p.updatedAt <= at),
     );
-    deps.apply([revivedPlaces(deps.apply([]), mergePlaces([], ...old))]);
+    deps.apply([revived(deps.apply([]), mergePlaces([], ...old))]);
   }
   // Run even with nothing to take: it returns this device's own list.
   const own = deps
@@ -121,7 +117,7 @@ async function undeleted(
 ): Promise<Place[]> {
   const own = apply([]);
   const others = mergePlaces([], ...remote);
-  if (last === "send") return revivedPlaces(own, others);
+  if (last === "send") return revived(own, others);
   if (last !== "receive") return [];
   // Its own file holds the deletes it sent before it only got: those stand.
   const file = listed.find((f) => f.name === mine);
@@ -130,7 +126,7 @@ async function undeleted(
       .filter((p) => p.deleted)
       .map((p) => p.id),
   );
-  return revivedPlaces(
+  return revived(
     others,
     own.filter((p) => !sent.has(p.id)),
   );
