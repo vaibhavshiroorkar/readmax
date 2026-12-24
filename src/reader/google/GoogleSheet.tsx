@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { boundsOf, watchBounds } from "../../ui/bounds";
 import { Icon } from "../../ui/Icon";
-import { reducedMotion } from "../../ui/presence";
+import { settled } from "../../ui/settled";
 import { Sheet } from "../../ui/Sheet";
 import { logFailure } from "../../util/log";
 import {
@@ -19,8 +19,8 @@ import {
 } from "./api";
 import "./GoogleSheet.css";
 
-/** The sheet's entrance: sheet-up in sheet.css takes 0.3s. */
-export const ENTER_MS = 300;
+/** The sheet around `el`, once it stands still. */
+const sheetAtRest = (el: Element) => settled(el.closest(".sheet") ?? el);
 
 export function GoogleSheet({
   text,
@@ -34,6 +34,8 @@ export function GoogleSheet({
   onError: (message: string) => void;
 }) {
   const hole = useRef<HTMLDivElement>(null);
+  /** The mouse holds the sheet: Google must stay hidden. */
+  const held = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef({ onClose, onError });
   useLayoutEffect(() => {
@@ -71,15 +73,11 @@ export function GoogleSheet({
         });
       return true;
     };
-    const landed = window.setTimeout(
-      () => {
-        opening = open();
-      },
-      reducedMotion() ? 0 : ENTER_MS,
-    );
+    void sheetAtRest(el).then(() => {
+      if (live) opening = open();
+    });
     return () => {
       live = false;
-      window.clearTimeout(landed);
       stopPlacing?.();
       // Waits for an open still under way, or Google would stay behind.
       void opening
@@ -87,6 +85,18 @@ export function GoogleSheet({
         .catch((e: unknown) => logFailure("GOOGLE_CLOSE_FAILED", e));
     };
   }, [text, leaving]);
+
+  function handleDragging(dragging: boolean) {
+    held.current = dragging;
+    const show = (visible: boolean) =>
+      void showGoogle(visible).catch(fail("GOOGLE_SHOW_FAILED"));
+    if (dragging) return show(false);
+    const el = hole.current;
+    if (!el) return;
+    void sheetAtRest(el).then(() => {
+      if (!held.current) show(true);
+    });
+  }
 
   useEffect(() => {
     let live = true;
@@ -107,9 +117,7 @@ export function GoogleSheet({
       className="google-sheet"
       leaving={leaving}
       onClose={onClose}
-      onDragging={(dragging) =>
-        void showGoogle(!dragging).catch(fail("GOOGLE_SHOW_FAILED"))
-      }
+      onDragging={handleDragging}
       before={
         <button
           className="google-btn"

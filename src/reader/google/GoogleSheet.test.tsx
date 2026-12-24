@@ -41,7 +41,11 @@ vi.mock("./api", () => {
   };
 });
 vi.mock("../../ui/useBackLayer", () => ({ useBackLayer: () => undefined }));
-vi.mock("../../ui/presence", () => ({ reducedMotion: () => false }));
+// The sheet stands still when the test says so.
+const motion = vi.hoisted(() => ({ rest: [] as (() => void)[] }));
+vi.mock("../../ui/settled", () => ({
+  settled: () => new Promise<void>((resolve) => motion.rest.push(resolve)),
+}));
 vi.mock("../../util/log", () => ({
   logFailure: (_t: string, e: unknown) => String(e),
 }));
@@ -53,14 +57,14 @@ vi.stubGlobal(
   },
 );
 
-const { GoogleSheet, ENTER_MS } = await import("./GoogleSheet");
+const { GoogleSheet } = await import("./GoogleSheet");
 
 let root: Root;
 const onClose = vi.fn();
 const onError = vi.fn();
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  motion.rest = [];
   native.calls = [];
   native.open = async () => undefined;
   native.browser = async () => undefined;
@@ -74,7 +78,6 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   document.body.innerHTML = "";
-  vi.useRealTimers();
 });
 
 const render = (leaving = false) =>
@@ -88,7 +91,8 @@ const render = (leaving = false) =>
       />,
     ),
   );
-const land = () => act(() => vi.advanceTimersByTimeAsync(ENTER_MS));
+const land = () =>
+  act(async () => motion.rest.splice(0).forEach((rest) => rest()));
 const button = (name: string) =>
   document.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
 
@@ -160,6 +164,8 @@ it("hides Google while the sheet is dragged", async () => {
   await pointer("pointermove", 20);
   await pointer("pointermove", 21);
   await pointer("pointerup", 21);
+  expect(native.calls.slice(1)).toEqual(["hide"]);
+  await land();
   expect(native.calls.slice(1)).toEqual(["hide", "show"]);
 });
 
