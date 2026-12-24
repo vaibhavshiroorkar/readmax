@@ -425,21 +425,23 @@ The user: "even if we logout, whatever was saved remains, so we can log in with 
 
 ## Requested 2026-12-23: feature gaps R6 and R10
 
+Released in 0.5.8.
+
 - [x] **Book theme like the system (R6).** Theme offers One theme or Like the system, with one theme for light mode and one for dark mode. It is a separate synced setting (`systemTheme`), so `theme` keeps a name that older versions know, and nothing is sent until someone chooses it.
 - [x] **Orientation lock on Android (R10).** Follow phone, Portrait or Landscape, in the Layout sheet and Settings > Pages. Per device. Android 16 and later ignore an app's orientation on tablets (screens 600 dp and wider), so there the choice does nothing (assumed from Android's rules, not tried).
 - Checked in the browser at phone and PC width, light and dark: the theme switches in an open book, e-ink on and off keeps it, and the place holds over five turns of the screen in pages and in scroll.
 - [x] **Text size up to 300%.** The user, 2026-12-24: "upgrade font size max from 200% to 300%". The size is per device and no released version syncs it, so an older version cannot send 200% back.
   - Checked in the browser at 300%, phone width and a wide window with two columns, in Pages and Scroll: no word leaves its column.
   - [ ] Known limit: a table wider than the screen is cut off. This happened at 200% too, and larger text makes it more common.
-- [ ] Check these on the emulator.
+- [x] Checked on the Android 17 emulator, 2026-12-25, without a Google account: the theme follows the system both ways with a book open, e-ink on and off keeps it, each lock choice holds and lets go when the book closes, the place holds over real turns of the phone, and 300% reads well in Pages and Scroll.
 
 ## Requested 2026-12-24: a lost library must not delete groups
 
 "Yes, fix it", to "Fix the bug that can delete your groups on every device?".
 
-- [ ] Built, not released. The library database has a random id, and the page keeps a copy beside its sync notes. When they differ, what the database lacks is not sent as deleted. This covers groups, their books, tags and renamed titles.
+- [x] Released in 0.5.8. The library database has a random id, and the page keeps a copy beside its sync notes. When they differ, what the database lacks is not sent as deleted. This covers groups, their books, tags and renamed titles.
   - Verified 2026-12-24: page tests (`lostLibrary.test.ts`, four failed first), with two devices on a fake Drive. The same tests pass with 0.5.7's own sync code as the second device.
-  - [ ] Compile and test the Rust part (`a_library_keeps_its_id_and_another_has_its_own`). Not done: the PC was out of memory.
+  - [x] The Rust part (`a_library_keeps_its_id_and_another_has_its_own`) passes. An update from 0.5.7's code on the emulator kept 5 books, 2 groups, a tag and a renamed title; the id was added without an error and stayed the same after a restart.
   - Limit: an older copy of the database put back by hand has the same id, so it is not noticed and newer groups still count as deleted. This includes the `readmax.db.vN.bak` copies made from this version on.
   - Limit: the first sync after the update has no id to compare, so a library lost just before it is not noticed.
 - [ ] Not fixed, found on the way: if the page's storage is lost and the database stays, deletes made while a device was on Get only count as normal deletes. The Drive copy then goes to Drive's trash (checked with `planBookSync`, 2026-12-24).
