@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web version: scripts hidden in a book no longer run. Before, a book made for it could reach the other books and settings kept in that browser. The Windows and Android apps already blocked this.
+
 ## 0.5.7 (2026-12-23)
 
 - Windows: test builds of Readmax now have their own Google sign-in, library data and books folder, so testing can no longer touch your account, your Drive or your library. The installed app keeps its sign-in; you stay signed in.

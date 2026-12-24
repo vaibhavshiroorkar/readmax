@@ -4,6 +4,8 @@ import process from "node:process";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { patchFoliate } from "./scripts/lib/foliatePatches.ts";
+import { addWebCsp, webCsp } from "./scripts/lib/webCsp.ts";
+import tauri from "./src-tauri/tauri.conf.json" with { type: "json" };
 
 // Set by `tauri android dev` so the phone can reach the dev server over the network.
 const host = process.env.TAURI_DEV_HOST;
@@ -14,6 +16,20 @@ function foliatePatches(): Plugin {
     name: "readmax:foliate-patches",
     enforce: "pre",
     transform: (code, id) => patchFoliate(id, code),
+  };
+}
+
+/** The web build's security policy. Builds only: the dev server needs an
+ *  inline script of its own, so open only trusted books there. */
+function webPolicy(): Plugin {
+  return {
+    name: "readmax:web-csp",
+    apply: (_config, { command, mode }) =>
+      command === "build" && mode === "web",
+    transformIndexHtml: {
+      order: "post",
+      handler: (html) => addWebCsp(html, webCsp(tauri.app.security.csp)),
+    },
   };
 }
 
@@ -37,7 +53,7 @@ const webAliases = (web: boolean): Record<string, string> =>
     : {};
 
 export default defineConfig(({ command, mode }) => ({
-  plugins: [react(), foliatePatches()],
+  plugins: [react(), foliatePatches(), webPolicy()],
   base: mode === "web" ? "/app/" : "/",
   build: mode === "web" ? { outDir: "dist-web" } : undefined,
 
