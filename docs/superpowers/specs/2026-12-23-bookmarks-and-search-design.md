@@ -1,6 +1,6 @@
 # Bookmarks (R2) and search inside a book (R1)
 
-Status: waiting for approval, 2026-12-23. Nothing is built.
+Status: approved 2026-12-24, with one change: comics have no search icon.
 
 Two releases, bookmarks first. Highlights and notes (R3) come later and reuse
 the table, the list and the sync file made here. They are not built now.
@@ -25,6 +25,8 @@ Phone                               PC
 +------------------------------+    +------------------------------------------+
 [Q] search    [B] bookmark: outline, or filled when this page has one
 ```
+
+A comic is made of pictures, so it has no [Q], and Ctrl+F does nothing there.
 
 ## Bookmarks
 
@@ -119,8 +121,7 @@ with notes could fill it. The page only remembers which files it has read.
 - **After a jump** all matches on the page are marked. A small bar steps to the
   previous or next match. "Back to 34%" returns to where the reader was and
   ends the search; x ends it and stays here. [Q] opens the same results again.
-- **No text:** a comic says "This comic is made of pictures, so there is no
-  text to search." A scanned PDF says "This PDF is a scan: pictures of pages,
+- **No text:** comics have no [Q]. A scanned PDF says "This PDF is a scan: pictures of pages,
   with no text to search." A PDF with text on some pages only says how many
   pages have none.
 
@@ -157,6 +158,9 @@ change in behaviour: text selection to `useTextSelection.ts`, taps, keys and
 swipes to `useReaderInput.ts`. Bookmarks and search then come in as their own
 hooks. The web version keeps bookmarks in the browser, without sync.
 
+In code the search is `find` (`src/reader/find/`), because `search` already
+means the web search on selected text (`search_web`, the selection bar).
+
 ## Tests
 
 Test-first. Rust: the table, the newest change wins, deletes. Page: the sync
@@ -165,10 +169,10 @@ join choice, an unknown kind), the matcher (accents, line breaks, end of text,
 cancel). Then in the browser at phone and PC width, and on the emulator without
 a Google account.
 
-## Choices for the user
+## Choices the user approved
 
 1. Search and bookmark icons at the right of the top bar.
 2. Bookmarks as a second tab in Contents, not a new button.
 3. A small ribbon on a bookmarked page while the bars are hidden.
 4. Joining an account: a book on both sides keeps the bookmarks of both.
-5. Comics show the search button too, and it says there is no text.
+5. Comics hide the search icon (first proposed: show it, with a message).
