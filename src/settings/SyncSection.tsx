@@ -27,7 +27,7 @@ import {
   type Summary,
 } from "./BookSyncControls";
 import { DevicesSection, useDevices } from "./DevicesSection";
-import { Toggle } from "./ReadingCategories";
+import { Toggle } from "../ui/Toggle";
 import { More, Section } from "./Section";
 import { sinceText, useNow } from "./SyncControls";
 

@@ -1,6 +1,6 @@
 // The reading screen: the book, its bars and sheets, taps, keys and the
 // saved place.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { BookEntry } from "../../library/books";
 import { displayTitle } from "../../library/query";
 import { logFailure } from "../../util/log";
@@ -10,6 +10,7 @@ import type {
   RelocateReason,
 } from "../engine/foliate";
 import { FLASH_MS, refreshDue, setEinkScreen } from "../engine/eink";
+import { pageFilter } from "../engine/layout";
 import { openErrorText } from "../engine/openError";
 import { listenForFootnotes } from "../engine/footnotes";
 import { swipeTurned } from "../engine/taps";
@@ -198,7 +199,10 @@ export function ReaderScreen({
   const theme = THEMES[themeName];
   // With the bars shown, the system bars sit next to them, not the page.
   useSystemBars(chrome ? theme.panel : theme.bg, !theme.dark, !leaving);
-  const style = themeStyle(theme);
+  const style = {
+    ...themeStyle(theme),
+    "--page-filter": pageFilter(settings, themeName, entry.format),
+  } as CSSProperties;
 
   if (load.kind === "failed") {
     return (

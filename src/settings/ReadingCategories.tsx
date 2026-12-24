@@ -1,77 +1,31 @@
 // The reading categories of the Settings page: Text, Colours, Pages. They
-// reuse the reader sheets' controls and add the options that only Settings
-// shows. Rare options sit under More, closed at first.
+// show the reader sheets' own controls, all of them. Rare options sit under
+// More, closed at first.
+import type { ControlProps } from "../reader/ui/controls";
 import {
-  Choices,
+  ColumnControls,
+  DarkPagesControl,
+  HyphenationControl,
+  KeepAwakeControl,
+  SpacingControls,
+  StatusControls,
+  TurnControls,
+} from "../reader/ui/MoreControls";
+import {
   FlowControls,
   OrientationControls,
   PageFitControls,
   ThemeControls,
   VolumeKeyControls,
-  type ControlProps,
 } from "../reader/ui/ReaderSheets";
-import { FONTS, Slider, TextControls } from "../reader/ui/TextControls";
-import {
-  RANGES,
-  userFamily,
-  type ReaderSettings,
-} from "../reader/settings/settings";
+import { FONTS, TextControls } from "../reader/ui/TextControls";
+import { userFamily, type ReaderSettings } from "../reader/settings/settings";
 import { themeNow } from "../reader/settings/systemTheme";
 import { THEMES } from "../reader/settings/themes";
 import { cssFamily, type FontFile } from "../reader/settings/userFonts";
 import { LOOKS, setLook, useLook, useSystemDark, type Look } from "../ui/look";
 import { isAndroid } from "../ui/platform";
 import { More, Section } from "./Section";
-
-type BooleanKey = {
-  [K in keyof ReaderSettings]: ReaderSettings[K] extends boolean ? K : never;
-}[keyof ReaderSettings];
-
-/** An on/off setting as a row: the label, an optional note, a switch. */
-export function Toggle({
-  label,
-  note,
-  on,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  note?: string;
-  on: boolean;
-  onChange: (on: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      className="settings-toggle"
-      role="switch"
-      aria-checked={on}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-    >
-      <span>
-        {label}
-        {note && <small>{note}</small>}
-      </span>
-      <span className="settings-switch" aria-hidden="true" />
-    </button>
-  );
-}
-
-function SettingToggle({
-  settings,
-  onChange,
-  setting,
-  ...rest
-}: ControlProps & { setting: BooleanKey; label: string; note?: string }) {
-  return (
-    <Toggle
-      {...rest}
-      on={settings[setting]}
-      onChange={(on) => onChange({ ...settings, [setting]: on })}
-    />
-  );
-}
 
 export function TextCategory({
   userFonts,
@@ -91,61 +45,10 @@ export function TextCategory({
           userFonts={userFonts}
           onFontsChange={onFontsChange}
         />
-        <SettingToggle
-          {...controls}
-          setting="hyphenate"
-          label="Hyphenation"
-          note="Break long words at the end of a line"
-        />
+        <HyphenationControl {...controls} />
       </Section>
       <More>
-        <p className="sheet-label">Text weight</p>
-        <Choices
-          {...controls}
-          setting="fontWeight"
-          options={[
-            [400, "Normal"],
-            [500, "Medium"],
-            [600, "Bold"],
-          ]}
-        />
-        <p className="sheet-label">First line indent</p>
-        <Choices
-          {...controls}
-          setting="indent"
-          options={[
-            ["book", "Book's own"],
-            ["none", "No indent"],
-            ["indent", "Indent"],
-          ]}
-        />
-        <p className="sheet-label">Paragraph space</p>
-        <Choices
-          {...controls}
-          setting="paragraphSpacing"
-          options={[
-            ["book", "Book's own"],
-            ["none", "None"],
-            ["small", "Small"],
-            ["large", "Large"],
-          ]}
-        />
-        <Slider
-          label="Word spacing"
-          value={settings.wordSpacing}
-          range={RANGES.wordSpacing}
-          shown={settings.wordSpacing ? `+${settings.wordSpacing}%` : "Book's"}
-          onChange={(v) => controls.onChange({ ...settings, wordSpacing: v })}
-        />
-        <Slider
-          label="Letter spacing"
-          value={settings.letterSpacing}
-          range={RANGES.letterSpacing}
-          shown={
-            settings.letterSpacing ? `+${settings.letterSpacing}%` : "Book's"
-          }
-          onChange={(v) => controls.onChange({ ...settings, letterSpacing: v })}
-        />
+        <SpacingControls {...controls} />
       </More>
     </>
   );
@@ -218,6 +121,7 @@ export function ColoursCategory(controls: ControlProps) {
       <Section title="Books">
         <p className="sheet-label">Theme</p>
         <ThemeControls {...controls} />
+        <DarkPagesControl {...controls} />
       </Section>
       <Section title="Library and menus">
         <p className="sheet-label">Theme</p>
@@ -243,23 +147,11 @@ export function PagesCategory(controls: ControlProps) {
       <Section title="Turning pages">
         <p className="sheet-label">EPUB layout</p>
         <FlowControls {...controls} />
-        <p className="sheet-label">Taps on the page</p>
-        <Choices
-          {...controls}
-          setting="tapZones"
-          options={[
-            ["sides", "Left goes back"],
-            ["forward", "Both forward"],
-            ["off", "Swipe only"],
-          ]}
-        />
-        <p className="settings-note">The middle of the page shows the bars.</p>
-        <SettingToggle
-          {...controls}
-          setting="animate"
-          label="Page turn animation"
-          note="Off on e-ink screens"
-        />
+        <ColumnControls {...controls} />
+        <p className="settings-note">
+          Side by side on a wide window or a phone held sideways.
+        </p>
+        <TurnControls {...controls} />
       </Section>
       <Section title="PDF and comics">
         <p className="sheet-label">Page fit</p>
@@ -267,27 +159,11 @@ export function PagesCategory(controls: ControlProps) {
         <VolumeKeyControls {...controls} />
       </Section>
       <Section title="Status line">
-        <SettingToggle {...controls} setting="statusChapter" label="Chapter" />
-        <SettingToggle
-          {...controls}
-          setting="statusTimeLeft"
-          label="Time left in the chapter"
-        />
-        <SettingToggle
-          {...controls}
-          setting="statusProgress"
-          label="Progress"
-          note="Percent read, or the page in a PDF"
-        />
-        <SettingToggle {...controls} setting="statusClock" label="Clock" />
+        <StatusControls {...controls} />
       </Section>
       {isAndroid && (
         <Section title="Screen">
-          <SettingToggle
-            {...controls}
-            setting="keepAwake"
-            label="Keep the screen on while reading"
-          />
+          <KeepAwakeControl {...controls} />
           <OrientationControls {...controls} />
         </Section>
       )}

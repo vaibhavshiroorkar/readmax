@@ -2,7 +2,7 @@ import { useState } from "react";
 import { SECTION_LABELS, type SectionBy } from "../grouping";
 import { SORT_LABELS, type SortKey } from "../query";
 import { Icon } from "../../ui/Icon";
-import { Toggle } from "../../settings/ReadingCategories";
+import { Toggle } from "../../ui/Toggle";
 import { Sheet } from "../../ui/Sheet";
 import { usePresence } from "../../ui/presence";
 import type { LibraryView } from "./useLibraryView";

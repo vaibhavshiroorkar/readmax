@@ -4,6 +4,7 @@ import {
   userFamily,
   type BuiltInFont,
   type ReaderSettings,
+  type ThemeName,
 } from "../settings/settings";
 import { THEMES } from "../settings/themes";
 import { cssFamily, type FontFile } from "../settings/userFonts";
@@ -26,13 +27,35 @@ export function rendererAttributes(
     flow: s.flow,
     gap: `${s.margin}%`,
     "max-inline-size": `${s.maxWidth}px`,
+    // Left out, foliate picks one or two from the width.
+    ...(s.columns !== "auto" && {
+      "max-column-count": s.columns === "one" ? "1" : "2",
+    }),
     // foliate slides pages, and lets a swipe drag the page, only when set.
     ...(motion && s.animate && { animated: "" }),
   };
 }
 
 /** Boolean renderer attributes that rendererAttributes may leave out. */
-export const OPTIONAL_ATTRIBUTES = ["animated"];
+export const OPTIONAL_ATTRIBUTES = ["animated", "max-column-count"];
+
+/** Turns white paper into each dark theme's page colour. The half turn of
+ *  the hues brings colours back: a red line stays red. */
+const DARK_PAGES: Partial<Record<ThemeName, string>> = {
+  dark: "invert(0.93) hue-rotate(180deg)",
+  black: "invert(1) hue-rotate(180deg) brightness(0.8)",
+};
+
+/** The CSS filter for the pages of a PDF, whose colours are in the file.
+ *  `theme` is the one on screen now, which may follow the system. */
+export function pageFilter(
+  s: ReaderSettings,
+  theme: ThemeName,
+  format: string,
+): string {
+  if (!s.darkPages || format !== "pdf") return "none";
+  return DARK_PAGES[theme] ?? "none";
+}
 
 /** Bundled font CSS, under public/ (scripts/assets/copy-fonts.ts). Book
  *  documents live in their own frames, so they load it by absolute URL from

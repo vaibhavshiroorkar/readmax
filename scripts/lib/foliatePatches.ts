@@ -105,6 +105,23 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     original: "const rects = uncollapse(anchor)?.getClientRects?.()",
     replacement: "const rects = anchorRects(anchor)",
   },
+  // Two columns on request (layout.ts sets the attribute for One and Two
+  // only). foliate used one whenever a single column could hold the page, and
+  // did not lay the page out again for a new number.
+  {
+    file: "paginator.js",
+    original:
+      "const divisor = Math.min(maxColumnCount, Math.ceil(size / maxInlineSize))",
+    replacement:
+      "const asked = this.hasAttribute('max-column-count') && size >= 640\n        const divisor = Math.min(maxColumnCount, asked ? 2 : Math.ceil(size / maxInlineSize))",
+  },
+  {
+    file: "paginator.js",
+    original:
+      "            case 'max-column-count':\n                this.#top.style.setProperty('--_' + name, value)\n                break\n            case 'max-inline-size':",
+    replacement:
+      "                this.#top.style.setProperty('--_' + name, value)\n                break\n            case 'max-column-count':\n            case 'max-inline-size':",
+  },
   // An `overflow: hidden` scroller is not composited, so every frame of a
   // page turn repainted and re-rastered the whole page: about 440 raster
   // jobs per 5 swipes on the emulator, against 70 with a scrolling layer

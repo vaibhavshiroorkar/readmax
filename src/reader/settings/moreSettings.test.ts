@@ -1,8 +1,14 @@
 // The options added with the Settings page's categories (0.4.11).
 import { describe, expect, it } from "vitest";
-import { bookCss, rendererAttributes } from "../engine/layout";
+import {
+  bookCss,
+  OPTIONAL_ATTRIBUTES,
+  pageFilter,
+  rendererAttributes,
+} from "../engine/layout";
 import { DEFAULT_SETTINGS, parseSettings } from "./settings";
 import { tapAction } from "../engine/taps";
+import { TASTE } from "../../sync/prefs";
 
 const css = (patch: Partial<typeof DEFAULT_SETTINGS>) =>
   bookCss({ ...DEFAULT_SETTINGS, ...patch }, "http://app");
@@ -25,6 +31,32 @@ describe("new reader settings", () => {
     expect(css({ flow: "scrolled", fontSize: 300 })).toContain(
       "overflow-wrap: break-word",
     );
+  });
+
+  it("let the width decide the columns until a number is picked", () => {
+    const attrs = (columns: unknown) =>
+      rendererAttributes(parseSettings({ columns }), false, false);
+    expect(attrs(undefined)).not.toHaveProperty("max-column-count");
+    expect(attrs("three")).not.toHaveProperty("max-column-count");
+    expect(attrs("one")).toHaveProperty("max-column-count", "1");
+    expect(attrs("two")).toHaveProperty("max-column-count", "2");
+    // Going back to Auto has to take the attribute away.
+    expect(OPTIONAL_ATTRIBUTES).toContain("max-column-count");
+  });
+
+  it("darken PDF pages only when asked, with a dark theme, in a PDF", () => {
+    const off = parseSettings({ theme: "dark" });
+    const on = parseSettings({ theme: "dark", darkPages: true });
+    expect(pageFilter(off, "dark", "pdf")).toBe("none");
+    expect(pageFilter(on, "dark", "pdf")).toContain("invert");
+    expect(pageFilter(on, "black", "pdf")).toContain("invert");
+    expect(pageFilter(on, "sepia", "pdf")).toBe("none");
+    expect(pageFilter(on, "dark", "cbz")).toBe("none");
+  });
+
+  it("keep columns and dark pages on this device", () => {
+    expect(TASTE).not.toContain("columns");
+    expect(TASTE).not.toContain("darkPages");
   });
 
   it("default to leaving the book's own paragraphs alone", () => {

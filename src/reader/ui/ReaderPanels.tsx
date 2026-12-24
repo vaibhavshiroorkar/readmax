@@ -126,6 +126,7 @@ export function ReaderPanels({
       )}
       {sheet.shown === "theme" && (
         <ThemeSheet
+          format={format}
           leaving={sheet.leaving}
           settings={settings}
           onChange={onSettings}

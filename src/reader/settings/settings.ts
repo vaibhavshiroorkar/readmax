@@ -41,6 +41,9 @@ export type FontWeight = 400 | 500 | 600;
  *  hand. off: a tap anywhere shows or hides the bars. */
 export type TapZones = "sides" | "forward" | "off";
 
+/** auto: two columns when the page is wider than one may be. */
+export type Columns = "auto" | "one" | "two";
+
 /** auto: as the phone turns. */
 export type Orientation = "auto" | "portrait" | "landscape";
 
@@ -58,6 +61,8 @@ export interface ReaderSettings {
   margin: number;
   /** Widest a text column may get, in CSS pixels. */
   maxWidth: number;
+  /** Text columns side by side, on a wide page in Pages. */
+  columns: Columns;
   justify: boolean;
   hyphenate: boolean;
   indent: Indent;
@@ -68,6 +73,9 @@ export interface ReaderSettings {
   fontWeight: FontWeight;
   /** PDF and comic pages only. */
   pageFit: PageFit;
+  /** PDF pages turn dark with a dark theme. Photos turn over too, so it is
+   *  the reader's choice. */
+  darkPages: boolean;
   /** Android: volume down turns to the next page, volume up back. */
   volumeKeys: boolean;
   /** An e-ink screen: no motion, and a black flash every `refreshEvery`
@@ -97,6 +105,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   lineHeight: 1.5,
   margin: 6,
   maxWidth: 720,
+  columns: "auto",
   justify: true,
   hyphenate: true,
   indent: "book",
@@ -105,6 +114,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   letterSpacing: 0,
   fontWeight: 400,
   pageFit: "fit-page",
+  darkPages: false,
   volumeKeys: true,
   eink: false,
   refreshEvery: 10,
@@ -147,6 +157,7 @@ const CHOICES = {
   paragraphSpacing: ["book", "none", "small", "large"],
   tapZones: ["sides", "forward", "off"],
   orientation: ["auto", "portrait", "landscape"],
+  columns: ["auto", "one", "two"],
 } as const;
 
 const FONT_WEIGHTS: readonly FontWeight[] = [400, 500, 600];
@@ -201,6 +212,7 @@ export function parseSettings(raw: unknown): ReaderSettings {
     lineHeight: clampNumber(r.lineHeight, "lineHeight"),
     margin: clampNumber(r.margin, "margin"),
     maxWidth: clampNumber(r.maxWidth, "maxWidth"),
+    columns: pick(r.columns, CHOICES.columns, d.columns),
     justify,
     // Before 0.4.11, justified text was hyphenated and left-aligned was not.
     hyphenate: bool(r.hyphenate, justify),
@@ -216,6 +228,7 @@ export function parseSettings(raw: unknown): ReaderSettings {
       ? (r.fontWeight as FontWeight)
       : d.fontWeight,
     pageFit: pick(r.pageFit, CHOICES.pageFit, d.pageFit),
+    darkPages: bool(r.darkPages, d.darkPages),
     volumeKeys: bool(r.volumeKeys, d.volumeKeys),
     eink: bool(r.eink, d.eink),
     refreshEvery: REFRESH_CHOICES.includes(r.refreshEvery as RefreshEvery)

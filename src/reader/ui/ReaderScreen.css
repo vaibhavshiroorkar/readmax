@@ -51,6 +51,11 @@
   }
 }
 
+/* A PDF's own pages, dark with the theme (pageFilter in layout.ts). */
+.reader-view foliate-view::part(filter) {
+  filter: var(--page-filter, none);
+}
+
 .reader-bar {
   position: absolute;
   left: 0;
@@ -519,4 +524,41 @@
   --snack-z: 11;
   --snack-bg: var(--reader-fg);
   --snack-fg: var(--reader-bg);
+}
+
+/* The switch rows (ui/toggle.css) take the sheet's colours here. */
+.reader-screen {
+  --ink-soft: var(--sheet-ink-2);
+  --line: var(--sheet-line);
+  --accent: var(--sheet-ink);
+  --accent-ink: var(--sheet-bg);
+  --raised: var(--sheet-bg);
+}
+
+/* More, at the end of a sheet. */
+.sheet-more {
+  margin-top: 1.1rem;
+  border-top: 1px solid var(--sheet-line);
+}
+
+.sheet-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sheet-more > summary small {
+  color: var(--sheet-ink-2);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.sheet-more .settings-note {
+  margin: 0.5rem 0 0;
+  color: var(--sheet-ink-2);
+  font-size: 0.82rem;
 }

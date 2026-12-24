@@ -17,7 +17,8 @@ import {
   removeUserFamily,
   type FontFile,
 } from "../settings/userFonts";
-import type { Change } from "./ReaderSheets";
+import { Slider, type Change } from "./controls";
+import { HyphenationControl, SheetMore, SpacingControls } from "./MoreControls";
 
 export const FONTS: [BuiltInFont, string, string][] = [
   ["garamond", "Garamond", '"EB Garamond Variable", Georgia, serif'],
@@ -57,6 +58,10 @@ export function TextSheet({
   return (
     <Sheet title="Text" onClose={onClose} leaving={leaving}>
       <TextControls {...props} />
+      <SheetMore hint="Weight, indent, spacing">
+        <HyphenationControl {...props} />
+        <SpacingControls {...props} />
+      </SheetMore>
     </Sheet>
   );
 }
@@ -209,39 +214,6 @@ export function TextControls({
         >
           Justified
         </button>
-      </div>
-    </>
-  );
-}
-
-export function Slider({
-  label,
-  value,
-  range: [min, max, step],
-  shown,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  range: [number, number, number];
-  shown: string;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <>
-      <p className="sheet-label">{label}</p>
-      <div className="slider-row">
-        <input
-          className="slider"
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          aria-label={label}
-          onChange={(e) => onChange(Number(e.target.value))}
-        />
-        <output>{shown}</output>
       </div>
     </>
   );

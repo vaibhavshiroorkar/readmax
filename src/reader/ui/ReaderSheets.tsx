@@ -3,11 +3,18 @@
 import { REFRESH_CHOICES } from "../engine/eink";
 import { Sheet } from "../../ui/Sheet";
 import { isAndroid } from "../../ui/platform";
-import type { ReaderSettings, ThemeName } from "../settings/settings";
+import type { ThemeName } from "../settings/settings";
 import { followSystem } from "../settings/systemTheme";
 import { THEMES } from "../settings/themes";
-
-export type Change = (settings: ReaderSettings) => void;
+import { Choices, type ControlProps } from "./controls";
+import {
+  ColumnControls,
+  DarkPagesControl,
+  KeepAwakeControl,
+  SheetMore,
+  StatusControls,
+  TurnControls,
+} from "./MoreControls";
 
 const CONTRAST = ["contrast", "Contrast"] as const;
 const LIGHT_SEPIA = [
@@ -21,19 +28,21 @@ const DARK_LABELS = [
 ] as const;
 const THEME_LABELS = [...LIGHT_SEPIA, ...DARK_LABELS, CONTRAST] as const;
 
-export interface ControlProps {
-  settings: ReaderSettings;
-  onChange: Change;
-}
-
 export function ThemeSheet({
   onClose,
   leaving,
+  format,
   ...props
-}: ControlProps & { onClose: () => void; leaving?: boolean }) {
+}: ControlProps & {
+  onClose: () => void;
+  leaving?: boolean;
+  /** The open book's format, like "pdf". */
+  format: string;
+}) {
   return (
     <Sheet title="Theme" onClose={onClose} leaving={leaving}>
       <ThemeControls {...props} />
+      {format === "pdf" && <DarkPagesControl {...props} />}
     </Sheet>
   );
 }
@@ -177,6 +186,10 @@ export function LayoutSheet({
   onClose: () => void;
   leaving?: boolean;
 }) {
+  // foliate gives a tall page one column whatever is asked.
+  const wide = window.matchMedia(
+    "(min-width: 48rem) and (orientation: landscape)",
+  ).matches;
   return (
     <Sheet
       title={fixedLayout ? "Page fit" : "Layout"}
@@ -188,34 +201,22 @@ export function LayoutSheet({
       ) : (
         <FlowControls settings={settings} onChange={onChange} />
       )}
+      {wide && !fixedLayout && settings.flow === "paginated" && (
+        <ColumnControls settings={settings} onChange={onChange} />
+      )}
       <VolumeKeyControls settings={settings} onChange={onChange} />
       <OrientationControls settings={settings} onChange={onChange} />
+      <SheetMore hint="Taps, animation, status line">
+        <TurnControls settings={settings} onChange={onChange} />
+        <KeepAwakeControl settings={settings} onChange={onChange} />
+        <p className="sheet-label">Status line</p>
+        <StatusControls
+          settings={settings}
+          onChange={onChange}
+          fixedLayout={fixedLayout}
+        />
+      </SheetMore>
     </Sheet>
-  );
-}
-
-/** One setting as a row of buttons, one per value. */
-export function Choices<K extends keyof ReaderSettings>({
-  settings,
-  onChange,
-  setting,
-  options,
-}: ControlProps & {
-  setting: K;
-  options: readonly (readonly [ReaderSettings[K], string])[];
-}) {
-  return (
-    <div className="seg">
-      {options.map(([value, label]) => (
-        <button
-          key={label}
-          aria-pressed={settings[setting] === value}
-          onClick={() => onChange({ ...settings, [setting]: value })}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
   );
 }
 

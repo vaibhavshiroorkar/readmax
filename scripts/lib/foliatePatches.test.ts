@@ -77,6 +77,19 @@ describe("foliate-js patches", () => {
     expect(code).toContain("getText: async () =>");
   });
 
+  it("shows two columns when they are asked for, however wide a line may be", () => {
+    const code = patchFoliate(
+      "vendor/foliate-js/paginator.js",
+      vendored("paginator.js"),
+    )!;
+    expect(code).toContain("this.hasAttribute('max-column-count')");
+    // A new number of columns has to lay the page out again by itself.
+    const change = code.slice(code.indexOf("case 'max-block-size':"));
+    const upToRender = change.slice(0, change.indexOf("this.render()"));
+    const columns = upToRender.indexOf("case 'max-column-count':");
+    expect(columns).toBeGreaterThan(upToRender.indexOf("break"));
+  });
+
   it("keeps the PDF.js path rewrite", () => {
     const code = patchFoliate("vendor/foliate-js/pdf.js", vendored("pdf.js"));
     expect(code).toContain("new URL(`pdfjs/${path}`, document.baseURI)");
