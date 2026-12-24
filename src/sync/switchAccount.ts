@@ -41,6 +41,7 @@ export const ACCOUNT_CACHE_KEYS = [
   "readmax.sync.placeFiles",
   "readmax.sync.placesPushed",
   "readmax.sync.marksRead",
+  "readmax.sync.marksLibrary",
   "readmax.sync.marksPushed",
   "readmax.sync.metaSent",
   "readmax.sync.remoteSeen",

@@ -13,8 +13,13 @@ export function saveMarks(marks: Mark[]): Promise<string[]> {
   return invoke("save_marks", { marks });
 }
 
-/** Every mark, removed ones included, and the books in the library. */
-export function marksState(): Promise<{ marks: Mark[]; books: string[] }> {
+/** Every mark, removed ones included, the books in the library, and the
+ *  library database's own id. */
+export function marksState(): Promise<{
+  marks: Mark[];
+  books: string[];
+  library: string;
+}> {
   return invoke("sync_marks_state");
 }
 

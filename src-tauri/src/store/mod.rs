@@ -486,6 +486,91 @@ mod tests {
         assert!(dir.path().join("readmax.db.v13.bak").exists());
     }
 
+    /// Every table with its definition and all its rows, as text.
+    fn dump(conn: &Connection) -> Vec<String> {
+        let tables: Vec<(String, String)> = conn
+            .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let mut lines = Vec::new();
+        for (name, sql) in tables {
+            lines.push(format!("{name}: {sql}"));
+            let mut stmt = conn
+                .prepare(&format!("SELECT * FROM {name} ORDER BY rowid"))
+                .unwrap();
+            let columns = stmt.column_count();
+            let mut rows = stmt.query([]).unwrap();
+            while let Some(row) = rows.next().unwrap() {
+                let values: Vec<_> = (0..columns).map(|i| row.get_ref(i).unwrap()).collect();
+                lines.push(format!("{name}: {values:?}"));
+            }
+        }
+        lines
+    }
+
+    /// A 0.5.9 library file, opened as the update opens it: every row of every
+    /// table stays, and the new table is empty and ready.
+    #[test]
+    fn v15_keeps_every_row_and_adds_an_empty_table() {
+        let dir = tempfile::tempdir().unwrap();
+        let made = dir.path().join("made.db");
+        let before = {
+            let conn = Connection::open(&made).unwrap();
+            conn.pragma_update(None, "foreign_keys", true).unwrap();
+            migrate_to(&conn, 14).unwrap();
+            for i in 0..10 {
+                conn.execute_batch(&format!(
+                    "INSERT INTO books (hash, title, custom_title, last_opened, format)
+                         VALUES ('h{i}', 'Book {i}', 'Mine {i}', {i}, 'epub');
+                     INSERT INTO files (path, hash, size, mtime, seen_at)
+                         VALUES ('C:/{i}.epub', 'h{i}', 1, 1, 1);
+                     INSERT INTO book_tags (hash, tag) VALUES ('h{i}', 'later');
+                     INSERT INTO positions (hash, locator, updated_at)
+                         VALUES ('h{i}', '{{\"kind\":\"page\",\"index\":{i},\"total\":20,\"fraction\":0.5}}', {i});"
+                ))
+                .unwrap();
+            }
+            conn.execute_batch(
+                "UPDATE books SET read_mark = 'toRead' WHERE hash = 'h3';
+                 UPDATE books SET read_mark = 'finished' WHERE hash = 'h4';
+                 INSERT INTO shelves (id, name, created_at, position)
+                     VALUES (1, 'Fiction', 1, 2), (2, 'Fiction/Fantasy', 1, NULL);
+                 INSERT INTO shelf_books (shelf_id, hash) VALUES (1, 'h1'), (2, 'h2');
+                 INSERT INTO failures (hash, name, message, at)
+                     VALUES ('h5', '5.epub', 'broken', 1);
+                 INSERT INTO settings (key, value) VALUES ('library_id', 'the-same-id');",
+            )
+            .unwrap();
+            dump(&conn)
+        };
+        let path = dir.path().join("readmax.db");
+        std::fs::copy(&made, &path).unwrap();
+
+        let store = Store::open(&path).unwrap();
+        let (marks, kept): (Vec<_>, Vec<_>) = dump(&store.conn)
+            .into_iter()
+            .partition(|line| line.starts_with("marks: "));
+        assert_eq!(kept, before);
+        assert_eq!(marks.len(), 1, "the table alone, without rows");
+
+        let state = store.marks_state().unwrap();
+        assert_eq!((state.books.len(), &*state.library), (10, "the-same-id"));
+        let read: Vec<_> = store
+            .library_state()
+            .unwrap()
+            .read_marks
+            .into_iter()
+            .map(|m| m.hash)
+            .collect();
+        assert_eq!(read, ["h3", "h4"]);
+
+        let backup = Connection::open(dir.path().join("readmax.db.v14.bak")).unwrap();
+        assert_eq!(dump(&backup), before);
+    }
+
     #[test]
     fn v2_keeps_the_newest_book_when_a_path_changed_content() {
         // In v1 a file regenerated in place got a new hash at the same path.

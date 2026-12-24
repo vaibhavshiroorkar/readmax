@@ -93,6 +93,9 @@ add bookmarks keep them all. The rules are those of sub-libraries
   book kept apart keeps its bookmarks apart. For a book on both sides, the
   bookmarks of both are kept, whichever library was chosen. The reading place
   already works across that choice in the same way.
+- **A lost library file** brings its bookmarks back. The database's own id
+  (`Store::library_id`) tells sync that it is another one. Sync then reads every
+  file again, its own first, before it writes.
 - **Switching account and removing a device** treat the new file like the
   others (`devices.ts`, `switchAccount.ts`).
 

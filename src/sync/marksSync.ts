@@ -23,8 +23,9 @@ export interface MarksSyncDeps {
   drive: PlacesDrive;
   device: string;
   storage: Pick<Storage, "getItem" | "setItem">;
-  /** Every mark stored here, and the books this device has. */
-  state(): Promise<{ marks: Mark[]; books: string[] }>;
+  /** Every mark stored here, the books this device has, and the library
+   *  database's own id (Rust: Store::library_id). */
+  state(): Promise<{ marks: Mark[]; books: string[]; library: string }>;
   /** Stores the marks that are newer than the ones here. Returns the books
    *  whose marks changed. */
   apply(marks: Mark[]): Promise<string[]>;
@@ -37,6 +38,8 @@ export interface MarksSyncDeps {
 const PREFIX = "marks-";
 const READ_KEY = "readmax.sync.marksRead";
 const PUSHED_KEY = "readmax.sync.marksPushed";
+/** The id of the library database that these notes describe. */
+const LIBRARY_KEY = "readmax.sync.marksLibrary";
 const DIRECTION_KEY = "readmax.sync.marksDirection";
 /** The join (its time) whose removals were dealt with. */
 const JOIN_KEY = "readmax.sync.marksJoin";
@@ -69,7 +72,7 @@ export async function syncMarks(deps: MarksSyncDeps): Promise<string[]> {
   // Removed under the old account: no news for this one.
   if (joined) await deps.forgetDeleted();
 
-  let changed: string[] = [];
+  let changed = await restoreLost(deps, listed, mine);
   if (receives(direction) || last) {
     const apart = new Set(readKeptOut(storage).here.books);
     const { marks, read } = await pull(deps, listed, mine, !!last || joined);
@@ -81,7 +84,8 @@ export async function syncMarks(deps: MarksSyncDeps): Promise<string[]> {
       ...(last ? await undeleted(deps, listed, mine, last, own, remote) : []),
     ];
     const news = mergeMarks(receives(direction) ? remote : [], back);
-    if (news.length) changed = await deps.apply(news);
+    if (news.length)
+      changed = [...new Set([...changed, ...(await deps.apply(news))])];
     // Only now that the marks are stored: a file noted as read is not read
     // again.
     storage.setItem(READ_KEY, JSON.stringify(read));
@@ -89,6 +93,30 @@ export async function syncMarks(deps: MarksSyncDeps): Promise<string[]> {
   storage.setItem(JOIN_KEY, join);
   keepDirection(storage, DIRECTION_KEY, direction);
   if (sends(direction)) await push(deps, listed, mine);
+  return changed;
+}
+
+/** The library database can be lost while the notes here stay. The files they
+ *  call read then have to be read again, and this device's own file holds the
+ *  marks that no other device has: they come back before it is written over. */
+async function restoreLost(
+  { token, drive, storage, state, apply }: MarksSyncDeps,
+  listed: DriveFile[],
+  mine: string,
+): Promise<string[]> {
+  const { library } = await state();
+  const known = storage.getItem(LIBRARY_KEY);
+  let changed: string[] = [];
+  if (known !== null && known !== library) {
+    console.warn("SYNC another library database: its marks come back");
+    const file = listed.find((f) => f.name === mine);
+    if (file)
+      changed = await apply(
+        parseMarksFile(await drive.download(token, file.id)),
+      );
+    storage.setItem(READ_KEY, "null");
+  }
+  storage.setItem(LIBRARY_KEY, library);
   return changed;
 }
 

@@ -32,6 +32,7 @@ function device(
   const self = {
     marks: [] as Mark[],
     books: ["book"],
+    library: "db-1",
     direction,
     storage,
     /** The texts of the bookmarks it shows. */
@@ -56,13 +57,18 @@ function device(
         device: name,
         direction: self.direction,
         storage,
-        state: async () => ({ marks: self.marks, books: self.books }),
+        state: async () => ({
+          marks: self.marks,
+          books: self.books,
+          library: self.library,
+        }),
         apply: async (marks) => {
           const before = new Map(self.marks.map((m) => [m.id, m.updatedAt]));
           self.marks = mergeMarks(self.marks, marks);
-          return self.marks
+          const changed = self.marks
             .filter((m) => m.updatedAt !== before.get(m.id))
             .map((m) => m.hash);
+          return [...new Set(changed)];
         },
         forgetDeleted: async () => {
           self.marks = self.marks.filter((m) => !m.deleted);
@@ -94,6 +100,29 @@ describe("syncMarks", () => {
     expect(phone.shows()).toEqual(["one", "pc", "phone"]);
     expect(drive.names()).toEqual(["marks-pc.json", "marks-phone.json"]);
   });
+
+  it.each([undefined, "send", "receive"] as const)(
+    "brings the bookmarks back when the library file was lost (%s)",
+    async (direction) => {
+      const { drive, pc, phone } = await pcAndPhone();
+      phone.marks.push(bookmark("phone"));
+      await phone.sync();
+      phone.direction = direction;
+      await phone.sync();
+      // A new library file; the sync notes beside it stayed.
+      phone.marks = [];
+      phone.library = "db-2";
+      expect(await phone.sync()).toEqual(["book"]);
+      expect(phone.shows()).toEqual(["one", "phone"]);
+      await pc.sync();
+      expect(pc.shows()).toEqual(["one", "phone"]);
+      expect(drive.names()).toEqual(["marks-pc.json", "marks-phone.json"]);
+      // Only once: a removal after that stands.
+      phone.remove("phone", 99);
+      await phone.sync();
+      expect(phone.shows()).toEqual(["one"]);
+    },
+  );
 
   it("carries a removal, and an Undo after it", async () => {
     const { pc, phone } = await pcAndPhone();

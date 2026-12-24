@@ -28,11 +28,13 @@ pub struct Mark {
     pub deleted: bool,
 }
 
-/// What sync reads: every mark, and the books this device has.
+/// What sync reads: every mark, the books this device has, and the
+/// database's own id (`Store::library_id`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct MarksState {
     pub marks: Vec<Mark>,
     pub books: Vec<String>,
+    pub library: String,
 }
 
 const MARK_SELECT: &str = "SELECT id, hash, kind, locator, chapter, text, created_at,
@@ -118,7 +120,11 @@ impl Store {
             .prepare("SELECT hash FROM books ORDER BY hash")?
             .query_map([], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?;
-        Ok(MarksState { marks, books })
+        Ok(MarksState {
+            marks,
+            books,
+            library: self.library_id()?,
+        })
     }
 
     /// Drops the markers of removed marks: joining another account, where a
@@ -187,7 +193,7 @@ mod tests {
         s.save_marks(std::slice::from_ref(&a)).unwrap();
         assert!(s.save_marks(&[removed(&a, 9)]).unwrap().is_empty());
         assert!(s.save_marks(&[removed(&a, 10)]).unwrap().is_empty());
-        assert_eq!(s.book_marks("h1").unwrap(), [a.clone()]);
+        assert_eq!(s.book_marks("h1").unwrap(), std::slice::from_ref(&a));
         assert_eq!(s.save_marks(&[removed(&a, 11)]).unwrap(), ["h1"]);
         assert!(s.book_marks("h1").unwrap().is_empty());
         assert_eq!(s.marks_state().unwrap().marks, [removed(&a, 11)]);
