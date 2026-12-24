@@ -177,6 +177,7 @@ export const localSettings: SettingsDeps = {
     return {
       snap: { ...prefsSnapshot(localStorage), ...organizationSnapshot(state) },
       known: organizationKnown(state),
+      library: state.library,
     };
   },
   async apply(c) {

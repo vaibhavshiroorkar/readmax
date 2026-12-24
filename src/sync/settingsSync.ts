@@ -14,6 +14,7 @@ import {
 import type { DriveFile } from "./drive";
 import { deviceKinds, digest, KINDS_KEY } from "./engine";
 import { joinedAt, settleKept, withoutKeys } from "./keptOut";
+import { isOrganizationKey } from "./organization";
 import {
   changes,
   merge,
@@ -36,7 +37,12 @@ import {
 
 /** Where settings live on this device: prefs.ts and organization.ts. */
 export interface SettingsDeps {
-  snapshot(): Promise<{ snap: Snapshot; known: Known }>;
+  snapshot(): Promise<{
+    snap: Snapshot;
+    known: Known;
+    /** The library database's own id (Rust: Store::library_id). */
+    library: string;
+  }>;
   apply(c: Changes): Promise<void>;
 }
 
@@ -63,6 +69,8 @@ const CACHE_KEY = "readmax.sync.settingsFiles";
 export const REGISTERS_KEY = "readmax.sync.registers";
 /** What this device held right after the last sync (registers.ts, stamp). */
 export const SEEN_KEY = "readmax.sync.seen";
+/** The id of the library database that SEEN_KEY describes. */
+export const LIBRARY_KEY = "readmax.sync.library";
 const PUSHED_KEY = "readmax.sync.settingsPushed";
 const DIRECTION_KEY = "readmax.sync.settingsDirection";
 
@@ -72,6 +80,31 @@ function loadJson(storage: SettingsSyncDeps["storage"], key: string): unknown {
   } catch {
     return null;
   }
+}
+
+/** What this device held after the last sync. The library database can be
+ *  lost while these notes stay. Its groups, tags and titles then differ
+ *  without any edit, and a missing one would go out as a delete to every
+ *  device. So in another database, what sync knows stands, and only a key it
+ *  does not know, or knows as deleted, counts as new. An older copy put back
+ *  has the same id unless the restore removes it. */
+function loadSeen(
+  storage: SettingsSyncDeps["storage"],
+  prev: Registers | null,
+  here: { snap: Snapshot; library: string },
+): Snapshot | null {
+  const seen = loadJson(storage, SEEN_KEY) as Snapshot | null;
+  const library = storage.getItem(LIBRARY_KEY);
+  // No id: the last sync was by 0.5.7 or older, which noted none.
+  if (!seen || library === null || library === here.library) return seen;
+  console.warn("SYNC another library database: its gaps are not deletes");
+  const settings = Object.entries(seen).filter(
+    ([key]) => !isOrganizationKey(key),
+  );
+  const held = Object.entries(here.snap).filter(
+    ([key]) => isOrganizationKey(key) && (prev?.[key]?.v ?? null) !== null,
+  );
+  return Object.fromEntries([...settings, ...held]);
 }
 
 /** Downloads the other devices' files that changed since last time. */
@@ -140,7 +173,7 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   const taken = withoutKeys(theirs, kept.here, kept.there);
   const prevRaw = loadJson(storage, REGISTERS_KEY);
   const prev = prevRaw ? parseRegisters(prevRaw) : null;
-  const seen = loadJson(storage, SEEN_KEY) as Snapshot | null;
+  const seen = loadSeen(storage, prev, before);
   const now = (deps.now ?? Date.now)();
   // The first device to sync settings sets them; later ones join it.
   const firstAt = others.length ? 0 : now;
@@ -158,6 +191,7 @@ export async function syncSettings(deps: SettingsSyncDeps): Promise<string[]> {
   }
   storage.setItem(REGISTERS_KEY, JSON.stringify(merged));
   storage.setItem(SEEN_KEY, JSON.stringify(after.snap));
+  storage.setItem(LIBRARY_KEY, after.library);
   keepDirection(storage, DIRECTION_KEY, deps.direction);
   if (sends(deps.direction))
     await push(deps, listed, withoutKeys(merged, kept.here));

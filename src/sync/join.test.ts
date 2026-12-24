@@ -126,7 +126,11 @@ async function sync(pc: Device, account: Account, name = "pc", now = 2000) {
     kind: "windows",
     now: () => now,
     settings: {
-      snapshot: async () => ({ snap: { ...pc.values }, known: () => true }),
+      snapshot: async () => ({
+        snap: { ...pc.values },
+        known: () => true,
+        library: "lib",
+      }),
       apply: async (c) => {
         Object.assign(pc.values, c.set);
         for (const key of c.remove) delete pc.values[key];

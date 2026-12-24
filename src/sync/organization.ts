@@ -22,6 +22,8 @@ export interface SyncTitle {
 }
 
 export interface OrganizationState {
+  /** The library database's own id (Rust: Store::library_id). */
+  library: string;
   hashes: string[];
   groups: SyncGroup[];
   members: SyncMember[];

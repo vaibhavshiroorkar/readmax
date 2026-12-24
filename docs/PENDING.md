@@ -363,6 +363,8 @@ Findings: COMPETITORS.md ("Top 10 pains", "ReadEra deep-dive") and DECISIONS.md 
 - [ ] Virtualize the library grid. At 10,000 books a search keystroke takes 0.5 s on the PC and 2.6 s at a quarter of its speed. Folder groups (above) shrink the top-level grid, but a group or a search can still hold thousands.
 - [ ] Delete a book's cached cover when the book is pruned.
 - [ ] Before asking ReadEra users to switch: backup and restore of library data in one file (suggestion).
+  - A restore must remove `library_id` from the restored database's `settings` table, so it gets a new id (`Store::library_id`). With the old id, a group made since the backup counts as deleted, on every device.
+  - A restore must also handle old book deletes. A book deleted before the backup and added again after it counts as deleted once more. If no other device lists it, its Drive copy goes to Drive's trash (checked with `planBookSync`, 2026-12-24).
 - [x] Open MOBI, AZW3 and FB2 (also under Reader follow-ups; ReadEra users expect them). Built under L4, below the 2026-12-21 quick fixes.
 - [ ] "Find cover" for one book through Open Library (suggestion). Needs a project contact address for the User-Agent: you choose it.
 
@@ -430,3 +432,14 @@ The user: "even if we logout, whatever was saved remains, so we can log in with 
   - Checked in the browser at 300%, phone width and a wide window with two columns, in Pages and Scroll: no word leaves its column.
   - [ ] Known limit: a table wider than the screen is cut off. This happened at 200% too, and larger text makes it more common.
 - [ ] Check these on the emulator.
+
+## Requested 2026-12-24: a lost library must not delete groups
+
+"Yes, fix it", to "Fix the bug that can delete your groups on every device?".
+
+- [ ] Built, not released. The library database has a random id, and the page keeps a copy beside its sync notes. When they differ, what the database lacks is not sent as deleted. This covers groups, their books, tags and renamed titles.
+  - Verified 2026-12-24: page tests (`lostLibrary.test.ts`, four failed first), with two devices on a fake Drive. The same tests pass with 0.5.7's own sync code as the second device.
+  - [ ] Compile and test the Rust part (`a_library_keeps_its_id_and_another_has_its_own`). Not done: the PC was out of memory.
+  - Limit: an older copy of the database put back by hand has the same id, so it is not noticed and newer groups still count as deleted. This includes the `readmax.db.vN.bak` copies made from this version on.
+  - Limit: the first sync after the update has no id to compare, so a library lost just before it is not noticed.
+- [ ] Not fixed, found on the way: if the page's storage is lost and the database stays, deletes made while a device was on Get only count as normal deletes. The Drive copy then goes to Drive's trash (checked with `planBookSync`, 2026-12-24).

@@ -8,6 +8,7 @@ import {
 import { changes, merge, stamp } from "./registers";
 
 const state: OrganizationState = {
+  library: "lib",
   hashes: ["aa", "bb"],
   groups: [{ name: "Fiction/Fantasy", position: 2 }],
   members: [{ group: "Fiction/Fantasy", hash: "aa" }],

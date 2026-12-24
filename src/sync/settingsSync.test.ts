@@ -54,7 +54,11 @@ function device(
     now: tick,
     direction,
     settings: {
-      snapshot: async () => ({ snap: { ...state }, known: () => true }),
+      snapshot: async () => ({
+        snap: { ...state },
+        known: () => true,
+        library: "lib",
+      }),
       apply: async (c) => {
         Object.assign(state, c.set);
         for (const k of c.remove) delete state[k];

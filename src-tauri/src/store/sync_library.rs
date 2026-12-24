@@ -38,6 +38,8 @@ pub struct SyncTitle {
 /// so the page can tell a removed tag from one on a book not here yet.
 #[derive(Debug, Default, PartialEq, Serialize)]
 pub struct LibraryState {
+    /// This database's own id (`Store::library_id`).
+    pub library: String,
     pub hashes: Vec<String>,
     pub groups: Vec<SyncGroup>,
     pub members: Vec<SyncMember>,
@@ -65,7 +67,25 @@ fn key(name: &str) -> String {
     name.to_lowercase()
 }
 
+/// The `settings` key that holds the database's id.
+const LIBRARY_ID_KEY: &str = "library_id";
+
 impl Store {
+    /// A random id made once per database file. The page keeps a copy beside
+    /// its sync notes: when they differ, the database is another one, and what
+    /// it lacks was lost, not deleted (src/sync/settingsSync.ts). A restore
+    /// from a backup must remove it, so that the restored copy gets a new one.
+    pub fn library_id(&self) -> rusqlite::Result<String> {
+        if let Some(id) = self.setting(LIBRARY_ID_KEY)? {
+            return Ok(id);
+        }
+        let id: String = self
+            .conn
+            .query_row("SELECT lower(hex(randomblob(16)))", [], |r| r.get(0))?;
+        self.set_setting(LIBRARY_ID_KEY, &id)?;
+        Ok(id)
+    }
+
     pub fn library_state(&self) -> rusqlite::Result<LibraryState> {
         let strings = |sql: &str| -> rusqlite::Result<Vec<String>> {
             let mut stmt = self.conn.prepare(sql)?;
@@ -118,6 +138,7 @@ impl Store {
             })?
             .collect::<rusqlite::Result<_>>()?;
         Ok(LibraryState {
+            library: self.library_id()?,
             hashes: strings("SELECT hash FROM books ORDER BY hash")?,
             groups,
             members,
@@ -247,6 +268,15 @@ mod tests {
         assert_eq!(st.groups, [group("Fiction", None)]);
         assert_eq!(st.members, [member("Fiction", "a")]);
         assert_eq!(st.tags, [tag("b", "sci-fi")]);
+    }
+
+    #[test]
+    fn a_library_keeps_its_id_and_another_has_its_own() {
+        let s = store_with(&[]);
+        let id = s.library_state().unwrap().library;
+        assert_eq!(id.len(), 32);
+        assert_eq!(s.library_state().unwrap().library, id);
+        assert_ne!(store_with(&[]).library_state().unwrap().library, id);
     }
 
     #[test]
