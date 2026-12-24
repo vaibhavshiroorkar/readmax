@@ -128,7 +128,7 @@ type NumericKey =
 
 /** min, max and step for each number setting. */
 export const RANGES: Record<NumericKey, [number, number, number]> = {
-  fontSize: [70, 200, 10],
+  fontSize: [70, 300, 10],
   lineHeight: [1, 2.4, 0.1],
   margin: [0, 20, 1],
   maxWidth: [400, 1400, 40],

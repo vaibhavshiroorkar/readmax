@@ -426,4 +426,7 @@ The user: "even if we logout, whatever was saved remains, so we can log in with 
 - [x] **Book theme like the system (R6).** Theme offers One theme or Like the system, with one theme for light mode and one for dark mode. It is a separate synced setting (`systemTheme`), so `theme` keeps a name that older versions know, and nothing is sent until someone chooses it.
 - [x] **Orientation lock on Android (R10).** Follow phone, Portrait or Landscape, in the Layout sheet and Settings > Pages. Per device. Android 16 and later ignore an app's orientation on tablets (screens 600 dp and wider), so there the choice does nothing (assumed from Android's rules, not tried).
 - Checked in the browser at phone and PC width, light and dark: the theme switches in an open book, e-ink on and off keeps it, and the place holds over five turns of the screen in pages and in scroll.
-- [ ] Check both on the emulator.
+- [x] **Text size up to 300%.** The user, 2026-12-24: "upgrade font size max from 200% to 300%". The size is per device and no released version syncs it, so an older version cannot send 200% back.
+  - Checked in the browser at 300%, phone width and a wide window with two columns, in Pages and Scroll: no word leaves its column.
+  - [ ] Known limit: a table wider than the screen is cut off. This happened at 200% too, and larger text makes it more common.
+- [ ] Check these on the emulator.

@@ -161,7 +161,11 @@
 
 /* A sample page in the chosen font, size, spacing and theme. */
 .settings-preview {
+  /* Large text would push the sliders that set it off the screen. */
+  max-height: min(20rem, 45vh);
   margin-bottom: 0.5rem;
+  overflow: hidden;
+  overflow-wrap: break-word;
   padding-block: 0.9rem;
   border: 1px solid;
   border-radius: 0.9rem;

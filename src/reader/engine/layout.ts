@@ -132,6 +132,9 @@ export function bookCss(
     `[align="left"] { text-align: left; }
      [align="right"] { text-align: right; }
      [align="center"] { text-align: center; }`,
+    // foliate-js sets this in pages only; scrolled, a long word at a large
+    // text size would run off the screen.
+    `html { overflow-wrap: break-word; }`,
     `pre { white-space: pre-wrap !important; }`,
     `${HIDDEN_FOOTNOTES} { display: none !important; }`,
   ];

@@ -16,6 +16,17 @@ describe("new reader settings", () => {
     expect(parseSettings({ orientation: "upside" }).orientation).toBe("auto");
   });
 
+  it("let the text grow to 300% and no further", () => {
+    expect(parseSettings({ fontSize: 300 }).fontSize).toBe(300);
+    expect(parseSettings({ fontSize: 310 }).fontSize).toBe(300);
+  });
+
+  it("break a word wider than the screen instead of cutting it off", () => {
+    expect(css({ flow: "scrolled", fontSize: 300 })).toContain(
+      "overflow-wrap: break-word",
+    );
+  });
+
   it("default to leaving the book's own paragraphs alone", () => {
     const s = parseSettings({});
     expect(s.indent).toBe("book");
