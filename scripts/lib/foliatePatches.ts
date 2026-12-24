@@ -34,8 +34,9 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     replacement: "        isEvalSupported: false,\n        useWasm: false,",
   },
   // Each new size of a PDF page added a second copy of its text over the
-  // first, so a selection on the page took every word twice. Draw the text
-  // apart and put it in place of the old one.
+  // first, so a selection or a search on the page met every word twice. Draw
+  // the text apart and put it in place of the old one. The event tells the
+  // search to mark the new text (src/reader/find/useFind.ts).
   {
     file: "pdf.js",
     original: "const container = doc.querySelector('.textLayer')",
@@ -47,7 +48,14 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     original:
       "container.onpointerup = () => container.classList.remove('selecting')",
     replacement:
-      "container.onpointerup = () => container.classList.remove('selecting')\n    doc.querySelector('.textLayer').replaceWith(container)",
+      "container.onpointerup = () => container.classList.remove('selecting')\n    doc.querySelector('.textLayer').replaceWith(container)\n    window.dispatchEvent(new Event('readmax-pdf-text'))",
+  },
+  // The search reads a page's text without drawing the page.
+  {
+    file: "pdf.js",
+    original: "        size: 1000,\n    }))",
+    replacement:
+      "        getText: async () => (await (await pdf.getPage(i + 1)).getTextContent()).items,\n        size: 1000,\n    }))",
   },
   // Match the archive scanner: ignore auxiliary files and accept upper-case extensions.
   {

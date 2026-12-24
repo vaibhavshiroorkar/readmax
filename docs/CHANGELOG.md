@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Search inside a book. The new icon at the top right (Ctrl+F on Windows) finds words in the whole book, by chapter, with the text around each match. Capitals and accents do not matter.
+- Tap a match to go there: all matches on the page are marked, and a small bar steps to the next or previous one, or takes you back to where you were.
+- It works in every format with text, PDF included. A scanned PDF says that it has no text to search; comics have no search icon.
+
 ## 0.5.10 (2026-12-26)
 
 - Bookmarks. The new icon at the top right of a book bookmarks the page, and a second tap takes the bookmark away; on Windows Ctrl+D does the same. With the bars hidden, a bookmarked page shows a small ribbon.

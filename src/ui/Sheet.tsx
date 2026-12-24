@@ -19,7 +19,7 @@ export function Sheet({
   tall = false,
   leaving = false,
   waiting = false,
-  tabs,
+  head,
   children,
 }: {
   title: string;
@@ -31,8 +31,9 @@ export function Sheet({
   /** Content still loading: hidden, its entrance not started, so it slides
    *  up once at its full height instead of growing after it lands. */
   waiting?: boolean;
-  /** Shown in place of the title, above the part that scrolls. */
-  tabs?: ReactNode;
+  /** Shown in place of the title, above the part that scrolls: tabs, or a
+   *  search field. */
+  head?: ReactNode;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
@@ -99,9 +100,9 @@ export function Sheet({
           onPointerCancel={release}
         >
           <div className="sheet-grabber" aria-hidden="true" />
-          {!tabs && <h2 className="sheet-title">{title}</h2>}
+          {!head && <h2 className="sheet-title">{title}</h2>}
         </div>
-        {tabs && <div className="sheet-tabs">{tabs}</div>}
+        {head && <div className="sheet-head">{head}</div>}
         <div className="sheet-body">{children}</div>
       </section>
     </div>

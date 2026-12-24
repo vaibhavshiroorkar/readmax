@@ -33,6 +33,8 @@ export type RelocateReason =
 export interface FoliateBook extends OpeningBook {
   sections: (OpeningBook["sections"][number] & {
     createDocument?(): Promise<Document>;
+    /** A PDF page's text, piece by piece (scripts/lib/foliatePatches.ts). */
+    getText?(): Promise<{ str?: string; hasEOL?: boolean }[]>;
   })[];
   resolveHref?(href: string): {
     index: number;
@@ -68,6 +70,8 @@ export interface FoliateView extends HTMLElement {
   goToFraction(fraction: number): Promise<void>;
   /** The place of a range in a section's document. */
   getCFI(index: number, range: Range): string;
+  /** The contents entry a range falls under. */
+  getProgressOf(index: number, range: Range): { tocItem?: TocItem | null };
   close(): void;
   readonly book: FoliateBook;
   readonly isFixedLayout: boolean;

@@ -49,7 +49,7 @@ export function ContentsSheet({
   return (
     <Sheet
       title="Contents"
-      tabs={tabs}
+      head={tabs}
       tall
       onClose={onClose}
       leaving={leaving}

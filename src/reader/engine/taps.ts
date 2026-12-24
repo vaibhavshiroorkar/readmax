@@ -53,6 +53,11 @@ export function isBookmarkKey(event: KeyboardEvent): boolean {
   return withCtrl(event) && event.key.toLowerCase() === "d";
 }
 
+/** Ctrl+F, or Cmd+F on a Mac: search in this book. */
+export function isFindKey(event: KeyboardEvent): boolean {
+  return withCtrl(event) && event.key.toLowerCase() === "f";
+}
+
 const withCtrl = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
 

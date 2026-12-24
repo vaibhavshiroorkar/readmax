@@ -68,12 +68,13 @@ describe("foliate-js patches", () => {
     expect(sameSpread).toContain("this.#reportLocation(reason)");
   });
 
-  it("replaces a PDF page's text at a new size", () => {
+  it("replaces a PDF page's text at a new size, and hands it out", () => {
     const code = patchFoliate("vendor/foliate-js/pdf.js", vendored("pdf.js"))!;
     const swap = code.indexOf(
       "doc.querySelector('.textLayer').replaceWith(container)",
     );
     expect(swap).toBeGreaterThan(code.indexOf("await textLayer.render()"));
+    expect(code).toContain("getText: async () =>");
   });
 
   it("keeps the PDF.js path rewrite", () => {

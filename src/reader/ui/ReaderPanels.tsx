@@ -4,6 +4,8 @@ import type { Mark } from "../marks/marks";
 import { jumpTo } from "../engine/navigate";
 import type { ReaderSettings } from "../settings/settings";
 import type { FontFile } from "../settings/userFonts";
+import { FindSheet } from "../find/FindSheet";
+import type { Find } from "../find/useFind";
 import { ContentsSheet } from "./ContentsSheet";
 import { DefinitionSheet } from "./DefinitionSheet";
 import { FootnoteSheet } from "./FootnoteSheet";
@@ -22,6 +24,8 @@ export function ReaderPanels({
   onFontsChange,
   bookmarks,
   onRemoveBookmark,
+  find,
+  format,
   onClose: close,
   onJump,
 }: {
@@ -36,6 +40,8 @@ export function ReaderPanels({
   onFontsChange: (files: readonly FontFile[]) => void;
   bookmarks: readonly Mark[];
   onRemoveBookmark: (mark: Mark) => void;
+  find: Find;
+  format: string;
   onClose: () => void;
   onJump: (move: Promise<unknown>) => void;
 }) {
@@ -80,6 +86,19 @@ export function ReaderPanels({
             close();
             if (view) onJump(jumpTo(view, href));
           }}
+        />
+      )}
+      {sheet.shown === "find" && (
+        <FindSheet
+          leaving={sheet.leaving}
+          find={find}
+          format={format}
+          pages={fixed ? (view?.book.sections.length ?? null) : null}
+          onSelect={(index) => {
+            close();
+            find.goTo(index);
+          }}
+          onClose={close}
         />
       )}
       {sheet.shown === "text" && (

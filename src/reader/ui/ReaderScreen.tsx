@@ -1,7 +1,7 @@
 // The reading screen: the book, its bars and sheets, taps, keys and the
 // saved place.
 import { useEffect, useRef, useState } from "react";
-import { setBookMeta, type BookEntry } from "../../library/books";
+import type { BookEntry } from "../../library/books";
 import { displayTitle } from "../../library/query";
 import { logFailure } from "../../util/log";
 import type {
@@ -9,7 +9,6 @@ import type {
   RelocateDetail,
   RelocateReason,
 } from "../engine/foliate";
-import { formatAuthors, fromLanguageMap, realTitle } from "../engine/metadata";
 import { FLASH_MS, refreshDue, setEinkScreen } from "../engine/eink";
 import { openErrorText } from "../engine/openError";
 import { listenForFootnotes } from "../engine/footnotes";
@@ -27,10 +26,12 @@ import { SelectionBar } from "./SelectionBar";
 import { ProgressText, statusRoom } from "./ReaderStatus";
 import { ReaderStage } from "./ReaderStage";
 import { applySettings, themeStyle } from "./readerStyle";
-import { noteOpened, useBookFile, useUserFonts } from "./useBookFile";
+import { noteMeta, noteOpened, useBookFile, useUserFonts } from "./useBookFile";
 import { useSyncNotice } from "./SyncNotice";
 import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
 import { useReaderInput } from "./useReaderInput";
+import { FindBar } from "../find/FindBar";
+import { useFind } from "../find/useFind";
 import { useBookmarks } from "../marks/useBookmarks";
 import { useSavedPlace } from "./useSavedPlace";
 import { useTextSelection } from "./useTextSelection";
@@ -104,6 +105,7 @@ export function ReaderScreen({
     leaving,
     onSelection: handleSelection,
     onBookmark: () => bookmarks.toggle(),
+    onFind: () => openFind?.(),
     onError: setNavError,
   });
   const { saveError, savePlace, settlePlace } = useSavedPlace(entry.hash, view);
@@ -120,6 +122,17 @@ export function ReaderScreen({
   useSnackFor(snack, "sync", syncNotice.snack);
   useAddOffer(snack, entry.hash, offerAdd);
   const bookmarks = useBookmarks(entry, view, location, snack, setNavError);
+  const find = useFind({
+    view,
+    location,
+    open: panel === "find",
+    onJump: (move) => {
+      setChrome(false);
+      jump(move);
+    },
+  });
+  const openFind =
+    entry.format === "cbz" ? null : () => location && setPanel("find");
   const error =
     navError ?? (saveError && `Could not save your place: ${saveError}`);
   useSnackFor(
@@ -141,20 +154,9 @@ export function ReaderScreen({
     applySettings(opened, { ...settings, theme: themeName }, userFonts);
     setView(opened);
     openInput(opened);
-    const metadata = opened.book.metadata;
-    const bookTitle = realTitle(
-      fromLanguageMap(metadata?.title as string),
-      entry.fileName,
-    );
-    const author =
-      formatAuthors(metadata?.author as Parameters<typeof formatAuthors>[0]) ||
-      null;
+    const bookTitle = noteMeta(entry, opened);
     // A book the user renamed keeps that name; the file's title is still saved.
     if (bookTitle && !entry.customTitle) setTitle(bookTitle);
-    if (bookTitle !== entry.title || author !== entry.author)
-      setBookMeta(entry.hash, bookTitle, author).catch((e: unknown) =>
-        logFailure("META_FAILED", e),
-      );
   }
 
   function handleRelocate(detail: RelocateDetail, reason: RelocateReason) {
@@ -260,10 +262,12 @@ export function ReaderScreen({
         onPanel={setPanel}
         onExit={onExit}
         onJump={jump}
+        onFind={openFind}
         bookmarked={bookmarks.here}
         onBookmark={bookmarks.toggle}
       />
 
+      <FindBar find={find} raised={chrome} />
       {selected && !panel && (
         <SelectionBar
           selection={selected}
@@ -283,6 +287,8 @@ export function ReaderScreen({
         onFontsChange={setUserFonts}
         bookmarks={bookmarks.list}
         onRemoveBookmark={bookmarks.remove}
+        find={find}
+        format={entry.format}
         onClose={close}
         onJump={jump}
       />

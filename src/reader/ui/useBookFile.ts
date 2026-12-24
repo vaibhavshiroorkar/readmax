@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   getPosition,
   readBook,
+  setBookMeta,
   toFile,
   type BookEntry,
   type Position,
@@ -12,8 +13,10 @@ import { isLargeJump } from "../../sync/deviceFile";
 import { settingsChanged } from "../../sync/signals";
 import { syncBeforeOpen } from "../../sync/sync";
 import { logFailure } from "../../util/log";
+import type { FoliateView } from "../engine/foliate";
 import { kindleLock } from "../engine/kindle";
 import { toInitTarget, type InitTarget, type Locator } from "../engine/locator";
+import { formatAuthors, fromLanguageMap, realTitle } from "../engine/metadata";
 import { loadUserFonts, type FontFile } from "../settings/userFonts";
 
 /** Another device moved this book a long way since this one last read it. */
@@ -114,4 +117,21 @@ export function useUserFonts() {
     };
   }, []);
   return [userFonts, setUserFonts] as const;
+}
+
+/** Saves the title and author the file itself gives. Returns the title. */
+export function noteMeta(entry: BookEntry, view: FoliateView): string | null {
+  const metadata = view.book.metadata;
+  const title = realTitle(
+    fromLanguageMap(metadata?.title as string),
+    entry.fileName,
+  );
+  const author =
+    formatAuthors(metadata?.author as Parameters<typeof formatAuthors>[0]) ||
+    null;
+  if (title !== entry.title || author !== entry.author)
+    setBookMeta(entry.hash, title, author).catch((e: unknown) =>
+      logFailure("META_FAILED", e),
+    );
+  return title;
 }

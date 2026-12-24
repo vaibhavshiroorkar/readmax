@@ -122,7 +122,8 @@ with notes could fill it. The page only remembers which files it has read.
 
 - **Results** come in while the search runs, by chapter, with the words around
   each. A thin line shows progress. Typing again or closing the sheet stops
-  the search. It lists the first 500 and says so if there are more.
+  the search; after a tap on a result it goes on behind the page. It lists the
+  first 500 and says so if there are more.
 - **After a jump** all matches on the page are marked. A small bar steps to the
   previous or next match. "Back to 34%" returns to where the reader was and
   ends the search; x ends it and stays here. [Q] opens the same results again.
@@ -154,7 +155,7 @@ folded text, and turns them into places with foliate's `getCFI()`. It yields to
 the page between chapters and checks for a cancel. PDFs need one small patch
 (`scripts/lib/foliatePatches.ts`, which exists for this) that hands out a
 page's text. Matches are marked with the browser's CSS highlights, which work
-in PDF pages too (assumed; the first step of the search build checks it).
+in PDF pages too (verified in the browser, 2026-12-24).
 
 ## Code
 

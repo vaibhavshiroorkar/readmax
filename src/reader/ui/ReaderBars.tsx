@@ -11,6 +11,7 @@ export type Panel =
   | "theme"
   | "layout"
   | "define"
+  | "find"
   | { footnote: string; href: string }
   | null;
 
@@ -23,6 +24,7 @@ export function ReaderBars({
   onPanel,
   onExit,
   onJump,
+  onFind,
   bookmarked,
   onBookmark,
 }: {
@@ -34,6 +36,8 @@ export function ReaderBars({
   onPanel: (panel: Panel) => void;
   onExit: () => void;
   onJump: (move: Promise<unknown>) => void;
+  /** Opens the search; null for a comic, which has no text. */
+  onFind: (() => void) | null;
   /** This page has a bookmark. */
   bookmarked: boolean;
   onBookmark: () => void;
@@ -72,6 +76,17 @@ export function ReaderBars({
           <h1 title={title}>{title}</h1>
           {location?.tocItem?.label && <p>{location.tocItem.label.trim()}</p>}
         </div>
+        {onFind && (
+          <button
+            className="reader-icon-btn"
+            aria-label="Search in this book"
+            title={isAndroid ? undefined : "Search in this book (Ctrl+F)"}
+            disabled={!location}
+            onClick={onFind}
+          >
+            <Icon name="search" size={24} />
+          </button>
+        )}
         <button
           className="reader-icon-btn reader-mark-btn"
           aria-label="Bookmark this page"

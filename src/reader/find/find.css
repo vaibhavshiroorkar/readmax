@@ -1,0 +1,143 @@
+/* Search inside the book: the sheet and the bar after a jump. */
+.find-field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 3rem;
+  padding-left: 1rem;
+  border-radius: 1.5rem;
+  background: var(--sheet-fill, #f1f1ef);
+}
+
+.find-field .icon {
+  flex: none;
+}
+
+.find-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.find-field:has(input:focus-visible) {
+  outline: 2px solid var(--sheet-ink, #121212);
+  outline-offset: -2px;
+}
+
+.find-progress {
+  height: 2px;
+  margin-top: 0.5rem;
+  background: var(--sheet-ink, #121212);
+  transform-origin: left;
+}
+
+.find-status {
+  margin: 0 0 0.75rem;
+  color: var(--sheet-ink-2, #5f6166);
+  font-size: 0.85rem;
+}
+
+.find-group .mark-head {
+  margin: 1rem 0 0.25rem;
+}
+
+.find-hit {
+  width: calc(100% + 2 * var(--sheet-row-pad));
+  margin-inline: calc(-1 * var(--sheet-row-pad));
+  padding: 0.55rem var(--sheet-row-pad);
+  border: 0;
+  border-radius: 0.9rem;
+  background: none;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* Apart from the button: its padding would show part of a third line. */
+.find-hit span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.find-hit:active,
+.find-hit[aria-current] {
+  background: var(--sheet-fill, #f1f1ef);
+}
+
+.find-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.4rem);
+  z-index: 11;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 1rem);
+  height: 2.75rem;
+  border: 1px solid var(--reader-border);
+  border-radius: 999px;
+  background: var(--reader-panel);
+  color: var(--reader-fg);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: bottom 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Above the bottom bar while it shows. */
+.find-bar.raised {
+  bottom: 9.5rem;
+}
+
+/* The bar sits where the status line is. */
+.reader-screen:has(.find-bar) .reader-running {
+  opacity: 0;
+}
+
+/* An error or a notice then sits above this bar, not on it. */
+.reader-screen:has(.find-bar) {
+  --snack-bottom: 13rem;
+}
+
+.find-bar button {
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+.find-step {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  padding: 0;
+}
+
+.find-step:disabled {
+  opacity: 0.3;
+}
+
+.find-previous .icon {
+  rotate: 180deg;
+}
+
+.find-back {
+  padding: 0 0.9rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .find-bar {
+    transition: none;
+  }
+}
