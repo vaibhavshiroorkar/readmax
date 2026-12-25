@@ -10,7 +10,7 @@
     <main>
       <h1>Privacy policy</h1>
       <p class="lead">
-        Readmax, for Windows and Android. Last updated 17 December 2026.
+        Readmax, for Windows and Android. Last updated 25 December 2026.
       </p>
 
       <p>
@@ -21,45 +21,74 @@
 
       <h2>What stays on your device</h2>
       <p>
-        Your library lives on your device: the list of books in the folders you
-        choose, covers, reading positions, groups and settings. Readmax reads
-        only the folders and files you pick, and keeps this data in its own app
-        folder on your device.
+        Your library lives on your device: the list of your books, covers,
+        reading positions, groups and settings. Readmax keeps this data in its
+        own app folder. It reads only the folders and files you pick, and on
+        Windows also the Readmax folder it makes in your Documents. If you do
+        not sign in with Google, Readmax does not copy your library to any
+        online account.
+      </p>
+      <p>
+        If your phone or PC makes backups, for example Android's backup to your
+        Google account, a backup can include Readmax's data. Such a backup is
+        yours: Readmax does not make it, and the developer cannot see it.
       </p>
 
       <h2>Google sign-in and Drive</h2>
       <p>
-        Signing in with Google is optional. If you sign in, Readmax asks for
-        access to its own hidden app-data folder in your Google Drive (the
-        <code>drive.appdata</code> scope). If you also turn on Sync books,
-        Readmax asks for a second permission: the files it creates in your Drive
-        (the <code>drive.file</code> scope). Readmax cannot see or change any
-        other file in your Drive, including files you add yourself.
+        Signing in with Google is optional. When you sign in, Readmax asks for
+        two permissions: its own hidden app-data folder in your Google Drive
+        (the <code>drive.appdata</code> scope), and the files it creates in your
+        Drive (the <code>drive.file</code> scope). Sync then starts for your
+        books too. Readmax cannot see or change any other file in your Drive,
+        including files you add yourself.
       </p>
       <ul>
         <li>
-          Readmax uses that folder to sync your place in each book. Each device
-          writes one file there listing, for every book it has read: the book's
-          fingerprint (a hash of part of the file, not its title or name), the
-          page or position (for EPUB books, also the first words of the page,
-          about 120 characters, to find the same place again), when that page
-          was turned, a random ID for the device, and whether the device is a
-          phone or a PC. This data goes from your device straight to Google,
-          never to the developer.
+          Readmax asks Google for the email address and name of the account you
+          sign in with, to show which account is in use.
         </li>
         <li>
-          If you turn on Sync books (Settings, Account), Readmax copies your
-          book files to a folder named Readmax in your Drive, where you can see
-          them, and each device writes one more file to the hidden folder: the
-          list of its books (title, author, format, size and fingerprint) and of
-          the books deleted on it, with when. Your other devices use these to
-          get the same books. Deleting a book in Readmax moves its copy to your
-          Drive's trash. Book files count against your Google storage. Readmax
-          does not put notes or settings in your Drive.
+          Readmax uses the hidden folder to sync your place in each book. Each
+          device writes one file there listing, for every book it has read: the
+          book's fingerprint (a hash of part of the file, not its title or
+          name), the page or position (for EPUB books, also the first words of
+          the page, about 120 characters, to find the same place again), when
+          that page was turned, a random ID for the device, and whether the
+          device is a phone or a PC. This data goes from your device straight to
+          Google, never to the developer.
         </li>
         <li>
-          You can turn sync off in Settings, Account, and stop syncing books
-          there too. Your place and your books then stay on that device only.
+          While book sync is on, Readmax copies your book files to a folder
+          named Readmax in your Drive, where you can see them, and each device
+          writes one more file to the hidden folder: the list of its books
+          (title, author, format, size and fingerprint) and of the books deleted
+          on it, with when. Your other devices use these to get the same books.
+          Deleting a book in Readmax moves its copy to your Drive's trash. Book
+          files count against your Google storage.
+        </li>
+        <li>
+          Readmax also syncs how you set up your library: your reading and
+          display settings, groups, places, tags, book titles you changed, book
+          order, To read and Finished marks, duplicates you chose to keep, and
+          the catalogs and sites you added, with their full addresses. Do not
+          put a password in such an address. It also stores each device's name
+          (the PC's name, the phone's model or a name you give it), whether its
+          book uploads are waiting, and whether you set it to only send or only
+          get books. These are kept in files in the same hidden folder. The
+          names of groups, tags and places you removed can stay in them. Readmax
+          does not store the names or paths of the folders on your device there.
+        </li>
+        <li>
+          If you move your library to another Google account, Readmax copies
+          these files to the new account. It leaves a note with the new
+          account's email address in the old account's hidden folder, so your
+          other devices can offer to move too.
+        </li>
+        <li>
+          You can turn off all sync in Settings, Account, or only book sync,
+          under Advanced there. Changes you make after that stay on that device.
+          What is already in your Drive stays there until you delete it.
         </li>
         <li>
           On Windows, the sign-in is kept in Windows Credential Manager on your
@@ -70,11 +99,23 @@
           it for ads or for anything other than syncing your own devices.
         </li>
         <li>
-          To remove it, sign out in Settings, Account. To delete the Drive data
-          as well, remove Readmax under "Third-party apps and services" in your
-          Google Account; Google then deletes the hidden app-data folder. The
-          Readmax folder of book copies is yours and stays until you delete it
-          in Drive.
+          Signing out in Settings, Account, stops sync on that device. It does
+          not delete anything in your Drive, and your other devices keep
+          syncing. To delete what Readmax stored in the hidden folder, first
+          sign out on all your devices, or Readmax writes it again. Then open
+          Google Drive on a computer, go to Settings, Manage apps, find Readmax
+          and delete its hidden app data. Google describes this in
+          <a href="https://support.google.com/drive/answer/6374270"
+            >its Drive help</a
+          >.
+        </li>
+        <li>
+          To end Readmax's access to your Google account on all your devices,
+          remove it on
+          <a href="https://myaccount.google.com/permissions"
+            >Google's permissions page</a
+          >. The Readmax folder of book copies is yours and stays until you
+          delete it in Drive.
         </li>
       </ul>
       <p>
@@ -95,7 +136,24 @@
         <li>
           <strong>Online library:</strong> when you browse or search a catalog
           (Project Gutenberg, the Internet Archive, or one you add), Readmax
-          contacts that catalog, and it sees your searches and downloads.
+          contacts that catalog, and it sees your searches and downloads. Book
+          covers there load from the addresses the catalog gives.
+        </li>
+        <li>
+          <strong>Pictures in books:</strong> some books show pictures from the
+          web instead of carrying them in the file. When such a page opens,
+          Readmax loads the picture, and the website that has it can see your IP
+          address and when you opened the page.
+        </li>
+        <li>
+          <strong>Internet tab:</strong> Readmax opens the sites you choose, as
+          a browser does. They can set cookies and see what you do there. If you
+          download a book, Readmax gets it from that site.
+        </li>
+        <li>
+          <strong>Share my library:</strong> this is off until you turn it on.
+          Your PC then offers the folders you pick to phones on your network. A
+          phone must first pair with the code your PC shows.
         </li>
         <li>
           <strong>Search selected text:</strong> when you tap Search, the
@@ -105,6 +163,14 @@
       <p>
         Each of these services has its own privacy policy. Word meanings come
         from a dictionary built into the app and need no connection.
+      </p>
+      <h2>Readmax in your browser</h2>
+      <p>
+        The web version opens books inside your browser. It keeps the last five
+        books you opened, your place in them and your settings in that browser,
+        and does not upload them. It has no sign-in and no sync. Clearing the
+        site's data in your browser deletes them. Pictures in books and Search
+        selected text work as described above.
       </p>
 
       <h2>Children</h2>
