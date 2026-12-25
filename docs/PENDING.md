@@ -308,7 +308,7 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
     - An update from 0.5.9 kept every row of every table (7 books, 2 groups, tags, a changed title, 2 places, 2 read marks, the library id) and made `readmax.db.v14.bak`.
     - With real taps: add, remove, Undo, the list, jumps and the ribbon, in Pages with EPUB, PDF, CBZ, AZW3 and MOBI, and in Scroll with EPUB (without Undo there).
     - Found and fixed: a jump to a picture page showed a blank page, and a jump into another chapter saved a place one page early.
-- [ ] **Search inside a book (R1).** Built 2026-12-24, same design note, code in `src/reader/find/`. Checked in the browser at phone and PC width with EPUB, FB2, PDF (a scan and a half scan too) and CBZ. The 249 KB sample novel takes about 65 ms on this PC.
+- [x] **Search inside a book (R1).** Released in 0.5.11. Built 2026-12-24, same design note, code in `src/reader/find/`. Checked in the browser at phone and PC width with EPUB, FB2, PDF (a scan and a half scan too) and CBZ. The 249 KB sample novel takes about 65 ms on this PC.
   - On the Android 17 emulator, 2026-12-25: the keyboard leaves the results in view, and Back closes it first. Marks, stepping and the way back work with AZW3 and in Scroll with EPUB. PDF finds and marks. A comic has no icon.
   - Still to do: MOBI by hand, speed on a real phone, and how the marks look in e-ink mode.
 - [ ] EPUB highlights and notes, per-book annotation list.
