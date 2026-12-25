@@ -83,6 +83,20 @@ export const FOLIATE_PATCHES: readonly FoliatePatch[] = [
     original: "this.start + this.#margin, this.end - this.#margin,",
     replacement: "this.start + this.#margin - 1, this.end - this.#margin,",
   },
+  // The spot of a page with only a picture is a range without boxes. foliate
+  // then moved nowhere: a jump to a bookmarked cover left a blank page. Go by
+  // the element at the start of the range.
+  {
+    file: "paginator.js",
+    original: "const makeRange = (doc, node, start, end = start) => {",
+    replacement:
+      "const anchorRects = anchor => {\n    const at = uncollapse(anchor)\n    const rects = at?.getClientRects?.()\n    if (!rects || rects.length || !at.startContainer) return rects\n    const { startContainer, startOffset } = at\n    const node = startContainer.childNodes[startOffset] ?? startContainer\n    const element = node.nodeType === 1 ? node : node.parentElement\n    return element ? [element.getBoundingClientRect()] : rects\n}\n\nconst makeRange = (doc, node, start, end = start) => {",
+  },
+  {
+    file: "paginator.js",
+    original: "const rects = uncollapse(anchor)?.getClientRects?.()",
+    replacement: "const rects = anchorRects(anchor)",
+  },
   // An `overflow: hidden` scroller is not composited, so every frame of a
   // page turn repainted and re-rastered the whole page: about 440 raster
   // jobs per 5 swipes on the emulator, against 70 with a scrolling layer

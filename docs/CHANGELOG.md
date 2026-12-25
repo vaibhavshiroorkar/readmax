@@ -7,6 +7,7 @@
 - Bookmarks work in every format and sync between your devices. Two devices that both add some keep them all. Joining another account deletes none, and a deleted book has its bookmarks again when it comes back.
 - PDF: after the window changed size, selected text came out twice. Fixed.
 - Scrolled text: the saved place could start a line late after a jump. Fixed.
+- After a jump into another chapter, a book closed right away could open one page early the next time. Fixed.
 - PDF and comics in portrait: jumping to the second page of a pair from Contents now updates the page number and your saved place.
 
 ## 0.5.9 (2026-12-25)

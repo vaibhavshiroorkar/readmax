@@ -106,7 +106,7 @@ export function ReaderScreen({
     onBookmark: () => bookmarks.toggle(),
     onError: setNavError,
   });
-  const { saveError, savePlace } = useSavedPlace(entry.hash, view);
+  const { saveError, savePlace, settlePlace } = useSavedPlace(entry.hash, view);
   const syncNotice = useSyncNotice(
     entry.hash,
     load,
@@ -163,7 +163,9 @@ export function ReaderScreen({
     lastPlace.current = detail;
     // A swipe turns the page like a tap on the edge does, so hide the bars.
     if (swipeTurned(reason, before, detail)) setChrome(false);
-    if (!ready.current || !view || NOT_USER_MOVES.includes(reason)) return;
+    if (!ready.current || !view) return;
+    if (reason === "anchor") settlePlace(detail);
+    if (NOT_USER_MOVES.includes(reason)) return;
     // The snap after every touch lands where the page already was: no turn.
     if (before?.cfi !== detail.cfi) {
       turns.current += 1;
