@@ -304,7 +304,10 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 - [ ] **Bookmarks (R2).** Built 2026-12-24 ([design](superpowers/specs/2026-12-23-bookmarks-and-search-design.md)): icon, ribbon, Bookmarks tab in Contents, sync file `marks-<device>.json`, schema 15. Page tests cover sync between two devices, removals, each direction and a join. Checked in the browser (web build) at phone and PC width with EPUB, FB2, PDF and CBZ, paged and scrolled.
   - Rust tests and Windows clippy pass, 2026-12-25. A schema 14 library made by a test keeps every row of every table in schema 15.
   - A lost library file gets its bookmarks back from Drive, for each sync direction (page tests, three failed first).
-  - Still to do: clippy for Android, the emulator, and MOBI and AZW3 by hand.
+  - Clippy for Android passes. On the Android 17 emulator, 2026-12-25, with debug APKs and no Google account:
+    - An update from 0.5.9 kept every row of every table (7 books, 2 groups, tags, a changed title, 2 places, 2 read marks, the library id) and made `readmax.db.v14.bak`.
+    - With real taps: add, remove, Undo, the list, jumps and the ribbon, in Pages with EPUB, PDF, CBZ, AZW3 and MOBI, and in Scroll with EPUB (without Undo there).
+    - Found and fixed: a jump to a picture page showed a blank page, and a jump into another chapter saved a place one page early.
 - [ ] EPUB highlights and notes, per-book annotation list.
       Reuse the `marks` table, the sync file and the Contents tabs. Clear `readmax.sync.marksRead` once in that version: an older one skipped the highlights in files it had read.
 - [ ] Annotation sync, merged as a set by ID.
