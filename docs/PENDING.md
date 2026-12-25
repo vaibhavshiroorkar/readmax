@@ -301,7 +301,7 @@ Proposed milestones, from [the sync design](superpowers/specs/2026-12-14-sync-de
 
 - [x] EPUB footnote popups. Released in 0.4.42.
 - [x] R5 footnotes, the rest: endnotes and rearnotes, EPUB 2 notes found by their target (aside, notes list, short note with a back-link, empty anchor), Go to note, inline EPUB 3 footnotes hidden. Test book: `npm run samples` writes `footnotes.epub`. Released in 0.4.52.
-- [ ] **Bookmarks (R2).** Built 2026-12-24 ([design](superpowers/specs/2026-12-23-bookmarks-and-search-design.md)): icon, ribbon, Bookmarks tab in Contents, sync file `marks-<device>.json`, schema 15. Page tests cover sync between two devices, removals, each direction and a join. Checked in the browser (web build) at phone and PC width with EPUB, FB2, PDF and CBZ, paged and scrolled.
+- [x] **Bookmarks (R2).** Released in 0.5.10. Built 2026-12-24 ([design](superpowers/specs/2026-12-23-bookmarks-and-search-design.md)): icon, ribbon, Bookmarks tab in Contents, sync file `marks-<device>.json`, schema 15. Page tests cover sync between two devices, removals, each direction and a join. Checked in the browser (web build) at phone and PC width with EPUB, FB2, PDF and CBZ, paged and scrolled.
   - Rust tests and Windows clippy pass, 2026-12-25. A schema 14 library made by a test keeps every row of every table in schema 15.
   - A lost library file gets its bookmarks back from Drive, for each sync direction (page tests, three failed first).
   - Clippy for Android passes. On the Android 17 emulator, 2026-12-25, with debug APKs and no Google account:
