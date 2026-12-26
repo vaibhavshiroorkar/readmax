@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.12 (2026-12-26)
+
 - EPUBs open on older Android phones: Readmax now needs WebView 103 or newer, down from 117. An older WebView shows a message that says what to update, not a blank page.
 - A PDF needs WebView 145 or newer. On an older one Readmax now says so, where it showed a raw error or stayed blank.
 - Moving a book out of the Readmax folder in Google Drive no longer uploads it a second time. Readmax finds its books wherever you put them in Drive, and never trashes a copy you moved out.
