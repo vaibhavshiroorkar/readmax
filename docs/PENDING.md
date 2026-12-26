@@ -18,6 +18,7 @@ A short index for the next session. Each item has its details under the heading 
 6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
 7. The full Readmax in a browser, approved and paused before its trial: "Requested 2026-12-24: the full Readmax in a browser".
 8. Suggested, not approved: block web pictures in books: "Release follow-ups".
+9. Favourites, tier lists and sharing them, designed and waiting for the user: "Requested 2026-12-26: favourites, tier lists, public profiles". Its place in this order is not decided.
 
 ## M4: Android (v0.5.0)
 
@@ -559,3 +560,25 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
   - A book deleted while sync is off is deleted in Drive by the next round, as when sync is turned on again.
 - Checked 2026-12-27 in a Windows test build and on Android 14 with WebView 113, both signed out: every Settings page, and the Theme sheet in a book. The signed-in Account page was checked only in a browser with a fake Drive.
 - Released in 0.5.15, and installed on this PC on 2026-12-28: the library was the same before and after, except for the time of the last folder scan.
+
+## Requested 2026-12-26: favourites, tier lists, public profiles
+
+The user: "Should we plan public profiles for Readmax where users can display their favs and tier list in community mode?" Agreed the same day: favourites, tier lists and sharing without a server first, public profiles later.
+
+- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Designed, waiting for the user's decisions: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Nothing is built. Its order against highlights and backup is not decided. In short, one session each:
+  - [ ] 1. Favourites, synced. One schema step.
+  - [ ] 2a. Tier lists: several lists, tap to rank, synced. One schema step.
+  - [ ] 2b. Dragging between rows, row names and colours.
+  - [ ] 3. Share a picture.
+  - [ ] 4. Share a link, and the page on readmax.shiroorkar.com that shows it.
+  - The user approves the new privacy text before the release it belongs to. The design has the wording.
+- [ ] **Public profiles, later.** Not designed and not approved.
+  - What it would be: off by default. A name you choose, never your email. Only the books you pick. No comments or messages at first.
+  - What it would need:
+    - A server that holds users' data, which today's rules exclude, and free-tier limits to check first.
+    - Accounts: sign-in for profiles, and a way to stop someone posing as another person.
+    - Moderation: a report button, someone who answers reports, and rules for names and list titles.
+    - Deletion: remove a profile at once, and answer deletion requests.
+    - A changed privacy promise. The page now says the developer receives no reading data. Also a minimum age.
+  - What would show it is worth doing: people other than the user share lists by link, and several ask, unprompted, for a page that stays up to date or for a way to find other readers. Readmax has no analytics, so this shows only in GitHub issues, messages and public posts.
+  - Until then, a new link for each changed list does most of the job.
