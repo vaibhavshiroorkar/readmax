@@ -476,7 +476,9 @@ Released in 0.5.8.
 
 The user: "also instead of openin google browser, can we keep it like the way you can do inside google? bottom thing rises up with small google".
 
-- [x] **Search opens Google in a sheet over the book.** [Design note](superpowers/specs/2026-12-24-search-sheet-design.md), approved 2026-12-24: a tap on the book closes the sheet. Planned for 0.5.13. Page side built and tested (`src/reader/google`), checked in the browser at phone and PC width in a real book with a fake native side (2026-12-26): placement, Esc, a tap on the book, arrow keys afterwards, and Ctrl+F going from Google to search in this book. The button now reads Search Google.
+Released in 0.5.13.
+
+- [x] **Search opens Google in a sheet over the book.** [Design note](superpowers/specs/2026-12-24-search-sheet-design.md), approved 2026-12-24: a tap on the book closes the sheet. Page side built and tested (`src/reader/google`), checked in the browser at phone and PC width in a real book with a fake native side (2026-12-26): placement, Esc, a tap on the book, arrow keys afterwards, and Ctrl+F going from Google to search in this book. The button now reads Search Google.
   - [x] Android 17 emulator, Chrome 145, no Google account (2026-12-26): half height, full height, a drag down, Back, X and a tap on the book each work, and the place in the book is the same after closing. On its side Google comes from the right, also after a turn while it is open.
   - Found there: Android 16 and later drop a tap beside another app's window unless the app below asks for it (`setAllowPassThroughOnTouchOutside`). The selection must also be off the screen before Google opens, or its handles take the tap.
   - [x] Android 14 emulator, Chrome 113: the same, upright. That Chrome drops the request the sheet is closed by, so the tap returns to Readmax's screen instead.
@@ -484,4 +486,4 @@ The user: "also instead of openin google browser, can we keep it like the way yo
   - Known limit: while Google is up, Android pauses the book. After a turn of the phone it is laid out again only when Google closes.
   - Known limit: on its side, Chrome 113 shows a nearly full-width tab, and a tap on the strip beside it did not close it. X and Back do.
   - Not checked: a tablet, a real phone, and a default browser other than Chrome.
-- [ ] The privacy page says Search opens in the browser. New text is with the user for an OK; change `site/privacy.html` with the release.
+- [x] The privacy page says where the results open on each platform. The user approved the text on 2026-12-26.
