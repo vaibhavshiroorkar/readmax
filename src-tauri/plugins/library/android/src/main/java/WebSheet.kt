@@ -3,6 +3,7 @@ package com.readmax.library
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -69,11 +70,22 @@ object WebSheet {
         return ActivityOptions.makeBasic().apply { setAllowPassThroughOnTouchOutside(true) }.toBundle()
     }
 
+    private fun close(activity: Activity) {
+        activity.finishActivity(REQUEST)
+        // An older Chrome (seen on 113) hands its tab on without the request,
+        // so nothing closes above. Returning to this activity clears what is
+        // on top of it. Android 15 restricts that, but a new Chrome is likely.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM)
+            activity.startActivity(
+                Intent(activity, activity.javaClass)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+
     private fun raiseShield(activity: Activity) {
         closed()
         val view = View(activity).apply {
             contentDescription = "Close Google"
-            setOnClickListener { activity.finishActivity(REQUEST) }
+            setOnClickListener { close(activity) }
         }
         activity.findViewById<ViewGroup>(android.R.id.content).addView(
             view,
