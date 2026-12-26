@@ -486,4 +486,5 @@ Released in 0.5.13.
   - Known limit: while Google is up, Android pauses the book. After a turn of the phone it is laid out again only when Google closes.
   - Known limit: on its side, Chrome 113 shows a nearly full-width tab, and a tap on the strip beside it did not close it. X and Back do.
   - Not checked: a tablet, a real phone, and a default browser other than Chrome.
+- [x] Installed on this PC on 2026-12-26: the library and the sign-in entry are unchanged. The installed app was not opened.
 - [x] The privacy page says where the results open on each platform. The user approved the text on 2026-12-26.
