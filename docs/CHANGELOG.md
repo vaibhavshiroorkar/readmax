@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.13 (2026-12-26)
+
 - Search on selected text is now called Search Google, and it opens Google in a sheet over the book instead of a full browser. A tap on the book closes it, and you are where you were. On Android the sheet is half the screen and can be dragged to full height; on a wide screen it comes from the side. On Windows it has Back and Open in browser, and Esc closes it.
 
 ## 0.5.12 (2026-12-26)
