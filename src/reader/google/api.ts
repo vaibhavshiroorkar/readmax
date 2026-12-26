@@ -10,8 +10,19 @@ import { isAndroid } from "../../ui/platform";
 export const hasGoogleSheet = () => !__WEB__ && !isAndroid;
 
 /** Android's Chrome sheet, or the user's browser. */
-export const searchInBrowser = (text: string) =>
-  invoke<void>("search_web", { text });
+export async function searchInBrowser(text: string): Promise<void> {
+  // Android pauses this page once Chrome is up, so a selection cleared just
+  // now must be drawn first. The web version may not wait: a browser blocks
+  // a tab that opens long after the tap.
+  if (!__WEB__ && isAndroid) await nextPaint();
+  return invoke<void>("search_web", { text });
+}
+
+/** The first frame runs before the page is drawn, the second after it. */
+const nextPaint = () =>
+  new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
 
 export const openGoogle = (text: string, bounds: Bounds) =>
   invoke<void>("google_open", { text, bounds });

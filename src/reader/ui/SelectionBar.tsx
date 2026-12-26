@@ -31,9 +31,12 @@ export function SelectionBar({
   const { text, word } = selection;
   function search() {
     if (hasGoogleSheet()) return onGoogle(text);
+    // First: Android pauses this page under Google's sheet, and selection
+    // handles left there would take the tap that closes it.
+    onDone();
     // Rust builds the Google link and opens it (web_search.rs); on the web
     // src/web/backend.ts opens it.
-    searchInBrowser(text).then(onDone, (e: unknown) =>
+    searchInBrowser(text).catch((e: unknown) =>
       onError(`Could not open the search: ${logFailure("SEARCH_FAILED", e)}`),
     );
   }

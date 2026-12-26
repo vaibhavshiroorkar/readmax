@@ -1,8 +1,11 @@
 package com.readmax.library
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import androidx.browser.customtabs.CustomTabsIntent
@@ -42,7 +45,7 @@ object WebSheet {
         try {
             // Chrome shows a partial tab only when launched for a result.
             @Suppress("DEPRECATION") // No result is wanted, only the request to close it by.
-            activity.startActivityForResult(intent, REQUEST)
+            activity.startActivityForResult(intent, REQUEST, passTapsThrough())
         } catch (e: ActivityNotFoundException) {
             throw IllegalStateException("no browser to open $url", e)
         }
@@ -58,6 +61,13 @@ object WebSheet {
     /** The screen width in dp from which the sheet comes from the side. An
      *  upright tablet keeps the bottom sheet. */
     fun sideSheetFrom(smallestWidthDp: Int): Int = if (smallestWidthDp < 600) 600 else 840
+
+    /** From Android 16 a tap beside another app's window is dropped unless the
+     *  app below asked for it. Here only the shield can receive it. */
+    private fun passTapsThrough(): Bundle? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return null
+        return ActivityOptions.makeBasic().apply { setAllowPassThroughOnTouchOutside(true) }.toBundle()
+    }
 
     private fun raiseShield(activity: Activity) {
         closed()

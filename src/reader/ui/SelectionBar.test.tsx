@@ -62,4 +62,9 @@ it("leaves the search to native code or the browser elsewhere", async () => {
   expect(seen.google).not.toHaveBeenCalled();
   expect(invoke).toHaveBeenCalledWith("search_web", { text: "a truth" });
   expect(seen.done).toHaveBeenCalledOnce();
+  // Android pauses the page under the sheet: a selection still there would
+  // stay on screen, and its handles take the tap that closes the sheet.
+  expect(seen.done.mock.invocationCallOrder[0]).toBeLessThan(
+    invoke.mock.invocationCallOrder[0],
+  );
 });
