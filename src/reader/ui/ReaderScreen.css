@@ -560,12 +560,12 @@
   margin: 0 0.25rem 0.2rem 0;
   border: solid var(--sheet-ink-2);
   border-width: 0 2px 2px 0;
-  rotate: 45deg;
+  transform: rotate(45deg);
 }
 
 .sheet-more[open] > summary::after {
   margin-bottom: -0.2rem;
-  rotate: 225deg;
+  transform: rotate(225deg);
 }
 
 .sheet-more > summary small {

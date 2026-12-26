@@ -495,9 +495,11 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 
 - [x] **A. Every option inside the book, one or two columns, dark PDF pages.** The sheets and Settings share the same controls (`src/reader/ui/MoreControls.tsx`). Columns and dark pages stay on each device.
   - Checked in the browser (web build) at 390 and 1440 px with an EPUB, two PDFs (one with a photo and a coloured diagram) and a CBZ, light, sepia, dark and black. The reading place holds when the columns change. The Settings pages were drawn on their own, not in the app.
+  - Checked again 2026-12-26 with bookmarks and search inside a book (0.5.11), at 1440 px and 390 px. Search marks show in both columns and on dark PDF pages. The ribbon stays with its page when the columns change.
   - [ ] Check on the emulator: the More rows on Android (volume keys, orientation and keep awake show only there), and how fast dark PDF pages turn.
   - Known limit: photos in a dark PDF look like negatives. Keeping them as they are would need a change in how PDF pages are drawn, and a scan, which is one big picture, must still turn dark.
-- [ ] B. PC layout: a panel beside the page, buttons in the top bar. After 0.5.11 has landed.
+- [ ] Found on the way, not from this work: a PDF can log `Cannot read properties of null (reading 'documentElement')` from `render` in foliate's `pdf.js`. It comes when the view leaves the page before `close()` has run: foliate's size observer then redraws a page that has no document any more. Verified 2026-12-26 on main without this work, by taking the view off the page by hand. Closing a book in the usual way did not cause it in seven tries. No harm seen. A likely fix is a patch that skips the redraw when `contentDocument` is null.
+- [ ] B. PC layout: a panel beside the page, buttons in the top bar. After A is out.
 - [ ] C. Keys, mouse wheel and full screen on PC.
 - [ ] D. PDF and comic zoom, one page or two.
 - [ ] E. Settings for one book only, right to left comics.
