@@ -97,8 +97,8 @@ page and "Open in browser" keep the full tab. No new library is needed:
   `Activity.finishActivity` can then close the tab from Readmax. That should
   give decision A, and stop a second search stacking on the first (assumed;
   the emulator check settles it).
-- `search_web` still answers as soon as the tab opens, so the selection
-  clears at once. It does not wait for the sheet to close.
+- The selection clears, and that is drawn, before Google opens: Android
+  pauses the page under it (changed 2026-12-26 after the emulator check).
 - Decision A: a clear view over the book catches the tap and closes the
   sheet. It goes away when Readmax is in front again.
 - Decision B needs more: Tauri pauses the book's web view when another
