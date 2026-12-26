@@ -6,6 +6,18 @@ Milestones run in order. Each ends with a version tag. Finished items move to [C
 
 - [x] **Reinstall rustup on this PC.** The 0.4.26 release run deleted `~/.cargo/bin/rustup.exe`: `Swatinem/rust-cache` cleans `~/.cargo/bin` after a job, and on the self-hosted runner that is this PC's own folder (verified: the run log's "Cleaning cargo/bin" at 21:36 UTC matches the folder's change time; `cleanBin` in the action's source runs only with `cache-bin`). Fixed for later releases with `cache-bin: false`. Until rustup is reinstalled, `cargo` in a shell fails; the toolchain itself is intact in `~/.rustup/toolchains/stable-x86_64-pc-windows-msvc/bin`. You run the installer from rustup.rs, or `winget install Rustlang.Rustup`. Reinstalled 2026-12-16: rustup 1.29.3 and cargo 1.100.1 run from a fresh PATH (checked in the smoothness session).
 
+## What is left, 2026-12-26
+
+A short index for the next session. Each item has its details under the heading named.
+
+1. Highlights and notes, with sync: "M6: Annotations".
+2. Backup and restore of the library in one file: "From the 2026-12-14 research". A restore must make a new library id.
+3. Reading options B to F, approved: "Requested 2026-12-24: more options while reading".
+4. Choose which folders sync, and custom covers in sync: "Requested 2026-12-15: books on both devices".
+5. Catalogs that need a login: "Requested 2026-12-12".
+6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
+7. Suggested, not approved: block web pictures in books: "Release follow-ups".
+
 ## M4: Android (v0.5.0)
 
 **Released in 0.5.0 on 2026-12-22.** The unticked items below stay open: your verdict, the benchmarks, an e-ink device and "Buttons don't work" need your phone or hardware, and some research is not finished.
@@ -499,8 +511,10 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
   - [ ] Check on the emulator: the More rows on Android (volume keys, orientation and keep awake show only there), and how fast dark PDF pages turn.
   - Known limit: photos in a dark PDF look like negatives. Keeping them as they are would need a change in how PDF pages are drawn, and a scan, which is one big picture, must still turn dark.
 - [ ] Found on the way, not from this work: a PDF can log `Cannot read properties of null (reading 'documentElement')` from `render` in foliate's `pdf.js`. It comes when the view leaves the page before `close()` has run: foliate's size observer then redraws a page that has no document any more. Verified 2026-12-26 on main without this work, by taking the view off the page by hand. Closing a book in the usual way did not cause it in seven tries. No harm seen. A likely fix is a patch that skips the redraw when `contentDocument` is null.
-- [ ] B. PC layout: a panel beside the page, buttons in the top bar. After A is out.
-- [ ] C. Keys, mouse wheel and full screen on PC.
-- [ ] D. PDF and comic zoom, one page or two.
-- [ ] E. Settings for one book only, right to left comics.
-- [ ] F. Brightness on the phone.
+- [ ] Leftovers of A: the switch in the settings rows moves with the CSS `translate` property, which needs WebView 104. On 103 the colour changes but the knob stays (assumed from the CSS, not run). Scanned PDFs with dark pages are not tried.
+- B to F are approved with every recommended choice and not started. Each is one session, in this order, and none changes the database. The design has the files, the layout sketches and what to watch for. In short:
+  - [ ] **B. PC layout**, from 1000 px wide: one panel at the right that stays open beside the page, the buttons in the top bar, a thin slider below. Opening the panel lays the text out again: the place must hold, and that must not be saved as a page turn (`useSavedPlace.ts`).
+  - [ ] **C. Keys, mouse wheel and full screen on PC.** One page per wheel notch, F11, Ctrl with + and -, a key list on `?`, Alt+Left to go back after a jump. Full screen needs the permission `core:window:allow-set-fullscreen`.
+  - [ ] **D. PDF and comic zoom, one page or two.** foliate needs a patch first: at 250% the left part of the page could not be scrolled to (tried 2026-12-24).
+  - [ ] **E. Settings for one book only, right to left comics.** Kept on this device, by book hash in `localStorage`.
+  - [ ] **F. Brightness on the phone**: a slider in Theme, and a slide up the left edge, off at first. Check on a real phone.

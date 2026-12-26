@@ -213,7 +213,8 @@ off at first.
 **B. PC layout** (M). After 0.5.11, which adds the top icons and splits
 `ReaderScreen.tsx`.
 Files: `reader/ui/ReaderBars.tsx`, `reader/ui/ReaderPanels.tsx`,
-`reader/ui/ReaderScreen.tsx` and `.css`, `reader/ui/TocSheet.tsx`,
+`reader/ui/ReaderScreen.tsx` and `.css`, `reader/ui/ContentsSheet.tsx`
+(it was `TocSheet.tsx` before 0.5.10),
 `ui/Sheet.tsx`, and a new side panel file.
 Watch for: opening the panel lays the text out again. The reading place must not
 move, and a layout change must not be saved as a page turn.
