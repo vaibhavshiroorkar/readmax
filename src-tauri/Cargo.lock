@@ -3474,6 +3474,7 @@ dependencies = [
  "trash",
  "ttf-parser",
  "url",
+ "webview2-com",
  "windows-native-keyring-store",
  "zip",
 ]
