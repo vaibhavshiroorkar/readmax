@@ -668,3 +668,18 @@ A book's status is its mark (`books.read_mark`), else what its progress says (`s
 - **Tile:** one sign, a clock or a check, in place of the percent and the ribbon. It shows with Show percent read off too, since it is only on books the user marked.
 - **Sync:** `readMark.<hash>` in the settings file, like a renamed title. So the newest change is the one a device noticed last: a mark set offline gets its time when that device next syncs.
 - **Runner-up:** keep Finished only until the book is opened again. Refused: one tap on the wrong book would lose the mark.
+
+## 2026-12-24: the full Readmax in a browser
+
+The web version gets the apps' library and Drive sync. Options compared and sources: [the web design](superpowers/specs/2026-12-24-web-full-design.md). The user approved all six recommendations on 2026-12-24 ("Approve all"). Only the first is built.
+
+- **Safety fix first:** the web page carries the apps' Content Security Policy in a meta tag, since GitHub Pages sends no headers. `npm run build:web` fails without it. Live since 2026-12-25.
+- **Store:** the apps' own Rust library code, compiled to WebAssembly, with SQLite in the browser's private file storage. One set of rules for all three versions.
+  - **Runner-up:** the official SQLite WebAssembly build, with the library rules written again in TypeScript.
+  - **Would change it:** the trial cannot build on this PC and in GitHub's runner, adds over 4 MB to the download, or lists 10,000 books at under half the speed of Windows.
+- **Sign-in:** a small helper on Cloudflare's free plan. It keeps the sign-in in an encrypted cookie, stores nothing and never sees books.
+  - **Runner-up:** Google's own browser sign-in, which needs a click about once an hour.
+  - **Would change it:** a web client that cannot see the apps' Drive files. Step 4 checks this first, with a test account.
+- **Books download when opened.** The rest show with a cloud mark. A switch, "Keep all books here", gets everything.
+- **Catalog books a site blocks arrive in two steps:** the browser downloads the file, then the user adds it. Refused: a relay on Cloudflare that carries the book file, too close to a server that holds books.
+- **First sync:** books only come in, reading places go both ways. Adding and deleting from the web come a step later, because a cleared browser must never look like a delete.
