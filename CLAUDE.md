@@ -72,6 +72,10 @@
   takes over downloads (the Internet tab then never sees them).
 - A navigation started by script has no user gesture, so Chromium's Back
   skips it (`canGoBack()` is false). Test Back after a real tap.
+- `adb shell input swipe` with no movement is not a long press in a book.
+  Send `input motionevent DOWN x y`, wait a second, then `UP` (2026-12-26).
+- With more than one emulator attached, set `ANDROID_SERIAL`, or `adb` and
+  `shot.ps1` can reach another project's.
 - In Git Bash, set `MSYS_NO_PATHCONV=1` before `adb shell` with a
   `/sdcard/...` path, or Bash rewrites it into a Windows path.
 
@@ -189,6 +193,11 @@
 6. The publish job makes the GitHub Release in readmax itself, with the
    built-in `GITHUB_TOKEN`. Check `latest.json` and `android.json` under
    `https://github.com/vaibhavshiroorkar/readmax/releases/latest/download/`.
+   A push that changes `site/` or `src/` also starts the Pages run, which
+   publishes the privacy page and the web version. If it fails with "No
+   artifacts named github-pages", do not rerun it: the rerun finds two and
+   fails too. Start a new one with `gh workflow run pages.yml --ref main`
+   (seen on 0.5.13), then read the live page.
 7. Update Readmax on this PC, without asking:
    `powershell -File scripts/release/install-local.ps1 X.Y.Z`. It downloads
    the setup, installs it silently, checks the exe version, and restarts
