@@ -5,6 +5,7 @@
 - Every reading option is now inside the open book. Text has a More row with weight, indent, paragraph, word and letter spacing, and hyphenation. Layout has one with taps, page turn animation and the status line. Before, these were only in Settings.
 - On a wide window, or a phone held sideways, choose one or two columns, or Auto as before (Layout in a book, or Settings > Pages).
 - PDF: "Dark PDF pages" turns white pages dark with the Dark and Black themes (Theme in a PDF, or Settings > Colours). It is off at first: photos look like negatives, and colours shift. Comics are never changed.
+- Android: on a slow network, a book opened right after the start could wait 20 seconds or more, until the check for updates gave up. Fixed.
 
 ## 0.5.13 (2026-12-26)
 

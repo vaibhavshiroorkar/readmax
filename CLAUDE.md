@@ -107,6 +107,11 @@
   builds at once replace each other's files, and a doctest then fails on a
   missing file (seen 2026-12-16). With several sessions running, give the
   worktree its own target folder: one full build, about 10 minutes.
+- Copying another worktree's `src-tauri/target` is quick (19 GB in 18 s),
+  but the Android build then takes the Kotlin plugin from that worktree. Run
+  `cargo clean -p tauri-plugin-library -p readmax` first, once as it is and
+  once with the Android `--target`. Check the `:tauri-plugin-library` path
+  in `gen/android/tauri.settings.gradle` (seen 2026-12-26).
 
 ## When builds run out of memory
 

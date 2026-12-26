@@ -200,6 +200,10 @@ class ApkArgs {
 class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     // Provider queries can be slow; keep them off the UI thread.
     private val worker = Executors.newSingleThreadExecutor()
+    // Calls to the internet: on a network that does not answer, one waits 20 s
+    // or more. On `worker`, a book opened right after the start waited for the
+    // update check.
+    private val network = Executors.newSingleThreadExecutor()
     // Book sync's uploads and downloads take minutes: never in front of a
     // folder listing on `worker`.
     private val transfers = Executors.newSingleThreadExecutor()
@@ -523,7 +527,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     /** The newest release's android.json, as text; apk.ts reads it. */
     @Command
     fun checkApkUpdate(invoke: Invoke) {
-        worker.execute {
+        network.execute {
             try {
                 invoke.resolve(JSObject().apply { put("json", ApkUpdater.fetchReleaseInfo()) })
             } catch (e: Exception) {
@@ -548,7 +552,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(JSObject().apply { put("status", "needsPermission") })
             return
         }
-        worker.execute {
+        network.execute {
             try {
                 val apk = ApkUpdater.download(activity, args.url) { percent ->
                     trigger("apkProgress", JSObject().apply { put("percent", percent) })
@@ -584,7 +588,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun sharePair(invoke: Invoke) {
         val args = invoke.parseArgs(SharePairArgs::class.java)
-        worker.execute {
+        network.execute {
             try {
                 val paired = SharedHosts.pair(activity, args.address, args.code)
                 invoke.resolve(JSObject().apply {
@@ -602,7 +606,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     fun httpGet(invoke: Invoke) {
         val args = invoke.parseArgs(HttpGetArgs::class.java)
         SharedHosts.init(activity)
-        worker.execute {
+        network.execute {
             try {
                 val text = CatalogHttp.getText(args.url)
                 invoke.resolve(JSObject().apply {
@@ -621,7 +625,7 @@ class LibraryPlugin(private val activity: Activity) : Plugin(activity) {
     fun downloadToTree(invoke: Invoke) {
         val args = invoke.parseArgs(TreeDownloadArgs::class.java)
         SharedHosts.init(activity)
-        worker.execute {
+        network.execute {
             try {
                 val site = if (args.cookies) CatalogHttp.Site(args.userAgent) else null
                 val saved = CatalogHttp.downloadToTree(activity, args.url, args.tree, args.name, site) { percent ->
