@@ -1,12 +1,13 @@
 // Shown while text is selected in the book: Define for a word or a short
-// phrase, Search for any selection.
+// phrase, Search Google for any selection. Search inside the book is a
+// different feature (src/reader/find).
 import { Icon } from "../../ui/Icon";
 import { hasGoogleSheet, searchInBrowser } from "../google/api";
 import { logFailure } from "../../util/log";
 import "./SelectionBar.css";
 
 export interface BookSelection {
-  /** The selection on one line, for Search. */
+  /** The selection on one line, for Search Google. */
   text: string;
   /** A word or short phrase the dictionary may know, or null. */
   word: string | null;
@@ -43,9 +44,9 @@ export function SelectionBar({
           Define <b>{word}</b>
         </button>
       )}
-      <button onClick={search} aria-label="Search Google">
+      <button onClick={search}>
         <Icon name="search" size={20} />
-        Search
+        Search Google
       </button>
     </div>
   );

@@ -13,7 +13,7 @@ book stays open and visible above it.
 
 This is the web search. Search inside a book (0.5.11) is a different
 feature. Here every label says "Google": the sheet's title is "Google", and
-the button keeps its "Search Google" label for screen readers.
+the button in the selection bar now reads "Search Google".
 
 ## What it looks like
 

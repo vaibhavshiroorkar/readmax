@@ -111,6 +111,39 @@ export function GoogleSheet({
     };
   }, []);
 
+  const head = (
+    <div className="google-head">
+      <button
+        className="google-btn"
+        aria-label="Back"
+        title="Back"
+        onClick={() => void googleBack().catch(fail("GOOGLE_BACK_FAILED"))}
+      >
+        <Icon name="back" size={22} />
+      </button>
+      <h2 className="sheet-title">Google</h2>
+      <button
+        className="google-btn"
+        aria-label="Open in browser"
+        title="Open in browser"
+        onClick={() =>
+          void googleInBrowser().catch(fail("GOOGLE_BROWSER_FAILED"))
+        }
+      >
+        <Icon name="external" size={20} />
+        Open in browser
+      </button>
+      <button
+        className="google-btn"
+        aria-label="Close"
+        title="Close"
+        onClick={onClose}
+      >
+        <Icon name="close" size={22} />
+      </button>
+    </div>
+  );
+
   return (
     <Sheet
       title="Google"
@@ -118,39 +151,7 @@ export function GoogleSheet({
       leaving={leaving}
       onClose={onClose}
       onDragging={handleDragging}
-      before={
-        <button
-          className="google-btn"
-          aria-label="Back"
-          title="Back"
-          onClick={() => void googleBack().catch(fail("GOOGLE_BACK_FAILED"))}
-        >
-          <Icon name="back" size={22} />
-        </button>
-      }
-      after={
-        <>
-          <button
-            className="google-btn"
-            aria-label="Open in browser"
-            title="Open in browser"
-            onClick={() =>
-              void googleInBrowser().catch(fail("GOOGLE_BROWSER_FAILED"))
-            }
-          >
-            <Icon name="external" size={20} />
-            Open in browser
-          </button>
-          <button
-            className="google-btn"
-            aria-label="Close"
-            title="Close"
-            onClick={onClose}
-          >
-            <Icon name="close" size={22} />
-          </button>
-        </>
-      }
+      head={head}
     >
       {error && (
         <p className="google-error" role="alert">

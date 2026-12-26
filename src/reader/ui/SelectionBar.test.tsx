@@ -42,7 +42,9 @@ async function search() {
     ),
   );
   await act(async () =>
-    host.querySelector<HTMLElement>('[aria-label="Search Google"]')!.click(),
+    [...host.querySelectorAll("button")]
+      .find((b) => b.textContent === "Search Google")!
+      .click(),
   );
   return seen;
 }

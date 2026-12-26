@@ -13,6 +13,21 @@
   border-radius: 1.75rem 1.75rem 0 0;
 }
 
+.google-sheet .sheet-head {
+  margin-bottom: 0.5rem;
+}
+
+.google-head {
+  display: flex;
+  align-items: center;
+  margin: -0.4rem calc(0.6rem - var(--sheet-pad)) 0;
+}
+
+.google-head .sheet-title {
+  flex: 1;
+  margin: 0 0.5rem;
+}
+
 .google-sheet .sheet-body {
   display: flex;
   flex: 1;
