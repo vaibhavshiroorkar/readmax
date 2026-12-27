@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Some books made from a PDF store every printed line as its own paragraph. At a larger text size each line wrapped and left a stub and a gap in mid-sentence. Readmax now finds such chapters and lets the lines of a paragraph flow together, at any text size. Verse, lists, headings and centred lines stay as they are, and so does every ordinary book. Reading places and bookmarks stay where they were.
+
 ## 0.5.15 (2026-12-27)
 
 - Settings and Account have a new look. Cards are filled, buttons look like buttons, and anything that removes something is red. A row that opens has an arrow, and sits in the card it belongs to: Advanced, More, What to leave out, Older devices.

@@ -683,3 +683,13 @@ The web version gets the apps' library and Drive sync. Options compared and sour
 - **Books download when opened.** The rest show with a cloud mark. A switch, "Keep all books here", gets everything.
 - **Catalog books a site blocks arrive in two steps:** the browser downloads the file, then the user adds it. Refused: a relay on Cloudflare that carries the book file, too close to a server that holds books.
 - **First sync:** books only come in, reading places go both ways. Adding and deleting from the web come a step later, because a cleared browser must never look like a delete.
+
+## 2026-12-27: books that store every printed line as a paragraph
+
+`src/reader/engine/brokenLines.ts` finds such chapters when they load and shows the lines of one paragraph inline. There is no switch: detection left all 12 other EPUBs in the user's folder untouched, along with made-up verse, dialogue, an index and a contents page.
+
+- **Detection, all signs together:** at least 20 lines that follow each other, of nearly equal length; at least half start with a small letter; at most 35% end at a comma or full stop; and at least 85% are full, meaning the next word would not have fitted. Verse fails the last two. Within a chapter, a line that is not full ends its paragraph.
+- **Saved places:** a CFI counts elements and letters. No element is added, moved or removed, and no text inside a paragraph changes. A space goes between two joined `<p>`, where a CFI keeps a number free whether text is there or not. Checked with 96 places from the old version opened in the new one, and 96 the other way.
+- **Runner-up:** merge the paragraphs, or wrap them in one. Layout is faster, but saved places move, or foliate needs patches to skip the wrapper.
+- **Cost:** opening a chapter of 2,000 lines takes about 50 ms longer on the PC and 75 ms on the emulator (370 to 445 ms). Page turns take the same time. Ordinary chapters only pay for a quick look at their text.
+- **Not covered:** one paragraph with a `<br>` after every line (a joined line would need text added inside the paragraph, which moves places), lines stored as `<div>`, and quotes and lists. A hyphen at a line's end stays: "light-/house" reads "light-house", since the file does not say whether the hyphen belongs.
