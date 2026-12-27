@@ -542,3 +542,12 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 - [ ] Step 5: full sync, with adding and deleting from the web. From the user: an OK after using step 4 for a while.
 - [ ] Step 6: the rest, each alone: word meanings, own fonts, Add a folder, catalogs and website links. Nothing more from the user: two-step catalog downloads are approved.
 - Until then, new features should keep to three rules so the web can take them: see "One code base" in the design.
+
+## Requested 2026-12-27: a clearer Settings, Sync now only with sync off
+
+- [x] One look for Settings and Account: filled cards, filled buttons, red for removing, and rows that open inside their card. Look approved by the user from before and after pictures.
+- [x] Sync now is gone while sync is on. With sync off it runs one round (`oneRound.ts`), and sync stays off. With sync on, an error clears by itself: 30 s after a fake Drive came back.
+  - If sync was turned off before 0.5.15, the round leaves books out: Readmax had not noted whether they were on. Turning sync on once fixes it.
+  - A book deleted while sync is off is deleted in Drive by the next round, as when sync is turned on again.
+- Checked 2026-12-27 in a Windows test build and on Android 14 with WebView 113, both signed out: every Settings page, and the Theme sheet in a book. The signed-in Account page was checked only in a browser with a fake Drive.
+- Released in 0.5.15.
