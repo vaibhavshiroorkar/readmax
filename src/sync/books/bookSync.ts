@@ -11,7 +11,7 @@ import { keepDirection, sends, turnedFrom } from "../direction";
 import { digest } from "../engine";
 import { syncHeld } from "../hold";
 import { lastSeenByDevice, readDeviceInfo } from "../devices";
-import { deviceId, kindOf, publishDevice } from "../sync";
+import { deviceId, kindOf, OFFLINE_ONCE, publishDevice } from "../sync";
 import { freeSpace, listBooks, readmaxFolders, trash } from "./driveBooks";
 import {
   buildLibraryFile,
@@ -149,9 +149,16 @@ export function setUseMobileData(on: boolean) {
   void bookSyncNow();
 }
 
+/** A round is under way that the user asked for with sync off, as in
+ *  ../sync.ts. */
+let onceOnly = false;
+/** The run may go on: turning book sync off ends it. */
+const mayRun = () => status.on || onceOnly;
+
 /** Turns book sync on or off on this device. The caller has already asked
  *  Google for the drive.file permission when turning it on. */
 export function setBookSyncOn(on: boolean) {
+  onceOnly = false;
   if (on) localStorage.setItem(ON_KEY, "1");
   else localStorage.removeItem(ON_KEY);
   setUploadHold(on ? null : "off");
@@ -184,13 +191,15 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 /** What the Account page says when a run fails. */
-export function bookErrorText(e: unknown): string {
+export function bookErrorText(e: unknown, once = false): string {
   const text = e instanceof Error ? e.message : String(e);
   if (e instanceof DriveError) {
     if (e.status === 401)
       return "Sign in again: Google ended Readmax's access.";
     if (e.status === 403 && /insufficient/i.test(e.reason ?? ""))
-      return "Readmax may not keep books in your Drive. Turn book sync off and on again, and leave the Drive box ticked.";
+      return once
+        ? "Readmax may not keep books in your Drive. Turn on Sync, and leave the Drive box ticked."
+        : "Readmax may not keep books in your Drive. Turn book sync off and on again, and leave the Drive box ticked.";
     if (e.reason === "storageQuotaExceeded")
       return "Your Google Drive is full, so books cannot be copied there.";
   }
@@ -199,7 +208,9 @@ export function bookErrorText(e: unknown): string {
   if (/storageQuotaExceeded/.test(text))
     return "Your Google Drive is full, so books cannot be copied there.";
   if (e instanceof TypeError)
-    return "Offline. Books sync when Readmax is connected again.";
+    return once
+      ? OFFLINE_ONCE
+      : "Offline. Books sync when Readmax is connected again.";
   return logFailure("BOOKSYNC failed", e);
 }
 
@@ -408,7 +419,7 @@ async function runOnce() {
     let token = await booksToken();
     const account = await openAccount(token, self);
     const { drive, direction } = account;
-    if (!status.on) return;
+    if (!mayRun()) return;
     const folders = await readmaxFolders(token, sends(direction));
     const folder = folders.length ? folders[0] : null;
     const remote = await readLists(drive, token, self);
@@ -434,7 +445,7 @@ async function runOnce() {
       direction,
     });
 
-    if (!status.on) return;
+    if (!mayRun()) return;
     let changed = false;
     for (const d of plan.deletes)
       changed = (await invoke<boolean>("book_sync_delete", d)) || changed;
@@ -464,6 +475,7 @@ async function runOnce() {
     waiting.driveFull = plan.uploads.length - uploads.length;
 
     if (!sends(direction)) await clearUploads();
+    // Not for a single round: the job would go on uploading with sync off.
     else if (isAndroid && status.on && folder) {
       const hashes = uploads.map((u) => u.hash);
       await queueUploads(folder, hashes, mobileDataAllowed());
@@ -474,7 +486,7 @@ async function runOnce() {
 
     setStatus({ action: "downloading", total: downloads.length, done: 0 });
     for (const d of downloads) {
-      if (!status.on) return;
+      if (!mayRun()) return;
       if (wifiOnly) {
         waiting.waitingForWifi++;
         continue;
@@ -502,7 +514,7 @@ async function runOnce() {
 
     setStatus({ action: "uploading", total: uploads.length, done: 0 });
     for (const u of uploads) {
-      if (!status.on || !folder) return;
+      if (!mayRun() || !folder) return;
       if (wifiOnly) {
         waiting.waitingForWifi++;
         continue;
@@ -516,13 +528,13 @@ async function runOnce() {
     }
 
     if (uploads.length && !wifiOnly) await clearUploads();
-    if (status.on && sends(direction)) {
+    if (mayRun() && sends(direction)) {
       await writeOwnList(account, token, self, plan.own);
       // Others must see the original delete time before the copy disappears.
       for (const id of plan.trash) await trash(token, id);
     }
 
-    // Book sync was turned off meanwhile: that hold stands.
+    // Off, or turned off meanwhile: that hold stands.
     if (status.on) {
       const wifi = wifiOnly && uploads.length > 0;
       setUploadHold(wifi ? "wifi" : waiting.driveFull ? "driveFull" : null);
@@ -533,7 +545,7 @@ async function runOnce() {
     localStorage.setItem(LAST_KEY, String(now));
     setStatus({ ...waiting, lastSynced: now });
   } catch (e) {
-    setStatus({ error: bookErrorText(e) });
+    setStatus({ error: bookErrorText(e, onceOnly) });
     // Offline is no fault to report, and nothing could be sent anyway.
     if (status.on && !(e instanceof TypeError)) {
       setUploadHold("error");
@@ -554,7 +566,16 @@ export function bookSyncIdle(): Promise<void> {
 
 /** Runs book sync now, or once more after the current run. Never rejects. */
 export function bookSyncNow(): Promise<void> {
-  if (!status.on) return Promise.resolve();
+  return status.on ? run() : Promise.resolve();
+}
+
+/** One round with book sync off, which stays off (../oneRound.ts). */
+export function bookSyncOnceNow(): Promise<void> {
+  onceOnly = !status.on;
+  return run();
+}
+
+function run(): Promise<void> {
   if (syncHeld()) return running ?? Promise.resolve();
   if (running) {
     again = true;
@@ -566,6 +587,7 @@ export function bookSyncNow(): Promise<void> {
       await runOnce();
     } while (again);
     running = null;
+    onceOnly = false;
   })();
   return running;
 }

@@ -118,7 +118,13 @@ export function kindOf(device: string): DeviceKind | null {
   return deviceKinds(localStorage)[device] ?? null;
 }
 
+/** A round is under way that the user asked for with sync off
+ *  (oneRound.ts). Only the run itself may look at it: whatever starts a sync
+ *  by itself goes by `status.on`. */
+let onceOnly = false;
+
 export function setSyncOn(on: boolean) {
+  onceOnly = false;
   if (on) localStorage.removeItem(OFF_KEY);
   else localStorage.setItem(OFF_KEY, "1");
   setStatus({ on, error: null });
@@ -134,8 +140,12 @@ export function accountSwitched() {
   setSyncOn(true);
 }
 
-/** What the Account page says when a sync fails. */
-export function errorText(e: unknown): string {
+/** With sync off, nothing tries again by itself. */
+export const OFFLINE_ONCE = "Offline. Connect, then try again.";
+
+/** What the Account page says when a sync fails. `once`: a round with sync
+ *  off. */
+export function errorText(e: unknown, once = false): string {
   if (e instanceof DriveError) {
     if (e.status === 401)
       return "Sign in again: Google ended Readmax's access.";
@@ -144,7 +154,9 @@ export function errorText(e: unknown): string {
   }
   // fetch rejects with a TypeError when there is no connection.
   if (e instanceof TypeError)
-    return "Offline. Readmax syncs when it is connected again.";
+    return once
+      ? OFFLINE_ONCE
+      : "Offline. Readmax syncs when it is connected again.";
   return logFailure("SYNC failed", e);
 }
 
@@ -262,10 +274,11 @@ async function runOnce() {
   setStatus({ running: true });
   try {
     const token = await accessToken();
-    if (!token) return setStatus({ error: null });
+    if (!token)
+      return setStatus({ error: onceOnly ? "Sign in again to sync." : null });
     const account = await openAccount(token, deviceId());
     setStatus({ movedTo: await movedTo(token, account.files, drive) });
-    if (!status.on) return;
+    if (!status.on && !onceOnly) return;
     const result = await syncOnce({
       ...deps,
       ...account,
@@ -285,7 +298,7 @@ async function runOnce() {
     await syncOwnMarks(token, account);
     await publishDevice(token, account.files);
   } catch (e) {
-    setStatus({ error: errorText(e) });
+    setStatus({ error: errorText(e, onceOnly) });
   } finally {
     setStatus({ running: false });
   }
@@ -298,7 +311,16 @@ export function syncIdle(): Promise<void> {
 
 /** Pulls and pushes now. Resolves when done; never rejects. */
 export function syncNow(): Promise<void> {
-  if (!status.on) return Promise.resolve();
+  return status.on ? run() : Promise.resolve();
+}
+
+/** One sync with sync off, which stays off (oneRound.ts). */
+export function syncOnceNow(): Promise<void> {
+  onceOnly = !status.on;
+  return run();
+}
+
+function run(): Promise<void> {
   if (syncHeld()) return running ?? Promise.resolve();
   if (running) {
     again = true;
@@ -310,6 +332,7 @@ export function syncNow(): Promise<void> {
       await runOnce();
     } while (again);
     running = null;
+    onceOnly = false;
   })();
   return running;
 }
