@@ -18,7 +18,7 @@ A short index for the next session. Each item has its details under the heading 
 6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
 7. The full Readmax in a browser, approved and paused before its trial: "Requested 2026-12-24: the full Readmax in a browser".
 8. Suggested, not approved: block web pictures in books: "Release follow-ups".
-9. Favourites, tier lists and sharing them, designed and waiting for the user: "Requested 2026-12-26: favourites, tier lists, public profiles". Its place in this order is not decided.
+9. Favourites, tier lists and sharing them, approved, favourites first: "Requested 2026-12-26: favourites, tier lists, public profiles". The place of its later releases in this order is not decided.
 
 ## M4: Android (v0.5.0)
 
@@ -565,13 +565,13 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 
 The user: "Should we plan public profiles for Readmax where users can display their favs and tier list in community mode?" Agreed the same day: favourites, tier lists and sharing without a server first, public profiles later.
 
-- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Designed, waiting for the user's decisions: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Nothing is built. Its order against highlights and backup is not decided. In short, one session each:
-  - [ ] 1. Favourites, synced. One schema step.
+- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Nothing is built. The order of releases 2a to 4 against highlights and backup is not decided. In short, one session each:
+  - [ ] 1. Favourites, synced. Schema version 16. **Next**, once 0.5.15 is out: that release changes `src/sync`.
   - [ ] 2a. Tier lists: several lists, tap to rank, synced. One schema step.
   - [ ] 2b. Dragging between rows, row names and colours.
   - [ ] 3. Share a picture.
   - [ ] 4. Share a link, and the page on readmax.shiroorkar.com that shows it.
-  - The user approves the new privacy text before the release it belongs to. The design has the wording.
+  - Still open (decision 9): the user approves the new privacy text before the release it belongs to. The design has the wording.
 - [ ] **Public profiles, later.** Not designed and not approved.
   - What it would be: off by default. A name you choose, never your email. Only the books you pick. No comments or messages at first.
   - What it would need:

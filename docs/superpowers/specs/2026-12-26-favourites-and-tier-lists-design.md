@@ -1,7 +1,8 @@
 # Favourites, tier lists, and sharing them without a server
 
-Status: waiting for the user's decisions. Nothing is built. Written against
-0.5.14, schema 15.
+Status: approved by the user on 2026-12-27, decisions 1 to 8 as recommended.
+Decision 9 stays open: they approve each privacy text before the release that
+needs it. Nothing is built. Written against 0.5.14, schema 15.
 
 The user, 2026-12-26: "Should we plan public profiles for Readmax where users
 can display their favs and tier list in community mode?" Agreed the same day:
@@ -14,7 +15,9 @@ itself. No server, no cost, and the developer receives nothing.
 
 **V** means verified on 2026-12-26 (the end says how). **A** means assumed.
 
-## Decisions for the user
+## The decisions
+
+The user approved 1 to 8 on 2026-12-27. 9 is asked before each release.
 
 | #   | Question                                      | Recommended                                                                                                                      |
 | --- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
