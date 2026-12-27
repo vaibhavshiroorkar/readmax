@@ -215,12 +215,17 @@ function spaceAfter(el: Element, wanted: boolean) {
   } else if (wanted) el.after(" ");
 }
 
+/** A quick look that nearly every chapter fails, before any style is read:
+ *  in ordinary text hardly a paragraph starts with a small letter. */
+const startsLow = (paragraphs: Element[]) =>
+  share(paragraphs, (p) => LOWER_START.test(p.textContent!.trimStart())) >= 0.2;
+
 /** Joins the lines of a chapter that stores each as a paragraph. Returns how
  *  many lines now follow the one before them. */
 export function joinLines(doc: Document): number {
   if (joined.has(doc) || !doc.body) return 0;
-  const paragraphs = doc.getElementsByTagName("p");
-  if (paragraphs.length < MIN_PAIRS) return 0;
+  const paragraphs = [...doc.getElementsByTagName("p")];
+  if (paragraphs.length < MIN_PAIRS || !startsLow(paragraphs)) return 0;
   const parents = new Set<Element>();
   for (const p of paragraphs) parents.add(p.parentElement!);
   const kindOf = kindFinder();
