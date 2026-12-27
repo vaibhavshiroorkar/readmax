@@ -4,7 +4,7 @@
 
 - Settings and Account have a new look. Cards are filled, buttons look like buttons, and anything that removes something is red. A row that opens has an arrow, and sits in the card it belongs to: Advanced, More, What to leave out, Older devices.
 - Account > Devices is shorter: each device is one row that shows its sync direction. Open it to change the direction, rename it or remove it.
-- Sync now is gone while sync is on, since Readmax then syncs by itself. With sync off it is still there: it syncs once, and sync stays off. Books are part of it if they were on before.
+- Sync now is gone while sync is on, since Readmax then syncs by itself. It shows with sync off instead: it syncs once, and sync stays off. Books are part of it if they were on before.
 - Account could keep showing "Failed to fetch" after the connection was back. Fixed.
 
 ## 0.5.14 (2026-12-26)
