@@ -77,10 +77,10 @@ beforeEach(() => {
 afterEach(() => act(() => root.unmount()));
 
 describe("signed in", () => {
-  it("shows moving and signing out as plain rows", async () => {
+  it("shows moving, and what signing out keeps", async () => {
     await open();
     expect(host.textContent).toContain("Take your library and sync with you");
-    expect(host.textContent).toContain("Your books stay on this device");
+    expect(host.textContent).toContain("Signing out keeps your books");
     await click("Move to another account");
     expect(host.textContent).toContain("moving");
   });

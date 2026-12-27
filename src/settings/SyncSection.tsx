@@ -1,5 +1,5 @@
 // Account, signed in: one Sync switch and one status line; Books and mobile
-// data under Advanced; then the account's devices, each with its direction.
+// data under Advanced; with sync off, Sync now for a single round; then the account's devices, each with its direction.
 // Progress and settings have no switch of their own: they are small, and
 // the Sync switch covers them (the user, 2026-12-21: "remove junk text and
 // unnecessary bloat of options").
@@ -14,6 +14,7 @@ import {
 } from "../sync/books/bookSync";
 import { accountChoice, saveDirection } from "../sync/accountDirection";
 import type { Direction } from "../sync/direction";
+import { roundHasBooks, syncOneRound, turnSyncOff } from "../sync/oneRound";
 import { errorText, setSyncOn, syncNow } from "../sync/sync";
 import { useSyncStatus } from "../sync/useSync";
 import { isAndroid } from "../ui/platform";
@@ -28,7 +29,7 @@ import {
 } from "./BookSyncControls";
 import { DevicesSection, useDevices } from "./DevicesSection";
 import { Toggle } from "../ui/Toggle";
-import { More, Section } from "./Section";
+import { ActionRow, Button, Expand, Section } from "./Section";
 import { sinceText, useNow } from "./SyncControls";
 
 export interface PlacesStatus {
@@ -65,6 +66,18 @@ export function statusLines(
   return lines;
 }
 
+/** With sync off: how the round under way, or the last sync, stands. */
+export function onceLine(
+  places: PlacesStatus,
+  books: BookSyncStatus,
+  now: number,
+): string {
+  if (books.running) return progressText(books, now);
+  if (places.running) return "Syncing...";
+  const last = Math.max(places.lastSynced ?? 0, books.lastSynced ?? 0);
+  return last ? `Synced ${sinceText(last, now)}` : "Not synced yet";
+}
+
 export function SyncSection() {
   const places = useSyncStatus();
   const books = useBookSyncStatus();
@@ -76,7 +89,8 @@ export function SyncSection() {
   const [saving, setSaving] = useState(false);
   const devices = useDevices(places.lastSynced);
   const anyOn = places.on || books.on;
-  const busy = saving || places.running || books.running;
+  const [round, setRound] = useState<"none" | "running" | "done">("none");
+  const busy = round === "running" || places.running || books.running;
 
   useEffect(() => {
     let live = true;
@@ -119,9 +133,16 @@ export function SyncSection() {
   }
 
   async function turnAll(on: boolean) {
-    setSyncOn(on);
-    if (!on) setBookSyncOn(false);
-    else if (!books.on) await turnBooksOn();
+    setRound("none");
+    if (!on) return turnSyncOff();
+    setSyncOn(true);
+    if (!books.on) await turnBooksOn();
+  }
+
+  async function syncOnce() {
+    setRound("running");
+    await syncOneRound();
+    setRound("done");
   }
 
   function syncAllNow() {
@@ -132,7 +153,16 @@ export function SyncSection() {
   const [status, ...offParts] = asking
     ? ["Asking Google..."]
     : statusLines(places, books, info, now);
-  const errors = [error, books.on && books.error, places.on && places.error]
+  const waits = anyOn
+    ? [...offParts, ...(books.on ? waitingText(books) : [])]
+    : round === "done"
+      ? waitingText(books, isAndroid, true)
+      : [];
+  const errors = [
+    error,
+    (books.on || !anyOn) && books.error,
+    (places.on || !anyOn) && places.error,
+  ]
     .filter((e): e is string => !!e)
     .filter((e, i, all) => all.indexOf(e) === i);
 
@@ -146,49 +176,59 @@ export function SyncSection() {
           disabled={asking}
           onChange={(on) => void turnAll(on)}
         />
-        {[...offParts, ...(books.on ? waitingText(books) : [])].map(
-          (line, i) => (
-            <p key={i} className="settings-note settings-warn" role="status">
-              {line}
-            </p>
-          ),
+        {!anyOn && (
+          <ActionRow
+            role="status"
+            label={onceLine(places, books, now)}
+            hint={
+              roundHasBooks()
+                ? "Syncs once, books too"
+                : "Syncs once, without books"
+            }
+          >
+            <Button disabled={busy} onClick={() => void syncOnce()}>
+              Sync now
+            </Button>
+          </ActionRow>
         )}
+        {waits.map((line, i) => (
+          <p key={i} className="settings-note settings-warn" role="status">
+            {line}
+          </p>
+        ))}
         {errors.map((e) => (
           <p key={e} className="settings-note settings-error" role="alert">
             {e}
           </p>
         ))}
-      </Section>
-      {anyOn && (
-        <button
-          className="settings-link settings-after"
-          disabled={busy}
-          onClick={syncAllNow}
-        >
-          Sync now
-        </button>
-      )}
-      {anyOn && (
-        <More title="Advanced" open={!books.on}>
-          <Toggle
-            label="Books"
-            note="Kept in your Drive. A delete reaches every device."
-            on={books.on}
-            disabled={asking}
-            onChange={(on) => (on ? void turnBooksOn() : setBookSyncOn(false))}
-          />
-          {isAndroid && books.on && (
+        {anyOn && (
+          <Expand
+            label="Advanced"
+            hint={isAndroid && books.on ? "Books, mobile data" : "Books"}
+            open={!books.on}
+          >
             <Toggle
-              label="Use mobile data for books"
-              on={mobileData}
-              onChange={(on) => {
-                setMobileData(on);
-                setUseMobileData(on);
-              }}
+              label="Books"
+              note="Kept in your Drive. A delete reaches every device."
+              on={books.on}
+              disabled={asking}
+              onChange={(on) =>
+                on ? void turnBooksOn() : setBookSyncOn(false)
+              }
             />
-          )}
-        </More>
-      )}
+            {isAndroid && books.on && (
+              <Toggle
+                label="Use mobile data for books"
+                on={mobileData}
+                onChange={(on) => {
+                  setMobileData(on);
+                  setUseMobileData(on);
+                }}
+              />
+            )}
+          </Expand>
+        )}
+      </Section>
       <DevicesSection
         devices={devices}
         directions={anyOn ? accountChoice() : null}

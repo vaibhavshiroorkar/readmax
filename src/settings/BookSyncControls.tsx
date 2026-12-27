@@ -1,13 +1,11 @@
 // Book sync's texts and state for Account's Sync section (SyncSection).
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import { accessToken } from "../account/google";
 import {
   bookSyncStatus,
   onBookSyncStatus,
   type BookSyncStatus,
 } from "../sync/books/bookSync";
-import { freeSpace } from "../sync/books/driveBooks";
 import type { WaitingOn } from "../sync/books/waiting";
 import { deviceLabel, type DeviceKind } from "../sync/deviceFile";
 import { isAndroid } from "../ui/platform";
@@ -28,16 +26,13 @@ export function sizeText(bytes: number): string {
 export interface Summary {
   books: number;
   bytes: number;
-  free: number | null;
 }
 
 export async function summary(): Promise<Summary> {
   const lib = await invoke<{ books: { size: number }[] }>("book_sync_library");
-  const token = await accessToken();
   return {
     books: lib.books.length,
     bytes: lib.books.reduce((sum, b) => sum + b.size, 0),
-    free: token ? await freeSpace(token) : null,
   };
 }
 
@@ -86,10 +81,12 @@ function waitingOnText(w: WaitingOn, self: DeviceKind): string {
   return `${w.books} ${one ? "book is" : "books are"} on ${where}. ${why()}`;
 }
 
-/** Books left for later, and why; empty when none wait. */
+/** Books left for later, and why; empty when none wait. With sync off
+ *  (`once`), nothing fetches them later by itself. */
 export function waitingText(
   s: BookSyncStatus,
   onAndroid = isAndroid,
+  once = false,
 ): string[] {
   const n = (count: number) => `${count} book${count === 1 ? "" : "s"}`;
   const verb = (count: number, one: string, many: string) =>
@@ -98,7 +95,9 @@ export function waitingText(
   const lines = s.waitingOn.map((w) => waitingOnText(w, self));
   if (s.waitingForWifi)
     lines.push(
-      `${n(s.waitingForWifi)} ${verb(s.waitingForWifi, "waits", "wait")} for Wi-Fi.`,
+      once
+        ? `${n(s.waitingForWifi)} not synced: that needs Wi-Fi.`
+        : `${n(s.waitingForWifi)} ${verb(s.waitingForWifi, "waits", "wait")} for Wi-Fi.`,
     );
   if (s.waitingForSpace)
     lines.push(

@@ -4,7 +4,7 @@
 import { useState } from "react";
 import type { Choice } from "../sync/join";
 import type { Question } from "../sync/switchAccount";
-import { Section } from "./Section";
+import { Button, Section } from "./Section";
 
 export const count = (n: number, one: string) =>
   `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -98,13 +98,11 @@ export function LibraryChoice({
         Nothing is deleted on either side. For a book on both, the most recent
         reading place is kept.
       </p>
-      <div className="library-choice-actions">
-        <button className="settings-primary" onClick={() => onAnswer(picked)}>
+      <div className="settings-actions">
+        <Button kind="main" onClick={() => onAnswer(picked)}>
           Continue
-        </button>
-        <button className="settings-link" onClick={() => onAnswer(null)}>
-          Cancel
-        </button>
+        </Button>
+        <Button onClick={() => onAnswer(null)}>Cancel</Button>
       </div>
     </section>
   );

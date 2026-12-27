@@ -17,13 +17,12 @@ import type { Choice } from "../sync/join";
 import { noteAccount } from "../sync/keptOut";
 import type { Question, SwitchResult } from "../sync/switchAccount";
 import { useSyncStatus } from "../sync/useSync";
-import { Icon } from "../ui/Icon";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import { joinAccount, resultNote } from "./joinAccount";
 import { KeptApart } from "./KeptApart";
 import { count, LibraryChoice } from "./LibraryChoice";
-import { Section } from "./Section";
+import { ActionRow, Button, OpenRow, Section } from "./Section";
 import { SwitchAccount } from "./SwitchAccount";
 import { SyncSection } from "./SyncSection";
 
@@ -154,23 +153,23 @@ export function AccountCategory() {
     return (
       <>
         <Section title="Google account">
-          <p className="settings-item">{name ?? "Signed in"}</p>
+          <ActionRow
+            label={name ?? "Signed in"}
+            hint={!moving && "Signing out keeps your books"}
+          >
+            {!moving && (
+              <Button onClick={() => void startSignOut()}>Sign out</Button>
+            )}
+          </ActionRow>
           {!moving && (
-            <>
-              <AccountRow
-                label="Move to another account"
-                hint="Take your library and sync with you"
-                onClick={() => {
-                  setSaid(undefined);
-                  setMoving(true);
-                }}
-              />
-              <AccountRow
-                label="Sign out"
-                hint="Your books stay on this device"
-                onClick={() => void startSignOut()}
-              />
-            </>
+            <OpenRow
+              label="Move to another account"
+              hint="Take your library and sync with you"
+              onClick={() => {
+                setSaid(undefined);
+                setMoving(true);
+              }}
+            />
           )}
         </Section>
         {note}
@@ -184,12 +183,9 @@ export function AccountCategory() {
                 Your library moved to {movedTo}. This device still syncs with{" "}
                 {name ?? "the old account"}.
               </small>
-              <button
-                className="settings-primary"
-                onClick={() => setMoving(true)}
-              >
+              <Button kind="main" onClick={() => setMoving(true)}>
                 Move this device too
-              </button>
+              </Button>
             </div>
           </Section>
         )}
@@ -227,8 +223,7 @@ export function AccountCategory() {
                   any account to sync them. Your other devices keep syncing; to
                   end Readmax's access on all of them, remove it at Google.
                 </p>
-                <button
-                  className="settings-link"
+                <Button
                   onClick={() =>
                     void openPermissions().catch((e: unknown) =>
                       logFailure("ACCOUNT permissions page failed", e),
@@ -236,16 +231,13 @@ export function AccountCategory() {
                   }
                 >
                   Google permissions
-                </button>
+                </Button>
               </>
             )}
             {note}
-            <button
-              className="settings-primary"
-              onClick={() => void startSignIn()}
-            >
+            <Button kind="main" onClick={() => void startSignIn()}>
               Sign in with Google
-            </button>
+            </Button>
           </>
         );
       case "signingIn":
@@ -258,8 +250,7 @@ export function AccountCategory() {
             <p className="settings-note" role="status">
               Finish signing in in your browser, then come back here.
             </p>
-            <button
-              className="settings-link"
+            <Button
               onClick={() =>
                 void cancelSignIn().catch((e: unknown) =>
                   logFailure("ACCOUNT cancel failed", e),
@@ -267,7 +258,7 @@ export function AccountCategory() {
               }
             >
               Cancel
-            </button>
+            </Button>
           </>
         );
       case "signedIn":
@@ -278,34 +269,9 @@ export function AccountCategory() {
             <p className="settings-error" role="alert">
               {state.message}
             </p>
-            <button
-              className="settings-link"
-              onClick={() => void startSignIn()}
-            >
-              Try again
-            </button>
+            <Button onClick={() => void startSignIn()}>Try again</Button>
           </>
         );
     }
   }
-}
-
-function AccountRow({
-  label,
-  hint,
-  onClick,
-}: {
-  label: string;
-  hint: string;
-  onClick(): void;
-}) {
-  return (
-    <button className="account-row" onClick={onClick}>
-      <span>
-        {label}
-        <small>{hint}</small>
-      </span>
-      <Icon name="chevron" size={20} />
-    </button>
-  );
 }

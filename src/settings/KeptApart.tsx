@@ -8,7 +8,7 @@ import { syncNow } from "../sync/sync";
 import { useSyncStatus } from "../sync/useSync";
 import { logFailure } from "../util/log";
 import { count } from "./LibraryChoice";
-import { Section } from "./Section";
+import { ActionRow, Button, Section } from "./Section";
 
 /** What to say about one side; null when nothing worth a line is apart. */
 function line(side: Side, books: number, where: string): string | null {
@@ -67,12 +67,9 @@ export function KeptApart() {
   return (
     <Section title="Not synced">
       {rows.map((r) => (
-        <div key={r.side} className="settings-item">
-          <p>{r.text}</p>
-          <button className="settings-link" onClick={() => join(r.side)}>
-            {r.button}
-          </button>
-        </div>
+        <ActionRow key={r.side} label={r.text}>
+          <Button onClick={() => join(r.side)}>{r.button}</Button>
+        </ActionRow>
       ))}
     </Section>
   );

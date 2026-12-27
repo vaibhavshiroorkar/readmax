@@ -64,16 +64,10 @@
 }
 
 /* Controls. The Settings page shows the reader sheets' own controls, so
-   these defaults stay out of it, except on Folders, which is a
-   library page shown as a settings category, and in a confirm sheet's
-   buttons. A settings switch row and a segmented row keep their own look
+   these defaults stay out of it, except in a confirm sheet's buttons. A settings switch row and a segmented row keep their own look
    too. :where keeps their weight unchanged. */
 .lib
-  button:where(
-    :not(.settings *, .settings-toggle, .seg *),
-    .folders *,
-    .sheet-actions *
-  ),
+  button:where(:not(.settings *, .settings-toggle, .seg *), .sheet-actions *),
 .lib input,
 .lib select,
 .lib textarea {
@@ -82,11 +76,7 @@
 }
 
 .lib
-  button:where(
-    :not(.settings *, .settings-toggle, .seg *),
-    .folders *,
-    .sheet-actions *
-  ),
+  button:where(:not(.settings *, .settings-toggle, .seg *), .sheet-actions *),
 .lib select {
   min-height: 2.5rem;
   padding: 0.45rem 1.1rem;
@@ -104,7 +94,6 @@
   .lib
     button:where(
       :not(.settings *, .settings-toggle, .seg *),
-      .folders *,
       .sheet-actions *
     ):hover,
   .lib select:hover {
@@ -115,7 +104,6 @@
 .lib
   button:where(
     :not(.settings *, .settings-toggle, .seg *),
-    .folders *,
     .sheet-actions *
   ):active {
   background: color-mix(in srgb, var(--raised), var(--ink) 11%);
@@ -125,7 +113,6 @@
 .lib
   button:where(
     :not(.settings *, .settings-toggle, .seg *),
-    .folders *,
     .sheet-actions *
   ):disabled {
   opacity: 0.45;
@@ -910,65 +897,22 @@
   overflow-wrap: anywhere;
 }
 
-.import-actions,
-.rules-actions,
-.folders-actions {
+.import-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 1rem;
 }
 
-/* Folders */
-.folders {
-  display: grid;
-  gap: 1.5rem;
-  max-width: 46rem;
-}
-
-.folders-note {
-  margin: 0 0 0.75rem;
-  color: var(--ink-soft);
-  line-height: 1.5;
-}
-
-.folders-list {
+/* Settings > Folders */
+.folders-problems {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.folders-list > li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.9rem 0;
-  border-top: 1px solid var(--line);
-}
-
-.folders-path {
-  margin: 0;
-  font-weight: 600;
+  padding: 0.6rem 0 0.85rem 1.1rem;
+  font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
 
-.folders-meta {
-  margin: 0.2rem 0 0;
-  color: var(--ink-soft);
-  font-size: 0.85rem;
-}
-
-.lib .folders-actions {
-  margin-top: 0;
-}
-
-.folders-problems {
-  margin-top: 0.4rem;
-  font-size: 0.82rem;
-}
-
-.rules textarea {
+.lib .rules-patterns {
   box-sizing: border-box;
   width: 100%;
   font-family: Consolas, "Cascadia Mono", monospace;

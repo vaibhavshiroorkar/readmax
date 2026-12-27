@@ -14,7 +14,7 @@ import { syncNow, syncStatus } from "../sync/sync";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import { joinAccount, type Choose } from "./joinAccount";
-import { Section } from "./Section";
+import { Button, Section } from "./Section";
 
 type Step =
   | { kind: "intro" }
@@ -107,15 +107,10 @@ export function SwitchAccount({
               this device. The old account&apos;s Drive is left as it is, so you
               can come back.
             </small>
-            <button
-              className="settings-primary"
-              onClick={() => void finishHere()}
-            >
+            <Button kind="main" onClick={() => void finishHere()}>
               Choose account
-            </button>
-            <button className="settings-link" onClick={close}>
-              Cancel
-            </button>
+            </Button>
+            <Button onClick={close}>Cancel</Button>
           </>
         );
       case "finishing":
@@ -133,12 +128,10 @@ export function SwitchAccount({
                 : `${step.books} books are still only in your old Drive.`}{" "}
               Let them download here first, or move without them.
             </p>
-            <button className="settings-primary" onClick={close}>
+            <Button kind="main" onClick={close}>
               Wait
-            </button>
-            <button className="settings-link" onClick={() => void move()}>
-              Move anyway
-            </button>
+            </Button>
+            <Button onClick={() => void move()}>Move anyway</Button>
           </>
         );
       case "picking":
@@ -151,9 +144,7 @@ export function SwitchAccount({
             <p className="settings-note" role="status">
               Choose the account in your browser, then come back here.
             </p>
-            <button className="settings-link" onClick={stopPicking}>
-              Cancel
-            </button>
+            <Button onClick={stopPicking}>Cancel</Button>
           </>
         );
       case "moving":
@@ -168,9 +159,7 @@ export function SwitchAccount({
             <p className="settings-error" role="alert">
               {step.message}
             </p>
-            <button className="settings-link" onClick={close}>
-              Close
-            </button>
+            <Button onClick={close}>Close</Button>
           </>
         );
     }

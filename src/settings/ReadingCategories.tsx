@@ -25,7 +25,7 @@ import { THEMES } from "../reader/settings/themes";
 import { cssFamily, type FontFile } from "../reader/settings/userFonts";
 import { LOOKS, setLook, useLook, useSystemDark, type Look } from "../ui/look";
 import { isAndroid } from "../ui/platform";
-import { More, Section } from "./Section";
+import { Expand, Section } from "./Section";
 
 export function TextCategory({
   userFonts,
@@ -46,10 +46,10 @@ export function TextCategory({
           onFontsChange={onFontsChange}
         />
         <HyphenationControl {...controls} />
+        <Expand label="More" hint="Weight, indent, word spacing">
+          <SpacingControls {...controls} />
+        </Expand>
       </Section>
-      <More>
-        <SpacingControls {...controls} />
-      </More>
     </>
   );
 }

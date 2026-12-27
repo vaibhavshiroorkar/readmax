@@ -6,7 +6,7 @@ import { isAndroid } from "../../ui/platform";
 import type { ThemeName } from "../settings/settings";
 import { followSystem } from "../settings/systemTheme";
 import { THEMES } from "../settings/themes";
-import { Choices, type ControlProps } from "./controls";
+import { Choices, type ControlProps, SettingToggle } from "./controls";
 import {
   ColumnControls,
   DarkPagesControl,
@@ -136,25 +136,14 @@ export function ThemeControls({ settings, onChange }: ControlProps) {
   return (
     <>
       <ThemeChoice settings={settings} onChange={onChange} />
-      <p className="sheet-label">E-ink screen</p>
-      <div className="seg">
-        {(
-          [
-            [false, "Off"],
-            [true, "On"],
-          ] as const
-        ).map(([eink, label]) => (
-          <button
-            key={label}
-            aria-pressed={settings.eink === eink}
-            // Only e-ink changes. It used to switch the theme to Contrast,
-            // which turning it off never undid; Contrast is one tap above.
-            onClick={() => onChange({ ...settings, eink })}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* Only e-ink changes. It used to switch the theme to Contrast, which
+          turning it off never undid; Contrast is one tap above. */}
+      <SettingToggle
+        settings={settings}
+        onChange={onChange}
+        setting="eink"
+        label="E-ink screen"
+      />
       {settings.eink && (
         <>
           <p className="sheet-label">Clear ghosting</p>

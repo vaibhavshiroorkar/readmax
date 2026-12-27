@@ -10,7 +10,6 @@ import {
   type ReaderSettings,
 } from "../reader/settings/settings";
 import { loadUserFonts, type FontFile } from "../reader/settings/userFonts";
-import { Icon, type IconName } from "../ui/Icon";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import {
@@ -28,7 +27,7 @@ import {
   PagesCategory,
   TextCategory,
 } from "./ReadingCategories";
-import { Section } from "./Section";
+import { Button, Expand, OpenRow, Section } from "./Section";
 import "./settings.css";
 import { onSettingsSynced, touches } from "../sync/signals";
 
@@ -148,89 +147,54 @@ function CategoryList({
   onCategory: (category: SettingsCategory) => void;
   onReset: () => void;
 }) {
-  const [confirming, setConfirming] = useState(false);
   const [reset, setReset] = useState(false);
   const shown = listedCategories(isAndroid);
-  const groups = [
-    ["reading", "Reading"],
-    ["app", "Library and app"],
-  ] as const;
+  const rows = (group: "reading" | "app", title: string) => (
+    <nav aria-label={title}>
+      {shown
+        .filter((c) => c.group === group)
+        .map((c) => (
+          <OpenRow
+            key={c.id}
+            icon={c.icon}
+            label={c.label}
+            hint={c.id === "about" ? aboutHint : c.hint}
+            count={c.id === "problems" ? problems : 0}
+            onClick={() => onCategory(c.id)}
+          />
+        ))}
+    </nav>
+  );
   return (
     <>
-      {groups.map(([group, title]) => (
-        <section key={group} className="settings-section">
-          <h2 className="settings-heading">{title}</h2>
-          <nav className="settings-list" aria-label={title}>
-            {shown
-              .filter((c) => c.group === group)
-              .map((c) => (
-                <Row
-                  key={c.id}
-                  icon={c.icon}
-                  label={c.label}
-                  hint={c.id === "about" ? aboutHint : c.hint}
-                  count={c.id === "problems" ? problems : 0}
-                  onClick={() => onCategory(c.id)}
-                />
-              ))}
-          </nav>
-        </section>
-      ))}
-      <div className="settings-reset settings-after">
-        {reset ? (
-          <p className="settings-note" role="status">
-            Reading settings are back to their defaults.
-          </p>
-        ) : (
-          <button
-            className="settings-link"
-            onClick={() => {
-              if (!confirming) return setConfirming(true);
-              onReset();
-              setReset(true);
-            }}
-          >
-            {confirming
-              ? "Tap again to reset reading settings"
-              : "Reset reading settings"}
-          </button>
-        )}
-        {confirming && !reset && (
-          <p className="settings-note">Your fonts, books and places stay.</p>
-        )}
-      </div>
+      <Section title="Reading">
+        {rows("reading", "Reading")}
+        <Expand
+          icon="refresh"
+          label="Reset reading settings"
+          hint="Your fonts, books and places stay"
+        >
+          <div className="settings-item">
+            {reset ? (
+              <p role="status">Reading settings are back to their defaults.</p>
+            ) : (
+              <Button
+                kind="danger"
+                onClick={() => {
+                  onReset();
+                  setReset(true);
+                }}
+              >
+                Reset to defaults
+              </Button>
+            )}
+          </div>
+        </Expand>
+      </Section>
+      <Section title="Library and app">
+        {rows("app", "Library and app")}
+      </Section>
     </>
-  );
-}
-
-function Row({
-  icon,
-  label,
-  hint,
-  count,
-  onClick,
-}: {
-  icon: IconName;
-  label: string;
-  hint: string;
-  /** Things to fix; 0 shows nothing. */
-  count: number;
-  onClick: () => void;
-}) {
-  return (
-    <button className="settings-row" onClick={onClick}>
-      <Icon name={icon} size={22} />
-      <span>
-        {label}
-        <small>{hint}</small>
-      </span>
-      {count > 0 && (
-        <span className="count" aria-label={`${count} to fix`}>
-          {count}
-        </span>
-      )}
-      <Icon name="chevron" size={20} />
-    </button>
   );
 }
 

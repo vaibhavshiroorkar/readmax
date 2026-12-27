@@ -1,6 +1,7 @@
 // Check for updates, in Settings > About: one card with the version, what
 // the last check found and when, and the one action that fits. A failed
 // check is said in the snackbar (updateSnack.ts); the card keeps its line.
+import { Button } from "../settings/Section";
 import { sinceText, useNow } from "../settings/SyncControls";
 import { Icon } from "../ui/Icon";
 import { isAndroid } from "../ui/platform";
@@ -94,9 +95,9 @@ export function UpdateCheck({
   const card = updateCard(state, version, checkedAt, now, isAndroid);
   const found = state.kind === "available" || state.kind === "permission";
   return (
-    <div className="update-card">
+    <div className="settings-card update-card">
       <Icon name={state.kind === "current" ? "check" : "refresh"} size={22} />
-      <span role="status">
+      <span className="settings-row-text" role="status">
         {card.title}
         {card.line && <small>{card.line}</small>}
         {state.kind === "installing" && (
@@ -104,13 +105,13 @@ export function UpdateCheck({
         )}
       </span>
       {card.button && (
-        <button
-          className={card.button.primary ? "settings-primary" : "settings-link"}
+        <Button
+          kind={card.button.primary ? "main" : "quiet"}
           disabled={card.button.busy}
           onClick={found ? onInstall : onCheck}
         >
           {card.button.label}
-        </button>
+        </Button>
       )}
     </div>
   );

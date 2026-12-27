@@ -1,6 +1,6 @@
 // Account: the devices on this account, by name, with when each was last
-// seen and its sync direction, which any device can set. Tap one to rename
-// it, or its X to remove it. Devices not seen for 30 days sit under Older
+// seen and its sync direction. A device opens to change its direction, which
+// any device can set, to rename it or to remove it. Devices not seen for 30 days sit under Older
 // devices (the user, 2026-12-21: "I see too many devices in
 // sync and cannot identify them").
 import { useEffect, useState } from "react";
@@ -15,8 +15,7 @@ import { forgetDirection, type Directions } from "../sync/accountDirection";
 import type { Direction } from "../sync/direction";
 import * as drive from "../sync/drive";
 import { deviceId, errorText, kindOf } from "../sync/sync";
-import { Icon } from "../ui/Icon";
-import { Section } from "./Section";
+import { Button, Expand, Section } from "./Section";
 import { sinceText, useNow } from "./SyncControls";
 
 export interface Devices {
@@ -97,6 +96,12 @@ interface DirectionProps {
   onDirection: (id: string, direction: Direction) => void;
 }
 
+const DIRECTIONS: readonly [Direction, string][] = [
+  ["both", "Both ways"],
+  ["send", "Send only"],
+  ["receive", "Get only"],
+];
+
 function DirectionChoice({
   row,
   directions,
@@ -106,23 +111,92 @@ function DirectionChoice({
   if (!directions) return null;
   const direction = directions[row.id] ?? "both";
   return (
-    <div className="settings-device-direction">
-      <select
-        className="settings-direction"
+    <>
+      <p className="sheet-label">Sync direction</p>
+      <div
+        className="seg"
+        role="group"
         aria-label={`Sync direction of ${row.label}`}
-        value={direction}
-        disabled={saving}
-        onChange={(e) =>
-          onDirection(row.id, e.currentTarget.value as Direction)
-        }
       >
-        <option value="both">Both ways</option>
-        <option value="send">Send only</option>
-        <option value="receive">Get only</option>
-      </select>
-      {direction !== "both" && <small>{ONE_WAY[direction]}</small>}
+        {DIRECTIONS.map(([value, label]) => (
+          <button
+            key={value}
+            aria-pressed={value === direction}
+            disabled={saving}
+            onClick={() => value !== direction && onDirection(row.id, value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {direction !== "both" && (
+        <p className="settings-note">{ONE_WAY[direction]}</p>
+      )}
+    </>
+  );
+}
+
+function NameField({ row, devices }: { row: DeviceRow; devices: Devices }) {
+  const [name, setName] = useState(
+    row.label === "This device" ? "" : row.label,
+  );
+  return (
+    <>
+      <p className="sheet-label">Name</p>
+      <div className="settings-device-name">
+        <input
+          aria-label={`Name of ${row.label}`}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <Button onClick={() => void devices.rename(row.id, name)}>Save</Button>
+      </div>
+    </>
+  );
+}
+
+function RemoveDevice({ row, devices }: { row: DeviceRow; devices: Devices }) {
+  const [confirm, setConfirm] = useState(false);
+  if (!confirm)
+    return (
+      <div className="settings-item">
+        <Button
+          kind="danger"
+          aria-label={`Remove ${row.label}`}
+          onClick={() => setConfirm(true)}
+        >
+          Remove device
+        </Button>
+      </div>
+    );
+  return (
+    <div className="settings-item" role="alert">
+      <small>
+        Remove {row.label}? This deletes its sync files, not your books. It
+        comes back if it syncs again.
+      </small>
+      <div className="settings-actions">
+        <Button kind="danger" onClick={() => void devices.remove(row.id)}>
+          Remove
+        </Button>
+        <Button onClick={() => setConfirm(false)}>Cancel</Button>
+      </div>
     </div>
   );
+}
+
+/** "This device, both ways". The direction is left out until it is known. */
+function deviceHint(
+  row: DeviceRow,
+  directions: Directions | null,
+  now: number,
+): string {
+  const way = DIRECTIONS.find(([d]) => d === (directions?.[row.id] ?? "both"));
+  const parts = [
+    row.self ? "This device" : `Seen ${sinceText(row.lastSeen, now)}`,
+    directions && way![1].toLowerCase(),
+  ];
+  return parts.filter((p) => p && p !== row.label).join(", ");
 }
 
 function DeviceItem({
@@ -135,72 +209,13 @@ function DeviceItem({
   now: number;
   devices: Devices;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState("");
-  const [confirm, setConfirm] = useState(false);
-  const seen = row.self
-    ? "This device"
-    : `Seen ${sinceText(row.lastSeen, now)}`;
   return (
-    <div className="settings-item settings-device">
-      <button
-        className="settings-device-row"
-        aria-expanded={editing}
-        onClick={() => {
-          setName(row.label === "This device" ? "" : row.label);
-          setEditing(!editing);
-        }}
-      >
-        {row.label}
-        <small>{row.label === "This device" ? "" : seen}</small>
-      </button>
-      {!row.self && (
-        <button
-          className="icon-btn"
-          aria-label={`Remove ${row.label}`}
-          aria-expanded={confirm}
-          onClick={() => setConfirm(!confirm)}
-        >
-          <Icon name="close" />
-        </button>
-      )}
+    <Expand label={row.label} hint={deviceHint(row, direction.directions, now)}>
       <DirectionChoice row={row} {...direction} />
-      {confirm && (
-        <div className="settings-device-edit" role="alert">
-          <small>
-            Remove {row.label}? This deletes its sync files, not your books. It
-            comes back if it syncs again.
-          </small>
-          <button
-            className="settings-link"
-            onClick={() => void devices.remove(row.id)}
-          >
-            Remove
-          </button>
-          <button className="settings-link" onClick={() => setConfirm(false)}>
-            Cancel
-          </button>
-        </div>
-      )}
-      {editing && (
-        <div className="settings-device-edit">
-          <input
-            aria-label="Device name"
-            placeholder="Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <button
-            className="settings-link"
-            onClick={() =>
-              void devices.rename(row.id, name).then(() => setEditing(false))
-            }
-          >
-            Save
-          </button>
-        </div>
-      )}
-    </div>
+      {/* A new name, from here or another device, starts the field again. */}
+      <NameField key={row.label} row={row} devices={devices} />
+      {!row.self && <RemoveDevice row={row} devices={devices} />}
+    </Expand>
   );
 }
 
@@ -226,10 +241,12 @@ export function DevicesSection({
     <Section title="Devices">
       {recent.map(item)}
       {older.length > 0 && (
-        <details className="settings-item settings-devices-older">
-          <summary>Older devices ({older.length})</summary>
+        <Expand
+          label={`Older devices (${older.length})`}
+          hint="Not seen for 30 days"
+        >
           {older.map(item)}
-        </details>
+        </Expand>
       )}
       {rows?.length &&
       rows.every((r) => direction.directions?.[r.id] === "receive") ? (

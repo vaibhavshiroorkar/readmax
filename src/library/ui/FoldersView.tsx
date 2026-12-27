@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   defaultRules,
   describeReport,
@@ -12,7 +12,7 @@ import {
   type Rules,
 } from "../library";
 import { logFailure } from "../../util/log";
-import { More, Section } from "../../settings/Section";
+import { ActionRow, Button, Expand, Section } from "../../settings/Section";
 import { sinceText, useNow } from "../../settings/SyncControls";
 
 export function scannedText(ms: number | null, now: number): string {
@@ -56,47 +56,33 @@ export function FoldersView({
   const dirty = JSON.stringify(rules) !== JSON.stringify(saved);
 
   return (
-    <div className="folders">
-      <Section title="Watched folders">
-        {folders.length === 0 && (
-          <p className="settings-item">Use + to add a folder.</p>
-        )}
-        {error && <p className="settings-item error">{error}</p>}
-        <ul className="folders-list">
-          {folders.map((f) => (
-            <li key={f.id}>
-              <div>
-                <p className="folders-path">{displayPath(f.path)}</p>
-                <p className="folders-meta">
-                  {f.books} books, {scannedText(f.lastScanAt, now)}
-                  {lastReport?.folderId === f.id &&
-                    `. Last scan: ${describeReport(lastReport)}`}
-                </p>
-                {lastReport?.folderId === f.id &&
-                  lastReport.problems.length > 0 && (
-                    <details className="folders-problems">
-                      <summary>
-                        {lastReport.problems.length} files had problems
-                      </summary>
-                      <ul>
-                        {lastReport.problems.map((p) => (
-                          <li key={p}>{p}</li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-              </div>
-              <div className="folders-actions">
-                <button
-                  onClick={() =>
-                    void run("RESCAN_FAILED", () => rescanFolder(f.id))
-                  }
-                >
-                  Rescan
-                </button>
-                {confirm === f.id ? (
-                  <button
-                    className="danger"
+    <Section title="Watched folders">
+      {folders.length === 0 && (
+        <p className="settings-item">Use + to add a folder.</p>
+      )}
+      {error && (
+        <p className="settings-item error" role="alert">
+          {error}
+        </p>
+      )}
+      {folders.map((f) => {
+        const report = lastReport?.folderId === f.id ? lastReport : null;
+        return (
+          <Fragment key={f.id}>
+            <ActionRow
+              label={displayPath(f.path)}
+              hint={
+                confirm === f.id
+                  ? "Remove this folder? Your reading progress stays."
+                  : `${f.books} books, ${scannedText(f.lastScanAt, now)}${
+                      report ? `. Last scan: ${describeReport(report)}` : ""
+                    }`
+              }
+            >
+              {confirm === f.id ? (
+                <>
+                  <Button
+                    kind="danger"
                     onClick={() =>
                       void run("REMOVE_FOLDER_FAILED", async () => {
                         await removeFolder(f.id);
@@ -104,93 +90,110 @@ export function FoldersView({
                       })
                     }
                   >
-                    Remove, keeping reading progress
-                  </button>
-                ) : (
-                  <button onClick={() => setConfirm(f.id)}>Remove</button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
+                    Remove
+                  </Button>
+                  <Button onClick={() => setConfirm(null)}>Cancel</Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    onClick={() =>
+                      void run("RESCAN_FAILED", () => rescanFolder(f.id))
+                    }
+                  >
+                    Rescan
+                  </Button>
+                  <Button kind="danger" onClick={() => setConfirm(f.id)}>
+                    Remove
+                  </Button>
+                </>
+              )}
+            </ActionRow>
+            {report && report.problems.length > 0 && (
+              <Expand label={`${report.problems.length} files had problems`}>
+                <ul className="folders-problems">
+                  {report.problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              </Expand>
+            )}
+          </Fragment>
+        );
+      })}
       {rules && (
-        <div className="rules">
-          <More title="What to leave out">
-            <p className="settings-note">
-              One pattern per line, as in .gitignore. A .readmaxignore file in a
-              folder adds rules for that folder.
-            </p>
-            <textarea
-              aria-label="Patterns to leave out"
-              rows={Math.max(6, rules.exclude.length + 1)}
-              value={rules.exclude.join("\n")}
-              onChange={(e) =>
-                setDraft({ ...rules, exclude: e.target.value.split("\n") })
+        <Expand label="What to leave out" hint="File patterns, small PDFs">
+          <p className="settings-note">
+            One pattern per line, as in .gitignore. A .readmaxignore file in a
+            folder adds rules for that folder.
+          </p>
+          <textarea
+            className="rules-patterns"
+            aria-label="Patterns to leave out"
+            rows={Math.max(6, rules.exclude.length + 1)}
+            value={rules.exclude.join("\n")}
+            onChange={(e) =>
+              setDraft({ ...rules, exclude: e.target.value.split("\n") })
+            }
+          />
+          <div className="rules-numbers">
+            <label>
+              Leave out PDFs under
+              <input
+                type="number"
+                min={0}
+                value={rules.minPdfKb}
+                onChange={(e) =>
+                  setDraft({ ...rules, minPdfKb: Number(e.target.value) })
+                }
+              />
+              <span>KB</span>
+            </label>
+            <label>
+              or under
+              <input
+                type="number"
+                min={0}
+                value={rules.minPdfPages}
+                onChange={(e) =>
+                  setDraft({ ...rules, minPdfPages: Number(e.target.value) })
+                }
+              />
+              <span>pages</span>
+            </label>
+          </div>
+          <div className="settings-actions">
+            <Button
+              kind="main"
+              disabled={!dirty}
+              onClick={() =>
+                void run("SET_RULES_FAILED", async () => {
+                  const clean = {
+                    ...rules,
+                    exclude: rules.exclude.map((l) => l.trim()).filter(Boolean),
+                  };
+                  await setRules(clean);
+                  setDraft(clean);
+                  setSaved(clean);
+                })
               }
-            />
-            <div className="rules-numbers">
-              <label>
-                Leave out PDFs under
-                <input
-                  type="number"
-                  min={0}
-                  value={rules.minPdfKb}
-                  onChange={(e) =>
-                    setDraft({ ...rules, minPdfKb: Number(e.target.value) })
-                  }
-                />
-                <span>KB</span>
-              </label>
-              <label>
-                or under
-                <input
-                  type="number"
-                  min={0}
-                  value={rules.minPdfPages}
-                  onChange={(e) =>
-                    setDraft({ ...rules, minPdfPages: Number(e.target.value) })
-                  }
-                />
-                <span>pages</span>
-              </label>
-            </div>
-            <div className="rules-actions">
-              <button
-                className="primary"
-                disabled={!dirty}
-                onClick={() =>
-                  void run("SET_RULES_FAILED", async () => {
-                    const clean = {
-                      ...rules,
-                      exclude: rules.exclude
-                        .map((l) => l.trim())
-                        .filter(Boolean),
-                    };
-                    await setRules(clean);
-                    setDraft(clean);
-                    setSaved(clean);
-                  })
-                }
-              >
-                Save and rescan
-              </button>
-              <button
-                onClick={() =>
-                  void defaultRules()
-                    .then(setDraft)
-                    .catch((e: unknown) =>
-                      setError(logFailure("DEFAULT_RULES_FAILED", e)),
-                    )
-                }
-              >
-                Use the defaults
-              </button>
-            </div>
-          </More>
-        </div>
+            >
+              Save and rescan
+            </Button>
+            <Button
+              onClick={() =>
+                void defaultRules()
+                  .then(setDraft)
+                  .catch((e: unknown) =>
+                    setError(logFailure("DEFAULT_RULES_FAILED", e)),
+                  )
+              }
+            >
+              Use the defaults
+            </Button>
+          </div>
+        </Expand>
       )}
-    </div>
+    </Section>
   );
 }

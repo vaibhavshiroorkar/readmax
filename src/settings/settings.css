@@ -1,9 +1,21 @@
-/* The Settings page. Its controls reuse the reader sheets' styles
-   (sheet.css, ReaderScreen.css), which read the --sheet-* colours the
-   library defines. */
+/* Settings and Account (Section.tsx): cards of rows, split by thin lines.
+   The controls inside are the reader sheets' own (sheet.css,
+   ReaderScreen.css), which read the --sheet-* colours the library defines. */
 .settings {
   /* Every card's content starts this far in, and so does the heading. */
   --inset: 1rem;
+  /* A card is a soft fill on the page; what can be pressed is darker. */
+  --card: #f5f5f3;
+  --card-edge: transparent;
+  --line: #e0e0dc;
+  --btn: rgb(18 18 18 / 0.09);
+  --btn-hover: rgb(18 18 18 / 0.15);
+  --btn-danger: rgb(179 38 30 / 0.1);
+  --btn-danger-hover: rgb(179 38 30 / 0.17);
+  --btn-edge: transparent;
+  --sheet-fill: #e4e4e0;
+  --seg-on: #ffffff;
+  --switch-off: #c4c4be;
 
   display: grid;
   /* minmax(0, ...): a grid column otherwise grows to its widest control
@@ -14,52 +26,101 @@
   padding-bottom: 4rem;
 }
 
-.settings h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.3rem;
-  font-weight: 600;
+:root[data-look="dark"] .settings {
+  --card: #1a1b1f;
+  --line: #303238;
+  --btn: rgb(236 236 234 / 0.13);
+  --btn-hover: rgb(236 236 234 / 0.2);
+  --btn-danger: rgb(242 184 181 / 0.14);
+  --btn-danger-hover: rgb(242 184 181 / 0.22);
+  --sheet-fill: #2b2d33;
+  --seg-on: #54575f;
+  --switch-off: #4a4d55;
 }
 
-.settings-note {
-  margin: 0.5rem 0 0;
-  color: var(--ink-soft);
-  line-height: 1.5;
+/* An e-ink panel shows a pale fill as dots, or not at all: lines instead. */
+html.eink .settings {
+  --card: var(--page);
+  --card-edge: var(--ink-soft);
+  --btn: transparent;
+  --btn-danger: transparent;
+  --btn-edge: currentColor;
 }
 
-.settings-error {
-  margin: 0;
-  font-weight: 600;
-}
-
-.settings-link {
-  margin-top: 0.75rem;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-/* The category list: icon, label over hint, chevron. */
-.settings-list {
+.settings-page {
   display: grid;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+/* Sections */
+.settings-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+:is(.settings-page, .account-page) > .settings-section:first-child {
+  margin-top: 0;
+}
+
+.settings-heading {
+  margin: 0;
+  /* The card's border too. */
+  padding-inline: calc(var(--inset) + 1px);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.settings-card {
+  padding: 0 var(--inset);
+  border: 1px solid var(--card-edge);
+  border-radius: 1.25rem;
+  background: var(--card);
+  /* A row's highlight reaches the card's edge. */
   overflow: hidden;
 }
 
-.settings-row {
+/* Rows, in a card or in a row that opened. */
+.settings-fields {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-auto-columns: auto;
-  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A line before each row but the first. */
+.settings-fields
+  > :is(.sheet-label, .settings-toggle, .settings-item, .settings-expand):not(
+    :first-child
+  ) {
+  border-top: 1px solid var(--line);
+}
+
+/* What a row opened belongs to it: no lines inside, unless it opened more
+   rows that open. */
+.settings-expand
+  > .settings-fields
+  > :is(.sheet-label, .settings-toggle, .settings-item) {
+  border-top: 0;
+}
+
+.settings-expand > .settings-fields > .settings-expand:first-child {
+  border-top: 1px solid var(--line);
+}
+
+/* A row that opens a page or expands: icon, label over hint, arrow. */
+.settings-row {
+  position: relative;
+  display: flex;
   align-items: center;
   gap: 1rem;
-  min-height: 4rem;
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--inset));
+  min-height: 3.75rem;
+  margin-inline: calc(-1 * var(--inset));
   padding: 0.6rem var(--inset);
   border: 0;
-  border-top: 1px solid var(--line);
   background: none;
   color: inherit;
   font: inherit;
@@ -67,8 +128,15 @@
   cursor: pointer;
 }
 
-.settings-row:first-child {
-  border-top: 0;
+/* Its line starts where the text does, not where its highlight does. */
+.settings-row:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: var(--inset);
+  left: var(--inset);
+  height: 1px;
+  background: var(--line);
 }
 
 .settings-row:active {
@@ -81,106 +149,247 @@
   }
 }
 
-.settings-row > span:not(.count) {
-  display: grid;
-  gap: 0.15rem;
-  font-size: 1rem;
+.settings-row:focus-visible {
+  outline-offset: -3px;
+  border-radius: 1.25rem;
 }
 
-.settings-row small {
+.settings-row-text {
+  display: grid;
+  flex: 1 1 0;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.settings-row-text small {
   color: var(--ink-soft);
   font-size: 0.85rem;
+  line-height: 1.35;
 }
 
-.settings-row .icon:last-child {
+.settings-row > .icon:last-child {
   color: var(--ink-soft);
 }
 
-.settings-reset {
-  display: grid;
-  justify-items: start;
+/* The arrow points down on a row that expands, and up once it has. */
+.settings-expand > summary {
+  list-style: none;
 }
 
-.settings-row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.settings-expand > summary::-webkit-details-marker {
+  display: none;
 }
 
-/* A sample page in the chosen font, size, spacing and theme. */
-.settings-preview {
-  /* Large text would push the sliders that set it off the screen. */
-  max-height: min(20rem, 45vh);
-  margin-bottom: 0.5rem;
-  overflow: hidden;
-  overflow-wrap: break-word;
-  padding-block: 0.9rem;
-  border: 1px solid;
-  border-radius: 0.9rem;
+.settings-expand > summary > .icon:last-child {
+  transform: rotate(90deg);
 }
 
-.settings-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 0;
+.settings-expand[open] > summary > .icon:last-child {
+  transform: rotate(-90deg);
 }
 
-.settings-page > .settings-reset {
-  margin-top: 1.25rem;
-}
-
-/* Account: the sign-in button is the page's one filled button. */
-.settings-account {
-  display: grid;
-  justify-items: start;
-  gap: 0.25rem;
-  margin-top: 1rem;
-}
-
-.settings-primary {
-  margin-top: 0.75rem;
-  padding: 0.7rem 1.25rem;
-  border: none;
+/* Buttons */
+.settings-btn {
+  min-height: 2.75rem;
+  padding: 0.4rem 1.15rem;
+  border: 1px solid var(--btn-edge);
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--btn);
+  color: var(--ink);
   font: inherit;
   font-weight: 600;
+  cursor: pointer;
 }
 
-.settings-account-name {
+.settings-btn-main {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.settings-btn-danger {
+  background: var(--btn-danger);
+  color: var(--danger);
+}
+
+@media (hover: hover) {
+  .settings-btn-quiet:hover:not(:disabled) {
+    background: var(--btn-hover);
+  }
+
+  .settings-btn-main:hover:not(:disabled) {
+    opacity: 0.88;
+  }
+
+  .settings-btn-danger:hover:not(:disabled) {
+    background: var(--btn-danger-hover);
+  }
+}
+
+.settings-btn:active:not(:disabled) {
+  opacity: 0.75;
+}
+
+.settings-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* A free row: text, a button, a list. */
+.settings-item {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 0.6rem;
+  /* Padding included, as in the switch rows, which are buttons. */
+  box-sizing: border-box;
+  min-height: 3.75rem;
+  margin: 0;
+  padding: 0.7rem 0;
+}
+
+.settings-item p {
+  margin: 0;
+}
+
+.settings-item > small {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.settings-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+/* Beside its buttons while it has this much room, else above them. */
+.settings-action > .settings-row-text {
+  flex-basis: 11rem;
+}
+
+/* The reader sheets' controls: a label opens a row, its control closes it. */
+.settings-fields > .sheet-label {
+  margin: 0;
+  padding: 0.9rem 0 0.55rem;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.settings-fields
+  > :is(
+    .seg,
+    .slider-row,
+    .font-cards,
+    .swatches,
+    .settings-actions,
+    .settings-device-name,
+    .share-code,
+    .rules-numbers,
+    textarea
+  ) {
+  margin: 0 0 0.9rem;
+}
+
+/* A slider's own height already spaces it. */
+.settings-fields > .slider-row {
+  margin: -0.5rem 0 0.4rem;
+}
+
+.settings-fields > .settings-note {
+  margin: -0.3rem 0 0.9rem;
+}
+
+.settings-fields > .settings-note:first-child,
+.settings-toggle + .settings-note {
+  margin-top: 0.2rem;
+}
+
+.settings-fields > :is(.font-added, .font-error) {
+  margin: -0.35rem 0 0.85rem;
+}
+
+.settings-fields .seg button {
+  min-height: 2.75rem;
+  /* A card is narrower than a sheet: three choices must still fit a phone. */
+  padding-inline: 0.25rem;
+  white-space: nowrap;
+}
+
+.settings-fields .seg button[aria-pressed="true"] {
+  background: var(--seg-on);
+}
+
+.settings-fields > .settings-toggle {
+  min-height: 3.75rem;
+}
+
+.settings-toggle[aria-checked="false"] > .settings-switch {
+  background: var(--switch-off);
+}
+
+.settings :is(input:not([type="range"]), textarea) {
+  background: var(--page);
+}
+
+/* Text */
+.settings-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.settings-error {
   margin: 0;
   font-weight: 600;
 }
 
-/* Account: sync, below the signed-in name. */
-.settings-sync {
-  display: grid;
-  justify-items: start;
-  gap: 0.25rem;
-  margin-top: 1.75rem;
+/* A part that does not sync here, a wait: said plainly, not muted. */
+.settings-fields > :is(.settings-warn, .settings-error) {
+  color: var(--ink);
+  font-weight: 600;
 }
 
+/* A line between cards, as after a sign-in. */
+.settings-after {
+  margin-top: 1rem;
+  padding-inline: var(--inset);
+}
+
+/* Text: a sample page in the chosen font, size, spacing and theme. */
+.settings-preview {
+  /* Large text would push the sliders that set it off the screen. */
+  max-height: min(20rem, 45vh);
+  overflow: hidden;
+  overflow-wrap: break-word;
+  padding-block: 0.9rem;
+  border: 1px solid;
+  border-radius: 1.25rem;
+}
+
+.settings-preview + .settings-section {
+  margin-top: 0.75rem;
+}
+
+/* About: the version, and what the last check found. */
 .update-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.9rem;
-  padding: 0.9rem var(--inset);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-}
-
-.update-card > span {
-  display: grid;
-  gap: 0.15rem;
-  font-weight: 600;
-}
-
-.update-card small {
-  color: var(--ink-soft);
-  font-size: 0.85rem;
-  font-weight: 400;
+  gap: 0.9rem 1rem;
+  padding-block: 0.8rem;
 }
 
 .update-card progress {
@@ -190,326 +399,21 @@
   accent-color: var(--accent);
 }
 
-.update-card .settings-primary,
-.update-card .settings-link {
-  margin: 0;
-  white-space: nowrap;
-}
-
 /* An install button is wide: it takes its own line under the text. */
-.update-card .settings-primary {
+.update-card > .settings-btn-main {
   grid-column: 2 / -1;
   justify-self: start;
 }
 
-.update-card button:disabled {
-  opacity: 0.5;
-}
-
-/* Sync's Advanced part: each part of sync, mobile data, Sync now. */
-.settings-advanced {
-  width: 100%;
-  margin-top: 1rem;
-}
-
-/* A wrapper, since older WebViews ignore display on <details> itself. */
-.settings-advanced-body {
-  display: grid;
-  justify-items: start;
-  gap: 0.25rem;
-}
-
-.settings-direction {
-  max-width: 100%;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--sheet-bg);
-  font: inherit;
-  color: inherit;
-}
-
-.settings-sync .seg button {
-  white-space: nowrap;
-}
-
-.settings-advanced > summary {
-  padding: 0.5rem 0;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* More: full-width controls, unlike Advanced's buttons. */
-.settings-more-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.settings-advanced[open] > summary {
-  margin-bottom: 0.25rem;
-}
-
-/* One look for every Settings and Account page (Section.tsx): a small
-   heading over a rounded card, rows split by thin lines. Controls inside
-   are the reader sheets' own, so these rules set their spacing here. */
-.settings-section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-  margin-top: 1.5rem;
-}
-
-.settings-page > .settings-section:first-child,
-.settings-preview + .settings-section {
-  margin-top: 0;
-}
-
-.settings .settings-heading {
-  margin: 0;
-  /* The card's border too. */
-  padding-inline: calc(var(--inset) + 1px);
-  color: var(--ink-soft);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.settings-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: 0 var(--inset);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-}
-
-.settings-more-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* A field: its label opens a row, its control closes it. */
-:is(.settings-card, .settings-more-body) > .sheet-label {
-  margin: 0;
-  padding: 0.85rem 0 0.55rem;
-  color: inherit;
-  font-size: 1rem;
-  font-weight: 400;
-}
-
-/* A line before each row but the first. */
-:is(.settings-card, .settings-more-body)
-  > :is(.sheet-label, .settings-toggle, .settings-item):not(:first-child) {
-  border-top: 1px solid var(--line);
-}
-
-:is(.settings-card, .settings-more-body)
-  > :is(
-    .seg,
-    .slider-row,
-    .font-cards,
-    .swatches,
-    select,
-    textarea,
-    .settings-direction
-  ) {
-  margin: 0 0 0.85rem;
-}
-
-/* Help under a control, or a row of plain text. */
-:is(.settings-card, .settings-more-body) > .settings-note {
-  margin: -0.35rem 0 0.85rem;
-  font-size: 0.85rem;
-  line-height: 1.4;
-}
-
-:is(.settings-card, .settings-more-body) > :is(.font-added, .font-error) {
-  margin: -0.35rem 0 0.85rem;
-}
-
-/* A free row: text, a button, a list. */
-.settings-item {
-  display: grid;
-  gap: 0.25rem;
-  /* Padding included, as in the switch rows, which are buttons. */
-  box-sizing: border-box;
-  min-height: 3.5rem;
-  align-content: center;
-  margin: 0;
-  padding: 0.6rem 0;
-}
-
-.settings-item > p {
-  margin: 0;
-}
-
-.settings-item small,
-.settings-item .settings-note {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.85rem;
-}
-
-.settings-item .settings-link {
-  margin: 0;
-  justify-self: start;
-}
-
-/* More: the card's own header row. */
-.settings-more {
-  display: block;
-}
-
-.settings-more > summary {
+/* Account: a device's name and its Save button. */
+.settings-device-name {
   display: flex;
-  align-items: center;
-  min-height: 3.5rem;
-  cursor: pointer;
-}
-
-.settings-more[open] > .settings-more-body {
-  border-top: 1px solid var(--line);
-}
-
-/* A small button under a card, like Sign out. */
-.settings-section + .settings-link,
-.settings-after {
-  justify-self: start;
-  margin-top: 1rem;
-}
-
-/* A part that does not sync here, a wait: said plainly, not muted. */
-.settings-card > .settings-warn {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.settings-card > .settings-note.settings-error {
-  color: var(--ink);
-}
-
-.settings-item .settings-primary {
-  justify-self: start;
-  margin: 0.4rem 0 0;
-}
-
-/* Account: a device row opens to rename or remove it. */
-.settings-device {
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  padding: 0;
-}
-
-.settings-device > .icon-btn {
-  /* The X itself, not its tap area, ends where the rows' text ends. */
-  margin-inline-end: -0.75rem;
-  color: var(--ink-soft);
-}
-
-.settings-device-edit,
-.settings-device-direction {
-  grid-column: 1 / -1;
-}
-
-.settings-device-direction {
-  display: grid;
-  justify-items: start;
-  gap: 0.4rem;
-  padding-bottom: 0.85rem;
-}
-
-.settings-device-direction .settings-direction {
-  padding-block: 0.45rem;
-}
-
-.settings-device-row {
-  display: grid;
-  gap: 0.15rem;
-  min-height: 3.5rem;
-  align-content: center;
-  padding: 0.6rem 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.settings-device-row small:empty {
-  display: none;
-}
-
-.settings-device-edit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 0.5rem;
-  padding-bottom: 0.85rem;
 }
 
-.settings-device-edit input {
-  flex: 1 1 10rem;
+.settings-device-name > input {
+  flex: 1 1 0;
   min-width: 0;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-.settings-device-edit small {
-  flex-basis: 100%;
-}
-
-.settings-devices-older > summary {
-  display: flex;
-  align-items: center;
-  min-height: 2.5rem;
-  color: var(--ink-soft);
-  cursor: pointer;
-}
-
-.settings-devices-older > .settings-item {
-  border-top: 1px solid var(--line);
-}
-
-/* A card is narrower than a sheet: three choices must still fit a phone. */
-.settings-card .seg button {
-  padding-inline: 0.25rem;
-  white-space: nowrap;
-}
-
-/* Folders and Share my library in the same cards. */
-.settings-card > .folders-list > li:first-child {
-  border-top: 0;
-}
-
-.settings-more-body > .settings-note:first-child {
-  margin-top: 0.85rem;
-}
-
-.settings-more-body > :is(.rules-numbers, .rules-actions) {
-  margin: 0 0 0.85rem;
-}
-
-.settings-card > .share-folder {
-  min-height: 3rem;
-  padding: 0.4rem 0;
-}
-
-.settings-card > .share-code {
-  margin: 0 0 0.85rem;
-}
-
-.settings-card > .settings-link {
-  justify-self: start;
-  margin: 0 0 0.85rem;
-}
-
-/* Folders spaces its own sections. */
-.folders > .settings-section,
-.folders > .rules > .settings-section {
-  margin-top: 0;
 }
 
 /* Library problems: what is wrong, where, and what to do about it. */
@@ -525,20 +429,13 @@
   overflow-wrap: anywhere;
 }
 
+.problem > small {
+  margin-top: -0.4rem;
+}
+
 .problem small > span,
 .problem-fate > span {
   display: block;
-}
-
-.problem-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
-}
-
-.problem-actions button:disabled {
-  opacity: 0.5;
 }
 
 .problem-choice > input {
@@ -553,41 +450,6 @@
 .sheet .problem-choice {
   box-sizing: border-box;
   padding-block: 0.5rem;
-}
-
-/* Account: a row that does something, inside the account's card. */
-.account-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1rem;
-  min-height: 3.5rem;
-  padding: 0.6rem 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.account-row > span,
-.library-choice-option > span {
-  display: grid;
-  gap: 0.15rem;
-}
-
-.account-row small,
-.account-row .icon,
-.library-choice small,
-.library-choice > p {
-  color: var(--ink-soft);
-}
-
-.account-row small,
-.library-choice small {
-  font-size: 0.85rem;
 }
 
 /* Account: whose library to use (LibraryChoice.tsx). */
@@ -664,13 +526,21 @@
   font-weight: 600;
 }
 
-.library-choice-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1rem;
+.library-choice-option > span {
+  display: grid;
+  gap: 0.15rem;
 }
 
-.library-choice-actions > button {
-  margin: 0;
+.library-choice small,
+.library-choice > p,
+.library-choice-counts dd {
+  color: var(--ink-soft);
+}
+
+.library-choice small {
+  font-size: 0.85rem;
+}
+
+.library-choice > .settings-actions {
+  margin-top: 1rem;
 }

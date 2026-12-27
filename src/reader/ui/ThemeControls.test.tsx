@@ -40,12 +40,12 @@ describe("E-ink screen toggle", () => {
   };
 
   it("turns e-ink on and changes nothing else", () => {
-    expect(click(mine, "On")).toEqual({ ...mine, eink: true });
+    expect(click(mine, "E-ink screen")).toEqual({ ...mine, eink: true });
   });
 
   it("turns e-ink off back to exactly what was there", () => {
-    const on = click(mine, "On");
-    expect(click(on, "Off")).toEqual(mine);
+    const on = click(mine, "E-ink screen");
+    expect(click(on, "E-ink screen")).toEqual(mine);
   });
 
   it("keeps the themes that follow the system, on and off", () => {
@@ -53,9 +53,9 @@ describe("E-ink screen toggle", () => {
       ...mine,
       systemTheme: { on: true, light: "sepia", dark: "black" },
     };
-    const on = click(following, "On");
+    const on = click(following, "E-ink screen");
     expect(on).toEqual({ ...following, eink: true });
-    expect(click(on, "Off")).toEqual(following);
+    expect(click(on, "E-ink screen")).toEqual(following);
   });
 });
 

@@ -28,7 +28,7 @@ import { usePresence } from "../ui/presence";
 import { Sheet } from "../ui/Sheet";
 import type { Snackbar } from "../ui/Snackbar";
 import { logFailure } from "../util/log";
-import { Section } from "./Section";
+import { Button, Section } from "./Section";
 
 type Ask =
   | { kind: "remove"; book: BookEntry }
@@ -384,17 +384,17 @@ function Problem({
     <div className="settings-item problem">
       <span>{title}</span>
       <small>{detail}</small>
-      <div className="problem-actions">
+      <div className="settings-actions">
         {actions.map(([label, act]) => (
-          <button
+          <Button
             key={label}
-            className="settings-link"
+            kind={label === "Remove" ? "danger" : "quiet"}
             aria-label={`${label}: ${title}`}
             disabled={busy}
             onClick={act}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

@@ -48,10 +48,14 @@ async function show(directions: Directions | null) {
     ),
   );
 }
-const select = (label: string) =>
-  host.querySelector<HTMLSelectElement>(
-    `select[aria-label="Sync direction of ${label}"]`,
-  );
+const choices = (label: string) => [
+  ...host.querySelectorAll<HTMLButtonElement>(
+    `[aria-label="Sync direction of ${label}"] button`,
+  ),
+];
+const chosen = (label: string) =>
+  choices(label).find((b) => b.getAttribute("aria-pressed") === "true")
+    ?.textContent;
 
 beforeEach(async () => {
   (
@@ -76,7 +80,7 @@ describe("removing a device from its row", () => {
     expect(remove).toHaveBeenCalledWith("phone");
   });
 
-  it("offers no X for this device only", () => {
+  it("offers no removal of this device only", () => {
     expect(button("Remove pc")).toBeUndefined();
     expect(button("Remove tablet")).toBeDefined();
   });
@@ -84,9 +88,9 @@ describe("removing a device from its row", () => {
 
 describe("the direction of each device", () => {
   it("shows every device's, and what one way means for deletes", () => {
-    expect(select("pc")!.value).toBe("both");
-    expect(select("phone")!.value).toBe("receive");
-    expect(select("tablet")!.value).toBe("send");
+    expect(chosen("pc")).toBe("Both ways");
+    expect(chosen("phone")).toBe("Get only");
+    expect(chosen("tablet")).toBe("Send only");
     expect(host.textContent).toContain(
       "Books added or deleted on this device stay on it.",
     );
@@ -96,14 +100,14 @@ describe("the direction of each device", () => {
   });
 
   it("sets any device's, this one's too", async () => {
-    for (const [device, value] of [
-      ["phone", "both"],
-      ["pc", "send"],
+    for (const [device, label, value] of [
+      ["phone", "Both ways", "both"],
+      ["pc", "Send only", "send"],
     ]) {
-      const s = select(device)!;
-      s.value = value;
       await act(async () =>
-        s.dispatchEvent(new Event("change", { bubbles: true })),
+        choices(device)
+          .find((b) => b.textContent === label)!
+          .click(),
       );
       expect(onDirection).toHaveBeenLastCalledWith(device, value);
     }
@@ -111,7 +115,15 @@ describe("the direction of each device", () => {
 
   it("offers none before the first sync has read the rule", async () => {
     await show(null);
-    expect(host.querySelector("select")).toBeNull();
+    expect(choices("pc")).toEqual([]);
+  });
+
+  it("shows on the closed row, so no device has to be opened to see it", () => {
+    const rows = [...host.querySelectorAll("summary")].map(
+      (s) => s.querySelector("small")!.textContent,
+    );
+    expect(rows[0]).toBe("This device, both ways");
+    expect(rows[1]).toMatch(/^Seen .*, get only$/);
   });
 
   it("says so when no device sends", async () => {

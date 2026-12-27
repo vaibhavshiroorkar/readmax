@@ -1,8 +1,9 @@
 // Settings > Share my library (Windows): pick folders, turn sharing on, and
 // show the address and code the phone types.
-import { Section } from "../settings/Section";
+import { ActionRow, Button, Section } from "../settings/Section";
 import { useEffect, useState } from "react";
 import { type Folder, libraryFolders } from "../library/library";
+import { Toggle } from "../ui/Toggle";
 import { logFailure } from "../util/log";
 import "./share.css";
 import {
@@ -56,37 +57,22 @@ export function ShareCategory() {
           <p className="settings-item">Add a library folder first.</p>
         )}
         {folders.map((f) => (
-          <label key={f.id} className="share-folder">
-            <input
-              type="checkbox"
-              checked={status.folders.includes(f.id)}
-              onChange={() => toggleFolder(f.id)}
-            />
-            {folderName(f.path)}
-          </label>
+          <Toggle
+            key={f.id}
+            label={folderName(f.path)}
+            on={status.folders.includes(f.id)}
+            onChange={() => toggleFolder(f.id)}
+          />
         ))}
       </Section>
       <Section title="Sharing">
-        <p className="sheet-label">
-          Read these books on your phone over home Wi-Fi
-        </p>
-        <div className="seg">
-          {(
-            [
-              [false, "Off"],
-              [true, "On"],
-            ] as const
-          ).map(([on, label]) => (
-            <button
-              key={label}
-              aria-pressed={status.on === on}
-              disabled={on && status.folders.length === 0}
-              onClick={() => void run(shareSet(on, status.folders), "switch")}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Toggle
+          label="Share with your phone"
+          note="Read these books on it over home Wi-Fi"
+          on={status.on}
+          disabled={!status.on && status.folders.length === 0}
+          onChange={(on) => void run(shareSet(on, status.folders), "switch")}
+        />
         {status.on && (
           <>
             <p className="settings-note">
@@ -97,12 +83,11 @@ export function ShareCategory() {
               <span>{status.address ?? "No network found"}</span>
               <span>{status.code ? status.code : "Code used"}</span>
             </p>
-            <button
-              className="settings-link"
-              onClick={() => void run(shareNewCode(), "new code")}
-            >
-              New code
-            </button>
+            <div className="settings-actions">
+              <Button onClick={() => void run(shareNewCode(), "new code")}>
+                New code
+              </Button>
+            </div>
             <p className="settings-note">
               The phone then shows {status.fingerprint}. If it shows something
               else, another device answered: turn sharing off.
@@ -114,17 +99,18 @@ export function ShareCategory() {
         )}
       </Section>
       <Section title="Paired phones">
-        <div className="settings-item">
-          <p>{status.devices === 1 ? "1 phone" : `${status.devices} phones`}</p>
+        <ActionRow
+          label={status.devices === 1 ? "1 phone" : `${status.devices} phones`}
+        >
           {status.devices > 0 && (
-            <button
-              className="settings-link"
+            <Button
+              kind="danger"
               onClick={() => void run(shareForgetDevices(), "forget")}
             >
-              Forget all phones
-            </button>
+              Forget all
+            </Button>
           )}
-        </div>
+        </ActionRow>
       </Section>
       {error && (
         <p className="settings-error" role="alert">
