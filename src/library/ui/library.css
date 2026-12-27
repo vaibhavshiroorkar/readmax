@@ -933,6 +933,7 @@
 }
 
 .lib .rules-numbers input {
+  min-height: 2.75rem;
   box-sizing: border-box;
   width: 5.5rem;
 }
