@@ -335,10 +335,6 @@ html.eink .settings {
   min-height: 3.75rem;
 }
 
-.settings-toggle[aria-checked="false"] > .settings-switch {
-  background: var(--switch-off);
-}
-
 .settings :is(input:not([type="range"]), textarea) {
   background: var(--page);
 }
