@@ -24,4 +24,7 @@ declare module "foliate-js/epubcfi.js" {
   /** The start of a range CFI, or its end. */
   export function collapse(cfi: string, toEnd?: boolean): string;
   export function compare(a: string, b: string): number;
+  export function fromRange(range: Range): string;
+  export function parse(cfi: string): unknown;
+  export function toRange(doc: Document, parts: unknown): Range;
 }

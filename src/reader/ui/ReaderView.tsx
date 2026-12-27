@@ -7,6 +7,7 @@ import {
   type RelocateDetail,
   type RelocateReason,
 } from "../engine/foliate";
+import { joinLines } from "../engine/brokenLines";
 import type { InitTarget } from "../engine/locator";
 import { coverPage } from "../engine/opening";
 import "./ReaderView.css";
@@ -52,6 +53,8 @@ export function ReaderView({
     const view = createFoliateView();
     const handleLoad = (event: Event) => {
       const { doc, index } = (event as LoadEvent).detail;
+      // Before foliate lays the chapter out, so that happens once.
+      if (!view.isFixedLayout) joinLines(doc);
       callbacks.current.onLoad?.(doc, index);
     };
     // The renderer's event carries the reason; by the time it reaches this

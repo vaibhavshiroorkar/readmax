@@ -41,7 +41,10 @@ describe("switching e-ink off", () => {
     const setStyles = vi.fn();
     const view = {
       isFixedLayout: false,
-      renderer: Object.assign(renderer, { setStyles }),
+      renderer: Object.assign(renderer, {
+        setStyles,
+        getContents: () => [],
+      }),
     } as unknown as FoliateView;
     const on = { ...DEFAULT_SETTINGS, animate: true, eink: true };
     setEinkScreen(true);
@@ -61,7 +64,10 @@ describe("switching e-ink off", () => {
     const renderer = document.createElement("div");
     const view = {
       isFixedLayout: false,
-      renderer: Object.assign(renderer, { setStyles }),
+      renderer: Object.assign(renderer, {
+        setStyles,
+        getContents: () => [],
+      }),
     } as unknown as FoliateView;
     applySettings(view, DEFAULT_SETTINGS, []);
     applySettings(view, { ...DEFAULT_SETTINGS, fontSize: 150, margin: 9 }, []);

@@ -1,6 +1,7 @@
 // How settings reach the book (renderer attributes and CSS) and how the
 // theme colours the reader's own bars and sheets.
 import type { CSSProperties } from "react";
+import { styleJoined } from "../engine/brokenLines";
 import type { FoliateView } from "../engine/foliate";
 import {
   bookCss,
@@ -37,6 +38,7 @@ export function applySettings(
   if (sentCss.get(view.renderer) === css) return;
   sentCss.set(view.renderer, css);
   view.renderer.setStyles?.(css);
+  for (const { doc } of view.renderer.getContents()) if (doc) styleJoined(doc);
 }
 
 /** CSS variables for the reader's bars and sheets in this theme. */
