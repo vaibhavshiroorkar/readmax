@@ -1,51 +1,430 @@
+/* The home page, the help guide and the privacy policy. As in the app, the
+   page has no colour of its own: the colour comes from the book covers.
+   Colours match src/library/ui/library.css and src/reader/settings/themes.ts. */
+@font-face {
+  font-family: "EB Garamond";
+  src: url("fonts/eb-garamond-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
-  --text: #1d1b19;
-  --muted: #5f5a54;
-  --bg: #faf8f5;
-  --accent: #8a4b2a;
+  --page: #ffffff;
+  --paper: #fbfbf8;
+  --fill: #f1f1ef;
+  --ink: #121212;
+  --ink-soft: #5f6166;
+  --line: #e3e3e0;
+  --serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  --sans:
+    Roboto, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+    sans-serif;
+  --edge: clamp(1.25rem, 5vw, 4rem);
 }
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #ece7e1;
-    --muted: #a9a199;
-    --bg: #1b1a19;
-    --accent: #e0a27e;
+    --page: #0f1012;
+    --paper: #121212;
+    --fill: #202226;
+    --ink: #ececea;
+    --ink-soft: #a4a7ad;
+    --line: #2b2d32;
   }
 }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font:
-    17px/1.6 Georgia,
-    "Iowan Old Style",
-    "Palatino Linotype",
-    serif;
+  background: var(--page);
+  color: var(--ink);
+  font: 1.0625rem/1.6 var(--sans);
 }
+
+/* An article: the privacy policy, and the help guide's answers. */
 main {
-  max-width: 40rem;
+  max-width: 42rem;
   margin: 0 auto;
   padding: 3rem 1.25rem 4rem;
 }
-h1 {
-  font-size: 2.2rem;
-  margin: 0 0 0.25rem;
-}
+
+h1,
 h2 {
-  font-size: 1.25rem;
-  margin-top: 2.25rem;
+  font-family: var(--serif);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(2.5rem, 7vw, 3.5rem);
+}
+
+h2 {
+  margin: 2.75rem 0 0.75rem;
+  font-size: 1.75rem;
+}
+
+h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.0625rem;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+li {
+  margin-bottom: 0.5rem;
+}
+
 .lead {
-  color: var(--muted);
-  font-size: 1.15rem;
-  margin-top: 0;
+  color: var(--ink-soft);
 }
+
 a {
-  color: var(--accent);
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
 }
+
+@media (hover: hover) {
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+code {
+  overflow-wrap: anywhere;
+  font-size: 0.92em;
+}
+
 footer {
   margin-top: 3rem;
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 1;
+  padding: 0.6rem 1rem;
+  background: var(--page);
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+/* The bar at the top and the footer of the home page and the guide. */
+.site-bar,
+.site-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1rem var(--edge);
+}
+
+.site-bar a,
+.site-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.site-bar nav {
+  display: flex;
+  gap: 1.5rem;
+  margin-left: auto;
+}
+
+.site-bar nav a {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.site-bar nav a[aria-current] {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .site-bar nav a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}
+
+.brand {
+  gap: 0.6rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand img {
+  border-radius: 7px;
+}
+
+.site-foot {
+  margin-top: 0;
+  padding-block: 2rem 3rem;
+}
+
+.site-foot p {
+  flex-basis: 100%;
+  margin: 0.5rem 0 0;
+}
+
+/* Home page. */
+.home {
+  max-width: none;
+  padding: 0;
+}
+
+.hero {
+  display: grid;
+  gap: 1.5rem 4rem;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 4rem) var(--edge) clamp(2.5rem, 5vw, 4rem);
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2.9rem, 7.4vw, 6rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.hero p {
+  max-width: 34rem;
+}
+
+.pitch {
+  font-size: 1.1875rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--ink);
+  border-radius: 1.5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button.main {
+  background: var(--ink);
+  color: var(--page);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: var(--fill);
+  }
+
+  .button.main:hover {
+    background: color-mix(in srgb, var(--ink), var(--page) 18%);
+  }
+}
+
+.note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+/* The library stands behind the open book: its lower edge runs under it. */
+.library {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 var(--edge);
+}
+
+.library img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 10 / 11;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* The open book, drawn on its own page colour, so it has no frame. */
+.book {
+  border-block: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.book img {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+  margin: 0 auto;
+}
+
+.reasons,
+.get {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 7vw, 6rem) var(--edge) 0;
+}
+
+.home h2 {
+  margin: 0 0 2rem;
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+}
+
+.pair {
+  display: grid;
+  gap: 2rem 4rem;
+}
+
+.pair p {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.get .pair p {
+  margin-bottom: 1.25rem;
+}
+
+.after {
+  margin: 2rem 0 0;
+}
+
+.home + .site-foot {
+  margin-top: clamp(3rem, 7vw, 6rem);
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 40rem) {
+  .library img {
+    aspect-ratio: 16 / 9;
+  }
+
+  .book img {
+    max-width: 85rem;
+  }
+
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 60rem) {
+  .hero {
+    grid-template-columns: 7fr 5fr;
+    align-items: end;
+  }
+}
+
+/* The help guide. */
+.guide {
+  max-width: 80rem;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--edge) 0;
+}
+
+.contents ul {
+  margin: 0 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.contents li {
+  margin: 0;
+}
+
+.contents a {
+  display: block;
+  padding: 0.55rem 0;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .contents a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}
+
+.answers {
+  max-width: 42rem;
+}
+
+.answers section {
+  scroll-margin-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+.answers h2 {
+  margin: 1.5rem 0 0.75rem;
+}
+
+.answers h3 {
+  margin-top: 1.5rem;
+}
+
+.answers ul,
+.answers ol {
+  margin: 0 0 1rem;
+  padding-left: 1.4rem;
+}
+
+@media (min-width: 60rem) {
+  .columns {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: 4rem;
+  }
+
+  .contents {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    padding-block: 1.25rem;
+    overflow-y: auto;
+    align-self: start;
+  }
+
+  .contents a {
+    padding: 0.35rem 0;
+  }
 }

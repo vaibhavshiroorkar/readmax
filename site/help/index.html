@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Readmax help</title>
+    <meta
+      name="description"
+      content="Short answers for Readmax: installing it, adding books, groups and marks, sync, a new phone, and books that look wrong or do not open."
+    />
+    <link rel="canonical" href="https://readmax.shiroorkar.com/help/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Readmax" />
+    <meta property="og:title" content="Readmax help" />
+    <meta
+      property="og:description"
+      content="Installing, adding books, groups, sync, and books that look wrong."
+    />
+    <meta property="og:url" content="https://readmax.shiroorkar.com/help/" />
+    <meta
+      property="og:image"
+      content="https://readmax.shiroorkar.com/pictures/share.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0f1012"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../icon-256.png" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#answers">Skip to the answers</a>
+    <header class="site-bar">
+      <a class="brand" href="../">
+        <img src="../icon.svg" alt="" width="30" height="30" />Readmax
+      </a>
+      <nav aria-label="Site">
+        <a href="./" aria-current="page">Help</a>
+        <a href="https://github.com/vaibhavshiroorkar/readmax">GitHub</a>
+      </nav>
+    </header>
+
+    <main class="guide">
+      <h1>Help</h1>
+      <div class="columns">
+        <nav class="contents" aria-label="Contents">
+          <ul>
+            <li><a href="#install-windows">Install on Windows</a></li>
+            <li><a href="#install-android">Install on Android</a></li>
+            <li><a href="#add-books">Add books</a></li>
+            <li><a href="#groups">Put books in groups</a></li>
+            <li><a href="#marks">Mark books and pages</a></li>
+            <li><a href="#text">Change how text looks</a></li>
+            <li><a href="#sync">Turn on sync</a></li>
+            <li><a href="#sync-shares">What sync shares</a></li>
+            <li><a href="#sync-now">Sync now</a></li>
+            <li><a href="#new-phone">Move to a new phone or PC</a></li>
+            <li><a href="#new-account">Move to another account</a></li>
+            <li><a href="#looks-wrong">A book looks wrong</a></li>
+            <li><a href="#does-not-open">A book does not open</a></li>
+            <li><a href="#browser">Readmax in the browser</a></li>
+            <li><a href="#report">Report a problem</a></li>
+          </ul>
+        </nav>
+
+        <div class="answers" id="answers" tabindex="-1">
+          <section id="install-windows">
+            <h2>Install on Windows</h2>
+            <ol>
+              <li>
+                Open the
+                <a
+                  href="https://github.com/vaibhavshiroorkar/readmax/releases/latest"
+                  >download page</a
+                >
+                and take the file that ends in <code>setup.exe</code>.
+              </li>
+              <li>Run it.</li>
+              <li>
+                If Windows says it protected your PC, choose
+                <strong>More info</strong>, then <strong>Run anyway</strong>.
+              </li>
+            </ol>
+            <p>
+              Windows shows this because the setup is not signed with a paid
+              certificate. Only go on if you got the file from the page above.
+            </p>
+            <p>
+              Later versions come through Readmax itself: it tells you when
+              there is one, and you choose when to install it.
+            </p>
+          </section>
+
+          <section id="install-android">
+            <h2>Install on Android</h2>
+            <ol>
+              <li>
+                On your phone, open the
+                <a
+                  href="https://github.com/vaibhavshiroorkar/readmax/releases/latest"
+                  >download page</a
+                >
+                and take the file that ends in <code>.apk</code>.
+              </li>
+              <li>Open the downloaded file.</li>
+              <li>
+                Android asks whether your browser may install apps. Open the
+                settings it offers, allow it, and go back.
+              </li>
+              <li>Choose <strong>Install</strong>.</li>
+            </ol>
+            <p>
+              Google Play Protect may warn that it does not know the app. To go
+              on, look for the choice to install it anyway. The words differ
+              between phones.
+            </p>
+            <p>
+              Google is also starting to block apps whose developer it has not
+              verified, in a few countries first and everywhere from 2027. If
+              your phone says so, Android has a setting to allow such apps,
+              under Developer options. Turning it on takes a restart and a wait
+              of one day.
+            </p>
+            <p>
+              The first time you update from inside Readmax, Android asks the
+              same question for Readmax.
+            </p>
+          </section>
+
+          <section id="add-books">
+            <h2>Add books</h2>
+            <p>Tap <strong>+</strong> in the library, then choose:</p>
+            <ul>
+              <li><strong>Add books</strong> to pick one or several files.</li>
+              <li>
+                <strong>Add a folder</strong> to add every book in a folder.
+                Readmax shows what it found and what it leaves out before it
+                adds anything.
+              </li>
+              <li>
+                <strong>Catalogs</strong> to get free books from Project
+                Gutenberg or the Internet Archive.
+              </li>
+            </ul>
+            <p>
+              On Windows you can also drop files on the library, and new books
+              in an added folder show up by themselves. On Android, pull the
+              library down to look for new books.
+            </p>
+            <p>
+              Android does not let apps use the Download folder itself. Move
+              your books into a folder inside it, such as Download/Books, and
+              add that one.
+            </p>
+            <p>
+              If a book in a folder is missing from the library, look in
+              Settings, Folders, <strong>What to leave out</strong>. Short PDFs
+              are left out at first.
+            </p>
+          </section>
+
+          <section id="groups">
+            <h2>Put books in groups</h2>
+            <ol>
+              <li>
+                Select a book: right-click it on Windows, or hold it on a phone.
+                Then click or tap the others.
+              </li>
+              <li>
+                Open the three dots at the top and choose
+                <strong>Add to group</strong>.
+              </li>
+              <li>
+                Pick a group, or type a new name. Type
+                <code>Fiction/Classics</code> to make one group inside another.
+              </li>
+            </ol>
+            <p>
+              To take books out, select them and choose
+              <strong>Ungroup</strong>. The books stay in your library.
+            </p>
+          </section>
+
+          <section id="marks">
+            <h2>Mark books and pages</h2>
+            <h3>A page</h3>
+            <p>
+              Tap the bookmark at the top right of an open book, or press Ctrl+D
+              on Windows. If the bars are hidden, tap the middle of the page.
+              Your bookmarks are in Contents, under <strong>Bookmarks</strong>.
+            </p>
+            <h3>A book</h3>
+            <p>
+              Select it, open the three dots, and choose
+              <strong>Mark as To read</strong> or
+              <strong>Mark as Finished</strong>. Your place in the book does not
+              change. <strong>Clear mark</strong>, in the same menu, takes the
+              mark off.
+            </p>
+          </section>
+
+          <section id="text">
+            <h2>Change how text looks</h2>
+            <p>Open a book and use the buttons at the bottom:</p>
+            <ul>
+              <li>
+                <strong>Text</strong>: font, size, line spacing, margins and
+                alignment. More has weight, indent and other spacing. The + in
+                the font list adds a font of your own.
+              </li>
+              <li>
+                <strong>Theme</strong>: Light, Sepia, Dark, Black or Contrast,
+                or one that follows your device.
+              </li>
+              <li>
+                <strong>Layout</strong>: pages or scrolling, and one or two
+                columns.
+              </li>
+            </ul>
+            <p>
+              The choices apply to all your books. To start again, open
+              Settings, <strong>Reset reading settings</strong>. In a PDF or a
+              comic the page is fixed, so you get Page fit in place of Text and
+              Layout.
+            </p>
+          </section>
+
+          <section id="sync">
+            <h2>Turn on sync</h2>
+            <p>
+              Sync keeps the same library on your PC and phone, through your own
+              Google Drive. You do not need it to read.
+            </p>
+            <ol>
+              <li>Open <strong>Account</strong> in the side menu.</li>
+              <li>
+                Choose <strong>Sign in with Google</strong> and allow what
+                Readmax asks for. Without the Drive permission it has nowhere to
+                put your books.
+              </li>
+              <li>Do the same, with the same account, on your other device.</li>
+            </ol>
+            <p>
+              If both sides already have books, Readmax asks whether to combine
+              them or keep one. Nothing syncs until you answer. After that, it
+              syncs by itself.
+            </p>
+            <p>
+              On a phone, books wait for Wi-Fi. To allow mobile data, open
+              Account, <strong>Advanced</strong>.
+            </p>
+          </section>
+
+          <section id="sync-shares">
+            <h2>What sync shares</h2>
+            <h3>Shared between your devices</h3>
+            <ul>
+              <li>your books, as copies in a Readmax folder in your Drive</li>
+              <li>your place in each book, and your bookmarks</li>
+              <li>groups, tags, To read and Finished marks, and new titles</li>
+              <li>
+                theme, font and spacing, and the catalogs and websites you added
+              </li>
+            </ul>
+            <h3>Not shared</h3>
+            <ul>
+              <li>
+                text size, margins, columns and other choices that depend on the
+                screen
+              </li>
+              <li>font files and covers you added yourself</li>
+              <li>where the books are on each device</li>
+            </ul>
+            <p>
+              Books use your Google storage. To sync the rest without them, open
+              Account, Advanced, and turn off <strong>Books</strong>.
+            </p>
+            <p>
+              <strong>Removing a book counts everywhere.</strong> With book sync
+              on, a book you remove also leaves your other devices, and its copy
+              in Drive goes to the trash there.
+            </p>
+            <p>
+              The <a href="../privacy.html">privacy policy</a> lists everything
+              Readmax stores in your Drive.
+            </p>
+          </section>
+
+          <section id="sync-now">
+            <h2>Sync now</h2>
+            <p>
+              While sync is on, there is no Sync now button, because Readmax
+              syncs by itself. Account shows when it last did.
+            </p>
+            <p>
+              If you would rather choose the moment, turn off
+              <strong>Sync</strong> in Account. <strong>Sync now</strong> then
+              shows below it. It syncs once, and sync stays off.
+            </p>
+          </section>
+
+          <section id="new-phone">
+            <h2>Move to a new phone or PC</h2>
+            <ol>
+              <li>
+                On the old device, open Account and check that it synced, and
+                that no books are waiting.
+              </li>
+              <li>
+                Install Readmax on the new one and sign in with the same Google
+                account. Your library comes over from Drive.
+              </li>
+              <li>
+                When everything is there, open Account on the new device, find
+                the old one under Devices, and remove it.
+              </li>
+            </ol>
+            <p>
+              If you do not use sync, copy your book files to the new device and
+              add their folder. Your groups and places in books do not come with
+              the files.
+            </p>
+          </section>
+
+          <section id="new-account">
+            <h2>Move to another account</h2>
+            <ol>
+              <li>
+                Open Account and choose
+                <strong>Move to another account</strong>.
+              </li>
+              <li>
+                Choose <strong>Choose account</strong>. Readmax finishes syncing
+                first, then lets you pick.
+              </li>
+              <li>
+                Do the same on your other devices. They tell you that your
+                library moved.
+              </li>
+            </ol>
+            <p>
+              Your books stay on the device, and the old account's Drive is left
+              as it is.
+            </p>
+          </section>
+
+          <section id="looks-wrong">
+            <h2>A book looks wrong</h2>
+            <ul>
+              <li>
+                <strong>Install the newest Readmax.</strong> Settings, About,
+                has a Check button. Version 0.5.16, for example, fixed books
+                whose lines break in the middle of a sentence.
+              </li>
+              <li>
+                <strong>Odd letters or spacing:</strong> choose another font
+                under Text. The one called Book is the book's own.
+              </li>
+              <li>
+                <strong>A drawing is hard to see:</strong> try the Light theme.
+                Black drawings with a clear background can vanish on a dark
+                page.
+              </li>
+              <li>
+                <strong>PDF text is small:</strong> a PDF cannot be laid out
+                again for your screen. Try Page fit, or find the book as an
+                EPUB.
+              </li>
+              <li>
+                <strong>The whole page is scrambled signs:</strong> the book is
+                probably locked. See below.
+              </li>
+            </ul>
+            <p>If none of this helps, <a href="#report">report it</a>.</p>
+          </section>
+
+          <section id="does-not-open">
+            <h2>A book does not open</h2>
+            <p>
+              Readmax opens EPUB, PDF, CBZ, MOBI, AZW, AZW3, FB2 and FBZ files.
+              It does not open other kinds, such as CBR or the newer Kindle
+              format, KFX.
+            </p>
+            <p>
+              Many books from shops and library apps are locked with DRM. Only
+              the shop's own app can open those, and Readmax does not remove the
+              lock. A locked Kindle book shows a message. A locked EPUB can open
+              as scrambled signs. Some shops also sell books without DRM.
+            </p>
+            <p>
+              Settings, <strong>Library problems</strong> lists the files
+              Readmax could not open or can no longer find, and what you can do
+              about each.
+            </p>
+            <p>
+              If your phone says that WebView is too old, update Android System
+              WebView and Chrome in the Play Store. PDFs need a newer one than
+              EPUBs do.
+            </p>
+          </section>
+
+          <section id="browser">
+            <h2>Readmax in the browser</h2>
+            <p>
+              <a href="../app/">Readmax in the browser</a> opens one book at a
+              time from your computer or phone. Nothing is uploaded. It keeps
+              the last five books, with your places and bookmarks, in that
+              browser only. If you clear the browser's data for this site, they
+              are gone from there. It has no library and no sync yet.
+            </p>
+          </section>
+
+          <section id="report">
+            <h2>Report a problem</h2>
+            <p>
+              <a href="https://github.com/vaibhavshiroorkar/readmax/issues"
+                >Open an issue on GitHub</a
+              >. You need a free GitHub account. Please say:
+            </p>
+            <ul>
+              <li>what you did, and what happened</li>
+              <li>your version, from Settings, About</li>
+              <li>Windows or Android, and the phone's model</li>
+              <li>the kind of file, if it is about a book</li>
+            </ul>
+            <p>
+              Everyone can read an issue, so leave out private details, and do
+              not attach a book you may not share.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-foot">
+      <a href="../">Home</a>
+      <a href="../privacy.html">Privacy</a>
+      <a href="https://github.com/vaibhavshiroorkar/readmax">GitHub</a>
+    </footer>
+  </body>
+</html>

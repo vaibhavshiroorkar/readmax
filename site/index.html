@@ -3,72 +3,231 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Readmax: an ebook reader for Windows and Android</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Readmax: a free ebook reader for Windows and Android</title>
     <meta
       name="description"
-      content="Readmax reads EPUB, PDF and comics on Windows and Android, and syncs through your own Google Drive."
+      content="Readmax reads the EPUB, PDF, comic and Kindle files you own, on Windows and Android. It is free, has no ads, and syncs through your own Google Drive."
+    />
+    <link rel="canonical" href="https://readmax.shiroorkar.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Readmax" />
+    <meta
+      property="og:title"
+      content="Readmax: an ebook reader for the books you own"
+    />
+    <meta
+      property="og:description"
+      content="Free, with no ads. For Windows and Android, with sync through your own Google Drive."
+    />
+    <meta property="og:url" content="https://readmax.shiroorkar.com/" />
+    <meta
+      property="og:image"
+      content="https://readmax.shiroorkar.com/pictures/share.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A Readmax library with a shelf of classic novels"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0f1012"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-256.png" />
+    <link
+      rel="preload"
+      href="fonts/eb-garamond-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main>
-      <h1>Readmax</h1>
-      <p class="lead">An ebook reader for Windows and Android.</p>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site-bar">
+      <a class="brand" href="./" aria-current="page">
+        <img src="icon.svg" alt="" width="30" height="30" />Readmax
+      </a>
+      <nav aria-label="Site">
+        <a href="help/">Help</a>
+        <a href="https://github.com/vaibhavshiroorkar/readmax">GitHub</a>
+      </nav>
+    </header>
 
-      <p>
-        Readmax reads EPUB, PDF and comic books. It keeps a library of the
-        folders you choose, groups your books by shelf, series or author, and
-        looks up word meanings offline. You can also browse free catalogs such
-        as Project Gutenberg and the Internet Archive and save books straight
-        into your library.
-      </p>
-      <p>
-        Readmax is free. It has no ads, no accounts of its own and no tracking.
-        If you sign in with Google, Readmax syncs your books, reading positions,
-        bookmarks, groups and settings between your devices. It does this
-        through your own Google Drive, with no Readmax server in between. You
-        can turn off sync for books, or all of it.
-      </p>
+    <main class="home" id="main">
+      <section class="hero">
+        <h1>An ebook reader for the books you own.</h1>
+        <div>
+          <p class="pitch">
+            Readmax opens the EPUB, PDF, comic and Kindle files you already
+            have, on Windows and Android, and keeps your place in each one.
+          </p>
+          <p class="actions">
+            <a class="button main" href="app/">Open Readmax</a>
+            <a class="button" href="#download">Download</a>
+          </p>
+          <!-- What /app/ can do today. Change this one sentence when the
+               full version is live. -->
+          <p class="note">
+            In the browser, Readmax opens one book at a time for now, with no
+            library or sync.
+          </p>
+        </div>
+      </section>
 
-      <p>
-        No install needed to read one book:
-        <a href="app/">open Readmax in your browser</a>. It opens an EPUB, PDF
-        or CBZ from your computer and keeps your place, all inside the browser.
-      </p>
+      <div class="library">
+        <picture>
+          <source
+            media="(max-width: 39.99rem) and (prefers-color-scheme: dark)"
+            srcset="pictures/library-dark-narrow.webp"
+            width="780"
+            height="1520"
+          />
+          <source
+            media="(max-width: 39.99rem)"
+            srcset="pictures/library-light-narrow.webp"
+            width="780"
+            height="1520"
+          />
+          <source
+            media="(prefers-color-scheme: dark)"
+            srcset="pictures/library-dark.webp"
+          />
+          <img
+            src="pictures/library-light.webp"
+            width="1680"
+            height="1050"
+            alt="A Readmax library: book covers in a grid, with the Sherlock Holmes books together in one group."
+          />
+        </picture>
+      </div>
+      <div class="book">
+        <picture>
+          <source
+            media="(max-width: 39.99rem) and (prefers-color-scheme: dark)"
+            srcset="pictures/book-dark-narrow.webp"
+            width="780"
+            height="1520"
+          />
+          <source
+            media="(max-width: 39.99rem)"
+            srcset="pictures/book-light-narrow.webp"
+            width="780"
+            height="1520"
+          />
+          <source
+            media="(prefers-color-scheme: dark)"
+            srcset="pictures/book-dark.webp"
+          />
+          <img
+            src="pictures/book-light.webp"
+            width="2040"
+            height="1080"
+            loading="lazy"
+            alt="A novel open in Readmax. Under the text are the chapter, the minutes left in it and how far into the book you are."
+          />
+        </picture>
+      </div>
 
-      <h2>Install</h2>
-      <ul>
-        <li>
-          <strong>Windows:</strong> download the setup file from the
-          <a href="https://github.com/vaibhavshiroorkar/readmax/releases/latest"
-            >latest release</a
-          >
-          and run it. After that, Readmax tells you when there is an update, and
-          you can install it from the app.
-        </li>
-        <li>
-          <strong>Android:</strong> download the APK from the same page, or add
-          <code>https://github.com/vaibhavshiroorkar/readmax</code>
-          to <a href="https://github.com/ImranR98/Obtainium">Obtainium</a>.
-        </li>
-      </ul>
+      <section class="reasons" aria-labelledby="reasons">
+        <h2 id="reasons">Why use it</h2>
+        <div class="pair">
+          <div>
+            <h3>It reads your own files</h3>
+            <p>
+              Add a folder, and the books in it show up with their covers. The
+              files stay where they are. Readmax reads EPUB, PDF, CBZ comics and
+              FB2, and Kindle books (MOBI and AZW3) without DRM.
+            </p>
+          </div>
+          <div>
+            <h3>It is free, with no ads</h3>
+            <p>
+              There is no tracking and no Readmax account to make. The
+              <a href="https://github.com/vaibhavshiroorkar/readmax"
+                >source code</a
+              >
+              is public.
+            </p>
+          </div>
+          <div>
+            <h3>It syncs through your own Google Drive</h3>
+            <p>
+              Sign in with Google if you want the same library on your PC and
+              phone. Readmax asks for access to Drive to keep your books,
+              bookmarks and settings there. It cannot see your other files, and
+              there is no Readmax server.
+              <a href="privacy.html">Privacy policy</a>
+            </p>
+          </div>
+          <div>
+            <h3>It works on Windows, Android and the web</h3>
+            <p>
+              Choose the font, spacing and colours, add bookmarks, and search
+              inside a book. The Windows and Android apps also explain words
+              with no connection.
+            </p>
+          </div>
+        </div>
+      </section>
 
-      <h2>Privacy</h2>
-      <p>
-        Your books and library stay on your devices, unless you sign in with
-        Google to sync them. Then copies go to your own Google Drive, never to
-        the developer. Read the
-        <a href="privacy.html">privacy policy</a> for what Readmax sends where.
-      </p>
-
-      <footer>
-        Questions or problems:
-        <a href="https://github.com/vaibhavshiroorkar/readmax/issues"
-          >open an issue on GitHub</a
-        >. Readmax is open source:
-        <a href="https://github.com/vaibhavshiroorkar/readmax">source code</a>
-        (MIT license).
-      </footer>
+      <section class="get" id="download" aria-labelledby="download-title">
+        <h2 id="download-title">Download</h2>
+        <div class="pair">
+          <div>
+            <h3>Windows</h3>
+            <p>
+              On the download page, take the file that ends in
+              <code>setup.exe</code>. It needs 64-bit Windows.
+            </p>
+            <a
+              class="button"
+              href="https://github.com/vaibhavshiroorkar/readmax/releases/latest"
+              >Get it for Windows</a
+            >
+          </div>
+          <div>
+            <h3>Android</h3>
+            <p>
+              On the download page, take the file that ends in
+              <code>.apk</code>. It needs a 64-bit phone with Android 7 or
+              newer.
+            </p>
+            <a
+              class="button"
+              href="https://github.com/vaibhavshiroorkar/readmax/releases/latest"
+              >Get it for Android</a
+            >
+          </div>
+        </div>
+        <p class="after">
+          Your PC or phone may warn you about the file.
+          <a href="help/#install-windows">What to do then</a>
+        </p>
+      </section>
     </main>
+
+    <footer class="site-foot">
+      <a href="help/">Help</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/vaibhavshiroorkar/readmax">GitHub</a>
+      <p>
+        The books in the pictures are public domain editions by Standard Ebooks.
+      </p>
+    </footer>
   </body>
 </html>
