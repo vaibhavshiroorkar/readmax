@@ -696,7 +696,7 @@ The web version gets the apps' library and Drive sync. Options compared and sour
 
 ## 2026-12-27: favourites, tier lists, and sharing without a server
 
-The user approved decisions 1 to 8 of [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md) as recommended. Each privacy text still needs their approval before its release. Nothing is built yet.
+The user approved decisions 1 to 8 of [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md) as recommended. Each privacy text needs their approval before its release. They approved the one for favourites on 2026-12-28: the word "favourites" in the list of what syncs, published with that release. Nothing is built yet.
 
 - **Favourites are apart from the status.** A finished book can be a favourite, and reading never changes the heart. Refused: a third status, and a hidden tag.
 - **Tier lists:** several named lists, only with books the user adds, five rows with a name and a colour. A book that leaves the library stays in its lists, greyed.

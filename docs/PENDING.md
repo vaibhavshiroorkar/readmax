@@ -566,12 +566,12 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 The user: "Should we plan public profiles for Readmax where users can display their favs and tier list in community mode?" Agreed the same day: favourites, tier lists and sharing without a server first, public profiles later.
 
 - [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Nothing is built. The order of releases 2a to 4 against highlights and backup is not decided. In short, one session each:
-  - [ ] 1. Favourites, synced. Schema version 16. **Next**, once 0.5.15 is out: that release changes `src/sync`.
+  - [ ] 1. Favourites, synced. Planned for 0.5.17, schema version 16. **Next**, once 0.5.15 is out: that release changes `src/sync`. (0.5.16 is the line break fix.) Its privacy page sentence was approved by the user on 2026-12-28; use the design's exact wording and publish it only with this release.
   - [ ] 2a. Tier lists: several lists, tap to rank, synced. One schema step.
   - [ ] 2b. Dragging between rows, row names and colours.
   - [ ] 3. Share a picture.
   - [ ] 4. Share a link, and the page on readmax.shiroorkar.com that shows it.
-  - Still open (decision 9): the user approves the new privacy text before the release it belongs to. The design has the wording.
+  - Still open (decision 9): the user approves the privacy text of releases 2a, 3 and 4 before each release. The design has the wording.
 - [ ] **Public profiles, later.** Not designed and not approved.
   - What it would be: off by default. A name you choose, never your email. Only the books you pick. No comments or messages at first.
   - What it would need:

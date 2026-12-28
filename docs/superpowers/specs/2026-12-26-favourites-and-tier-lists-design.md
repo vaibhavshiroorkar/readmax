@@ -1,8 +1,9 @@
 # Favourites, tier lists, and sharing them without a server
 
 Status: approved by the user on 2026-12-27, decisions 1 to 8 as recommended.
-Decision 9 stays open: they approve each privacy text before the release that
-needs it. Nothing is built. Written against 0.5.14, schema 15.
+Decision 9: they approve each privacy text before the release that needs it.
+Release 1's was approved on 2026-12-28, the later ones are open. Nothing is
+built. Written against 0.5.14, schema 15.
 
 The user, 2026-12-26: "Should we plan public profiles for Readmax where users
 can display their favs and tier list in community mode?" Agreed the same day:
@@ -263,10 +264,19 @@ behind when they move accounts.
 
 **Privacy page text**, for the user to approve before each release:
 
-- Releases 1 and 2a. In "Readmax also syncs how you set up your library", add
+- Release 1, **approved by the user on 2026-12-28** ("Add it"). Use exactly
+  this sentence:
+  "Readmax also syncs how you set up your library: your reading and display
+  settings, groups, places, tags, book titles you changed, book order, To read
+  and Finished marks, favourites, duplicates you chose to keep, and the
+  catalogs and sites you added, with their full addresses."
+  The "Last updated" date changes too. Both go live with release 1, not
+  before: a push of `site/` to main publishes the page. If favourites end up
+  storing or syncing anything this sentence does not cover, stop and ask.
+- Release 2a, not approved yet. In "Readmax also syncs how you set up your library", add
   after "To read and Finished marks": "favourites, tier lists (their names and
-  rows, and the title and author of each book in them)". Release 1 adds only
-  "favourites".
+  rows, and the title and author of each book in them)". "Favourites" is there
+  from release 1.
 - Release 4. A new point under Other connections: "Sharing a list: a picture
   or a link is made on your device only when you ask, and goes only where you
   send it. A link contains the list itself: its name, its rows, and the titles
