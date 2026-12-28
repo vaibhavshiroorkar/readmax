@@ -1,5 +1,6 @@
-//! "Search" for text selected in a book, and Google's permissions page. Rust
-//! holds the links, so the page never opens an address of its choosing.
+//! "Search" for text selected in a book, Google's permissions page, and
+//! Readmax's own website. Rust holds the links, so the page never opens an
+//! address of its choosing.
 
 use crate::error::{Error, Result};
 
@@ -7,6 +8,9 @@ const SEARCH_PREFIX: &str = "https://www.google.com/search?q=";
 /// Where the user ends Readmax's access on every device. `WebTab.kt` lets
 /// this link through by the same text.
 const PERMISSIONS_URL: &str = "https://myaccount.google.com/permissions";
+/// Readmax's website. `WebTab.kt` lets these through by the same text.
+const SITE_HOME_URL: &str = "https://readmax.shiroorkar.com/";
+const SITE_HELP_URL: &str = "https://readmax.shiroorkar.com/help/";
 /// Google ignores words past the 32nd (assumed, from Google's search help).
 const MAX_WORDS: usize = 32;
 /// Keeps the link short when the words are long.
@@ -35,6 +39,28 @@ pub fn search_web(text: String, app: tauri::AppHandle) -> Result<()> {
 #[tauri::command]
 pub fn open_google_permissions(app: tauri::AppHandle) -> Result<()> {
     open(&app, PERMISSIONS_URL.into())
+}
+
+/// A page of Readmax's website that Settings, About links to.
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SitePage {
+    Home,
+    Help,
+}
+
+impl SitePage {
+    fn url(self) -> &'static str {
+        match self {
+            SitePage::Home => SITE_HOME_URL,
+            SitePage::Help => SITE_HELP_URL,
+        }
+    }
+}
+
+#[tauri::command]
+pub fn open_site_page(page: SitePage, app: tauri::AppHandle) -> Result<()> {
+    open(&app, page.url().into())
 }
 
 #[cfg(desktop)]
@@ -77,6 +103,16 @@ mod tests {
     fn encodes_symbols_and_letters_outside_ascii() {
         assert_eq!(query("Darcy's & co?"), "Darcy%27s+%26+co%3F");
         assert_eq!(query("café #1"), "caf%C3%A9+%231");
+    }
+
+    /// Android checks the link again in Kotlin. A difference would fail only
+    /// on a phone.
+    #[test]
+    fn android_lets_every_fixed_link_through() {
+        let kotlin = include_str!("../plugins/library/android/src/main/java/WebTab.kt");
+        for url in [PERMISSIONS_URL, SitePage::Home.url(), SitePage::Help.url()] {
+            assert!(kotlin.contains(&format!("\"{url}\"")), "{url}");
+        }
     }
 
     #[test]

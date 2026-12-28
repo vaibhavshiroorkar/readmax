@@ -83,6 +83,7 @@ pub fn run() {
             dictionary::commands::define_word,
             web_search::search_web,
             web_search::open_google_permissions,
+            web_search::open_site_page,
             #[cfg(desktop)]
             google_sheet::google_open,
             #[cfg(desktop)]

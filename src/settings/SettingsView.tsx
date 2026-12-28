@@ -18,9 +18,10 @@ import {
   type AppSettings,
 } from "./appSettings";
 import { ShareCategory } from "../share/ShareCategory";
+import { About } from "./About";
 import { AccountCategory } from "./AccountCategory";
 import { listedCategories, type SettingsCategory } from "./categories";
-import { aboutHint, UpdateCheck } from "../update/UpdateCheck";
+import { aboutHint } from "../update/UpdateCheck";
 import type { Updates } from "../update/useUpdate";
 import {
   ColoursCategory,
@@ -228,31 +229,5 @@ function WindowCategory({
         Hidden, Readmax still adds new books. Quit from the tray icon.
       </p>
     </Section>
-  );
-}
-
-function About({ updates }: { updates: Updates }) {
-  return (
-    <>
-      <UpdateCheck
-        state={updates.state}
-        version={updates.version}
-        checkedAt={updates.checkedAt}
-        onCheck={() => void updates.check()}
-        onInstall={() => void updates.install()}
-      />
-      <Section title="Licences">
-        <p className="settings-item">
-          Fonts: EB Garamond and Literata (SIL Open Font License).
-        </p>
-        <p className="settings-item">
-          Book display: foliate-js (MIT) and PDF.js (Apache 2.0).
-        </p>
-        <p className="settings-item">
-          Word meanings: Open English WordNet 2026 by the Open English Wordnet
-          team (CC BY 4.0), based on Princeton WordNet (WordNet License).
-        </p>
-      </Section>
-    </>
   );
 }

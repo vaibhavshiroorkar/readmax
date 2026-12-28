@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings > About links to the documentation and to the Readmax website. Both open in your browser.
+
 ## 0.5.17 (2026-12-29)
 
 - Favourites: give a book a heart, beside its title in More info, or for several selected books in the ... menu at the top. The heart shows on the cover, next to the percent read or the mark.
