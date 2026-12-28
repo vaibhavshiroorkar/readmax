@@ -214,6 +214,8 @@ describe("switching", () => {
       "places-phone.json": places(live, { ...live, id: "x", deleted: true }),
       "settings-phone.json": settings({
         "group.a": { v: null, at: 900 },
+        "favourite.aa": { v: true, at: 4 },
+        "favourite.bb": { v: null, at: 900 },
         look: { v: "dark", at: 3 },
       }),
       "settings-later.json": '{"version":9}',
@@ -235,6 +237,7 @@ describe("switching", () => {
     ]);
     expect(at("places-phone.json").places).toHaveLength(1);
     expect(at("settings-phone.json").registers).toEqual({
+      "favourite.aa": { v: true, at: 4 },
       look: { v: "dark", at: 3 },
     });
     expect(accounts.fresh.names()).not.toContain("settings-later.json");
