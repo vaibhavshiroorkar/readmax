@@ -139,8 +139,8 @@ export function BookGrid({
             }
             aria-pressed={selecting ? selected?.has(b.hash) : undefined}
           >
-            <Cover book={b} dir={dir} />
             {b.favourite && <Heart />}
+            <Cover book={b} dir={dir} />
             {b.readMark ? (
               <Mark mark={b.readMark} />
             ) : (

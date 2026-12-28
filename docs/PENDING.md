@@ -565,8 +565,11 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 
 The user: "Should we plan public profiles for Readmax where users can display their favs and tier list in community mode?" Agreed the same day: favourites, tier lists and sharing without a server first, public profiles later.
 
-- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Nothing is built. The order of releases 2a to 4 against highlights and backup is not decided. In short, one session each:
-  - [ ] 1. Favourites, synced. Planned for 0.5.17, schema version 16. **Next**, once 0.5.15 is out: that release changes `src/sync`. (0.5.16 is the line break fix.) Its privacy page sentence was approved by the user on 2026-12-28; use the design's exact wording and publish it only with this release.
+- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Release 1 is written, the others are not. The order of releases 2a to 4 against highlights and backup is not decided. In short, one session each:
+  - [ ] 1. Favourites, synced. Planned for 0.5.17, schema version 16. Written on 2026-12-28 on branch `claude/favourites-plan-7f0548`, not merged and not built yet: the build slot belongs to 0.5.16, the line break fix.
+    - Checked: the page tests, types and lint pass. In the browser, with a stand-in for Rust: the heart, the menu, the Favourites page and its row, at phone and PC width, light and dark.
+    - Still to do in the slot: the Rust tests and clippy (none of the Rust has been compiled), then Windows and the emulator, with an update from 0.5.15.
+    - `site/privacy.html` on the branch has the sentence the user approved on 2026-12-28. Set its date to the release day, and do not push it to main before the release: a push publishes the page.
   - [ ] 2a. Tier lists: several lists, tap to rank, synced. One schema step.
   - [ ] 2b. Dragging between rows, row names and colours.
   - [ ] 3. Share a picture.

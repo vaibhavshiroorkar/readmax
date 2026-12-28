@@ -673,6 +673,12 @@
 .fav-heart {
   top: 5px;
   left: 5px;
+  z-index: 1;
+}
+
+/* A drawn cover starts its title in that corner: move it below the heart. */
+.fav-heart + .cover-made .cover-made-title {
+  margin-top: 1.1rem;
 }
 
 /* Filled where a book is a favourite, an outline where it could be. */
