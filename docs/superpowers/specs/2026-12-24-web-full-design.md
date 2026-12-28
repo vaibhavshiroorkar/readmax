@@ -3,9 +3,9 @@
 Status: approved by the user 2026-12-24, all six recommendations ("Approve
 all"). Step 0 is live. The trial (step 1) is written but not compiled, on the
 branch `claude/web-trial-scratch`. Step 2 has
-[a plan](../plans/2026-12-28-web-library.md). On 2026-12-28 the
-user decided that the main address opens Readmax
-([The front page](#the-front-page)). Progress is in
+[a plan](../plans/2026-12-28-web-library.md). The main
+address stays a home page, and Readmax keeps `/app/`
+([The front page](#the-front-page), 2026-12-28). Progress is in
 [PENDING.md](../../PENDING.md).
 
 Written against 0.5.7 and updated on 2026-12-28 for 0.5.16, and for favourites
@@ -15,8 +15,7 @@ from 2026-12-24 unless a line says otherwise.
 The user: "also setup readmax to be identical to software and app for
 browser". This is option B of
 [the first web note](2026-12-13-readmax-web-design.md). It replaces today's
-reader at https://readmax.shiroorkar.com/app/. It also takes the main
-address, https://readmax.shiroorkar.com/, once the library works there.
+reader at https://readmax.shiroorkar.com/app/. It keeps that address.
 
 **In short:** it can be done, free, from the same code. The same library,
 reader, groups, places, settings and Drive sync run in a browser tab or as an
@@ -277,14 +276,25 @@ new bare `isAndroid` check where "not Windows" is meant.
 
 ## The front page
 
-**Decided by the user on 2026-12-28: option A.** Asked "Should
-readmax.shiroorkar.com open Readmax itself once your library works there?", they
-answered "Open Readmax". It switches only when the library works in the browser
-and they have seen pictures of it. The Google steps are theirs to do, and are
-written out in [the plan](../plans/2026-12-28-web-library.md), task 10.
+**Decided by the user on 2026-12-28:** `/` is a proper home page with an Open
+Readmax button. `/app/` is Readmax and keeps its address. `/help/` is a guide.
+Asked "Shall I go with `/` as the home page and `/app/` as Readmax?", they
+answered "okay let's do it for all right".
 
-Before that they had written that the main address "is still not readamx". Today
-it is an information page, and the reader is at `/app/`.
+**Replaced:** earlier the same day they had chosen "Open Readmax", the app at
+`/` with the information at `/about/`. There is no `/about/`, and the main
+address never switches to the app.
+
+- **Who owns what.** The chat `readmax-site` makes the home page and the guide
+  in `site/`. This work owns `/app/`.
+- **The home page promises only what works.** Until step 2 is live, the browser
+  version opens single books. It has no library there, no sync and no offline
+  use.
+- **Nothing moves,** so old links and the books kept in a browser are safe.
+- **The installed web app (step 3)** opens straight into `/app/`: its start
+  address and its scope are both `/app/`. Its service worker then never touches
+  the home page, `/help/`, `/privacy.html`, `/auth/` or `/list/`.
+- **An empty library** links to `/help/`, the apps and the privacy page.
 
 **What Google asks of the home page** on the sign-in screen (V: Google's
 [rules](https://support.google.com/cloud/answer/13807376) and
@@ -292,36 +302,14 @@ it is an information page, and the reader is at `/app/`.
 2026-12-28): it describes the app and says why it asks for user data. Anyone can
 see it without signing in. It links to the privacy page, at the address given on
 the sign-in screen. It is on a domain the owner has verified. It does not
-redirect elsewhere. Google does not say whether the app itself may be that page.
+redirect elsewhere. A real home page at `/` fits this. An app there might not
+have: Google does not say.
 
 **A problem today.** Our README records the home page given to Google as
 `vaibhavshiroorkar.github.io/readmax/`. That address now redirects to
 readmax.shiroorkar.com (V: it answers 301), which the rules do not allow.
-Sign-in is not known to be affected. I cannot see what Google Cloud holds now, so
-the first step is that you look (A). Step 4 needs the new domain there anyway.
-
-| Option                                                       | A visitor gets                     | Google                                                                            | Risk                                                           |
-| ------------------------------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **A. The app at `/`, the information at `/about/`**          | Readmax at once                    | You change the home page to `/about/` once. Usually minutes, at worst 2 to 3 days | Low: the old details stay in force until the new ones pass (V) |
-| B. The app at `/`, with the information inside it            | Readmax at once                    | Home page is `/`                                                                  | A reviewer may see an app, not a description. Google is silent |
-| C. The information at `/`, and people with books are sent on | The app only from the second visit | Home page is `/`                                                                  | The home page then redirects, which the rules refuse           |
-| D. As today, with a bigger "Open Readmax" button             | One more click, each time          | Home page is `/`                                                                  | None, but it is not what you asked for                         |
-
-**Chosen: A.** Runner-up: B, which needs no change of home page to `/about/`.
-
-- **Books kept today survive the move.** Browser storage belongs to the site,
-  not to the page's path, so `/app/` and `/` share it (A: a web standard; step 2
-  tests it).
-- **Old links keep working.** `/app/` stays for good as a small page that sends
-  people to `/`. `/privacy.html` does not move. `/auth/` and `/list/` stay free
-  for sign-in and tier lists.
-- **A newcomer is not lost.** An empty library says in two lines what Readmax is,
-  with links to the Windows and Android apps, `/about/` and the privacy page.
-- **Order:** you see the pictures. `/about/` is published, and `/` stays as it is.
-  You change the addresses in Google, and they are accepted. Only then does `/`
-  open Readmax. Undoing it is one release.
-- **Before step 3.** An installed web app is tied to its address, so
-  moving it later would leave people with an old copy.
+Sign-in is not known to be affected, and I cannot see what Google Cloud holds
+now. The steps to correct it are the user's, and `readmax-site` has them.
 
 ## Steps
 
@@ -332,7 +320,7 @@ trial ends in something you can use.
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | **0. Close the hole**             | Books can no longer run scripts on the live page. Shipped alone                                               | S    | `vite.config.ts`, a test with `scripted.epub`                                                                | Decision 1                                                                    |
 | **1. Trial** (thrown away)        | A yes or no on the Rust store: builds, size, speed with 10,000 books, reopening after a restart               | S    | A scratch crate outside the app                                                                              | Given 2026-12-28: Rust's browser target, and a C compiler only if needed      |
-| **2. Your library in a browser**  | The real library screen: many books, groups, places, tags, covers, search, My files, settings. No account yet | L    | New `src-tauri/core/`, wrappers in `books/`, `library/`, `sync.rs`; `src/web/`, `src/platform/`, `pages.yml` | A look at the result, then the Google steps                                   |
+| **2. Your library in a browser**  | The real library screen: many books, groups, places, tags, covers, search, My files, settings. No account yet | L    | New `src-tauri/core/`, wrappers in `books/`, `library/`, `sync.rs`; `src/web/`, `src/platform/`, `pages.yml` | A look at the result                                                          |
 | **3. Install and offline**        | Own window, offline reading, open files (PC) and share in (phone)                                             | S    | `src/web/`, a manifest, a service worker                                                                     | Nothing                                                                       |
 | **4. Sign in, read your library** | Your Drive library and reading places on any computer. Places go both ways, books only come in                | L    | New `auth-worker/`, `src/account/`, `src/web/drive*.ts`, `src/sync/`, cloud tiles in `src/library/ui/`       | Google and Cloudflare settings below, a test Google account, new privacy text |
 | **5. Full sync**                  | Add, delete, groups and settings from the web too. One more device like the others                            | M    | `src/sync/books/`, `src/settings/`                                                                           | Your OK after using step 4 for a while                                        |

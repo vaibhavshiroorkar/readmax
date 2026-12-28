@@ -709,14 +709,12 @@ The user approved decisions 1 to 8 of [the design](superpowers/specs/2026-12-26-
   - **Cost:** a link cannot be changed or taken back, and its format 1 must be readable for good.
 - **Public profiles wait.** They need a server, accounts, moderation and another privacy promise.
 
-## 2026-12-28: the main web address opens Readmax
+## 2026-12-28: a home page at the main address, Readmax at /app/
 
-https://readmax.shiroorkar.com/ becomes the app, and the information page moves to `/about/`. The user was asked "Should readmax.shiroorkar.com open Readmax itself once your library works there?" and answered "Open Readmax". Options and Google's rules: "The front page" in [the web design](superpowers/specs/2026-12-24-web-full-design.md).
+https://readmax.shiroorkar.com/ is a proper home page with an Open Readmax button. `/app/` is Readmax and keeps its address. `/help/` is a guide. The user was asked "Shall I go with `/` as the home page and `/app/` as Readmax?" and answered "okay let's do it for all right". Google's rules: "The front page" in [the web design](superpowers/specs/2026-12-24-web-full-design.md).
 
-- **When:** only once the library works in the browser and the user has seen pictures of it.
-- **Old links:** `/app/` stays for good and sends people to `/`. `/privacy.html` keeps its address, because the apps and Google point to it. `/auth/` and `/list/` stay free.
-- **Order:** publish `/about/`, then the user changes the home page, privacy page and domain in Google Cloud, then `/` switches. Google never points at a missing page. The exact steps are in [the plan](superpowers/plans/2026-12-28-web-library.md), task 10.
-- **Why `/about/` for Google:** its home page must describe the app and must not redirect. Google does not say whether an app may be that page.
-- **Runner-up:** the app at `/` with the information inside it, and `/` as Google's home page. A reviewer might see an app and no description.
-- **Refused:** sending only returning visitors on to the app (a redirect), and a bigger button on today's page (one more click each time).
-- **Would change it:** Google refusing `/about/`.
+- **Replaced the same day:** "Open Readmax", the app at `/` with the information at `/about/`, to switch once the library worked in the browser. Nothing of it was built.
+- **Why:** nothing moves, so no link breaks and no browser storage is at risk. Google wants a home page that describes the app, and `/` is one.
+- **Cost:** one more click for someone who types the main address. The installed web app opens straight into `/app/`.
+- **Google Cloud:** only the old github.io addresses may need changing, by the user.
+- **The home page promises only what works:** no library, sync or offline use in the browser before those are live.

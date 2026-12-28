@@ -262,7 +262,7 @@ export const COMMANDS: Record<string, Answer>;
 - [ ] **Step 1: Write the failing tests.** `every_command_has_an_answer` reads the names from `lib.rs` and from every `invoke("...")` in `src`, and lists those missing from `COMMANDS`. `no_web_screen_calls_a_hidden_command` opens the library, a book, each settings page, More info and My files as the web version. `on_an_android_phone_a_browser_is_web` sets Chrome's Android name.
 - [ ] **Step 2: Implement `abilities.ts`.** `platform` comes from `__WEB__` first, then the browser's name. `isAndroid` becomes `platform === "android"`, so a phone's browser no longer calls Android code. Review each of the 34 files: a layout question about small or touch screens asks for that, not for Android.
 - [ ] **Step 3: Hide on the web until its step:** Account and every sync line (step 4), Folders and Window and Share my library, Catalogs and Internet, word meanings, Add a font, Locate in a folder. `locate_book` stays: it asks for the file again.
-- [ ] **Step 4: Words that differ.** An empty library says what Readmax is, with "Add books" and links to the apps and the privacy page. About says "Your books are only in this browser. Clearing its data removes them." Deleting a book says that the file goes too, because the browser's copy is the only one Readmax has.
+- [ ] **Step 4: Words that differ.** An empty library says what Readmax is, with "Add books" and links to the apps, `/help/` and the privacy page. Link to `/help/` only once `readmax-site` has published it. About says "Your books are only in this browser. Clearing its data removes them." Deleting a book says that the file goes too, because the browser's copy is the only one Readmax has.
 - [ ] **Step 5: Check** that all existing page tests pass without edits to what they expect. **Commit** "Web: the library screens of the apps".
 
 ### Task 8: My files in a browser
@@ -293,32 +293,14 @@ This task can wait for a later release if the user wants the library sooner. My 
 - [ ] **Step 6: Docs:** DECISIONS, CHANGELOG, SECURITY, PENDING, and the "Working on the page" part of CLAUDE.md. A changed privacy page needs the user's approval of its words.
 - [ ] **Step 7: Tell the main chat.** It gives the version number.
 
-### Task 10: The main address opens Readmax
+### Task 10: The home page may say that the library works
 
-The user decided this on 2026-12-28 ("Open Readmax"). It starts only after task 9: the library works, and they have seen the pictures and said yes. Two publishes of the site, with the user's Google steps between them. `/privacy.html` never moves: the apps and Google point to it.
+The app stays at `/app/`, so nothing switches: `base` in `vite.config.ts` stays `/app/`, and `pages.yml` goes on putting the web version there. The user decided this on 2026-12-28. It replaces the plan of earlier that day, which moved the app to `/` and the information to `/about/`.
 
-- [ ] **Step 1: Publish `/about/` beside the old page.** `site/about/index.html` takes the text of `site/index.html`, with links that work one folder down. `/` stays as it is. Expected: `/`, `/about/` and `/privacy.html` answer 200 without a redirect. `/about/` says what Readmax does and why it asks for Google Drive, and links to `https://readmax.shiroorkar.com/privacy.html`.
-- [ ] **Step 2: Give the user the Google steps below,** checked again against Google's help that day. Do nothing in Google Cloud yourself.
-- [ ] **Step 3: Wait** until the user says Google shows the new branding as published.
-- [ ] **Step 4: Switch `/`.** `base` in `vite.config.ts` becomes `/`. `pages.yml` puts the web version at the top, then `site/` over it without its `index.html`, and fails if two files have the same name. `/app/` becomes a page of its own whose script file calls `location.replace("/" + location.search + location.hash)`, with a plain link for browsers without scripts.
-- [ ] **Step 5: Check before publishing,** on a local server with both layouts: a library made at `/app/` is there at `/`, and `/app/?x=1#y` arrives as `/?x=1#y`. After publishing: `/`, `/about/`, `/privacy.html` and `/app/` answer 200, and an unknown address 404.
-- [ ] **Step 6: Docs.** README, "Google sign-in setup", gets the new addresses and domain. Undo, if needed: publish the release before. `/about/` stays in that case too, because Google points to it.
+The chat `readmax-site` owns `site/`: the home page, `/help/` and the user's Google steps. This plan changes no file there.
 
-#### The user's steps in Google Cloud
-
-Every address below answers before you start, and the old ones go on redirecting to the site. So Google never points at a missing page. The names of buttons are from Google's help and our README, not from your console (assumed): if one differs, stop and send a picture.
-
-1. Open [console.cloud.google.com](https://console.cloud.google.com), pick the project **Readmax**, then **Google Auth Platform**, **Branding**. Write down or photograph what is there now. README lists these old values:
-   - Home page: `https://vaibhavshiroorkar.github.io/readmax/`
-   - Privacy policy: `https://vaibhavshiroorkar.github.io/readmax/privacy.html`
-   - Authorised domain: `vaibhavshiroorkar.github.io`
-2. Prove that the new domain is yours, if Google has not seen it before: in [Search Console](https://search.google.com/search-console), with the same Google account, add the domain `shiroorkar.com`. It gives you a TXT record to add in Cloudflare, under DNS. Add only that record.
-3. Back in **Branding**, under **Authorised domains**, **add** `shiroorkar.com`. Leave the old domain there for now.
-4. Change the privacy policy to `https://readmax.shiroorkar.com/privacy.html`.
-5. Change the home page to `https://readmax.shiroorkar.com/about/`. Not the main address: Google wants a page that describes the app.
-6. Change nothing else, above all not the app name, the logo, the permissions or the clients. **Save**, then verify and publish the branding if Google offers it. This usually takes minutes. If a person at Google looks at it, 2 to 3 working days. The old details stay in force until then.
-7. When Google shows the new branding as published, remove `vaibhavshiroorkar.github.io` from **Authorised domains** and save. If Google refuses because something still uses it, leave it and tell me.
-8. Sign in once in Readmax on Windows and on the phone, to see that it still works. Then tell me, and I switch the main address.
+- [ ] **Step 1:** Once task 9 is live, tell `readmax-site` what the browser version now does, and what it still does not (sync, offline, Safari untested).
+- [ ] **Step 2: Check** that Open Readmax on the home page opens the library, that `/help/` and `/privacy.html` answer 200, and that the links from an empty library work.
 
 ## Spec coverage
 
@@ -332,4 +314,4 @@ Every address below answers before you start, and the old ones go on redirecting
 | Abilities, hidden features, the test for gaps       | 7            |
 | Website with each release                           | 4            |
 | A look at the result                                | 9            |
-| The front page (decided 2026-12-28)                 | 10           |
+| The front page stays, Readmax keeps `/app/`         | 10           |
