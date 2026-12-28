@@ -506,7 +506,7 @@ Released in 0.5.13.
 
 The user, with two phone screenshots: "Can we fix this? at different size this happens".
 
-- [x] Lines that a converted PDF stored as paragraphs flow together again, at any text size (`src/reader/engine/brokenLines.ts`). Why it is done this way: [DECISIONS.md](DECISIONS.md), 2026-12-27. Released in 0.5.16.
+- [x] Lines that a converted PDF stored as paragraphs flow together again, at any text size (`src/reader/engine/brokenLines.ts`). Why it is done this way: [DECISIONS.md](DECISIONS.md), 2026-12-27. Released in 0.5.16, and installed on this PC on 2026-12-28: the library was the same before and after.
   - Checked in the browser with the user's book at 70, 100 and 300% text, 412 and 1280 px wide, pages and scrolled, and in the Android app at 100, 140 and 300%. The other 12 EPUBs in the folder have no chapter it touches. Search, search marks, bookmark text and time left are the same as before. A selection keeps the space between joined lines.
 - [ ] Leftovers, not asked for: one paragraph with a `<br>` after every line, and lines stored as `<div>`, still wrap badly. A quoted or centred passage in such a book also keeps its lines.
 

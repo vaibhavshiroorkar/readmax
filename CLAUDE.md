@@ -126,6 +126,12 @@
   found". Run `cargo clean -p <crate>` for each crate named, then build
   again.
 
+- In a Release run the same shortage can show as thousands of "cannot find
+  `Option`" errors in a crate such as `rustls`. Look for the first error:
+  `os error 1455` or `LNK1102: out of memory` (seen on 0.5.16, 2026-12-28).
+  Free the memory (a restart did), start the runner again, and run
+  `gh run rerun <id> --failed`: the finished Android build is kept.
+
 ## Before pushing Rust
 
 - The pre-push CI also runs clippy for Android (arm64), where
