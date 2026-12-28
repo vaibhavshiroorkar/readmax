@@ -16,7 +16,7 @@ A short index for the next session. Each item has its details under the heading 
 4. Choose which folders sync, and custom covers in sync: "Requested 2026-12-15: books on both devices".
 5. Catalogs that need a login: "Requested 2026-12-12".
 6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
-7. The full Readmax in a browser, trial written, waiting for the build slot. One decision is open, the front page: "Requested 2026-12-24: the full Readmax in a browser".
+7. The full Readmax in a browser, trial written, waiting for the build slot: "Requested 2026-12-24: the full Readmax in a browser".
 8. Suggested, not approved: block web pictures in books: "Release follow-ups".
 9. Tier lists and sharing them, approved, after the full web library: "Requested 2026-12-26: favourites, tier lists, public profiles". Favourites is released.
 
@@ -536,15 +536,16 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 
 "also setup readmax to be identical to software and app for browser". [Design](superpowers/specs/2026-12-24-web-full-design.md), with choices in DECISIONS, 2026-12-24. The user approved it with all six recommendations on 2026-12-24 ("Approve all"). The safety fix is live. The design is up to date with 0.5.16 and favourites, and step 2 has [a plan](superpowers/plans/2026-12-28-web-library.md). **Next: run the trial (step 1), after 0.5.17 and when the main chat gives the build slot.**
 
-- [ ] **From the user: what should https://readmax.shiroorkar.com/ open?** They expect Readmax itself (2026-12-28). Options and a recommendation: "The front page" in the design. Needed before step 3.
-- [ ] **From the user: look at the home page address in Google Cloud, Branding.** README records `vaibhavshiroorkar.github.io/readmax/`, which now redirects to readmax.shiroorkar.com (checked 2026-12-28), and Google's rules refuse a home page that redirects. Nothing is known to be broken. Change it together with the front page, so it is done once.
+- [x] What the main address opens: Readmax itself, with the information at `/about/`. Decided by the user on 2026-12-28 ("Open Readmax").
+- [ ] Switch the main address, after step 2 works and the user has seen pictures: the plan, task 10. `/app/` links keep working and `/privacy.html` does not move.
+  - From the user, then: change the home page, privacy page and domain in Google Cloud. The steps are in task 10. README records `vaibhavshiroorkar.github.io` addresses, which now redirect to readmax.shiroorkar.com (checked 2026-12-28), and Google's rules refuse a home page that redirects. Nothing is known to be broken.
 
 - [x] Step 0: a book's scripts no longer run in the web version. Live since 2026-12-25 (4a9381d).
   - Verified on the live page in Chromium, 2026-12-25: a scripted EPUB and MOBI ran nothing, their links clicked too. An EPUB, a PDF and a comic opened. Tests: `webCsp.test.ts`, and the web build fails without the policy.
   - Not tested: a scripted AZW3, Firefox, Safari, a phone.
   - Seen once: "Cannot destructure property 'style'" from foliate's paginator on a first open. It did not come back in 14 more opens, with or without the policy. Cause unknown.
 - [ ] Step 1: trial of the Rust library code in a browser, in a scratch crate that is thrown away. It answers: does it build here and in GitHub's runner, how large is it, how fast with 10,000 books, does the library survive a restart. The limits for a "no" are in DECISIONS.
-  - Written on the branch `claude/web-trial-scratch`, which must never reach main. Not compiled: no size, speed or build result yet. How to run it: `trial/web-store/README.md` there.
+  - Written on the branch `claude/web-trial-scratch`, which must never reach main. Not compiled: no size, speed or build result yet. How to run it: `trial/web-store/README.md` there. Rerun the changed Firefox check first.
   - Approved: Rust's browser target, and a C compiler if needed. The Android NDK's clang can build for it, so none should be. It compiles Rust, so no other build should run beside it (jobs side by side crashed on 2026-12-24 with 3.4 GB of memory free).
 - [ ] Step 2: the library in the browser, without an account. The Rust store moves to `src-tauri/core/`. The releases it waited for (0.5.9, 0.5.10) are out. No other session should change `store/`, `books/` or `library/` meanwhile.
   - From the user: a look at the result.

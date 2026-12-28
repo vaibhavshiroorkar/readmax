@@ -708,3 +708,15 @@ The user approved decisions 1 to 8 of [the design](superpowers/specs/2026-12-26-
   - **Refused:** short links to lists kept on a server. That would hold users' data.
   - **Cost:** a link cannot be changed or taken back, and its format 1 must be readable for good.
 - **Public profiles wait.** They need a server, accounts, moderation and another privacy promise.
+
+## 2026-12-28: the main web address opens Readmax
+
+https://readmax.shiroorkar.com/ becomes the app, and the information page moves to `/about/`. The user was asked "Should readmax.shiroorkar.com open Readmax itself once your library works there?" and answered "Open Readmax". Options and Google's rules: "The front page" in [the web design](superpowers/specs/2026-12-24-web-full-design.md).
+
+- **When:** only once the library works in the browser and the user has seen pictures of it.
+- **Old links:** `/app/` stays for good and sends people to `/`. `/privacy.html` keeps its address, because the apps and Google point to it. `/auth/` and `/list/` stay free.
+- **Order:** publish `/about/`, then the user changes the home page, privacy page and domain in Google Cloud, then `/` switches. Google never points at a missing page. The exact steps are in [the plan](superpowers/plans/2026-12-28-web-library.md), task 10.
+- **Why `/about/` for Google:** its home page must describe the app and must not redirect. Google does not say whether an app may be that page.
+- **Runner-up:** the app at `/` with the information inside it, and `/` as Google's home page. A reviewer might see an app and no description.
+- **Refused:** sending only returning visitors on to the app (a redirect), and a bigger button on today's page (one more click each time).
+- **Would change it:** Google refusing `/about/`.

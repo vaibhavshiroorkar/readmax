@@ -3,8 +3,9 @@
 Status: approved by the user 2026-12-24, all six recommendations ("Approve
 all"). Step 0 is live. The trial (step 1) is written but not compiled, on the
 branch `claude/web-trial-scratch`. Step 2 has
-[a plan](../plans/2026-12-28-web-library.md). One decision is open: what the
-main address opens ([The front page](#the-front-page)). Progress is in
+[a plan](../plans/2026-12-28-web-library.md). On 2026-12-28 the
+user decided that the main address opens Readmax
+([The front page](#the-front-page)). Progress is in
 [PENDING.md](../../PENDING.md).
 
 Written against 0.5.7 and updated on 2026-12-28 for 0.5.16, and for favourites
@@ -14,8 +15,8 @@ from 2026-12-24 unless a line says otherwise.
 The user: "also setup readmax to be identical to software and app for
 browser". This is option B of
 [the first web note](2026-12-13-readmax-web-design.md). It replaces today's
-reader at https://readmax.shiroorkar.com/app/. Whether it also takes the main
-address is the open decision.
+reader at https://readmax.shiroorkar.com/app/. It also takes the main
+address, https://readmax.shiroorkar.com/, once the library works there.
 
 **In short:** it can be done, free, from the same code. The same library,
 reader, groups, places, settings and Drive sync run in a browser tab or as an
@@ -276,10 +277,14 @@ new bare `isAndroid` check where "not Windows" is meant.
 
 ## The front page
 
-**Open: the user decides.** The user wrote on 2026-12-28 that
-https://readmax.shiroorkar.com/ "is still not readamx". They expect the main
-address to be Readmax itself. Today it is an information page, and the reader is
-at `/app/`.
+**Decided by the user on 2026-12-28: option A.** Asked "Should
+readmax.shiroorkar.com open Readmax itself once your library works there?", they
+answered "Open Readmax". It switches only when the library works in the browser
+and they have seen pictures of it. The Google steps are theirs to do, and are
+written out in [the plan](../plans/2026-12-28-web-library.md), task 10.
+
+Before that they had written that the main address "is still not readamx". Today
+it is an information page, and the reader is at `/app/`.
 
 **What Google asks of the home page** on the sign-in screen (V: Google's
 [rules](https://support.google.com/cloud/answer/13807376) and
@@ -302,7 +307,7 @@ the first step is that you look (A). Step 4 needs the new domain there anyway.
 | C. The information at `/`, and people with books are sent on | The app only from the second visit | Home page is `/`                                                                  | The home page then redirects, which the rules refuse           |
 | D. As today, with a bigger "Open Readmax" button             | One more click, each time          | Home page is `/`                                                                  | None, but it is not what you asked for                         |
 
-**Recommendation: A.** Runner-up: B, if you do not want to touch Google Cloud.
+**Chosen: A.** Runner-up: B, which needs no change of home page to `/about/`.
 
 - **Books kept today survive the move.** Browser storage belongs to the site,
   not to the page's path, so `/app/` and `/` share it (A: a web standard; step 2
@@ -312,9 +317,10 @@ the first step is that you look (A). Step 4 needs the new domain there anyway.
   for sign-in and tier lists.
 - **A newcomer is not lost.** An empty library says in two lines what Readmax is,
   with links to the Windows and Android apps, `/about/` and the privacy page.
-- **Order:** publish `/about/` first. You change the address in Google, and it is
-  accepted. Only then does `/` open Readmax. Undoing it is one release.
-- **Decide before step 3.** An installed web app is tied to its address, so
+- **Order:** you see the pictures. `/about/` is published, and `/` stays as it is.
+  You change the addresses in Google, and they are accepted. Only then does `/`
+  open Readmax. Undoing it is one release.
+- **Before step 3.** An installed web app is tied to its address, so
   moving it later would leave people with an old copy.
 
 ## Steps
@@ -326,7 +332,7 @@ trial ends in something you can use.
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | **0. Close the hole**             | Books can no longer run scripts on the live page. Shipped alone                                               | S    | `vite.config.ts`, a test with `scripted.epub`                                                                | Decision 1                                                                    |
 | **1. Trial** (thrown away)        | A yes or no on the Rust store: builds, size, speed with 10,000 books, reopening after a restart               | S    | A scratch crate outside the app                                                                              | Given 2026-12-28: Rust's browser target, and a C compiler only if needed      |
-| **2. Your library in a browser**  | The real library screen: many books, groups, places, tags, covers, search, My files, settings. No account yet | L    | New `src-tauri/core/`, wrappers in `books/`, `library/`, `sync.rs`; `src/web/`, `src/platform/`, `pages.yml` | The front page decision. A look at the result                                 |
+| **2. Your library in a browser**  | The real library screen: many books, groups, places, tags, covers, search, My files, settings. No account yet | L    | New `src-tauri/core/`, wrappers in `books/`, `library/`, `sync.rs`; `src/web/`, `src/platform/`, `pages.yml` | A look at the result, then the Google steps                                   |
 | **3. Install and offline**        | Own window, offline reading, open files (PC) and share in (phone)                                             | S    | `src/web/`, a manifest, a service worker                                                                     | Nothing                                                                       |
 | **4. Sign in, read your library** | Your Drive library and reading places on any computer. Places go both ways, books only come in                | L    | New `auth-worker/`, `src/account/`, `src/web/drive*.ts`, `src/sync/`, cloud tiles in `src/library/ui/`       | Google and Cloudflare settings below, a test Google account, new privacy text |
 | **5. Full sync**                  | Add, delete, groups and settings from the web too. One more device like the others                            | M    | `src/sync/books/`, `src/settings/`                                                                           | Your OK after using step 4 for a while                                        |
