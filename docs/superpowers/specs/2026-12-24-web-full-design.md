@@ -1,17 +1,21 @@
 # The full Readmax in a browser
 
 Status: approved by the user 2026-12-24, all six recommendations ("Approve
-all"). Step 0 is live. Nothing else is built. On 2026-12-26 the work was
-paused; the next step is the trial (step 1). Progress is in
+all"). Step 0 is live. The trial (step 1) is written but not compiled, on the
+branch `claude/web-trial-scratch`. Step 2 has
+[a plan](../plans/2026-12-28-web-library.md). One decision is open: what the
+main address opens ([The front page](#the-front-page)). Progress is in
 [PENDING.md](../../PENDING.md).
 
-Written against 0.5.7 and updated on 2026-12-26 for 0.5.12. Measurements and
-claims marked V date from 2026-12-24 unless a line says otherwise.
+Written against 0.5.7 and updated on 2026-12-28 for 0.5.16, and for favourites
+(planned for 0.5.17, read on its branch). Measurements and claims marked V date
+from 2026-12-24 unless a line says otherwise.
 
 The user: "also setup readmax to be identical to software and app for
 browser". This is option B of
 [the first web note](2026-12-13-readmax-web-design.md). It replaces today's
-reader at https://readmax.shiroorkar.com/app/, at the same address.
+reader at https://readmax.shiroorkar.com/app/. Whether it also takes the main
+address is the open decision.
 
 **In short:** it can be done, free, from the same code. The same library,
 reader, groups, places, settings and Drive sync run in a browser tab or as an
@@ -80,7 +84,7 @@ four browsers on free static hosting; speed with 10,000 books; effort.
 | Simplest: grow today's `backend.ts` (localStorage plus IndexedDB)             | No. Every library feature written twice                                                      | Yes (V: it runs today)           | localStorage holds a few MB, so a large library does not fit                                      |
 | IndexedDB, rewritten in TypeScript                                            | No. About 3,300 lines of store code, tests included, twice, and again for each schema change | Yes (V)                          | Low risk now, a second set of bugs for ever                                                       |
 | Official SQLite WebAssembly, our SQL called from TypeScript                   | Half. The schema is shared, the logic is not                                                 | Yes, with its `sahpool` mode (V) | Medium                                                                                            |
-| **The Rust store as WebAssembly**, same database, files in the browser's disk | **Yes.** Every schema change (15 today) arrives with a rebuild                               | Yes, same mode (V: docs)         | Medium to large: the core must be split from Tauri first. Not built yet (A), so the trial decides |
+| **The Rust store as WebAssembly**, same database, files in the browser's disk | **Yes.** Every schema change (15 today, 16 with favourites) arrives with a rebuild           | Yes, same mode (V: docs)         | Medium to large: the core must be split from Tauri first. Not built yet (A), so the trial decides |
 
 **Pick: the Rust store as WebAssembly.** Runner-up: official SQLite
 WebAssembly.
@@ -95,6 +99,22 @@ WebAssembly.
 - **What would change it:** the trial cannot build on this PC and in GitHub's
   runner, adds over 4 MB to the download, or lists 10,000 books at under half
   the speed of Windows. Then the runner-up.
+
+**Found while writing the trial (2026-12-28).** From reading code, not from a
+build:
+
+- No LLVM install should be needed. The Android NDK on this PC has clang 21,
+  and it lists `wasm32` as a target (V). `wasm-bindgen` can be a normal
+  dependency instead of an installed tool (A: the trial builds it).
+- This storage mode has no WAL. The store asks for WAL and should get SQLite's
+  older journal instead (A: the trial).
+- `backup_before_upgrade` asks `Path::exists`, which always says no in a
+  browser. With an old backup there, the store would not open (A: the trial).
+  Step 2 gives the store another way to ask.
+- The metadata readers take a path. A browser has none, so step 2 lets them
+  read from any source of bytes.
+- WebAssembly runs in our worker under the live page's security rules, in
+  Chrome (V: dry run with a stand-in core).
 
 **One tab at a time.** This storage mode allows one open tab (V). A second tab
 says "Readmax is open in another tab" with "Use it here". That also stops two
@@ -156,7 +176,7 @@ address (V: preflight requests). Whether a cut-off upload resumes is assumed.
   adds a field, `web: true`. New versions show "Chrome on Windows"; old ones
   show "your PC".
 - **Android checks.** The page decides "Android" from the browser's name, in
-  31 files (V). In Chrome on a phone it would call Android code that is not
+  34 files (V: 0.5.16, tests left out). In Chrome on a phone it would call Android code that is not
   there. One place must answer three ways: Windows, Android, web.
 
 ## Keeping your books safe
@@ -225,9 +245,22 @@ So the web follows these rules, each with a test:
 
 **Other work.** The library redesign is on hold, so the web takes the library
 as it is. Read marks (0.5.9), bookmarks (0.5.10) and search in a book (0.5.11)
-are released, so step 2 no longer waits for them. For the planned search sheet
-the web keeps a new tab. Step 2 moves files in `src-tauri/src/store`, `books`
-and `library`, so no other session should change those at the same time.
+are released, so step 2 no longer waits for them. Step 2 moves files in
+`src-tauri/src/store`, `books` and `library`, so no other session should change
+those at the same time.
+
+What 0.5.13 to 0.5.17 mean for the web:
+
+| Release | Change                                                           | In the web version                                                                                |
+| ------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 0.5.13  | Google results in a sheet inside the reader (Windows)            | A new tab, as today. `hasGoogleSheet` already says no                                             |
+| 0.5.14  | More reading options in the book, columns, dark PDF pages        | Same: page code                                                                                   |
+| 0.5.15  | New look for Settings; "Sync now" only with sync off             | Same: page code. Sync itself waits for step 4                                                     |
+| 0.5.16  | Books that store every line as a paragraph                       | Same: page code                                                                                   |
+| 0.5.17  | Favourites: schema 16, `set_favourite`, a heart, a side menu row | Same: a column in the store and one more command. **Step 2 starts only when 0.5.17 is on `main`** |
+
+Tier lists wait until after step 2. Their shared links will use
+`readmax.shiroorkar.com/list/`, so the web app must leave that address alone.
 
 **Until the web is built, new features should keep to three rules:** store code
 without Tauri types; Drive files at `version: 1` with only added fields; and no
@@ -241,6 +274,49 @@ new bare `isAndroid` check where "not Windows" is meant.
 - A new version downloads in the background and starts at the next opening, or
   at once from a "Reload" message. Never in the middle of a book.
 
+## The front page
+
+**Open: the user decides.** The user wrote on 2026-12-28 that
+https://readmax.shiroorkar.com/ "is still not readamx". They expect the main
+address to be Readmax itself. Today it is an information page, and the reader is
+at `/app/`.
+
+**What Google asks of the home page** on the sign-in screen (V: Google's
+[rules](https://support.google.com/cloud/answer/13807376) and
+[branding help](https://support.google.com/cloud/answer/13464321), read
+2026-12-28): it describes the app and says why it asks for user data. Anyone can
+see it without signing in. It links to the privacy page, at the address given on
+the sign-in screen. It is on a domain the owner has verified. It does not
+redirect elsewhere. Google does not say whether the app itself may be that page.
+
+**A problem today.** Our README records the home page given to Google as
+`vaibhavshiroorkar.github.io/readmax/`. That address now redirects to
+readmax.shiroorkar.com (V: it answers 301), which the rules do not allow.
+Sign-in is not known to be affected. I cannot see what Google Cloud holds now, so
+the first step is that you look (A). Step 4 needs the new domain there anyway.
+
+| Option                                                       | A visitor gets                     | Google                                                                            | Risk                                                           |
+| ------------------------------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **A. The app at `/`, the information at `/about/`**          | Readmax at once                    | You change the home page to `/about/` once. Usually minutes, at worst 2 to 3 days | Low: the old details stay in force until the new ones pass (V) |
+| B. The app at `/`, with the information inside it            | Readmax at once                    | Home page is `/`                                                                  | A reviewer may see an app, not a description. Google is silent |
+| C. The information at `/`, and people with books are sent on | The app only from the second visit | Home page is `/`                                                                  | The home page then redirects, which the rules refuse           |
+| D. As today, with a bigger "Open Readmax" button             | One more click, each time          | Home page is `/`                                                                  | None, but it is not what you asked for                         |
+
+**Recommendation: A.** Runner-up: B, if you do not want to touch Google Cloud.
+
+- **Books kept today survive the move.** Browser storage belongs to the site,
+  not to the page's path, so `/app/` and `/` share it (A: a web standard; step 2
+  tests it).
+- **Old links keep working.** `/app/` stays for good as a small page that sends
+  people to `/`. `/privacy.html` does not move. `/auth/` and `/list/` stay free
+  for sign-in and tier lists.
+- **A newcomer is not lost.** An empty library says in two lines what Readmax is,
+  with links to the Windows and Android apps, `/about/` and the privacy page.
+- **Order:** publish `/about/` first. You change the address in Google, and it is
+  accepted. Only then does `/` open Readmax. Undoing it is one release.
+- **Decide before step 3.** An installed web app is tied to its address, so
+  moving it later would leave people with an old copy.
+
 ## Steps
 
 Sizes are by files touched: S under 10, M 10 to 30, L more. Each step but the
@@ -249,8 +325,8 @@ trial ends in something you can use.
 | Step                              | You get                                                                                                       | Size | Main files                                                                                                   | From you                                                                      |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | **0. Close the hole**             | Books can no longer run scripts on the live page. Shipped alone                                               | S    | `vite.config.ts`, a test with `scripted.epub`                                                                | Decision 1                                                                    |
-| **1. Trial** (thrown away)        | A yes or no on the Rust store: builds, size, speed with 10,000 books, reopening after a restart               | S    | A scratch crate outside the app                                                                              | OK to add Rust's browser target on this PC, and a C compiler for it if needed |
-| **2. Your library in a browser**  | The real library screen: many books, groups, places, tags, covers, search, My files, settings. No account yet | L    | New `src-tauri/core/`, wrappers in `books/`, `library/`, `sync.rs`; `src/web/`, `src/platform/`, `pages.yml` | Decision 2. A look at the result                                              |
+| **1. Trial** (thrown away)        | A yes or no on the Rust store: builds, size, speed with 10,000 books, reopening after a restart               | S    | A scratch crate outside the app                                                                              | Given 2026-12-28: Rust's browser target, and a C compiler only if needed      |
+| **2. Your library in a browser**  | The real library screen: many books, groups, places, tags, covers, search, My files, settings. No account yet | L    | New `src-tauri/core/`, wrappers in `books/`, `library/`, `sync.rs`; `src/web/`, `src/platform/`, `pages.yml` | The front page decision. A look at the result                                 |
 | **3. Install and offline**        | Own window, offline reading, open files (PC) and share in (phone)                                             | S    | `src/web/`, a manifest, a service worker                                                                     | Nothing                                                                       |
 | **4. Sign in, read your library** | Your Drive library and reading places on any computer. Places go both ways, books only come in                | L    | New `auth-worker/`, `src/account/`, `src/web/drive*.ts`, `src/sync/`, cloud tiles in `src/library/ui/`       | Google and Cloudflare settings below, a test Google account, new privacy text |
 | **5. Full sync**                  | Add, delete, groups and settings from the web too. One more device like the others                            | M    | `src/sync/books/`, `src/settings/`                                                                           | Your OK after using step 4 for a while                                        |
@@ -299,42 +375,44 @@ when the apps have them.
 
 The page uses 98 of the 101 Rust commands, plus 9 Android ones (V: script over
 `lib.rs` and `src`, 0.5.7). **Same** means the same result through the core or
-the page. 0.5.12 has 106 Rust commands. The five new ones are in the table under
-Marks (sorted by reading their names, not tried).
+the page. 0.5.16 has 112 Rust commands, and favourites add `set_favourite` (V:
+the list in `lib.rs`, 2026-12-28). All 113 are in the table; the newer ones were
+sorted by reading them, not tried.
 
-| Area             | Commands                                                                                                                                                                                     | In a browser                                                                  |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Reading          | `read_book`, `recent_books`, `get_position`, `save_position`, `set_book_meta`, `note_open`                                                                                                   | Same                                                                          |
-| Marks            | `set_read_mark`, `book_marks`, `save_marks`, `sync_marks_state`, `sync_forget_deleted_marks`                                                                                                 | Same                                                                          |
-| Library          | `library_books`, `library_files`, `book_files`, `delete_book`, `set_book_title`, `set_series`, `set_tags`                                                                                    | Same                                                                          |
-| Groups           | `list_shelves`, `create_shelf`, `rename_group`, `order_groups`, `delete_group`, `change_shelves`                                                                                             | Same                                                                          |
-| Covers           | `covers_dir`, `covers_to_render`, `save_cover`, `reset_custom_cover`, `mark_no_cover`                                                                                                        | Same; images come from browser storage instead of a file address              |
-| Problems         | `library_problems`, `retry_failed_file`, `dismiss_failure`, `locate_book`, `keep_one_copy`                                                                                                   | Same; `locate_book` asks for the file again                                   |
-| Rules            | `get_rules`, `set_rules`, `default_rules`                                                                                                                                                    | Same; they apply when adding a folder                                         |
-| Adding books     | `pick_books`                                                                                                                                                                                 | Same, with the browser's file picker                                          |
-| Folders          | `library_folders`, `pick_library_folder`, `add_picked_folder`, `cancel_picked_folder`, `preview_folder`, `rescan_folder`, `remove_folder`                                                    | Different: copies in; remembered in Chrome and Edge only                      |
-| Main folder      | `main_folder`, `set_main_folder`, `adopt_main_folder`, `ensure_main_folder`                                                                                                                  | Different: always "This browser"; no choice shown                             |
-| My files         | `files_locations`, `files_list`, `files_new_folder`, `files_rename`, `files_move`, `files_delete`, `files_add`, `files_drop_target`                                                          | Different: works on the browser's storage; a delete has no Recycle Bin        |
-| Opened from away | `open_incoming`, `keep_incoming`                                                                                                                                                             | Different: installed app on Chrome and Edge for PC; share on Android          |
-| Book sync        | `book_sync_library`, `book_sync_upload`, `book_sync_download`, `book_sync_delete`, `book_sync_device`                                                                                        | Same; bytes move through the page's worker. No Wi-Fi check outside Chrome (A) |
-| Background sync  | `book_sync_queue`                                                                                                                                                                            | Not possible: uploads run while open                                          |
-| Other sync       | `sync_own_positions`, `sync_apply_positions`, `sync_library_state`, `sync_apply_library`, `device_info`                                                                                      | Same; the device name is the browser's                                        |
-| Account          | `account_sign_in`, `account_cancel_sign_in`, `account_access_token`, `account_sign_out`, `account_switch_begin`, `account_switch_commit`, `account_switch_cancel`, `open_google_permissions` | Same, through the Worker                                                      |
-| Fonts            | `pick_font`, `list_fonts`, `read_font`, `remove_font`                                                                                                                                        | Same                                                                          |
-| Words            | `define_word`                                                                                                                                                                                | Same after a 5 MB download on first use                                       |
-| Search           | `search_web`                                                                                                                                                                                 | Different: a new tab, as today                                                |
-| Catalogs         | `catalog_fetch`                                                                                                                                                                              | Different: only sites that allow it; Gutenberg and Internet Archive do (V)    |
-|                  | `catalog_download`                                                                                                                                                                           | Different: mostly two steps                                                   |
-|                  | `catalog_allow_writes`                                                                                                                                                                       | Not needed                                                                    |
-| Internet tab     | `internet_in_browser`                                                                                                                                                                        | Same: a new tab                                                               |
-|                  | `internet_open`, `internet_bounds`, `internet_visible`, `internet_back`, `internet_reload`, `internet_close`, `internet_download`                                                            | Not possible, hidden                                                          |
-| Share            | `share_status`, `share_pair`, `share_set`, `share_new_code`, `share_forget_devices`                                                                                                          | Not possible, hidden                                                          |
-| App settings     | `get_app_settings`, `set_app_settings`                                                                                                                                                       | Not needed: close to tray is hidden                                           |
-| Test only        | `debug_pick_folder`                                                                                                                                                                          | Not needed                                                                    |
-| Android only     | `google_authorize`, `google_choose_account`, `google_clear_token`                                                                                                                            | Replaced by the Worker                                                        |
-|                  | `pick_folder`, `list_tree`                                                                                                                                                                   | Replaced by the browser's folder picker                                       |
-|                  | `set_bars`, `set_reader_mode`                                                                                                                                                                | Different: full screen and keep awake work; volume keys do not                |
-|                  | `check_apk_update`, `install_apk`                                                                                                                                                            | Not needed                                                                    |
+| Area             | Commands                                                                                                                                                                                                          | In a browser                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Reading          | `read_book`, `recent_books`, `get_position`, `save_position`, `set_book_meta`, `note_open`                                                                                                                        | Same                                                                          |
+| Marks            | `set_read_mark`, `set_favourite`, `book_marks`, `save_marks`, `sync_marks_state`, `sync_forget_deleted_marks`                                                                                                     | Same                                                                          |
+| Library          | `library_books`, `library_files`, `book_files`, `delete_book`, `set_book_title`, `set_series`, `set_tags`                                                                                                         | Same                                                                          |
+| Groups           | `list_shelves`, `create_shelf`, `rename_group`, `order_groups`, `delete_group`, `change_shelves`, `set_on_shelf`                                                                                                  | Same                                                                          |
+| Covers           | `covers_dir`, `covers_to_render`, `save_cover`, `reset_custom_cover`, `mark_no_cover`                                                                                                                             | Same; images come from browser storage instead of a file address              |
+| Problems         | `library_problems`, `retry_failed_file`, `dismiss_failure`, `locate_book`, `keep_one_copy`                                                                                                                        | Same; `locate_book` asks for the file again                                   |
+| Rules            | `get_rules`, `set_rules`, `default_rules`                                                                                                                                                                         | Same; they apply when adding a folder                                         |
+| Adding books     | `pick_books`                                                                                                                                                                                                      | Same, with the browser's file picker                                          |
+| Folders          | `library_folders`, `pick_library_folder`, `add_picked_folder`, `cancel_picked_folder`, `preview_folder`, `rescan_folder`, `remove_folder`                                                                         | Different: copies in; remembered in Chrome and Edge only                      |
+| Main folder      | `main_folder`, `set_main_folder`, `adopt_main_folder`, `ensure_main_folder`                                                                                                                                       | Different: always "This browser"; no choice shown                             |
+| My files         | `files_locations`, `files_list`, `files_new_folder`, `files_rename`, `files_move`, `files_delete`, `files_add`, `files_drop_target`                                                                               | Different: works on the browser's storage; a delete has no Recycle Bin        |
+| Opened from away | `open_incoming`, `keep_incoming`                                                                                                                                                                                  | Different: installed app on Chrome and Edge for PC; share on Android          |
+| Book sync        | `book_sync_library`, `book_sync_upload`, `book_sync_download`, `book_sync_delete`, `book_sync_device`                                                                                                             | Same; bytes move through the page's worker. No Wi-Fi check outside Chrome (A) |
+| Background sync  | `book_sync_queue`                                                                                                                                                                                                 | Not possible: uploads run while open                                          |
+| Other sync       | `sync_own_positions`, `sync_apply_positions`, `sync_library_state`, `sync_apply_library`, `device_info`                                                                                                           | Same; the device name is the browser's                                        |
+| Account          | `account_sign_in`, `account_cancel_sign_in`, `account_access_token`, `account_sign_out`, `account_switch_begin`, `account_switch_commit`, `account_switch_cancel`, `account_signed_in`, `open_google_permissions` | Same, through the Worker                                                      |
+| Fonts            | `pick_font`, `list_fonts`, `read_font`, `remove_font`                                                                                                                                                             | Same                                                                          |
+| Words            | `define_word`                                                                                                                                                                                                     | Same after a 5 MB download on first use                                       |
+| Search           | `search_web`                                                                                                                                                                                                      | Different: a new tab, as today                                                |
+| Catalogs         | `catalog_fetch`                                                                                                                                                                                                   | Different: only sites that allow it; Gutenberg and Internet Archive do (V)    |
+|                  | `catalog_download`                                                                                                                                                                                                | Different: mostly two steps                                                   |
+|                  | `catalog_allow_writes`                                                                                                                                                                                            | Not needed                                                                    |
+| Internet tab     | `internet_in_browser`                                                                                                                                                                                             | Same: a new tab                                                               |
+|                  | `internet_open`, `internet_bounds`, `internet_visible`, `internet_back`, `internet_reload`, `internet_close`, `internet_download`                                                                                 | Not possible, hidden                                                          |
+| Google sheet     | `google_open`, `google_bounds`, `google_visible`, `google_back`, `google_in_browser`, `google_close`                                                                                                              | Not possible, hidden: `search_web` opens a new tab                            |
+| Share            | `share_status`, `share_pair`, `share_set`, `share_new_code`, `share_forget_devices`                                                                                                                               | Not possible, hidden                                                          |
+| App settings     | `get_app_settings`, `set_app_settings`                                                                                                                                                                            | Not needed: close to tray is hidden                                           |
+| Test only        | `debug_pick_folder`, `debug_open_path`                                                                                                                                                                            | Not needed                                                                    |
+| Android only     | `google_authorize`, `google_choose_account`, `google_clear_token`                                                                                                                                                 | Replaced by the Worker                                                        |
+|                  | `pick_folder`, `list_tree`                                                                                                                                                                                        | Replaced by the browser's folder picker                                       |
+|                  | `set_bars`, `set_reader_mode`                                                                                                                                                                                     | Different: full screen and keep awake work; volume keys do not                |
+|                  | `check_apk_update`, `install_apk`                                                                                                                                                                                 | Not needed                                                                    |
 
 ### Browser support (V, MDN's data)
 
@@ -360,6 +438,9 @@ Marks (sorted by reading their names, not tried).
 - **Drive and catalogs:** `curl` with our address as the origin. No sign-in,
   no Drive data. Two other Internet Archive book links answered 503, so "blocked"
   there rests on one book.
+- **2026-12-28:** Google's pages were read, and the live addresses asked with
+  `curl`. The trial's page, worker and kills ran in Chrome with a stand-in for
+  the Rust core.
 - **Not done:** no build of the Rust core for a browser, no web sign-in, no
   phone or Safari test.
 
