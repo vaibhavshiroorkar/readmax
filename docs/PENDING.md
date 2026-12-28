@@ -550,4 +550,4 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
   - If sync was turned off before 0.5.15, the round leaves books out: Readmax had not noted whether they were on. Turning sync on once fixes it.
   - A book deleted while sync is off is deleted in Drive by the next round, as when sync is turned on again.
 - Checked 2026-12-27 in a Windows test build and on Android 14 with WebView 113, both signed out: every Settings page, and the Theme sheet in a book. The signed-in Account page was checked only in a browser with a fake Drive.
-- Released in 0.5.15.
+- Released in 0.5.15, and installed on this PC on 2026-12-28: the library was the same before and after, except for the time of the last folder scan.
