@@ -319,6 +319,22 @@ Release 3 also gives Favourites its Share button.
 - 4: a set of hostile links as tests, and the built page in Chrome, Firefox and
   Safari.
 
+**What release 1 left for 2a:**
+
+- 2a needs a schema number from the main chat, and the user's approval of its
+  privacy sentence. It comes after the full web library.
+- The whole path of one synced entry, to copy: `favourite.<hash>` in
+  `organization.ts`, `favourites` in `store/sync_library.rs`, and `touches` in
+  `useLibrary.ts`, which reloads the page after a sync.
+- `src/sync/favourites.test.ts` holds the devices to copy for the tests: an
+  older version that later updates, and the three join choices. Take the new
+  prefix out of `isOrganizationKey` once and see `lostLibrary.test.ts` fail.
+- `store/mod.rs`: `fill_library` and `dump` compare every row before and after
+  a schema step. A step that changes a table breaks an older step's test that
+  opens the file with `Store::open`: stop that one with `migrate_to`.
+- The Favourites page is a `View` kind and a row in `Sidebar.tsx`. Its Share
+  button comes with release 3.
+
 No release touches `src/settings`. Release 4's page goes live when pushed to
 main, so its privacy text must be approved before the push.
 
