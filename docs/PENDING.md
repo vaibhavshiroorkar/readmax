@@ -18,7 +18,7 @@ A short index for the next session. Each item has its details under the heading 
 6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
 7. The full Readmax in a browser, approved and paused before its trial: "Requested 2026-12-24: the full Readmax in a browser".
 8. Suggested, not approved: block web pictures in books: "Release follow-ups".
-9. Favourites, tier lists and sharing them, approved, favourites first: "Requested 2026-12-26: favourites, tier lists, public profiles". The place of its later releases in this order is not decided.
+9. Tier lists and sharing them, approved, after the full web library: "Requested 2026-12-26: favourites, tier lists, public profiles". Favourites is released.
 
 ## M4: Android (v0.5.0)
 
@@ -565,12 +565,12 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 
 The user: "Should we plan public profiles for Readmax where users can display their favs and tier list in community mode?" Agreed the same day: favourites, tier lists and sharing without a server first, public profiles later.
 
-- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Release 1 is written, the others are not. The order of releases 2a to 4 against highlights and backup is not decided. In short, one session each:
-  - [ ] 1. Favourites, synced. Planned for 0.5.17, schema version 16. Written on 2026-12-28 on branch `claude/favourites-plan-7f0548`, not merged and not built yet: the build slot belongs to 0.5.16, the line break fix.
-    - Checked: the page tests, types and lint pass. In the browser, with a stand-in for Rust: the heart, the menu, the Favourites page and its row, at phone and PC width, light and dark.
-    - Still to do in the slot: the Rust tests and clippy (none of the Rust has been compiled), then Windows and the emulator, with an update from 0.5.15.
-    - `site/privacy.html` on the branch has the sentence the user approved on 2026-12-28. Set its date to the release day, and do not push it to main before the release: a push publishes the page.
-  - [ ] 2a. Tier lists: several lists, tap to rank, synced. One schema step.
+- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Release 1 is out, the others are not started. Tier lists come after the full web library. In short, one session each:
+  - [x] 1. Favourites, synced. Schema version 16. Released in 0.5.17.
+    - Verified 2026-12-28 by tests: two devices with the fake Drive, an older version in between, a lost library database, another account, and the schema step comparing every row.
+    - Verified 2026-12-28 in debug builds without a Google account: on Windows and on the emulator, the heart, the menu for a mixed selection, the row, the page and a restart. An update over 0.5.16 on the emulator kept every row and made `readmax.db.v15.bak`.
+    - Not checked: hearts between two real devices through the real Drive.
+  - [ ] 2a. Tier lists: several lists, tap to rank, synced. One schema step. Start from "What release 1 left for 2a" in the design.
   - [ ] 2b. Dragging between rows, row names and colours.
   - [ ] 3. Share a picture.
   - [ ] 4. Share a link, and the page on readmax.shiroorkar.com that shows it.
