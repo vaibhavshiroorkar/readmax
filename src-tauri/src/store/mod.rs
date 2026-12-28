@@ -175,6 +175,8 @@ const MIGRATIONS: &[&str] = &[
          deleted    INTEGER NOT NULL DEFAULT 0
      );
      CREATE INDEX marks_by_hash ON marks(hash)",
+    // 16: favourites, apart from the status: a finished book can be one.
+    "ALTER TABLE books ADD COLUMN favourite INTEGER NOT NULL DEFAULT 0",
 ];
 
 pub struct Store {
@@ -511,6 +513,34 @@ mod tests {
         lines
     }
 
+    /// A library as people have it, in a database at version 14 or later:
+    /// books with files, tags, titles, places, marks, groups and a problem.
+    fn fill_library(conn: &Connection) {
+        for i in 0..10 {
+            conn.execute_batch(&format!(
+                "INSERT INTO books (hash, title, custom_title, last_opened, format)
+                     VALUES ('h{i}', 'Book {i}', 'Mine {i}', {i}, 'epub');
+                 INSERT INTO files (path, hash, size, mtime, seen_at)
+                     VALUES ('C:/{i}.epub', 'h{i}', 1, 1, 1);
+                 INSERT INTO book_tags (hash, tag) VALUES ('h{i}', 'later');
+                 INSERT INTO positions (hash, locator, updated_at)
+                     VALUES ('h{i}', '{{\"kind\":\"page\",\"index\":{i},\"total\":20,\"fraction\":0.5}}', {i});"
+            ))
+            .unwrap();
+        }
+        conn.execute_batch(
+            "UPDATE books SET read_mark = 'toRead' WHERE hash = 'h3';
+             UPDATE books SET read_mark = 'finished' WHERE hash = 'h4';
+             INSERT INTO shelves (id, name, created_at, position)
+                 VALUES (1, 'Fiction', 1, 2), (2, 'Fiction/Fantasy', 1, NULL);
+             INSERT INTO shelf_books (shelf_id, hash) VALUES (1, 'h1'), (2, 'h2');
+             INSERT INTO failures (hash, name, message, at)
+                 VALUES ('h5', '5.epub', 'broken', 1);
+             INSERT INTO settings (key, value) VALUES ('library_id', 'the-same-id');",
+        )
+        .unwrap();
+    }
+
     /// A 0.5.9 library file, opened as the update opens it: every row of every
     /// table stays, and the new table is empty and ready.
     #[test]
@@ -521,41 +551,22 @@ mod tests {
             let conn = Connection::open(&made).unwrap();
             conn.pragma_update(None, "foreign_keys", true).unwrap();
             migrate_to(&conn, 14).unwrap();
-            for i in 0..10 {
-                conn.execute_batch(&format!(
-                    "INSERT INTO books (hash, title, custom_title, last_opened, format)
-                         VALUES ('h{i}', 'Book {i}', 'Mine {i}', {i}, 'epub');
-                     INSERT INTO files (path, hash, size, mtime, seen_at)
-                         VALUES ('C:/{i}.epub', 'h{i}', 1, 1, 1);
-                     INSERT INTO book_tags (hash, tag) VALUES ('h{i}', 'later');
-                     INSERT INTO positions (hash, locator, updated_at)
-                         VALUES ('h{i}', '{{\"kind\":\"page\",\"index\":{i},\"total\":20,\"fraction\":0.5}}', {i});"
-                ))
-                .unwrap();
-            }
-            conn.execute_batch(
-                "UPDATE books SET read_mark = 'toRead' WHERE hash = 'h3';
-                 UPDATE books SET read_mark = 'finished' WHERE hash = 'h4';
-                 INSERT INTO shelves (id, name, created_at, position)
-                     VALUES (1, 'Fiction', 1, 2), (2, 'Fiction/Fantasy', 1, NULL);
-                 INSERT INTO shelf_books (shelf_id, hash) VALUES (1, 'h1'), (2, 'h2');
-                 INSERT INTO failures (hash, name, message, at)
-                     VALUES ('h5', '5.epub', 'broken', 1);
-                 INSERT INTO settings (key, value) VALUES ('library_id', 'the-same-id');",
-            )
-            .unwrap();
+            fill_library(&conn);
             dump(&conn)
         };
         let path = dir.path().join("readmax.db");
         std::fs::copy(&made, &path).unwrap();
 
-        let store = Store::open(&path).unwrap();
-        let (marks, kept): (Vec<_>, Vec<_>) = dump(&store.conn)
+        // Compared at 15: later versions change `books` itself.
+        let at_15 = Connection::open(&made).unwrap();
+        migrate_to(&at_15, 15).unwrap();
+        let (marks, kept): (Vec<_>, Vec<_>) = dump(&at_15)
             .into_iter()
             .partition(|line| line.starts_with("marks: "));
         assert_eq!(kept, before);
         assert_eq!(marks.len(), 1, "the table alone, without rows");
 
+        let store = Store::open(&path).unwrap();
         let state = store.marks_state().unwrap();
         assert_eq!((state.books.len(), &*state.library), (10, "the-same-id"));
         let read: Vec<_> = store
@@ -568,6 +579,53 @@ mod tests {
         assert_eq!(read, ["h3", "h4"]);
 
         let backup = Connection::open(dir.path().join("readmax.db.v14.bak")).unwrap();
+        assert_eq!(dump(&backup), before);
+    }
+
+    /// A 0.5.15 library file, opened as the update opens it: every row of
+    /// every table stays, and no book is a favourite yet.
+    #[test]
+    fn v16_keeps_every_row_and_makes_no_book_a_favourite() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("readmax.db");
+        let before = {
+            let conn = Connection::open(&path).unwrap();
+            conn.pragma_update(None, "foreign_keys", true).unwrap();
+            migrate_to(&conn, 15).unwrap();
+            fill_library(&conn);
+            conn.execute_batch(
+                "INSERT INTO marks (id, hash, kind, locator, created_at, updated_at)
+                     VALUES ('m1', 'h1', 'bookmark', '{}', 1, 1);",
+            )
+            .unwrap();
+            dump(&conn)
+        };
+
+        let mut store = Store::open(&path).unwrap();
+        // The definition of `books` changes; each of its rows gains a 0.
+        let is_definition = |line: &String| line.starts_with("books: CREATE");
+        let expected: Vec<_> = before
+            .iter()
+            .filter(|line| !is_definition(line))
+            .map(|line| match line.strip_suffix(']') {
+                Some(row) if line.starts_with("books: ") => format!("{row}, Integer(0)]"),
+                _ => line.clone(),
+            })
+            .collect();
+        let after: Vec<_> = dump(&store.conn)
+            .into_iter()
+            .filter(|line| !is_definition(line))
+            .collect();
+        assert_eq!(after, expected);
+        assert!(store.library_state().unwrap().favourites.is_empty());
+
+        // The heart is kept when the app starts again.
+        store.set_favourite(&["h4".into()], true).unwrap();
+        drop(store);
+        let store = Store::open(&path).unwrap();
+        assert_eq!(store.library_state().unwrap().favourites, ["h4"]);
+
+        let backup = Connection::open(dir.path().join("readmax.db.v15.bak")).unwrap();
         assert_eq!(dump(&backup), before);
     }
 

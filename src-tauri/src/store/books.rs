@@ -15,7 +15,7 @@ const BOOK_SELECT: &str = "
         (SELECT group_concat(shelf_id) FROM shelf_books WHERE hash = b.hash),
         (SELECT group_concat(tag, char(31)) FROM book_tags WHERE hash = b.hash),
         (SELECT name FROM files WHERE hash = b.hash ORDER BY missing, seen_at DESC LIMIT 1),
-        b.custom_cover_version, b.custom_title, b.read_mark
+        b.custom_cover_version, b.custom_title, b.read_mark, b.favourite
     FROM books b LEFT JOIN positions p ON p.hash = b.hash";
 
 impl Store {
@@ -116,6 +116,19 @@ impl Store {
             tx.execute(
                 "UPDATE books SET read_mark = ?2 WHERE hash = ?1",
                 params![hash, mark],
+            )?;
+        }
+        tx.commit()
+    }
+
+    /// Adds the books to the favourites or takes them out, all or none. Books
+    /// not in the library are skipped.
+    pub fn set_favourite(&mut self, hashes: &[String], favourite: bool) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        for hash in hashes {
+            tx.execute(
+                "UPDATE books SET favourite = ?2 WHERE hash = ?1",
+                params![hash, favourite],
             )?;
         }
         tx.commit()
@@ -227,6 +240,7 @@ fn row_to_book(row: &Row) -> rusqlite::Result<BookEntry> {
         copies: row.get(12)?,
         progress: row.get(13)?,
         read_mark: row.get(19)?,
+        favourite: row.get(20)?,
         shelves: shelves
             .map(|s| s.split(',').filter_map(|id| id.parse().ok()).collect())
             .unwrap_or_default(),
@@ -360,6 +374,41 @@ mod tests {
         s.touch_book("a", 4).unwrap();
         s.save_position("a", &cfi("y"), 5).unwrap();
         assert_eq!(mark_of(&s, "a"), Some(ReadMark::Finished));
+    }
+
+    fn is_favourite(s: &Store, hash: &str) -> bool {
+        s.book(hash).unwrap().unwrap().favourite
+    }
+
+    #[test]
+    fn favourites_several_books_and_takes_them_out() {
+        let mut s = Store::in_memory().unwrap();
+        for h in ["a", "b", "c"] {
+            s.upsert_book(h, &format!("{h}.epub"), "epub", 1, 1, 1)
+                .unwrap();
+        }
+        let both = ["a".to_owned(), "b".to_owned(), "gone".to_owned()];
+        s.set_favourite(&both, true).unwrap();
+        assert!(is_favourite(&s, "a") && is_favourite(&s, "b"));
+        assert!(!is_favourite(&s, "c"));
+
+        s.set_favourite(&["a".to_owned()], false).unwrap();
+        assert!(!is_favourite(&s, "a") && is_favourite(&s, "b"));
+    }
+
+    #[test]
+    fn reading_finishing_and_moving_a_book_keep_its_heart() {
+        let mut s = Store::in_memory().unwrap();
+        s.upsert_book("a", "C:/a.epub", "epub", 1, 1, 1).unwrap();
+        let a = ["a".to_owned()];
+        s.set_favourite(&a, true).unwrap();
+
+        s.touch_book("a", 2).unwrap();
+        s.save_position("a", &cfi("x"), 3).unwrap();
+        s.set_read_mark(&a, Some(ReadMark::Finished)).unwrap();
+        s.set_read_mark(&a, None).unwrap();
+        s.upsert_book("a", "D:/b.epub", "epub", 1, 1, 4).unwrap();
+        assert!(is_favourite(&s, "a"));
     }
 
     #[test]

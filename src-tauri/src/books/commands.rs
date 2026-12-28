@@ -318,6 +318,16 @@ pub fn set_read_mark(
     Ok(lock(&store)?.set_read_mark(&hashes, mark)?)
 }
 
+/// Adds books to the favourites, or takes them out.
+#[tauri::command]
+pub fn set_favourite(
+    hashes: Vec<String>,
+    favourite: bool,
+    store: State<'_, SharedStore>,
+) -> Result<()> {
+    Ok(lock(&store)?.set_favourite(&hashes, favourite)?)
+}
+
 #[tauri::command]
 pub fn get_position(hash: String, store: State<'_, SharedStore>) -> Result<Option<Position>> {
     Ok(lock(&store)?.position(&hash)?)

@@ -67,6 +67,8 @@ pub struct BookEntry {
     pub progress: Option<f64>,
     /// None: the status comes from progress.
     pub read_mark: Option<ReadMark>,
+    /// Set by hand, apart from the status: reading never changes it.
+    pub favourite: bool,
     pub shelves: Vec<i64>,
     pub tags: Vec<String>,
 }

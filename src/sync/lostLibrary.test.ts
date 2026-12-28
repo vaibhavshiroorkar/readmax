@@ -22,6 +22,7 @@ const EMPTY: Library = {
   tags: [],
   titles: [],
   readMarks: [],
+  favourites: [],
 };
 const FULL: Library = {
   hashes: ["aa"],
@@ -30,6 +31,7 @@ const FULL: Library = {
   tags: [{ hash: "aa", tag: "later" }],
   titles: [{ hash: "aa", title: "Mine" }],
   readMarks: [{ hash: "aa", mark: "toRead" }],
+  favourites: ["aa"],
 };
 
 /** A Drive app-data folder in memory. */
@@ -123,6 +125,9 @@ function device(drive: ReturnType<typeof fakeDrive>, name: string) {
               .filter((m) => !o.setReadMarks.some((s) => s.hash === m.hash))
               .concat(o.setReadMarks)
               .filter((m) => !o.removeReadMarks.includes(m.hash));
+            l.favourites = [
+              ...new Set(l.favourites.concat(o.addFavourites)),
+            ].filter((h) => !o.removeFavourites.includes(h));
           },
         },
       }),
@@ -159,6 +164,15 @@ describe("a library lost while the sync notes stay", () => {
     expect(sent.filter((r) => r.v === null)).toEqual([]);
     expect(phone.library).toEqual(FULL);
     expect(pc.groups()).toEqual(["Fiction"]);
+  });
+
+  it("removes no heart on another device, even with every book back", async () => {
+    const { drive, pc, phone, both } = await pair();
+    pc.replaceLibrary({ ...EMPTY, hashes: ["aa"] });
+    await both();
+    expect(drive.sentBy("pc").registers["favourite.aa"].v).toBe(true);
+    expect(phone.library.favourites).toEqual(["aa"]);
+    expect(pc.library.favourites).toEqual(["aa"]);
   });
 
   it("keeps tags, titles, marks and groups of books that a scan found again", async () => {

@@ -1,6 +1,6 @@
-//! Groups, their books, tags, renamed titles and reading marks as sync sees
-//! them. The page turns these into registers and merges them with other devices' (src/sync/library.ts); this
-//! side only reads the tables and applies what the merge decided. Groups are
+//! Groups, their books, tags, renamed titles, reading marks and favourites as
+//! sync sees them. The page turns these into registers and merges them with
+//! other devices' (src/sync/organization.ts); this side only reads the tables and applies what the merge decided. Groups are
 //! matched by name ignoring case, as `create_shelf` does, never by row id:
 //! ids differ between devices.
 
@@ -55,6 +55,8 @@ pub struct LibraryState {
     pub tags: Vec<SyncTag>,
     pub titles: Vec<SyncTitle>,
     pub read_marks: Vec<SyncReadMark>,
+    /// Hashes of the favourites.
+    pub favourites: Vec<String>,
 }
 
 /// What to change. Removals run last, so a group renamed elsewhere (old name
@@ -74,6 +76,8 @@ pub struct LibraryChanges {
     pub set_read_marks: Vec<SyncReadMark>,
     /// Books whose status comes from progress again.
     pub remove_read_marks: Vec<String>,
+    pub add_favourites: Vec<String>,
+    pub remove_favourites: Vec<String>,
 }
 
 fn key(name: &str) -> String {
@@ -169,6 +173,7 @@ impl Store {
             tags,
             titles,
             read_marks,
+            favourites: strings("SELECT hash FROM books WHERE favourite = 1 ORDER BY hash")?,
         })
     }
 
@@ -247,6 +252,14 @@ impl Store {
         }
         for hash in &c.remove_read_marks {
             tx.execute("UPDATE books SET read_mark = NULL WHERE hash = ?1", [hash])?;
+        }
+        for (hashes, favourite) in [(&c.add_favourites, true), (&c.remove_favourites, false)] {
+            for hash in hashes {
+                tx.execute(
+                    "UPDATE books SET favourite = ?2 WHERE hash = ?1",
+                    params![hash, favourite],
+                )?;
+            }
         }
         for name in &c.remove_groups {
             if let Some(id) = ids.remove(&key(name)) {
@@ -446,6 +459,23 @@ mod tests {
             mark: ReadMark::Finished,
         };
         assert_eq!(s.library_state().unwrap().read_marks, [b]);
+    }
+
+    /// Through JSON, as the page sends and reads it.
+    #[test]
+    fn favourites_travel_and_clear() {
+        let mut s = store_with(&["a", "b"]);
+        s.set_favourite(&["a".into()], true).unwrap();
+        let sent = serde_json::to_value(s.library_state().unwrap()).unwrap();
+        assert_eq!(sent["favourites"], serde_json::json!(["a"]));
+
+        let changes: LibraryChanges = serde_json::from_value(serde_json::json!({
+            "addFavourites": ["b", "zz"],
+            "removeFavourites": ["a"],
+        }))
+        .unwrap();
+        s.apply_library(&changes, 5).unwrap();
+        assert_eq!(s.library_state().unwrap().favourites, ["b"]);
     }
 
     #[test]

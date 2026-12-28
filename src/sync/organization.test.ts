@@ -16,6 +16,7 @@ const state: OrganizationState = {
   tags: [{ hash: "bb", tag: "to|read" }],
   titles: [{ hash: "aa", title: "Mine" }],
   readMarks: [{ hash: "bb", mark: "toRead" }],
+  favourites: ["bb"],
 };
 
 describe("library registers", () => {
@@ -32,6 +33,8 @@ describe("library registers", () => {
       removeTitles: [],
       setReadMarks: [{ hash: "bb", mark: "toRead" }],
       removeReadMarks: [],
+      addFavourites: ["bb"],
+      removeFavourites: [],
     });
   });
 
@@ -45,6 +48,8 @@ describe("library registers", () => {
     expect(known("title.cc")).toBe(false);
     expect(known("readMark.aa")).toBe(true);
     expect(known("readMark.cc")).toBe(false);
+    expect(known("favourite.aa")).toBe(true);
+    expect(known("favourite.cc")).toBe(false);
   });
 
   it("a book removed from a group on the phone leaves it on the PC", () => {
@@ -117,6 +122,22 @@ describe("library registers", () => {
   it("leaves out a mark from a newer Readmax", () => {
     expect(
       organizationChanges({ set: { "readMark.aa": "paused" }, remove: [] }),
+    ).toBeNull();
+  });
+
+  it("adds a favourite and takes one out", () => {
+    const c = organizationChanges({
+      set: { "favourite.aa": true },
+      remove: ["favourite.bb"],
+    });
+    expect(c?.addFavourites).toEqual(["aa"]);
+    expect(c?.removeFavourites).toEqual(["bb"]);
+    expect(keyParts("favourite.aa")).toEqual({ book: "aa" });
+  });
+
+  it("leaves out a favourite that holds anything but true", () => {
+    expect(
+      organizationChanges({ set: { "favourite.aa": "gold" }, remove: [] }),
     ).toBeNull();
   });
 

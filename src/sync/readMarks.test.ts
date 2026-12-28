@@ -37,6 +37,7 @@ function device(
     members: [],
     tags: [],
     titles: [],
+    favourites: [],
     readMarks: old ? [] : [...marks].map(([hash, mark]) => ({ hash, mark })),
   });
   const settings: SettingsDeps = {

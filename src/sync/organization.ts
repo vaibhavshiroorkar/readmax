@@ -1,5 +1,5 @@
-// Groups, their books, tags, renamed titles and reading marks as registers
-// (registers.ts). Rust reads and writes the tables
+// Groups, their books, tags, renamed titles, reading marks and favourites as
+// registers (registers.ts). Rust reads and writes the tables
 // (src-tauri/src/store/sync_library.rs); the key format lives only here. Group
 // names match ignoring case, as on one device.
 import type { ReadMark } from "../library/books";
@@ -38,6 +38,8 @@ export interface OrganizationState {
   tags: SyncTag[];
   titles: SyncTitle[];
   readMarks: SyncReadMark[];
+  /** Hashes of the favourites. */
+  favourites: string[];
 }
 
 export interface OrganizationChanges {
@@ -53,6 +55,8 @@ export interface OrganizationChanges {
   setReadMarks: SyncReadMark[];
   /** Hashes whose status comes from progress again. */
   removeReadMarks: string[];
+  addFavourites: string[];
+  removeFavourites: string[];
 }
 
 const GROUP = "group.";
@@ -62,6 +66,8 @@ const TAG = "tag.";
 const TITLE = "title.";
 /** `readMark.<hash>`: "toRead" or "finished". */
 const READ_MARK = "readMark.";
+/** `favourite.<hash>`: true. */
+const FAVOURITE = "favourite.";
 
 /** A book hash is hex, so `|` can split a key safely. */
 const memberKey = (group: string, hash: string) =>
@@ -87,13 +93,15 @@ export function keyParts(key: string): { group?: string; book?: string } {
     return { group: GROUP + group, book: hash };
   }
   if (key.startsWith(TAG)) return { book: splitTag(key).hash };
-  for (const own of [TITLE, READ_MARK])
+  for (const own of [TITLE, READ_MARK, FAVOURITE])
     if (key.startsWith(own)) return { book: key.slice(own.length) };
   return {};
 }
 
 export function isOrganizationKey(key: string): boolean {
-  return [GROUP, MEMBER, TAG, TITLE, READ_MARK].some((p) => key.startsWith(p));
+  return [GROUP, MEMBER, TAG, TITLE, READ_MARK, FAVOURITE].some((p) =>
+    key.startsWith(p),
+  );
 }
 
 export function organizationSnapshot(state: OrganizationState): Snapshot {
@@ -104,6 +112,7 @@ export function organizationSnapshot(state: OrganizationState): Snapshot {
   for (const t of state.tags) snap[tagKey(t.hash, t.tag)] = true;
   for (const t of state.titles) snap[TITLE + t.hash] = t.title;
   for (const m of state.readMarks) snap[READ_MARK + m.hash] = m.mark;
+  for (const hash of state.favourites) snap[FAVOURITE + hash] = true;
   return snap;
 }
 
@@ -138,6 +147,8 @@ export function organizationChanges(c: Changes): OrganizationChanges | null {
     removeTitles: [],
     setReadMarks: [],
     removeReadMarks: [],
+    addFavourites: [],
+    removeFavourites: [],
   };
   for (const [key, v] of Object.entries(c.set)) {
     if (key.startsWith(GROUP) && isGroup(v)) out.groups.push(v);
@@ -147,6 +158,8 @@ export function organizationChanges(c: Changes): OrganizationChanges | null {
       out.setTitles.push({ hash: key.slice(TITLE.length), title: v });
     else if (key.startsWith(READ_MARK) && isReadMark(v))
       out.setReadMarks.push({ hash: key.slice(READ_MARK.length), mark: v });
+    else if (key.startsWith(FAVOURITE) && v === true)
+      out.addFavourites.push(key.slice(FAVOURITE.length));
   }
   for (const key of c.remove) {
     if (key.startsWith(GROUP)) out.removeGroups.push(key.slice(GROUP.length));
@@ -156,6 +169,8 @@ export function organizationChanges(c: Changes): OrganizationChanges | null {
       out.removeTitles.push(key.slice(TITLE.length));
     else if (key.startsWith(READ_MARK))
       out.removeReadMarks.push(key.slice(READ_MARK.length));
+    else if (key.startsWith(FAVOURITE))
+      out.removeFavourites.push(key.slice(FAVOURITE.length));
   }
   const empty = Object.values(out).every((list) => list.length === 0);
   return empty ? null : out;
