@@ -2,14 +2,14 @@
 
 ## Unreleased
 
-## 0.5.16 (2026-12-28)
-
-- Some books made from a PDF store every printed line as its own paragraph. At a larger text size each line wrapped and left a stub and a gap in mid-sentence. Readmax now finds such chapters and lets the lines of a paragraph flow together, at any text size. Verse, lists, headings and centred lines stay as they are, and so does every ordinary book. Reading places and bookmarks stay where they were.
-
 - Favourites: give a book a heart, beside its title in More info, or for several selected books in the ... menu at the top. The heart shows on the cover, next to the percent read or the mark.
 - Favourites is a new page in the side menu, under All books. It lists every favourite, also the ones inside groups, and shows once you have one. Search, Sort and Section by work there; dragging does not yet.
 - A heart is apart from the status: reading or finishing a book never changes it.
 - Hearts sync between your devices, newest change per book first. A device on an older Readmax ignores them and passes them on.
+
+## 0.5.16 (2026-12-28)
+
+- Some books made from a PDF store every printed line as its own paragraph. At a larger text size each line wrapped and left a stub and a gap in mid-sentence. Readmax now finds such chapters and lets the lines of a paragraph flow together, at any text size. Verse, lists, headings and centred lines stay as they are, and so does every ordinary book. Reading places and bookmarks stay where they were.
 
 ## 0.5.15 (2026-12-27)
 
