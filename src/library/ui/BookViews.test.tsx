@@ -228,3 +228,34 @@ it("keeps marks when the percent read is off", () => {
     ["To read"],
   );
 });
+
+it("shows a heart on a favourite, next to its mark or percent", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  act(() =>
+    createRoot(host).render(
+      <BookGrid
+        books={[
+          book({ favourite: true, readMark: "finished" }),
+          book({ favourite: true, progress: 0.5 }),
+          book({}),
+        ]}
+        dir={{ cached: "", custom: "" }}
+        onOpen={vi.fn()}
+        onDetails={vi.fn()}
+        order={[]}
+        selected={new Set()}
+      />,
+    ),
+  );
+  const tiles = [...host.querySelectorAll("[data-book]")].map((tile) =>
+    [".fav-heart", ".read-mark", ".progress-pct"].filter((c) =>
+      tile.querySelector(c),
+    ),
+  );
+  expect(tiles).toEqual([
+    [".fav-heart", ".read-mark"],
+    [".fav-heart", ".progress-pct"],
+    [],
+  ]);
+});

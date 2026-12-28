@@ -149,6 +149,11 @@ export const setReadMark = (
   hashes: string[],
   mark: ReadMark | null,
 ): Promise<void> => organize("set_read_mark", { hashes, mark });
+/** Adds the books to the favourites or takes them out. Syncs like tags do. */
+export const setFavourite = (
+  hashes: string[],
+  favourite: boolean,
+): Promise<void> => organize("set_favourite", { hashes, favourite });
 export const listShelves = (): Promise<Shelf[]> => invoke("list_shelves");
 export const createShelf = (name: string): Promise<Shelf> =>
   organize("create_shelf", { name });

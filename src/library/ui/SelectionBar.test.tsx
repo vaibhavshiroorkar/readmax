@@ -6,7 +6,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { book, shelf } from "../testing";
 import { groupTree } from "../groupTree";
 import type { ReadMark } from "../books";
-import { changeShelves, renameBook, setReadMark } from "../library";
+import {
+  changeShelves,
+  renameBook,
+  setFavourite,
+  setReadMark,
+} from "../library";
 import { addPlace, type Place } from "../places";
 import { getPlaces, replacePlaces } from "../placesStore";
 
@@ -18,6 +23,7 @@ vi.mock("../library", () => ({
   changeShelves: vi.fn(),
   renameBook: vi.fn(),
   setReadMark: vi.fn(),
+  setFavourite: vi.fn(),
   createShelf: vi.fn(),
 }));
 vi.mock("../../sync/books/bookSync", () => ({ bookSyncSoon: vi.fn() }));
@@ -39,6 +45,7 @@ function show(
   inGroup = false,
   place: Place | null = null,
   readMark: ReadMark | null = null,
+  favourites: string[] = [],
 ) {
   const onDetails = vi.fn();
   const fiction = shelf(1, "Fiction");
@@ -52,7 +59,13 @@ function show(
     createRoot(host).render(
       <SelectionBar
         selected={hashes.map((hash) =>
-          book({ hash, title: "Dune", shelves: memberships, readMark }),
+          book({
+            hash,
+            title: "Dune",
+            shelves: memberships,
+            readMark,
+            favourite: favourites.includes(hash),
+          }),
         )}
         onDetails={onDetails}
         visible={hashes}
@@ -216,4 +229,33 @@ it("keeps group and place actions available from the header", () => {
   openMore();
   for (const label of ["Add to group", "Move to group", "Add to a place"])
     expect(button(label)).toBeDefined();
+});
+
+describe("favourites", () => {
+  it("adds every selected book", () => {
+    const { button, run } = show(["a", "b"]);
+    openMore();
+    expect(button("Remove from favourites")).toBeUndefined();
+    act(() => button("Add to favourites")!.click());
+    expect(setFavourite).toHaveBeenCalledWith(["a", "b"], true);
+    expect(run.mock.calls[0][1]).toBe("Added 2 books to favourites.");
+  });
+
+  it("takes them out", () => {
+    const { button, run } = show(["a"], [], false, null, null, ["a"]);
+    openMore();
+    expect(button("Add to favourites")).toBeUndefined();
+    act(() => button("Remove from favourites")!.click());
+    expect(setFavourite).toHaveBeenCalledWith(["a"], false);
+    expect(run.mock.calls[0][1]).toBe("Removed 1 book from favourites.");
+  });
+
+  it("offers both for a mixed selection, and counts only what changes", () => {
+    const { button, run } = show(["a", "b", "c"], [], false, null, null, ["a"]);
+    openMore();
+    expect(button("Remove from favourites")).toBeDefined();
+    act(() => button("Add to favourites")!.click());
+    expect(setFavourite).toHaveBeenCalledWith(["b", "c"], true);
+    expect(run.mock.calls[0][1]).toBe("Added 2 books to favourites.");
+  });
 });

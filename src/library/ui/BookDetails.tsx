@@ -7,6 +7,7 @@ import {
   renameBook,
   resetCustomCover,
   saveCover,
+  setFavourite,
   setReadMark,
   setSeries,
   setTags,
@@ -18,6 +19,7 @@ import { MARKS, progressStatus, STATUS_LABELS } from "../status";
 import { logFailure } from "../../util/log";
 import { bookSyncSoon } from "../../sync/books/bookSync";
 import { Cover } from "./Cover";
+import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 import { useNarrow } from "../../ui/useNarrow";
 
@@ -181,7 +183,24 @@ export function BookDetails({
           )}
         </form>
       ) : (
-        <h2 className="details-title">{displayTitle(book)}</h2>
+        <div className="details-head">
+          <h2 className="details-title">{displayTitle(book)}</h2>
+          <button
+            className="icon-btn fav-btn"
+            aria-label="Favourite"
+            title={
+              book.favourite ? "Remove from favourites" : "Add to favourites"
+            }
+            aria-pressed={book.favourite}
+            onClick={() =>
+              void run("SET_FAVOURITE_FAILED", () =>
+                setFavourite([book.hash], !book.favourite),
+              )
+            }
+          >
+            <Icon name="heart" size={24} />
+          </button>
+        </div>
       )}
       {book.author && <p className="details-author">{book.author}</p>}
       <p className="details-meta">{meta.join(", ")}</p>

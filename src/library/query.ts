@@ -6,6 +6,8 @@ import type { BookEntry } from "./books";
 
 export type View =
   | { kind: "all" }
+  /** Every favourite in one flat list, the grouped ones too. */
+  | { kind: "favourites" }
   /** `place`: the group was opened inside that place, so up and the path
    *  lead back to it. */
   | { kind: "group"; path: string; place?: string }

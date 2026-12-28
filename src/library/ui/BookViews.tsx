@@ -85,7 +85,9 @@ export function BookViews({
             ? "No books in this group yet."
             : lv.view.kind === "place"
               ? "Use + to add groups and books."
-              : "No books yet."}
+              : lv.view.kind === "favourites"
+                ? "No favourites. Tap the heart in a book's More info to add it."
+                : "No books yet."}
       </p>
     );
 

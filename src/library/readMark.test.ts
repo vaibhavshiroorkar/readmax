@@ -9,7 +9,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (p: string) => p,
 }));
 
-import { setReadMark } from "./library";
+import { setFavourite, setReadMark } from "./library";
 import { onSettingsChanged } from "../sync/signals";
 
 beforeEach(() => {
@@ -28,4 +28,15 @@ it("marks several books in one call and tells sync once", async () => {
     ["set_read_mark", { hashes: ["aa"], mark: null }],
   ]);
   expect(told).toHaveBeenCalledTimes(2);
+});
+
+it("changes several favourites in one call and tells sync once", async () => {
+  const told = vi.fn();
+  const stop = onSettingsChanged(told);
+  await setFavourite(["aa", "bb"], true);
+  stop();
+  expect(invoke.mock.calls).toEqual([
+    ["set_favourite", { hashes: ["aa", "bb"], favourite: true }],
+  ]);
+  expect(told).toHaveBeenCalledTimes(1);
 });

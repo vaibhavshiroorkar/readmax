@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import type { BookEntry, ReadMark } from "../books";
 import { displayTitle } from "../query";
 import { flatten, type GroupNode } from "../groupTree";
-import { deleteBook, renameBook, setReadMark, type Shelf } from "../library";
+import {
+  deleteBook,
+  renameBook,
+  setFavourite,
+  setReadMark,
+  type Shelf,
+} from "../library";
 import { MARKS, STATUS_LABELS } from "../status";
 import type { Organizer } from "../organizer";
 import { bookSyncSoon } from "../../sync/books/bookSync";
@@ -119,6 +125,22 @@ export function SelectionBar({
     );
   }
 
+  /** The selected books a change to `on` would change. */
+  const toFavourite = (on: boolean) =>
+    selected.filter((b) => b.favourite !== on).map((b) => b.hash);
+
+  function favourite(on: boolean) {
+    setPicking(null);
+    const changed = toFavourite(on);
+    const count = books(changed.length);
+    run(
+      () => setFavourite(changed, on),
+      on
+        ? `Added ${count} to favourites.`
+        : `Removed ${count} from favourites.`,
+    );
+  }
+
   /** One at a time: each delete takes the store's lock anyway. */
   function remove() {
     setPicking(null);
@@ -225,6 +247,16 @@ export function SelectionBar({
           <button className="sheet-option" onClick={() => setPicking("place")}>
             Add to a place
           </button>
+          {toFavourite(true).length > 0 && (
+            <button className="sheet-option" onClick={() => favourite(true)}>
+              Add to favourites
+            </button>
+          )}
+          {toFavourite(false).length > 0 && (
+            <button className="sheet-option" onClick={() => favourite(false)}>
+              Remove from favourites
+            </button>
+          )}
           {MARKS.map((m) => (
             <button className="sheet-option" key={m} onClick={() => mark(m)}>
               Mark as {STATUS_LABELS[m]}

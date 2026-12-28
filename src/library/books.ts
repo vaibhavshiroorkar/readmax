@@ -37,6 +37,8 @@ export interface BookEntry {
   progress: number | null;
   /** null: none, the status comes from progress. */
   readMark: ReadMark | null;
+  /** Set by hand, apart from the status: reading never changes it. */
+  favourite: boolean;
   shelves: number[];
   tags: string[];
 }

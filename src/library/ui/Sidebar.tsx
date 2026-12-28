@@ -8,6 +8,8 @@ import { placeOnScreen, useSidePlaces } from "./SidePlaces";
 interface SidebarProps {
   /** Library problems to fix, shown on Settings. */
   problems: number;
+  /** The Favourites row shows once there is one. */
+  hasFavourites: boolean;
   view: View;
   progress: ScanProgress | null;
   open: boolean;
@@ -50,6 +52,7 @@ function Item({
 
 export function Sidebar({
   problems,
+  hasFavourites,
   view,
   progress,
   open,
@@ -61,6 +64,16 @@ export function Sidebar({
   const places = useSidePlaces(view, onView);
   const items: { to: View; label: string; icon: IconName }[] = [
     { to: { kind: "all" }, label: "All books", icon: "books" },
+    // Stays while its page is on screen, also when the last one is taken out.
+    ...(hasFavourites || view.kind === "favourites"
+      ? [
+          {
+            to: { kind: "favourites" },
+            label: "Favourites",
+            icon: "heart",
+          } as const,
+        ]
+      : []),
     { to: { kind: "files" }, label: "My files", icon: "file" },
     // Last above the divider and the user's places.
     { to: { kind: "internet" }, label: "Internet", icon: "compass" },

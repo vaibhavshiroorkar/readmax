@@ -652,10 +652,9 @@
 }
 
 /* A mark set by hand: the percent's tag, holding an icon. */
-.read-mark {
+.read-mark,
+.fav-heart {
   position: absolute;
-  right: 5px;
-  bottom: 5px;
   display: grid;
   place-items: center;
   width: 1.35rem;
@@ -664,6 +663,22 @@
   background: rgb(0 0 0 / 0.62);
   color: #fff;
   pointer-events: none;
+}
+
+.read-mark {
+  right: 5px;
+  bottom: 5px;
+}
+
+.fav-heart {
+  top: 5px;
+  left: 5px;
+}
+
+/* Filled where a book is a favourite, an outline where it could be. */
+.fav-heart .icon,
+.fav-btn[aria-pressed="true"] .icon {
+  fill: currentColor;
 }
 
 .book-missing .cover {
@@ -755,6 +770,19 @@
   font-size: 1.4rem;
   font-weight: 600;
   line-height: 1.2;
+}
+
+/* The heart sits level with the title's first line. */
+.details-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.details-head .fav-btn {
+  flex: none;
+  margin: -0.65rem -0.75rem -0.65rem 0;
 }
 
 .details-author {

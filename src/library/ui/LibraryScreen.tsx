@@ -300,6 +300,7 @@ export function LibraryScreen({
       )}
       <Sidebar
         problems={problems.count}
+        hasFavourites={books.some((b) => b.favourite)}
         view={view}
         progress={lib.progress}
         open={drawer}

@@ -74,6 +74,7 @@ export function newEntry(
     copies: 1,
     progress: null,
     readMark: null,
+    favourite: false,
     shelves: [],
     tags: [],
   };

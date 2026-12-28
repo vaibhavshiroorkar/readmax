@@ -17,13 +17,19 @@ afterEach(() => {
   resetPlacesStore();
 });
 
-function show(view: View, onView = vi.fn(), problems = 0) {
+function show(
+  view: View,
+  onView = vi.fn(),
+  problems = 0,
+  hasFavourites = false,
+) {
   const host = document.createElement("div");
   document.body.append(host);
   act(() => {
     createRoot(host).render(
       <Sidebar
         problems={problems}
+        hasFavourites={hasFavourites}
         view={view}
         progress={null}
         open
@@ -62,6 +68,20 @@ describe("Sidebar", () => {
     const { labels } = show({ kind: "internet" });
     expect(labels).toContain("Internet");
     expect(labels).not.toContain("Catalog");
+  });
+
+  it("lists Favourites under All books once there is one", () => {
+    expect(show({ kind: "all" }).labels).not.toContain("Favourites");
+    const some = show({ kind: "all" }, vi.fn(), 0, true);
+    expect(some.labels.slice(0, 2)).toEqual(["All books", "Favourites"]);
+    act(() => some.button("Favourites").click());
+    expect(some.onView).toHaveBeenCalledWith({ kind: "favourites" });
+  });
+
+  it("keeps Favourites while it is on screen, after the last one is out", () => {
+    const { button } = show({ kind: "favourites" });
+    expect(button("Favourites").getAttribute("aria-current")).toBe("page");
+    expect(button("All books").getAttribute("aria-current")).toBeNull();
   });
 
   it("counts library problems on Settings, and only when there are some", () => {

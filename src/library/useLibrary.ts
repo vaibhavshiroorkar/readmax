@@ -102,7 +102,17 @@ export function useLibrary(): LibraryState {
       onScanProgress(setProgress),
       Promise.resolve(
         onSettingsSynced((keys) => {
-          if (touches(keys, "group.", "member.", "tag.", "title.", "readMark."))
+          if (
+            touches(
+              keys,
+              "group.",
+              "member.",
+              "tag.",
+              "title.",
+              "readMark.",
+              "favourite.",
+            )
+          )
             void reload();
         }),
       ),

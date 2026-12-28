@@ -83,6 +83,7 @@ function groupScope(node: GroupNode): string {
 
 const TITLES: Record<View["kind"], string> = {
   all: "Library",
+  favourites: "Favourites",
   group: "Library",
   place: "Library",
   files: "My files",
@@ -171,13 +172,15 @@ export function useLibraryView(lib: LibraryState, onLeave: () => void) {
         ? search
           ? inside.books
           : inside.top
-        : !node
-          ? search || view.kind !== "all"
-            ? books
-            : ungrouped(books)
-          : search
-            ? booksUnder(shelved, node)
-            : booksIn(shelved, node);
+        : view.kind === "favourites"
+          ? books.filter((b) => b.favourite)
+          : !node
+            ? search || view.kind !== "all"
+              ? books
+              : ungrouped(books)
+            : search
+              ? booksUnder(shelved, node)
+              : booksIn(shelved, node);
     return booksFor(members, search, sort, manualOrder);
   }, [inPlace, inside, shelved, node, books, view, search, sort, manualOrder]);
   const tiles = useMemo(() => {

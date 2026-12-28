@@ -41,6 +41,20 @@ function Mark({ mark }: { mark: ReadMark }) {
   );
 }
 
+/** In the corner away from the mark and the percent: a book can have both. */
+function Heart() {
+  return (
+    <span
+      className="fav-heart"
+      role="img"
+      title="Favourite"
+      aria-label="Favourite"
+    >
+      <Icon name="heart" size={14} />
+    </span>
+  );
+}
+
 function subtitle(b: BookEntry): string | null {
   if (b.copies === 0) return "File missing";
   if (b.series && b.seriesIndex !== null) return `${b.series} ${b.seriesIndex}`;
@@ -126,6 +140,7 @@ export function BookGrid({
             aria-pressed={selecting ? selected?.has(b.hash) : undefined}
           >
             <Cover book={b} dir={dir} />
+            {b.favourite && <Heart />}
             {b.readMark ? (
               <Mark mark={b.readMark} />
             ) : (
