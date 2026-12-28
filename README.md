@@ -87,9 +87,10 @@ In [console.cloud.google.com](https://console.cloud.google.com):
 1. Create a project named `Readmax`.
 2. APIs and services, Library: enable **Google Drive API**.
 3. Google Auth Platform, Branding: app name `Readmax`, your support email, your developer contact email, no logo (a logo makes Google require verification).
-   - Application home page: `https://vaibhavshiroorkar.github.io/readmax/`
-   - Application privacy policy link: `https://vaibhavshiroorkar.github.io/readmax/privacy.html`
-   - Authorised domains: `vaibhavshiroorkar.github.io`
+   - Application home page: `https://readmax.shiroorkar.com/`
+   - Application privacy policy link: `https://readmax.shiroorkar.com/privacy.html`
+   - Authorised domains: `shiroorkar.com`. If Google asks for proof, add `shiroorkar.com` in Google Search Console with the same Google account, and put the TXT record it shows into Cloudflare, DNS.
+   - Moving from the old `vaibhavshiroorkar.github.io` addresses: add the new domain first and keep the old one. Save, then verify and publish the branding if Google offers it. Remove the old domain only once the new branding is published. Then sign in once on Windows and once on the phone to check. The button names are assumed, not checked in the console.
 4. Audience: user type **External**, then **Publish app** so the status reads **In production**. In "Testing", sign-ins expire after 7 days and only listed test users can sign in.
 5. Data Access, Add or remove scopes: add `https://www.googleapis.com/auth/drive.appdata` and nothing else.
 6. Clients, Create client, three times:

@@ -585,3 +585,18 @@ The user: "Should we plan public profiles for Readmax where users can display th
     - A changed privacy promise. The page now says the developer receives no reading data. Also a minimum age.
   - What would show it is worth doing: people other than the user share lists by link, and several ask, unprompted, for a page that stays up to date or for a way to find other readers. Readmax has no analytics, so this shows only in GitHub issues, messages and public posts.
   - Until then, a new link for each changed list does most of the job.
+
+## Requested 2026-12-28: a home page and a help guide
+
+- [x] The website: a home page at `/`, the guide at `/help/`, both in `site/`. The user approved it on 2026-12-28; published after 0.5.17. The pictures show public domain books from Standard Ebooks in a throwaway library.
+  - Tried in the Windows app: adding books, groups, marks, text looks, search in a book, Define, Library problems, the message for a locked Kindle file.
+  - Written from the code and docs, not tried: sign-in, sync, a new phone or account, every Android step, the installer warnings.
+- [ ] When the full web version is live, change the one sentence about `/app/` on the home page (an HTML comment marks it in `site/index.html`), and "browser" in the guide.
+- [ ] The user moves Google's Branding page to the new addresses, after the home page is live. Steps: README, "Google sign-in setup", step 3.
+
+Found while writing the guide, not built:
+
+- [ ] An EPUB locked with DRM opens as scrambled signs with no message. A locked Kindle file does get one.
+- [ ] Line drawings with a clear background vanish in the dark themes (seen in a Standard Ebooks book).
+- [ ] A cover stored as SVG is cached at 100 by 150 pixels and looks blurry in the grid.
+- [ ] Android developer verification: from 2027 Google plans to block apps from unregistered developers everywhere, unless the user turns on a setting ([Google's page](https://developer.android.com/developer-verification)). Whether Readmax's developer is registered is unknown.
