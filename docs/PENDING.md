@@ -601,7 +601,7 @@ The user: "Should we plan public profiles for Readmax where users can display th
   - Tried in the Windows app: adding books, groups, marks, text looks, search in a book, Define, Library problems, the message for a locked Kindle file.
   - Written from the code and docs, not tried: sign-in, sync, a new phone or account, every Android step, the installer warnings.
 - [ ] When the full web version is live, change the one sentence about `/app/` on the home page (an HTML comment marks it in `site/index.html`), and "browser" in the guide.
-- [ ] The user moves Google's Branding page to the new addresses, after the home page is live. Steps: README, "Google sign-in setup", step 3.
+- [x] The user moved Google's Branding page to the new addresses on 2026-12-29. Google showed "Your branding has been verified and is being shown to users". The user reported the last two steps done: the old domain removed, and a sign-in on Windows and on the phone. Steps: README, "Google sign-in setup", step 3.
 
 Found while writing the guide, not built:
 
