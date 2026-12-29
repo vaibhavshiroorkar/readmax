@@ -3,17 +3,18 @@
 //! everything after that uses folder ids and book hashes.
 
 use super::LibraryState;
-use super::covers;
+use super::actions::{self, load_rules};
+use super::covers::{self, CoverDir};
 use super::models::{FileEntry, Folder, LibraryFile, Shelf};
-use super::rules::{Matcher, Rules};
+use super::rules::Rules;
 use super::scan::{self, Preview};
 use super::source;
-use super::worker::{Job, RULES_KEY, load_rules};
+use super::worker::Job;
 use crate::books::commands::{SharedStore, blocking, lock, now_ms};
 use crate::books::models::BookEntry;
 use crate::error::{Error, Result};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager, State};
 #[cfg(desktop)]
@@ -232,7 +233,7 @@ pub fn remove_folder(
     let path = {
         let s = lock(&store)?;
         let path = s.folder(id)?.map(|f| f.path);
-        covers::remove_pruned(&lib.covers_dir, &s.remove_folder(id)?);
+        covers::remove_pruned(&CoverDir(&lib.covers_dir), &s.remove_folder(id)?);
         path
     };
     if let Some(uri) = path.filter(|p| source::is_content(p)) {
@@ -272,13 +273,7 @@ pub fn set_rules(
     store: State<'_, SharedStore>,
     lib: State<'_, LibraryState>,
 ) -> Result<()> {
-    Matcher::new(Path::new("/"), &rules).map_err(|e| Error::Internal(format!("bad rule: {e}")))?;
-    let json = serde_json::to_string(&rules).map_err(|e| Error::Internal(e.to_string()))?;
-    {
-        let s = lock(&store)?;
-        s.set_setting(RULES_KEY, &json)?;
-        s.clear_skipped_files()?;
-    }
+    actions::save_rules(&*lock(&store)?, &rules)?;
     lib.worker.queue(Job::All)
 }
 
@@ -300,10 +295,7 @@ pub fn delete_book(
     lib: State<'_, LibraryState>,
 ) -> Result<()> {
     let mut s = lock(&store)?;
-    let custom = s.book(&hash)?.and_then(|book| book.custom_cover_version);
-    s.delete_book(&hash, crate::books::commands::now_ms())?;
-    remove_covers(&lib, &hash, custom);
-    Ok(())
+    lib.covers(|covers| actions::delete_book(&mut s, covers, &hash, now_ms()))
 }
 
 #[tauri::command]
@@ -354,8 +346,7 @@ pub fn delete_group(
     lib: State<'_, LibraryState>,
 ) -> Result<()> {
     let mut s = lock(&store)?;
-    covers::remove_pruned(&lib.covers_dir, &s.delete_group(&path, subgroups)?);
-    Ok(())
+    lib.covers(|covers| actions::delete_group(&mut s, covers, &path, subgroups))
 }
 
 #[tauri::command]
@@ -396,16 +387,6 @@ pub fn covers_dir(lib: State<'_, LibraryState>) -> CoverDirs {
 #[tauri::command]
 pub fn covers_to_render(store: State<'_, SharedStore>) -> Result<Vec<String>> {
     Ok(lock(&store)?.covers_to_render()?)
-}
-
-/// A deleted book's cached and custom covers.
-pub(crate) fn remove_covers(lib: &LibraryState, hash: &str, custom: Option<i64>) {
-    if covers::is_valid_hash(hash) {
-        covers::remove(&lib.covers_dir, hash);
-        if let Some(version) = custom {
-            covers::remove(&lib.custom_covers_dir, &format!("{hash}-{version}"));
-        }
-    }
 }
 
 /// Stores a cover the page rendered (PDF first pages). The image bytes are the
@@ -452,42 +433,12 @@ pub async fn save_cover(
         .get("cover-kind")
         .is_some_and(|kind| kind == "custom");
     let bytes = image_bytes(request.body())?;
-    if bytes.len() > 20 * 1024 * 1024 {
-        return Err(Error::Internal(
-            "Cover image must be 20 MB or smaller".into(),
-        ));
-    }
     if lock(&store)?.book(&hash)?.is_none() {
         return Err(Error::UnknownBook(hash));
     }
-    let jpeg = blocking(move || {
-        covers::thumbnail(&bytes).map_err(|e| Error::Internal(format!("bad cover image: {e}")))
-    })
-    .await?;
+    let jpeg = blocking(move || actions::make_cover(&bytes)).await?;
     let s = lock(&store)?;
-    let book = s
-        .book(&hash)?
-        .ok_or_else(|| Error::UnknownBook(hash.clone()))?;
-    let version = now_ms().max(
-        book.custom_cover_version
-            .unwrap_or(book.cover_version)
-            .saturating_add(1),
-    );
-    if custom {
-        let key = format!("{hash}-{version}");
-        covers::save(&lib.custom_covers_dir, &key, &jpeg)?;
-        if let Err(error) = s.set_custom_cover(&hash, Some(version)) {
-            covers::remove(&lib.custom_covers_dir, &key);
-            return Err(error.into());
-        }
-        if let Some(old) = book.custom_cover_version {
-            covers::remove(&lib.custom_covers_dir, &format!("{hash}-{old}"));
-        }
-    } else {
-        covers::save(&lib.covers_dir, &hash, &jpeg)?;
-        s.set_cover_version(&hash, version)?;
-    }
-    Ok(version)
+    lib.covers(|covers| actions::store_cover(&s, covers, &hash, &jpeg, custom, now_ms()))
 }
 
 #[tauri::command]
@@ -497,16 +448,7 @@ pub fn reset_custom_cover(
     lib: State<'_, LibraryState>,
 ) -> Result<()> {
     let s = lock(&store)?;
-    let book = s
-        .book(&hash)?
-        .ok_or_else(|| Error::UnknownBook(hash.clone()))?;
-    s.set_custom_cover(&hash, None)?;
-    if let Some(version) = book.custom_cover_version
-        && covers::is_valid_hash(&hash)
-    {
-        covers::remove(&lib.custom_covers_dir, &format!("{hash}-{version}"));
-    }
-    Ok(())
+    lib.covers(|covers| actions::reset_custom_cover(&s, covers, &hash))
 }
 
 /// The page could not render a cover: stop asking for this book.

@@ -11,7 +11,7 @@ pub mod same;
 mod watch;
 pub mod worker;
 
-pub use readmax_core::library::{covers, models, problem_list, rules, scan, source};
+pub use readmax_core::library::{actions, covers, models, problem_list, rules, scan, source};
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -29,6 +29,13 @@ pub struct LibraryState {
 }
 
 impl LibraryState {
+    pub fn covers<T>(&self, f: impl FnOnce(&actions::Covers) -> T) -> T {
+        f(&actions::Covers {
+            cached: &covers::CoverDir(&self.covers_dir),
+            custom: &covers::CoverDir(&self.custom_covers_dir),
+        })
+    }
+
     pub fn watch(&self, folders: &[models::Folder]) {
         #[cfg(desktop)]
         self.watcher.watch(folders, &self.worker);

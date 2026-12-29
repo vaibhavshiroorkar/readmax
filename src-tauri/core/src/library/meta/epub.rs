@@ -2,13 +2,12 @@
 //! collection, then Calibre's tags) and the cover image.
 
 use super::zipfile::{self, IMAGE_LIMIT};
-use super::{BookMeta, MetaError, SeriesInfo, clean, parse_index, parse_xml};
+use super::{BookMeta, MetaError, SeriesInfo, Source, clean, parse_index, parse_xml};
 use roxmltree::Node;
 use std::collections::HashMap;
-use std::path::Path;
 
-pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
-    let mut zip = zipfile::open(path)?;
+pub fn read(file: Source) -> Result<BookMeta, MetaError> {
+    let mut zip = zipfile::open(file)?;
     let container = zipfile::read_text(&mut zip, "META-INF/container.xml")?;
     let opf_path = parse_xml(&container)?
         .descendants()
@@ -302,6 +301,7 @@ fn percent_decode(s: &str) -> String {
 mod tests {
     use super::super::zipfile::testing::{png, write_zip};
     use super::*;
+    use crate::library::meta::read_meta;
 
     const CONTAINER: &str = r#"<?xml version="1.0"?>
 <container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">
@@ -416,7 +416,7 @@ mod tests {
                 ("OEBPS/Images/front.png", &cover),
             ],
         );
-        assert_eq!(read(&path).unwrap().cover, Some(cover));
+        assert_eq!(read_meta(&path, "epub").unwrap().cover, Some(cover));
     }
 
     #[test]
@@ -449,7 +449,7 @@ mod tests {
                 ("OEBPS/Images/jacket.png", &cover),
             ],
         );
-        assert_eq!(read(&path).unwrap().cover, Some(cover));
+        assert_eq!(read_meta(&path, "epub").unwrap().cover, Some(cover));
     }
 
     #[test]
@@ -481,7 +481,7 @@ mod tests {
                 ("OEBPS/img/c.png", &cover),
             ],
         );
-        let meta = read(&path).unwrap();
+        let meta = read_meta(&path, "epub").unwrap();
         assert_eq!(meta.title.as_deref(), Some("T"));
         assert_eq!(meta.cover, Some(cover));
     }

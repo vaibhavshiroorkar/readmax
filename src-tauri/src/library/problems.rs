@@ -170,6 +170,7 @@ pub mod commands {
         SharedStore, add_opened, blocking, lock as lock_state, now_ms, pick_book_paths,
     };
     use crate::library::LibraryState;
+    use crate::library::actions;
     use crate::library::my_files::commands::disk;
     use crate::library::problem_list::{self, Problems};
     use crate::library::worker::Job;
@@ -254,11 +255,7 @@ pub mod commands {
         store: State<'_, SharedStore>,
     ) -> Result<()> {
         let s = lock_state(&store)?;
-        match error {
-            Some(message) => s.note_open_failure(&hash, &message, now_ms())?,
-            None => s.clear_open_failure(&hash)?,
-        }
-        Ok(())
+        actions::note_open(&s, &hash, error.as_deref(), now_ms())
     }
 
     #[derive(Debug, Serialize)]

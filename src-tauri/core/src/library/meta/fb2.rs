@@ -3,27 +3,24 @@
 //! so the text is decoded by its XML declaration.
 
 use super::zipfile;
-use super::{BookMeta, MetaError, SeriesInfo, clean, parse_index, parse_xml};
+use super::{BookMeta, MetaError, SeriesInfo, Source, clean, parse_index, parse_xml};
 use base64::Engine;
 use std::io::Read;
-use std::path::Path;
 
 /// FB2 files carry their images inline, so they run larger than plain XML.
 const FB2_LIMIT: u64 = 64 * 1024 * 1024;
 
-pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
+pub fn read(file: Source) -> Result<BookMeta, MetaError> {
     let mut bytes = Vec::new();
-    crate::library::source::open_path(path)?
-        .take(FB2_LIMIT + 1)
-        .read_to_end(&mut bytes)?;
+    file.take(FB2_LIMIT + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > FB2_LIMIT {
         return Err(MetaError::Invalid(format!("over {FB2_LIMIT} bytes")));
     }
     parse(&bytes)
 }
 
-pub fn read_zipped(path: &Path) -> Result<BookMeta, MetaError> {
-    let mut zip = zipfile::open(path)?;
+pub fn read_zipped(file: Source) -> Result<BookMeta, MetaError> {
+    let mut zip = zipfile::open(file)?;
     let names = zip
         .file_names()
         .map(|n| n.map(|n| n.into_owned()))
@@ -137,6 +134,7 @@ pub mod testing {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::library::meta::read_meta;
 
     #[test]
     fn reads_title_authors_series_and_cover() {
@@ -172,7 +170,7 @@ mod tests {
         let path = dir.path().join("alice.fbz");
         let book = testing::book(&png);
         super::super::testing_zip(&path, &[("Alice.FB2", book.as_bytes())]);
-        let m = read_zipped(&path).unwrap();
+        let m = read_meta(&path, "fbz").unwrap();
         assert_eq!(m.title.as_deref(), Some("Alice in Wonderland"));
         assert_eq!(m.cover, Some(png));
     }
@@ -182,6 +180,6 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("empty.fbz");
         super::super::testing_zip(&path, &[("readme.txt", b"x")]);
-        assert!(read_zipped(&path).is_err());
+        assert!(read_meta(&path, "fbz").is_err());
     }
 }

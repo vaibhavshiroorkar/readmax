@@ -7,6 +7,7 @@ use super::hash::{partial_md5, partial_md5_of};
 use super::models::{BookEntry, Locator, Position, ReadMark};
 use crate::error::{Error, Result};
 use crate::library::LibraryState;
+use crate::library::covers::CoverDir;
 use crate::library::problems::{self, Adding, Already};
 use crate::library::scan::import_single;
 use crate::library::source;
@@ -50,7 +51,7 @@ pub(crate) async fn add_single(app: AppHandle, path: String) -> Result<BookEntry
         let covers = app.state::<LibraryState>().covers_dir.clone();
         import_single(
             app.state::<SharedStore>().inner(),
-            &covers,
+            &CoverDir(&covers),
             &path,
             &hash,
             now_ms(),

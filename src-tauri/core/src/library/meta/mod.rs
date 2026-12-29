@@ -9,7 +9,14 @@ mod mobi;
 mod pdf;
 mod zipfile;
 
+use std::io::{Read, Seek};
 use std::path::Path;
+
+/// A book's bytes: a file, or a file picked in a browser.
+pub trait ReadSeek: Read + Seek {}
+impl<T: Read + Seek> ReadSeek for T {}
+
+type Source = Box<dyn ReadSeek>;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SeriesInfo {
@@ -19,7 +26,7 @@ pub struct SeriesInfo {
     pub source: &'static str,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq)]
 pub struct BookMeta {
     pub title: Option<String>,
     pub authors: Vec<String>,
@@ -45,13 +52,17 @@ pub enum MetaError {
 }
 
 pub fn read_meta(path: &Path, format: &str) -> Result<BookMeta, MetaError> {
+    read_meta_from(Box::new(crate::library::source::open_path(path)?), format)
+}
+
+pub fn read_meta_from(file: Box<dyn ReadSeek>, format: &str) -> Result<BookMeta, MetaError> {
     match format {
-        "epub" => epub::read(path),
-        "cbz" => cbz::read(path),
-        "pdf" => pdf::read(path),
-        "mobi" | "azw" | "azw3" => mobi::read(path),
-        "fb2" => fb2::read(path),
-        "fbz" => fb2::read_zipped(path),
+        "epub" => epub::read(file),
+        "cbz" => cbz::read(file),
+        "pdf" => pdf::read(file),
+        "mobi" | "azw" | "azw3" => mobi::read(file),
+        "fb2" => fb2::read(file),
+        "fbz" => fb2::read_zipped(file),
         other => Err(MetaError::Invalid(format!("not a book format: {other}"))),
     }
 }
@@ -98,4 +109,56 @@ pub fn testing_fb2(cover: &[u8]) -> String {
 #[cfg(any(test, feature = "testing"))]
 pub fn testing_zip(path: &Path, entries: &[(&str, &[u8])]) {
     zipfile::testing::write_zip(path, entries)
+}
+
+#[cfg(test)]
+pub fn testing_pdf(path: &Path, pages: usize) {
+    pdf::testing::write(path, pages)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    /// A browser has the bytes of a picked file, and no path.
+    #[test]
+    fn every_format_reads_the_same_from_bytes_as_from_a_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = testing_png();
+        let fb2 = testing_fb2(&png);
+        let file = |name: &str| dir.path().join(name);
+        testing_zip(
+            &file("b.epub"),
+            &[
+                (
+                    "META-INF/container.xml",
+                    br#"<container><rootfiles><rootfile full-path="p.opf"/></rootfiles></container>"#,
+                ),
+                (
+                    "p.opf",
+                    br#"<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata>
+                        <dc:title>Dune</dc:title><dc:creator>Herbert</dc:creator>
+                        </metadata><manifest/></package>"#,
+                ),
+            ],
+        );
+        testing_zip(&file("b.cbz"), &[("1.png", png.as_slice())]);
+        testing_zip(&file("b.fbz"), &[("b.fb2", fb2.as_bytes())]);
+        testing_pdf(&file("b.pdf"), 3);
+        std::fs::write(file("b.fb2"), &fb2).unwrap();
+        let mobi = testing_mobi("Emma", "Austen", Some(&png), 0);
+        for format in ["mobi", "azw", "azw3"] {
+            std::fs::write(file(&format!("b.{format}")), &mobi).unwrap();
+        }
+
+        for format in crate::books::BOOK_FORMATS {
+            let path = file(&format!("b.{format}"));
+            let from_path = read_meta(&path, format).unwrap();
+            assert_ne!(from_path, BookMeta::default(), "{format}");
+            let bytes = Cursor::new(std::fs::read(&path).unwrap());
+            let from_bytes = read_meta_from(Box::new(bytes), format).unwrap();
+            assert_eq!(from_bytes, from_path, "{format}");
+        }
+    }
 }

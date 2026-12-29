@@ -5,7 +5,7 @@
 //! cover read, and PDFs with too few pages are recorded as skipped. Known files
 //! that vanished are flagged missing, never dropped.
 
-use super::covers;
+use super::covers::{self, CoverFiles};
 use super::meta::{self, BookMeta};
 use super::models::Folder;
 use super::rules::{Reason, Rules};
@@ -134,7 +134,7 @@ pub fn import(
     store: &Mutex<Store>,
     folder: &Folder,
     rules: &Rules,
-    covers_dir: &Path,
+    cover_files: &dyn CoverFiles,
     now: i64,
     mut progress: impl FnMut(usize, usize),
 ) -> Result<ImportReport> {
@@ -181,7 +181,7 @@ pub fn import(
             report.skipped_pages += 1;
             continue;
         }
-        match import_file(store, folder, rules, covers_dir, f, now, &mut report) {
+        match import_file(store, folder, rules, cover_files, f, now, &mut report) {
             Ok(Some(hash)) => {
                 if k.is_some() {
                     report.updated += 1;
@@ -238,7 +238,7 @@ pub fn import(
             s.clear_failed_file(&path)?;
         }
     }
-    covers::remove_pruned(covers_dir, &s.prune_orphans()?);
+    covers::remove_pruned(cover_files, &s.prune_orphans()?);
     s.set_folder_scanned(folder.id, now)?;
     Ok(report)
 }
@@ -248,7 +248,7 @@ fn import_file(
     store: &Mutex<Store>,
     folder: &Folder,
     rules: &Rules,
-    covers_dir: &Path,
+    cover_files: &dyn CoverFiles,
     f: &Found,
     now: i64,
     report: &mut ImportReport,
@@ -292,7 +292,7 @@ fn import_file(
     if needs_meta {
         save_meta(
             &s,
-            covers_dir,
+            cover_files,
             &hash,
             &f.format,
             meta,
@@ -324,7 +324,7 @@ type Thumbnail = Option<std::result::Result<Vec<u8>, image::ImageError>>;
 #[allow(clippy::too_many_arguments)]
 fn save_meta(
     s: &Store,
-    covers_dir: &Path,
+    cover_files: &dyn CoverFiles,
     hash: &str,
     format: &str,
     meta: BookMeta,
@@ -346,7 +346,7 @@ fn save_meta(
     )?;
     match thumb {
         Some(Ok(jpeg)) => {
-            covers::save(covers_dir, hash, &jpeg)?;
+            cover_files.save(hash, &jpeg)?;
             s.set_cover_version(hash, now)?;
         }
         Some(Err(e)) => {
@@ -363,7 +363,7 @@ fn save_meta(
 /// Reads and stores metadata and cover for a book that still needs them.
 fn fill_meta(
     store: &Mutex<Store>,
-    covers_dir: &Path,
+    cover_files: &dyn CoverFiles,
     hash: &str,
     path: &str,
     format: &str,
@@ -381,14 +381,22 @@ fn fill_meta(
         return Ok(());
     }
     save_meta(
-        &s, covers_dir, hash, format, meta, thumb, now, &label, problems,
+        &s,
+        cover_files,
+        hash,
+        format,
+        meta,
+        thumb,
+        now,
+        &label,
+        problems,
     )
 }
 
 /// Adds a picked file with its metadata and cover, without recording a read.
 pub fn import_single(
     store: &Mutex<Store>,
-    covers_dir: &Path,
+    cover_files: &dyn CoverFiles,
     path: &str,
     hash: &str,
     now: i64,
@@ -405,7 +413,7 @@ pub fn import_single(
     let mut problems = Vec::new();
     fill_meta(
         store,
-        covers_dir,
+        cover_files,
         hash,
         path,
         &info.format,
@@ -424,14 +432,22 @@ pub fn import_single(
 /// them. Returns how many it read and the problems found.
 pub fn fill_loose_books(
     store: &Mutex<Store>,
-    covers_dir: &Path,
+    cover_files: &dyn CoverFiles,
     now: i64,
 ) -> Result<(usize, Vec<String>)> {
     let loose = lock(store)?.loose_books_needing_meta()?;
     let count = loose.len();
     let mut problems = Vec::new();
     for (hash, path, format) in loose {
-        if let Err(e) = fill_meta(store, covers_dir, &hash, &path, &format, now, &mut problems) {
+        if let Err(e) = fill_meta(
+            store,
+            cover_files,
+            &hash,
+            &path,
+            &format,
+            now,
+            &mut problems,
+        ) {
             problems.push(format!("{}: {e}", source::logical(&path).display()));
         }
     }
@@ -441,36 +457,9 @@ pub fn fill_loose_books(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::library::covers::CoverDir;
+    use crate::library::meta::testing_pdf as pdf;
     use crate::library::meta::testing_zip as write_zip;
-
-    fn pdf(path: &Path, pages: usize) {
-        use lopdf::{Document, Object, Stream, dictionary};
-        let mut doc = Document::with_version("1.5");
-        let pages_id = doc.new_object_id();
-        let kids: Vec<Object> = (0..pages)
-            .map(|_| {
-                let content = doc.add_object(Stream::new(dictionary! {}, b"".to_vec()));
-                doc.add_object(dictionary! {
-                    "Type" => "Page", "Parent" => pages_id,
-                    "MediaBox" => vec![0.into(), 0.into(), 100.into(), 100.into()],
-                    "Contents" => content,
-                })
-                .into()
-            })
-            .collect();
-        doc.objects.insert(
-            pages_id,
-            Object::Dictionary(dictionary! {
-                "Type" => "Pages", "Kids" => kids, "Count" => pages as i64,
-            }),
-        );
-        let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
-        doc.trailer.set("Root", catalog);
-        // Pad past the 50 KB size rule.
-        doc.trailer
-            .set("Pad", Object::string_literal(vec![b' '; 60 * 1024]));
-        doc.save(path).unwrap();
-    }
 
     fn write_books(books: &Path) {
         std::fs::create_dir_all(books.join("Saga")).unwrap();
@@ -496,8 +485,17 @@ mod tests {
             .unwrap()
             .add_folder(books.to_str().unwrap(), 1)
             .unwrap();
-        let scan =
-            |now| import(&store, &folder, &Rules::default(), &covers, now, |_, _| {}).unwrap();
+        let scan = |now| {
+            import(
+                &store,
+                &folder,
+                &Rules::default(),
+                &CoverDir(&covers),
+                now,
+                |_, _| {},
+            )
+            .unwrap()
+        };
         let hashes = || -> Vec<String> {
             let books = store.lock().unwrap().all_books().unwrap();
             books.into_iter().map(|b| b.hash).collect()
@@ -544,7 +542,15 @@ mod tests {
             .unwrap();
         let covers = dir.path().join("covers");
 
-        let r = import(&store, &folder, &Rules::default(), &covers, 10, |_, _| {}).unwrap();
+        let r = import(
+            &store,
+            &folder,
+            &Rules::default(),
+            &CoverDir(&covers),
+            10,
+            |_, _| {},
+        )
+        .unwrap();
         assert_eq!(r.added, 4, "{r:?}");
         assert!(r.problems.is_empty(), "{:?}", r.problems);
 
@@ -591,7 +597,15 @@ mod tests {
     fn import_then_rescan_is_incremental() {
         let (dir, store, folder) = setup();
         let covers = dir.path().join("covers");
-        let r = import(&store, &folder, &Rules::default(), &covers, 10, |_, _| {}).unwrap();
+        let r = import(
+            &store,
+            &folder,
+            &Rules::default(),
+            &CoverDir(&covers),
+            10,
+            |_, _| {},
+        )
+        .unwrap();
         assert_eq!((r.added, r.skipped_pages), (3, 1), "{r:?}");
 
         let books = store.lock().unwrap().all_books().unwrap();
@@ -615,14 +629,30 @@ mod tests {
         assert!(pending.contains(&pdf.hash));
         assert_eq!(pending.len(), 2);
 
-        let again = import(&store, &folder, &Rules::default(), &covers, 20, |_, _| {}).unwrap();
+        let again = import(
+            &store,
+            &folder,
+            &Rules::default(),
+            &CoverDir(&covers),
+            20,
+            |_, _| {},
+        )
+        .unwrap();
         assert_eq!(
             (again.added, again.unchanged, again.skipped_pages),
             (0, 3, 1)
         );
 
         std::fs::remove_file(Path::new(&folder.path).join("Saga/Saga 02.cbz")).unwrap();
-        let third = import(&store, &folder, &Rules::default(), &covers, 30, |_, _| {}).unwrap();
+        let third = import(
+            &store,
+            &folder,
+            &Rules::default(),
+            &CoverDir(&covers),
+            30,
+            |_, _| {},
+        )
+        .unwrap();
         assert_eq!(third.missing, 1);
         let books = store.lock().unwrap().all_books().unwrap();
         assert_eq!(books.len(), 3, "missing books stay listed");
@@ -642,7 +672,7 @@ mod tests {
         std::fs::copy(&path, &copy).unwrap();
         let hash = partial_md5(&path).unwrap();
 
-        import(&store, &folder, &rules, &covers, 1, |_, _| {}).unwrap();
+        import(&store, &folder, &rules, &CoverDir(&covers), 1, |_, _| {}).unwrap();
         {
             let mut s = store.lock().unwrap();
             let book = s.book(&hash).unwrap().unwrap();
@@ -658,14 +688,15 @@ mod tests {
             assert!(s.position(&hash).unwrap().is_none());
         }
 
-        let report = import(&store, &folder, &rules, &covers, 2, |_, _| {}).unwrap();
+        let report = import(&store, &folder, &rules, &CoverDir(&covers), 2, |_, _| {}).unwrap();
         assert_eq!(report.added, 0);
         assert!(store.lock().unwrap().book(&hash).unwrap().is_none());
         assert!(path.is_file() && copy.is_file());
 
-        let book = import_single(&store, &covers, path.to_str().unwrap(), &hash, 3).unwrap();
+        let book =
+            import_single(&store, &CoverDir(&covers), path.to_str().unwrap(), &hash, 3).unwrap();
         assert_eq!(book.copies, 1);
-        import(&store, &folder, &rules, &covers, 4, |_, _| {}).unwrap();
+        import(&store, &folder, &rules, &CoverDir(&covers), 4, |_, _| {}).unwrap();
         assert_eq!(
             store.lock().unwrap().book(&hash).unwrap().unwrap().copies,
             2
@@ -677,7 +708,7 @@ mod tests {
         let (dir, store, folder) = setup();
         let covers = dir.path().join("covers");
         let rules = Rules::default();
-        import(&store, &folder, &rules, &covers, 1, |_, _| {}).unwrap();
+        import(&store, &folder, &rules, &CoverDir(&covers), 1, |_, _| {}).unwrap();
         let comic = store
             .lock()
             .unwrap()
@@ -689,7 +720,7 @@ mod tests {
         std::fs::remove_file(covers::path(&covers, &comic.hash)).unwrap();
         store.lock().unwrap().forget_meta(&comic.hash).unwrap();
 
-        let again = import(&store, &folder, &rules, &covers, 2, |_, _| {}).unwrap();
+        let again = import(&store, &folder, &rules, &CoverDir(&covers), 2, |_, _| {}).unwrap();
         assert!(covers::path(&covers, &comic.hash).is_file());
         assert_eq!(again.updated, 1, "{again:?}");
     }
@@ -709,7 +740,7 @@ mod tests {
             .upsert_book(&hash, &path, "cbz", 1, 1, 1)
             .unwrap();
 
-        let (count, problems) = fill_loose_books(&store, &covers, 3).unwrap();
+        let (count, problems) = fill_loose_books(&store, &CoverDir(&covers), 3).unwrap();
         assert_eq!(count, 1);
         assert!(problems.is_empty(), "{problems:?}");
         assert!(covers::path(&covers, &hash).is_file());
@@ -725,7 +756,7 @@ mod tests {
         let path = path.display().to_string();
         let hash = partial_md5(Path::new(&path)).unwrap();
 
-        let book = import_single(&store, &covers, &path, &hash, 7).unwrap();
+        let book = import_single(&store, &CoverDir(&covers), &path, &hash, 7).unwrap();
         assert!(book.cover_version > 0, "{book:?}");
         assert!(covers::path(&covers, &hash).is_file());
     }
@@ -743,7 +774,15 @@ mod tests {
         let p = preview(&tree, &Rules::default(), &HashMap::new()).unwrap();
         assert_eq!((p.new, p.skipped.len()), (4, 0), "{p:?}");
 
-        let r = import(&store, &folder, &Rules::default(), &covers, 10, |_, _| {}).unwrap();
+        let r = import(
+            &store,
+            &folder,
+            &Rules::default(),
+            &CoverDir(&covers),
+            10,
+            |_, _| {},
+        )
+        .unwrap();
         assert_eq!((r.added, r.skipped_pages), (3, 1), "{r:?}");
         let books = store.lock().unwrap().all_books().unwrap();
         let saga01 = books.iter().find(|b| b.file_name == "Saga 01.cbz").unwrap();
@@ -769,7 +808,8 @@ mod tests {
         let covers = dir.path().join("covers");
         let rules = Rules::default();
         let path = Path::new(&folder.path).join("Real Book.pdf");
-        let scan = |now| import(&store, &folder, &rules, &covers, now, |_, _| {}).unwrap();
+        let scan =
+            |now| import(&store, &folder, &rules, &CoverDir(&covers), now, |_, _| {}).unwrap();
         let listed = || store.lock().unwrap().failures().unwrap();
         let held = || {
             std::fs::OpenOptions::new()
@@ -818,7 +858,15 @@ mod tests {
             )
             .unwrap();
         let covers = dir.path().join("covers");
-        import(&store, &folder, &Rules::default(), &covers, 2, |_, _| {}).unwrap();
+        import(
+            &store,
+            &folder,
+            &Rules::default(),
+            &CoverDir(&covers),
+            2,
+            |_, _| {},
+        )
+        .unwrap();
         assert!(store.lock().unwrap().failures().unwrap().is_empty());
     }
 }

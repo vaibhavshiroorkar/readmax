@@ -42,30 +42,42 @@ pub fn thumbnail(bytes: &[u8]) -> Result<Vec<u8>, image::ImageError> {
     Ok(out)
 }
 
-/// Writes atomically: a half-written file never shows as a cover.
-pub fn save(dir: &Path, hash: &str, jpeg: &[u8]) -> std::io::Result<()> {
-    std::fs::create_dir_all(dir)?;
-    let tmp = dir.join(format!("{hash}.tmp"));
-    std::fs::write(&tmp, jpeg)?;
-    std::fs::rename(&tmp, path(dir, hash))
+/// Where cover images are kept, each under a key: a book's hash, or its hash
+/// and a version for a custom cover.
+pub trait CoverFiles {
+    /// Writes atomically: a half-written file never shows as a cover.
+    fn save(&self, key: &str, jpeg: &[u8]) -> std::io::Result<()>;
+    /// Deletes a cover. One that is not there is fine, and a failure costs
+    /// only disk space, so it is logged.
+    fn remove(&self, key: &str);
 }
 
-/// Deletes a cover. One that is not there is fine, and a failure costs only
-/// disk space, so it is logged.
-pub fn remove(dir: &Path, key: &str) {
-    if let Err(error) = std::fs::remove_file(path(dir, key))
-        && error.kind() != std::io::ErrorKind::NotFound
-    {
-        log::warn!("Could not remove cover {key}: {error}");
+/// Covers as files in a folder.
+pub struct CoverDir<'a>(pub &'a Path);
+
+impl CoverFiles for CoverDir<'_> {
+    fn save(&self, key: &str, jpeg: &[u8]) -> std::io::Result<()> {
+        std::fs::create_dir_all(self.0)?;
+        let tmp = self.0.join(format!("{key}.tmp"));
+        std::fs::write(&tmp, jpeg)?;
+        std::fs::rename(&tmp, path(self.0, key))
+    }
+
+    fn remove(&self, key: &str) {
+        if let Err(error) = std::fs::remove_file(path(self.0, key))
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            log::warn!("Could not remove cover {key}: {error}");
+        }
     }
 }
 
 /// Deletes the cached covers of books the store pruned. Call it with the
 /// store still locked, so that a new import of the same book cannot save its
 /// cover in between.
-pub fn remove_pruned(dir: &Path, hashes: &[String]) {
+pub fn remove_pruned(covers: &dyn CoverFiles, hashes: &[String]) {
     for hash in hashes.iter().filter(|h| is_valid_hash(h)) {
-        remove(dir, hash);
+        covers.remove(hash);
     }
 }
 

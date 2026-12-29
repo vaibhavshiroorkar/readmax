@@ -5,6 +5,7 @@ use super::{DownloadArgs, UploadArgs, Uploaded, place, protocol, queue};
 use crate::books::commands::{SharedStore, blocking, lock};
 use crate::error::{Error, Result};
 use crate::library::LibraryState;
+use crate::library::actions::remove_covers;
 use crate::library::models::Folder;
 use crate::library::worker::Job;
 use crate::store::SyncLibrary;
@@ -331,7 +332,7 @@ pub fn book_sync_delete(
             log::error!("BOOKSYNC_REMOVE_FAILED {path}: {e}");
         }
     }
-    crate::library::commands::remove_covers(&lib, &hash, custom);
+    lib.covers(|covers| remove_covers(covers, &hash, custom));
     log::info!("BOOKSYNC deleted {hash}, as another device did");
     Ok(true)
 }

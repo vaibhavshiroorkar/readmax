@@ -185,8 +185,14 @@ pub struct Store {
 
 impl Store {
     pub fn open(path: &Path) -> rusqlite::Result<Self> {
+        Self::open_with(path, Path::exists)
+    }
+
+    /// `open` where the database is not a plain file: `exists` says whether a
+    /// backup is already there.
+    pub fn open_with(path: &Path, exists: impl Fn(&Path) -> bool) -> rusqlite::Result<Self> {
         let conn = Connection::open(path)?;
-        backup_before_upgrade(&conn, path)?;
+        backup_before_upgrade(&conn, path, exists)?;
         Self::init(conn)
     }
 
@@ -206,7 +212,11 @@ impl Store {
 /// Copies an existing database to `<name>.v<N>.bak` before a migration
 /// changes its schema, so a bad upgrade can be undone by hand. A backup that
 /// already exists is kept: it is the oldest copy of that version.
-fn backup_before_upgrade(conn: &Connection, path: &Path) -> rusqlite::Result<()> {
+fn backup_before_upgrade(
+    conn: &Connection,
+    path: &Path,
+    exists: impl Fn(&Path) -> bool,
+) -> rusqlite::Result<()> {
     let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if version == 0 || version >= MIGRATIONS.len() as i64 {
         return Ok(());
@@ -214,7 +224,7 @@ fn backup_before_upgrade(conn: &Connection, path: &Path) -> rusqlite::Result<()>
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(format!(".v{version}.bak"));
     let backup = path.with_file_name(name);
-    if backup.exists() {
+    if exists(&backup) {
         return Ok(());
     }
     let target = backup
@@ -354,6 +364,24 @@ mod tests {
         // A fresh database has nothing to keep.
         Store::open(&dir.path().join("new.db")).unwrap();
         assert!(!dir.path().join("new.db.v0.bak").exists());
+    }
+
+    /// A browser keeps its database in a store of its own, where
+    /// `Path::exists` never finds the backup. Copying over it fails there.
+    #[test]
+    fn an_old_backup_is_kept_when_only_the_caller_can_see_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("readmax.db");
+        migrate_to(&Connection::open(&path).unwrap(), 1).unwrap();
+        let backup = dir.path().join("readmax.db.v1.bak");
+        let asked = std::cell::RefCell::new(Vec::new());
+        Store::open_with(&path, |p| {
+            asked.borrow_mut().push(p.to_owned());
+            true
+        })
+        .unwrap();
+        assert_eq!(asked.into_inner(), std::slice::from_ref(&backup));
+        assert!(!backup.exists());
     }
 
     #[test]

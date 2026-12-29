@@ -9,7 +9,7 @@ use super::ops::{self, Added, Item, Outcome, Place};
 use crate::books::commands::{SharedStore, blocking, now_ms};
 use crate::error::{Error, Result};
 use crate::library::LibraryState;
-use crate::library::commands::remove_covers;
+use crate::library::actions::remove_covers;
 use crate::library::models::Folder;
 use crate::library::worker::Job;
 use serde::{Deserialize, Serialize};
@@ -240,7 +240,7 @@ pub async fn files_delete(args: DeleteArgs, app: AppHandle) -> Result<Outcome> {
         let lib = app.state::<LibraryState>();
         for hash in &out.gone {
             let custom = covers.iter().find(|(h, _)| h == hash).and_then(|(_, v)| *v);
-            remove_covers(&lib, hash, custom);
+            lib.covers(|covers| remove_covers(covers, hash, custom));
         }
         if let Some(folder) = &folder {
             rescan(&app, &[folder.id]);

@@ -1,22 +1,18 @@
 //! Capped reads from zip archives (EPUB, CBZ).
 
-use super::MetaError;
-use std::fs::File;
+use super::{MetaError, Source};
 use std::io::{BufReader, Read};
-use std::path::Path;
 use zip::ZipArchive;
 
-pub type Archive = ZipArchive<BufReader<File>>;
+pub type Archive = ZipArchive<BufReader<Source>>;
 
 /// XML documents (container, OPF, ComicInfo) larger than this are refused.
 pub const XML_LIMIT: u64 = 4 * 1024 * 1024;
 /// Cover images larger than this are skipped.
 pub const IMAGE_LIMIT: u64 = 32 * 1024 * 1024;
 
-pub fn open(path: &Path) -> Result<Archive, MetaError> {
-    Ok(ZipArchive::new(BufReader::new(
-        crate::library::source::open_path(path)?,
-    ))?)
+pub fn open(file: Source) -> Result<Archive, MetaError> {
+    Ok(ZipArchive::new(BufReader::new(file))?)
 }
 
 /// Reads an entry, refusing it when it claims or turns out to be larger than
@@ -125,7 +121,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("t.zip");
         testing::write_zip(&p, &[("big.xml", &[b'a'; 100])]);
-        let mut z = open(&p).unwrap();
+        let mut z = open(Box::new(std::fs::File::open(&p).unwrap())).unwrap();
         assert!(read_entry(&mut z, "big.xml", 99).is_err());
         assert_eq!(read_entry(&mut z, "big.xml", 100).unwrap().len(), 100);
     }

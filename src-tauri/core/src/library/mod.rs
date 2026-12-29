@@ -1,5 +1,6 @@
 //! Scanning folders with exclude rules, metadata, covers and series.
 
+pub mod actions;
 pub mod covers;
 pub mod meta;
 pub mod models;

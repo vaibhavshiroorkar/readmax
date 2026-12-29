@@ -5,16 +5,14 @@
 //! still gets its title and cover.
 
 use super::zipfile::IMAGE_LIMIT;
-use super::{BookMeta, MetaError, clean};
+use super::{BookMeta, MetaError, Source, clean};
 use std::io::{BufReader, Read, Seek, SeekFrom};
-use std::path::Path;
 
 /// Record 0 is a few kilobytes; a larger one is not a real header.
 const HEADER_LIMIT: u64 = 1024 * 1024;
 const NO_INDEX: u32 = u32::MAX;
 
-pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
-    let file = crate::library::source::open_path(path)?;
+pub fn read(file: Source) -> Result<BookMeta, MetaError> {
     parse(&mut BufReader::new(file))
 }
 
@@ -263,6 +261,7 @@ pub mod testing {
 mod tests {
     use super::testing::{Book, build};
     use super::*;
+    use crate::library::meta::read_meta;
 
     fn book<'a>(cover: Option<&'a [u8]>, encryption: u16) -> Book<'a> {
         Book {
@@ -279,7 +278,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("alice.mobi");
         std::fs::write(&path, build(&book(Some(&png), 0))).unwrap();
-        let m = read(&path).unwrap();
+        let m = read_meta(&path, "mobi").unwrap();
         assert_eq!(m.title.as_deref(), Some("Alice\u{2019}s Adventures"));
         assert_eq!(m.authors, ["Lewis Carroll", "John Tenniel"]);
         assert_eq!(m.cover, Some(png));

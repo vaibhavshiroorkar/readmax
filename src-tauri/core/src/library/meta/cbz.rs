@@ -2,11 +2,10 @@
 //! cover.
 
 use super::zipfile::{self, IMAGE_LIMIT, is_image, natural_cmp};
-use super::{BookMeta, MetaError, SeriesInfo, clean, parse_index, parse_xml};
-use std::path::Path;
+use super::{BookMeta, MetaError, SeriesInfo, Source, clean, parse_index, parse_xml};
 
-pub fn read(path: &Path) -> Result<BookMeta, MetaError> {
-    let mut zip = zipfile::open(path)?;
+pub fn read(file: Source) -> Result<BookMeta, MetaError> {
+    let mut zip = zipfile::open(file)?;
     let names = zip
         .file_names()
         .map(|n| n.map(|n| n.into_owned()))
@@ -74,7 +73,7 @@ fn parse_comic_info(text: &str) -> Result<BookMeta, MetaError> {
 #[cfg(test)]
 mod tests {
     use super::super::zipfile::testing::{png, write_zip};
-    use super::*;
+    use crate::library::meta::read_meta;
 
     #[test]
     fn comic_info_and_first_page_cover() {
@@ -93,7 +92,7 @@ mod tests {
                 ("page 2.png", &cover),
             ],
         );
-        let m = read(&path).unwrap();
+        let m = read_meta(&path, "cbz").unwrap();
         assert_eq!(m.title.as_deref(), Some("Chapter One"));
         assert_eq!(m.authors, ["Brian K. Vaughan", "Fiona Staples"]);
         let s = m.series.unwrap();
@@ -110,7 +109,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("x.cbz");
         write_zip(&path, &[("01.jpg", b"a"), ("02.jpg", b"b")]);
-        let m = read(&path).unwrap();
+        let m = read_meta(&path, "cbz").unwrap();
         assert!(m.series.is_none() && m.title.is_none());
         assert_eq!(m.cover.as_deref(), Some(&b"a"[..]));
     }

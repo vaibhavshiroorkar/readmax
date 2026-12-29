@@ -4,8 +4,9 @@
 //! - `library:progress` {folderId, done, total} while a folder scans;
 //! - `library:scanned` {folderId, report?, error?} when it ends.
 
+use super::actions::load_rules;
+use super::covers::CoverDir;
 use super::models::Folder;
-use super::rules::Rules;
 use super::scan::{self, ImportReport};
 use crate::books::commands::{SharedStore, now_ms};
 use crate::error::{Error, Result};
@@ -15,8 +16,6 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
-
-pub const RULES_KEY: &str = "rules";
 
 #[derive(Debug, Clone, Copy)]
 pub enum Job {
@@ -60,14 +59,6 @@ struct Scanned {
     folder_id: i64,
     report: Option<ImportReport>,
     error: Option<String>,
-}
-
-pub fn load_rules(store: &crate::store::Store) -> Result<Rules> {
-    match store.setting(RULES_KEY)? {
-        None => Ok(Rules::default()),
-        Some(json) => serde_json::from_str(&json)
-            .map_err(|e| Error::Internal(format!("saved rules are unreadable: {e}"))),
-    }
 }
 
 fn run(app: AppHandle, covers_dir: PathBuf, rx: Receiver<Job>) {
@@ -125,7 +116,7 @@ fn check_cover_cache(app: &AppHandle, dir: &std::path::Path) -> Result<()> {
 /// covers are read here. Folder id 0 tells the page to reload its books.
 fn fill_loose(app: &AppHandle, covers_dir: &std::path::Path) {
     let store = app.state::<SharedStore>();
-    match scan::fill_loose_books(&store, covers_dir, now_ms()) {
+    match scan::fill_loose_books(&store, &CoverDir(covers_dir), now_ms()) {
         Ok((0, _)) => {}
         Ok((count, problems)) => {
             for p in problems {
@@ -182,7 +173,7 @@ fn scan_one(
         &store,
         folder,
         &rules,
-        covers_dir,
+        &CoverDir(covers_dir),
         now_ms(),
         |done, total| {
             // A few updates a second is plenty for a progress bar.
