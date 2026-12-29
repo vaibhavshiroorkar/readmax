@@ -259,10 +259,10 @@ export type Answer = "core" | "worker" | "page" | { hidden: string };
 export const COMMANDS: Record<string, Answer>;
 ```
 
-- [ ] **Step 1: Write the failing tests.** `every_command_has_an_answer` reads the names from `lib.rs` and from every `invoke("...")` in `src`, and lists those missing from `COMMANDS`. `no_web_screen_calls_a_hidden_command` opens the library, a book, each settings page, More info and My files as the web version. `on_an_android_phone_a_browser_is_web` sets Chrome's Android name.
+- [ ] **Step 1: Write the failing tests.** `every_command_has_an_answer` reads the names from `lib.rs` and from every `invoke("...")` in `src`, and lists those missing from `COMMANDS`. `no_web_screen_calls_a_hidden_command` opens the library, a book, each settings page, More info and My files as the web version. `on_an_android_phone_a_browser_is_web` sets Chrome's Android name. `the_library_is_the_first_screen` starts with no books and finds the library, without an "Open a book" page and without the apps' setup sheet.
 - [ ] **Step 2: Implement `abilities.ts`.** `platform` comes from `__WEB__` first, then the browser's name. `isAndroid` becomes `platform === "android"`, so a phone's browser no longer calls Android code. Review each of the 34 files: a layout question about small or touch screens asks for that, not for Android.
 - [ ] **Step 3: Hide on the web until its step:** Account and every sync line (step 4), Folders and Window and Share my library, Catalogs and Internet, word meanings, Add a font, Locate in a folder. `locate_book` stays: it asks for the file again.
-- [ ] **Step 4: Words that differ.** An empty library says what Readmax is, with "Add books" and links to the apps, `/help/` and the privacy page. Link to `/help/` only once `readmax-site` has published it. About says "Your books are only in this browser. Clearing its data removes them." Deleting a book says that the file goes too, because the browser's copy is the only one Readmax has.
+- [ ] **Step 4: Words that differ.** `/app/` opens straight on the library, also when it is empty (asked 2026-12-29: "can we remove open a book screen and instantly go to the UI?", read as `/app/` by the `readmax-site` chat). An empty library says what Readmax is, with "Add books" and links to the apps, `/help/` and the privacy page. Link to `/help/` only once `readmax-site` has published it. About says "Your books are only in this browser. Clearing its data removes them." Deleting a book says that the file goes too, because the browser's copy is the only one Readmax has.
 - [ ] **Step 5: Check** that all existing page tests pass without edits to what they expect. **Commit** "Web: the library screens of the apps".
 
 ### Task 8: My files in a browser
@@ -299,7 +299,7 @@ The app stays at `/app/`, so nothing switches: `base` in `vite.config.ts` stays 
 
 The chat `readmax-site` owns `site/`: the home page, `/help/` and the user's Google steps. This plan changes no file there.
 
-- [ ] **Step 1:** Once task 9 is live, tell `readmax-site` what the browser version now does, and what it still does not (sync, offline, Safari untested).
+- [ ] **Step 1:** Once task 9 is live, tell `readmax-site` what the browser version now does, and what it still does not (sync, offline, Safari untested). Two texts change: the marked sentence in `site/index.html` and the "browser" section in `site/help/index.html`.
 - [ ] **Step 2: Check** that Open Readmax on the home page opens the library, that `/help/` and `/privacy.html` answer 200, and that the links from an empty library work.
 
 ## Spec coverage
