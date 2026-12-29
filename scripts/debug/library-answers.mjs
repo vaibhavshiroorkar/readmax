@@ -4,8 +4,10 @@
 // Needs a debug build with an empty data folder and an open DevTools port
 // (CLAUDE.md, "Driving a debug build"). The books folder must be a throwaway
 // copy of samples/generated/library: files in it are renamed and deleted.
-// Not called, since they open a file dialog: pick_books, pick_library_folder,
-// files_add and locate_book.
+// With `pick` as the folder it opens the system's folder picker and waits:
+// Android gives access to a folder no other way.
+// Not called, since they open a file dialog: pick_books, files_add and
+// locate_book.
 import { writeFileSync } from "node:fs";
 
 const [port, booksFolder, out] = process.argv.slice(2);
@@ -47,7 +49,7 @@ async function inPage(expression) {
 // A book's bytes are recorded as their length and a checksum.
 await inPage(`{
   const { invoke, transformCallback } = window.__TAURI_INTERNALS__;
-  window.__scans = 0;
+  window.__scans = [];
   window.__ask = async (command, args, options) => {
     try {
       const value = await invoke(command, args, options);
@@ -62,7 +64,7 @@ await inPage(`{
   invoke("plugin:event|listen", {
     event: "library:scanned",
     target: { kind: "Any" },
-    handler: transformCallback(() => void window.__scans++),
+    handler: transformCallback((e) => void window.__scans.push(e.payload.folderId)),
   });
 }`);
 
@@ -80,28 +82,27 @@ const record = async (command, args, options) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The page draws PDF covers by itself after a scan: wait until it is done. */
-async function settled() {
+/** Scans run one at a time, in order. Each round asks for one more scan of the
+ *  folder and waits for its end, so after four rounds no older job is left.
+ *  The page then draws PDF covers by itself: wait for those too. */
+async function settled(folderId) {
+  const ended = `window.__scans.filter((id) => id === ${folderId}).length`;
   let same = 0;
   let before = "";
-  for (let i = 0; i < 120 && same < 4; i++) {
-    await sleep(500);
+  for (let round = 0; round < 200 && same < 4; round++) {
+    const count = await inPage(ended);
+    await ask("rescan_folder", { id: folderId });
+    for (let i = 0; (await inPage(ended)) === count; i++) {
+      if (i === 600) throw new Error("no scan ended in 60 s");
+      await sleep(100);
+    }
     const now = JSON.stringify(await ask("library_books"));
     const drawn = (await ask("covers_to_render")).value.length === 0;
     same = drawn && now === before ? same + 1 : 0;
     before = now;
+    if (!drawn) await sleep(300);
   }
   if (same < 4) throw new Error("the library does not settle");
-}
-
-async function afterScan(start) {
-  const before = await inPage("window.__scans");
-  await start();
-  for (let i = 0; (await inPage("window.__scans")) === before; i++) {
-    if (i === 240) throw new Error("no scan ended in 60 s");
-    await sleep(250);
-  }
-  await settled();
 }
 
 /** The id of a folder inside a library folder: only a listing knows it. */
@@ -254,18 +255,19 @@ async function changeEverything(added) {
     },
   });
   await record("files_delete", { args: { folderId, ids: [novels[2].id] } });
-  await settled();
+  await settled(folderId);
   await record("delete_book", { hash: d });
 
   const rules = (await ask("get_rules")).value;
+  // Not refused, so everything the standard rules left out comes in.
   await record("set_rules", { rules: { ...rules, exclude: ["["] } });
+  await settled(folderId);
   const stricter = [...rules.exclude, "*Saga 02*"];
-  await afterScan(() =>
-    record("set_rules", {
-      rules: { exclude: stricter, minPdfKb: 0, minPdfPages: 1 },
-    }),
-  );
-  await afterScan(() => record("rescan_folder", { id: null }));
+  await record("set_rules", {
+    rules: { exclude: stricter, minPdfKb: 0, minPdfPages: 1 },
+  });
+  await record("rescan_folder", { id: null });
+  await settled(folderId);
 }
 
 /** Leaves only what must be the same in two runs. */
@@ -284,11 +286,15 @@ function plain(value, hide) {
 
 if ((await ask("library_books")).value?.length !== 0)
   throw new Error("the library is not empty: use a build with no data yet");
-await record("debug_pick_folder", { path: booksFolder });
-let added;
-await afterScan(async () => {
-  added = await record("add_picked_folder");
-});
+// Not recorded: the two ways to pick differ by name, and the preview is asked
+// for again below.
+const picked =
+  booksFolder === "pick"
+    ? await ask("pick_library_folder")
+    : await ask("debug_pick_folder", { path: booksFolder });
+if (!picked.value) throw new Error(`no folder: ${picked.error ?? "cancelled"}`);
+const added = await record("add_picked_folder");
+await settled(added.id);
 await readEverything(added);
 await changeEverything(added);
 await readEverything(added);
@@ -302,7 +308,7 @@ const dirs = Object.values((await ask("covers_dir")).value);
 // The app makes this one itself, named after the build.
 const own = folders.find((f) => f.id !== added.id)?.path;
 const hide = [
-  [booksFolder, "<folder>"],
+  [added.path, "<folder>"],
   ...dirs.map((dir, i) => [dir, `<covers ${i}>`]),
   [library, "<library>"],
   ...(own ? [[own, "<own folder>"]] : []),
