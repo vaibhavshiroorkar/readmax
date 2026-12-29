@@ -1,8 +1,8 @@
 # The full Readmax in a browser
 
 Status: approved by the user 2026-12-24, all six recommendations ("Approve
-all"). Step 0 is live. The trial (step 1) is written but not compiled, on the
-branch `claude/web-trial-scratch`. Step 2 has
+all"). Step 0 is live. The trial (step 1) says yes on this PC; GitHub's runner has not
+built it yet (DECISIONS, 2026-12-29). Step 2 has
 [a plan](../plans/2026-12-28-web-library.md). The main
 address stays a home page, and Readmax keeps `/app/`
 ([The front page](#the-front-page), 2026-12-28). Progress is in
@@ -100,21 +100,21 @@ WebAssembly.
   runner, adds over 4 MB to the download, or lists 10,000 books at under half
   the speed of Windows. Then the runner-up.
 
-**Found while writing the trial (2026-12-28).** From reading code, not from a
-build:
+**Found with the trial (2026-12-28, run on 2026-12-29):**
 
-- No LLVM install should be needed. The Android NDK on this PC has clang 21,
-  and it lists `wasm32` as a target (V). `wasm-bindgen` can be a normal
-  dependency instead of an installed tool (A: the trial builds it).
-- This storage mode has no WAL. The store asks for WAL and should get SQLite's
-  older journal instead (A: the trial).
+- No LLVM install is needed (V: built). The Android NDK on this PC has clang 21,
+  which can target `wasm32`. `wasm-bindgen` is a normal dependency instead of
+  an installed tool (V). Its loader has no default path to the `.wasm` file, so
+  the worker names it.
+- This storage mode has no WAL. The store asks for WAL and still opens, saves
+  and survives a killed browser (V). The journal it gets was not read out.
 - `backup_before_upgrade` asks `Path::exists`, which always says no in a
-  browser. With an old backup there, the store would not open (A: the trial).
+  browser. With an old backup there, the store does not open (V).
   Step 2 gives the store another way to ask.
 - The metadata readers take a path. A browser has none, so step 2 lets them
   read from any source of bytes.
 - WebAssembly runs in our worker under the live page's security rules, in
-  Chrome (V: dry run with a stand-in core).
+  Chrome, Edge and Firefox (V). `script-src` stays `'self'`.
 
 **One tab at a time.** This storage mode allows one open tab (V). A second tab
 says "Readmax is open in another tab" with "Use it here". That also stops two

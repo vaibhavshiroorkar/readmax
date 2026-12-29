@@ -16,7 +16,7 @@ A short index for the next session. Each item has its details under the heading 
 4. Choose which folders sync, and custom covers in sync: "Requested 2026-12-15: books on both devices".
 5. Catalogs that need a login: "Requested 2026-12-12".
 6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
-7. The full Readmax in a browser, trial written, waiting for the build slot: "Requested 2026-12-24: the full Readmax in a browser".
+7. The full Readmax in a browser, trial says yes on this PC, step 2 waits for the go: "Requested 2026-12-24: the full Readmax in a browser".
 8. Suggested, not approved: block web pictures in books: "Release follow-ups".
 9. Tier lists and sharing them, approved, after the full web library: "Requested 2026-12-26: favourites, tier lists, public profiles". Favourites is released.
 
@@ -544,7 +544,8 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
   - Not tested: a scripted AZW3, Firefox, Safari, a phone.
   - Seen once: "Cannot destructure property 'style'" from foliate's paginator on a first open. It did not come back in 14 more opens, with or without the policy. Cause unknown.
 - [ ] Step 1: trial of the Rust library code in a browser, in a scratch crate that is thrown away. It answers: does it build here and in GitHub's runner, how large is it, how fast with 10,000 books, does the library survive a restart. The limits for a "no" are in DECISIONS.
-  - Written on the branch `claude/web-trial-scratch`, which must never reach main. Not compiled: no size, speed or build result yet. How to run it: `trial/web-store/README.md` there. Rerun the changed Firefox check first.
+  - Yes on this PC, 2026-12-29. Chrome and Edge pass every limit. Firefox loses nothing but lists 10,000 books in about 0.16 s, over twice Windows' time. Numbers: DECISIONS, 2026-12-29.
+  - Open: GitHub's runner has not built it. That needs a push of `claude/web-trial-scratch`, which must never reach main. Then delete that branch and its `trial/web-store` folder.
   - Approved: Rust's browser target, and a C compiler if needed. The Android NDK's clang can build for it, so none should be. It compiles Rust, so no other build should run beside it (jobs side by side crashed on 2026-12-24 with 3.4 GB of memory free).
 - [ ] Step 2: the library in the browser, without an account. The Rust store moves to `src-tauri/core/`. The releases it waited for (0.5.9, 0.5.10) are out. No other session should change `store/`, `books/` or `library/` meanwhile.
   - From the user: a look at the result.

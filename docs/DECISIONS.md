@@ -718,3 +718,21 @@ https://readmax.shiroorkar.com/ is a proper home page with an Open Readmax butto
 - **Cost:** one more click for someone who types the main address. The installed web app opens straight into `/app/`.
 - **Google Cloud:** only the old github.io addresses may need changing, by the user.
 - **The home page promises only what works:** no library, sync or offline use in the browser before those are live.
+
+## 2026-12-29: the trial says yes to the Rust library code in a browser
+
+The app's own store, covers and metadata code (0.5.17, schema 16) compiled to WebAssembly without a change and ran in real browsers on this PC. Chrome gives the verdict, as fixed before the first run. Method and code: `trial/web-store/` on the local branch `claude/web-trial-scratch`.
+
+| 10,000 made-up books                          | Windows      | Chrome | Edge   | Firefox (3 runs) | Limit          |
+| --------------------------------------------- | ------------ | ------ | ------ | ---------------- | -------------- |
+| List of all books, as JSON                    | 59 ms        | 73 ms  | 81 ms  | 156, 167, 151 ms | twice Windows  |
+| Against Windows in the same run               | 1            | 1.2    | 1.4    | 2.4, 2.6, 1.8    | 2              |
+| Library the same after killed browsers        | not measured | yes    | yes    | yes              | any difference |
+| Saved pages lost, killed 3 times while saving | not measured | none   | none   | none             | any            |
+| One page turn saved                           | 0.3 ms       | 2.2 ms | 2.5 ms | 4 to 7 ms        | none           |
+
+- **Build:** 3 minutes with two jobs. No LLVM: the Android NDK's clang does it.
+- **Download:** 3,559,789 bytes plain, 1,364,331 gzip. Under 4,000,000 even if nothing is compressed.
+- **Firefox misses the speed limit.** Its 1.8 came from a run in which Windows itself was slow. The list still takes about 0.16 s, so it does not change the choice.
+- **Not known:** GitHub's runner has not built it, since nothing was pushed. That is one of the limits, so the yes holds for this PC until it has. Safari was not tested. The kills ended the browser, not the PC's power.
+- **For step 2:** an upgrade with an old backup already there fails ("output file already exists"), and metadata cannot be read from a path. Both were expected and are in the plan.
