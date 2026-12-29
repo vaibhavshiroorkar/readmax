@@ -174,12 +174,20 @@ describe("publishing this device", () => {
       setItem: (k: string, v: string) => void storage.set(k, v),
     };
     const pc = { name: "READING-PC", kind: "windows" as const, test: false };
-    await publishSelf("t", await drive.listAll(), "pc", pc, drive, store);
-    await publishSelf("t", await drive.listAll(), "pc", pc, drive, store);
+    await publishSelf("t", await drive.listAll(), "pc", pc, drive, store, NOW);
+    await publishSelf("t", await drive.listAll(), "pc", pc, drive, store, NOW);
     expect(drive.create).toHaveBeenCalledTimes(1);
     expect(drive.update).not.toHaveBeenCalled();
     const renamed = { ...pc, name: "NEW-PC" };
-    await publishSelf("t", await drive.listAll(), "pc", renamed, drive, store);
+    await publishSelf(
+      "t",
+      await drive.listAll(),
+      "pc",
+      renamed,
+      drive,
+      store,
+      NOW,
+    );
     expect(drive.update).toHaveBeenCalledTimes(1);
     expect(drive.names()).toEqual(["device-pc.json"]);
   });
