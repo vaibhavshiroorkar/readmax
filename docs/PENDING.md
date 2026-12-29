@@ -534,6 +534,11 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 
 ## Requested 2026-12-24: the full Readmax in a browser
 
+- [ ] **Try by hand before 0.5.18 is tagged** (the library code moved to `src-tauri/core/`; all other checks against 0.5.17 passed on 2026-12-29):
+  - Windows: add a folder and add single books through the real folder and file dialogs.
+  - Settings, Library problems: "Keep one copy", past its confirmation.
+  - Known change: a cover over 20 MB for a book that no longer exists is still refused, but the error now names the missing book, not the size.
+
 "also setup readmax to be identical to software and app for browser". [Design](superpowers/specs/2026-12-24-web-full-design.md), with choices in DECISIONS, 2026-12-24. The user approved it with all six recommendations on 2026-12-24 ("Approve all"). The safety fix is live. The design is up to date with 0.5.16 and favourites, and step 2 has [a plan](superpowers/plans/2026-12-28-web-library.md). **Next: run the trial (step 1), after 0.5.17 and when the main chat gives the build slot.**
 
 - [x] What the main address opens: a home page with an Open Readmax button. Readmax stays at `/app/`, and `/help/` is a guide. Decided by the user on 2026-12-28 ("okay let's do it for all right"). It replaced "Open Readmax" (the app at `/`, information at `/about/`) of earlier that day.
