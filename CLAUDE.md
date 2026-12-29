@@ -64,6 +64,10 @@
   `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`. The
   other identifier gives an empty data folder and gets past the
   single-instance hand-over to an installed Readmax that is running.
+- Started from the Bash or PowerShell tool, a test build shows plain covers
+  and logs "asset protocol not configured to allow the path": Windows gives
+  those tools their own copy of the AppData folders (Releasing, step 7). To
+  judge covers, start it with `run_in_terminal` (seen 2026-12-29).
 - Android debug APK: `adb forward tcp:9444 localabstract:<socket>`, the
   socket being the `webview_devtools_remote_<pid>` in `/proc/net/unix`.
   The Internet tab's WebView shows up as a page there too.
