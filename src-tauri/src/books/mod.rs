@@ -3,12 +3,9 @@
 pub mod commands;
 #[cfg(desktop)]
 pub mod drop;
-pub mod formats;
-pub(crate) mod hash;
 pub mod incoming;
-pub(crate) mod models;
 
-pub use formats::BOOK_FORMATS;
+pub use readmax_core::books::{BOOK_FORMATS, formats, hash, models};
 
 use std::sync::Mutex;
 use tauri::{App, Manager};

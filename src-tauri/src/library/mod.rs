@@ -4,21 +4,14 @@
 #[cfg(target_os = "android")]
 mod android_files;
 pub mod commands;
-pub mod covers;
-pub mod meta;
-pub mod models;
 pub mod my_files;
-pub mod problem_list;
 pub mod problems;
-pub mod rules;
 pub mod same;
-pub mod scan;
-pub mod series;
-pub mod source;
-pub mod walk;
 #[cfg(desktop)]
 mod watch;
 pub mod worker;
+
+pub use readmax_core::library::{covers, models, problem_list, rules, scan, source};
 
 use std::path::PathBuf;
 use std::sync::Mutex;

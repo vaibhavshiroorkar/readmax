@@ -6,8 +6,8 @@ authors = ["Readmax contributors"]
 edition = "2024"
 
 [workspace]
-# Readmax-owned Tauri plugins live next to the app and build with it.
-members = ["plugins/*"]
+# The library without Tauri, and Readmax-owned Tauri plugins.
+members = ["core", "plugins/*"]
 
 [lib]
 # The `_lib` suffix may seem redundant but it is necessary
@@ -15,10 +15,6 @@ members = ["plugins/*"]
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "readmax_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
-
-[features]
-# Shows the test helpers to other crates.
-testing = []
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -31,18 +27,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-log = "2"
 log = "0.4"
+readmax-core = { path = "core" }
 tauri-plugin-library = { path = "plugins/library" }
 tauri-plugin-dialog = "2"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 md-5 = "0.11.0"
-thiserror = "2"
-ignore = { version = "0.4", default-features = false }
-lopdf = { version = "0.48", default-features = false }
-image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
-zip = { version = "9", default-features = false, features = ["deflate"] }
-roxmltree = "0.21.2"
-regex = "1.13.2"
-ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] }
 # Reads the embedded dictionary table; already in the tree through lopdf.
 flate2 = "1"
 # Encodes the search link; already in the tree through Tauri.
@@ -50,10 +39,6 @@ url = "2"
 # Decodes the file name in a link or a Content-Disposition; already in the
 # tree through url.
 percent-encoding = "2"
-# FB2 metadata: covers are base64, older books are windows-1251. Both are
-# already in the tree.
-base64 = "0.23"
-encoding_rs = "0.8"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
@@ -65,6 +50,7 @@ panic = "abort"
 strip = true
 
 [dev-dependencies]
+readmax-core = { path = "core", features = ["testing"] }
 tempfile = "3.27.0"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

@@ -1,0 +1,36 @@
+[package]
+name = "readmax-core"
+# Never published and never bumped: the app's version is the one that counts.
+version = "0.0.0"
+description = "Readmax's library, without Tauri"
+edition = "2024"
+publish = false
+
+[features]
+# Shows the test helpers to other crates.
+testing = ["dep:tempfile"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+md-5 = "0.11.0"
+thiserror = "2"
+ignore = { version = "0.4", default-features = false }
+lopdf = { version = "0.48", default-features = false }
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+roxmltree = "0.21.2"
+regex = "1.13.2"
+ttf-parser = { version = "0.25.1", default-features = false, features = ["std"] }
+# Decodes Android document ids; already in the tree through url.
+percent-encoding = "2"
+# FB2 metadata: covers are base64, older books are windows-1251. Both are
+# already in the tree.
+base64 = "0.23"
+encoding_rs = "0.8"
+tempfile = { version = "3.27.0", optional = true }
+
+[dev-dependencies]
+tempfile = "3.27.0"
