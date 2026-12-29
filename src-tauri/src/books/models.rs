@@ -101,3 +101,12 @@ pub struct Position {
     /// The device whose page turn this was; None for this device.
     pub device: Option<String>,
 }
+
+/// A book as Share my library offers it.
+#[cfg(desktop)]
+pub struct SharedBook {
+    pub hash: String,
+    pub title: String,
+    pub author: Option<String>,
+    pub file_name: String,
+}

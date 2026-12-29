@@ -9,7 +9,7 @@ use crate::books::BOOK_FORMATS;
 use crate::books::hash::partial_md5;
 use crate::books::models::BookEntry;
 use crate::error::{Error, Result};
-use crate::store::{ExtraCopies, FailedFile, Failure, Store, name_from_path};
+use crate::store::{FailedFile, Store, name_from_path};
 use serde::Serialize;
 use std::path::Path;
 use std::sync::Mutex;
@@ -164,12 +164,6 @@ pub fn track_add(store: &Mutex<Store>, path: &str, error: Option<&Error>, now: i
     Ok(())
 }
 
-#[derive(Debug, Serialize)]
-pub struct Problems {
-    failures: Vec<Failure>,
-    extras: Vec<ExtraCopies>,
-}
-
 pub mod commands {
     use super::*;
     use crate::books::commands::{
@@ -177,6 +171,7 @@ pub mod commands {
     };
     use crate::library::LibraryState;
     use crate::library::my_files::commands::disk;
+    use crate::library::problem_list::{self, Problems};
     use crate::library::worker::Job;
     use tauri::{AppHandle, Manager, State};
 
@@ -208,10 +203,7 @@ pub mod commands {
     #[tauri::command]
     pub fn library_problems(store: State<'_, SharedStore>) -> Result<Problems> {
         let s = lock_state(&store)?;
-        Ok(Problems {
-            failures: s.failures()?,
-            extras: s.extra_copies()?,
-        })
+        problem_list::list(&s)
     }
 
     #[derive(Debug, Serialize)]

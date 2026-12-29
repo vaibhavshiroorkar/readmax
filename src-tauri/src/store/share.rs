@@ -2,12 +2,12 @@
 //! behind a book id. Paths come from here, never from a request URL.
 
 use super::Store;
-use crate::share::feed::Book;
+use crate::books::models::SharedBook;
 use rusqlite::{OptionalExtension, params};
 
 impl Store {
     /// Books with a present file in `folder_id`, by title.
-    pub fn shared_books(&self, folder_id: i64) -> rusqlite::Result<Vec<Book>> {
+    pub fn shared_books(&self, folder_id: i64) -> rusqlite::Result<Vec<SharedBook>> {
         let mut q = self.conn.prepare(
             "SELECT b.hash, COALESCE(b.custom_title, b.title, f.name, f.path), b.author,
                     COALESCE(f.name, f.path)
@@ -19,7 +19,7 @@ impl Store {
             let path: String = r.get(3)?;
             let file_name = path.rsplit(['/', '\\']).next().unwrap_or(&path).to_string();
             let title: String = r.get(1)?;
-            Ok(Book {
+            Ok(SharedBook {
                 hash: r.get(0)?,
                 title: title
                     .rsplit(['/', '\\'])

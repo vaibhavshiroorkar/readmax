@@ -1,15 +1,10 @@
 //! Builds OPDS 1 Atom feeds. Pure: no files, no network.
 
+pub use crate::books::models::SharedBook as Book;
+
 pub struct Folder {
     pub id: i64,
     pub name: String,
-}
-
-pub struct Book {
-    pub hash: String,
-    pub title: String,
-    pub author: Option<String>,
-    pub file_name: String,
 }
 
 const NAV: &str = "application/atom+xml;profile=opds-catalog;kind=navigation";

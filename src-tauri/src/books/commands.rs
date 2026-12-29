@@ -2,13 +2,14 @@
 //! from the file dialog or the recent list, and reads them by hash. So scripts in
 //! a book cannot ask Rust for arbitrary files.
 
+pub(crate) use super::formats::file_info;
 use super::hash::{partial_md5, partial_md5_of};
 use super::models::{BookEntry, Locator, Position, ReadMark};
 use crate::error::{Error, Result};
 use crate::library::LibraryState;
 use crate::library::problems::{self, Adding, Already};
 use crate::library::scan::import_single;
-use crate::library::source::{self, format_of};
+use crate::library::source;
 use crate::library::worker::Job;
 use crate::store::Store;
 use std::io::{Read, Seek};
@@ -40,37 +41,6 @@ pub(crate) async fn blocking<T: Send + 'static>(
     tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| Error::Internal(format!("background task failed: {e}")))?
-}
-
-/// Size and modified time (ms), which rescans use to skip unchanged files.
-/// What the library keeps about a file opened on its own.
-#[derive(Debug, PartialEq)]
-pub(crate) struct FileInfo {
-    /// The name as the file's provider gives it.
-    pub name: String,
-    pub size: i64,
-    pub mtime: i64,
-    pub format: String,
-}
-
-/// The format comes from the file's name as its provider gives it, since an
-/// Android URI may hold no name at all.
-pub(crate) fn file_info(path: &Path) -> Result<FileInfo> {
-    let entry = source::stat(&path.to_string_lossy())?;
-    let format = format_of(&entry.name);
-    if !super::BOOK_FORMATS.contains(&format.as_str()) {
-        return Err(Error::Internal(format!(
-            "Readmax opens {} files, and cannot tell what \"{}\" is",
-            super::FORMAT_NAMES,
-            entry.name
-        )));
-    }
-    Ok(FileInfo {
-        name: entry.name,
-        size: entry.size,
-        mtime: entry.mtime,
-        format,
-    })
 }
 
 /// Adds a picked file with its metadata and cover.

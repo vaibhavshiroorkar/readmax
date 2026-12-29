@@ -190,7 +190,7 @@ impl Store {
         Self::init(conn)
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     pub fn in_memory() -> rusqlite::Result<Self> {
         Self::init(Connection::open_in_memory()?)
     }

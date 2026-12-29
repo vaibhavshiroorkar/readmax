@@ -16,6 +16,10 @@ members = ["plugins/*"]
 name = "readmax_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# Shows the test helpers to other crates.
+testing = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

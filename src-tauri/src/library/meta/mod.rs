@@ -74,13 +74,13 @@ fn parse_xml(text: &str) -> Result<roxmltree::Document<'_>, roxmltree::Error> {
     roxmltree::Document::parse_with_options(text, opts)
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub fn testing_png() -> Vec<u8> {
     zipfile::testing::png()
 }
 
 /// A small MOBI book with an EXTH author and, when given, a cover record.
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub fn testing_mobi(title: &str, author: &str, cover: Option<&[u8]>, encryption: u16) -> Vec<u8> {
     mobi::testing::build(&mobi::testing::Book {
         title,
@@ -90,12 +90,12 @@ pub fn testing_mobi(title: &str, author: &str, cover: Option<&[u8]>, encryption:
     })
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub fn testing_fb2(cover: &[u8]) -> String {
     fb2::testing::book(cover)
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub fn testing_zip(path: &Path, entries: &[(&str, &[u8])]) {
     zipfile::testing::write_zip(path, entries)
 }

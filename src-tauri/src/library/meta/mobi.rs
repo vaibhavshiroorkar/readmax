@@ -174,7 +174,7 @@ fn invalid(why: &str) -> MetaError {
 }
 
 /// Builds small Kindle files for tests: one text record, then images.
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub mod testing {
     pub struct Book<'a> {
         pub title: &'a str,

@@ -188,7 +188,7 @@ fn unix_ms(t: SystemTime) -> i64 {
         .unwrap_or(0)
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub mod testing {
     //! A stand-in for the Android provider, backed by a real folder, so the
     //! `content://` paths run in desktop tests. Document ids look like the
@@ -307,9 +307,9 @@ mod tests {
     /// The same cases run against `readable()` in src/library/grouping.ts.
     #[test]
     fn logical_paths_match_the_shared_cases() {
+        let cases = Path::new(crate::REPO).join("src/library/androidPaths.cases.json");
         let cases: Vec<serde_json::Value> =
-            serde_json::from_str(include_str!("../../../src/library/androidPaths.cases.json"))
-                .unwrap();
+            serde_json::from_str(&std::fs::read_to_string(cases).unwrap()).unwrap();
         assert!(!cases.is_empty());
         for case in cases {
             let uri = case["uri"].as_str().unwrap();

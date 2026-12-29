@@ -12,7 +12,7 @@ use super::rules::{Reason, Rules};
 use super::series;
 use super::source;
 use super::walk::{Found, walk};
-use crate::books::commands::file_info;
+use crate::books::formats::file_info;
 use crate::books::hash::partial_md5;
 use crate::books::models::BookEntry;
 use crate::error::{Error, Result};

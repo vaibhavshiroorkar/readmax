@@ -23,6 +23,10 @@ mod sync;
 mod tray;
 mod web_search;
 
+/// The repository's folder, for tests that read its sample files.
+#[cfg(test)]
+pub(crate) const REPO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg_attr(mobile, allow(unused_mut))]
