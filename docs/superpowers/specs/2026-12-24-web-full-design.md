@@ -1,8 +1,8 @@
 # The full Readmax in a browser
 
 Status: approved by the user 2026-12-24, all six recommendations ("Approve
-all"). Step 0 is live. The trial (step 1) says yes on this PC; GitHub's runner has not
-built it yet (DECISIONS, 2026-12-29). Step 2 has
+all"). Step 0 is live. The trial (step 1) says yes (DECISIONS, 2026-12-29).
+Step 2 is being built and has
 [a plan](../plans/2026-12-28-web-library.md). The main
 address stays a home page, and Readmax keeps `/app/`
 ([The front page](#the-front-page), 2026-12-28). Progress is in
@@ -115,6 +115,10 @@ WebAssembly.
   read from any source of bytes.
 - WebAssembly runs in our worker under the live page's security rules, in
   Chrome, Edge and Firefox (V). `script-src` stays `'self'`.
+
+**Known limit: Firefox is slower.** It lists 10,000 books in about 0.16 s, where
+Windows takes 0.06 s and Chrome 0.07 s (V: trial, 2026-12-29). That is over the
+trial's limit of twice Windows, and accepted.
 
 **One tab at a time.** This storage mode allows one open tab (V). A second tab
 says "Readmax is open in another tab" with "Use it here". That also stops two

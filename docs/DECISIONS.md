@@ -721,7 +721,7 @@ https://readmax.shiroorkar.com/ is a proper home page with an Open Readmax butto
 
 ## 2026-12-29: the trial says yes to the Rust library code in a browser
 
-The app's own store, covers and metadata code (0.5.17, schema 16) compiled to WebAssembly without a change and ran in real browsers on this PC. Chrome gives the verdict, as fixed before the first run. Method and code: `trial/web-store/` on the local branch `claude/web-trial-scratch`.
+The app's own store, covers and metadata code (0.5.17, schema 16) compiled to WebAssembly without a change and ran in real browsers on this PC. Chrome gives the verdict, as fixed before the first run. The trial's code is deleted, as planned.
 
 | 10,000 made-up books                          | Windows      | Chrome | Edge   | Firefox (3 runs) | Limit          |
 | --------------------------------------------- | ------------ | ------ | ------ | ---------------- | -------------- |
@@ -733,6 +733,7 @@ The app's own store, covers and metadata code (0.5.17, schema 16) compiled to We
 
 - **Build:** 3 minutes with two jobs. No LLVM: the Android NDK's clang does it.
 - **Download:** 3,559,789 bytes plain, 1,364,331 gzip. Under 4,000,000 even if nothing is compressed.
-- **Firefox misses the speed limit.** Its 1.8 came from a run in which Windows itself was slow. The list still takes about 0.16 s, so it does not change the choice.
-- **Not known:** GitHub's runner has not built it, since nothing was pushed. That is one of the limits, so the yes holds for this PC until it has. Safari was not tested. The kills ended the browser, not the PC's power.
+- **Firefox misses the speed limit,** accepted as a known limit on 2026-12-29. Its 1.8 came from a run in which Windows itself was slow. The list still takes only about 0.16 s.
+- **GitHub's runner** builds it too, with its own clang, in under 5 minutes. Chrome passes every check there: 93 ms against 60 ms for the list. [The run](https://github.com/vaibhavshiroorkar/readmax/actions/runs/52433468302).
+- **Not tested:** Safari. The kills ended the browser, not the PC's power.
 - **For step 2:** an upgrade with an old backup already there fails ("output file already exists"), and metadata cannot be read from a path. Both were expected and are in the plan.
