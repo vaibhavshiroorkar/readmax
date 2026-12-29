@@ -1,4 +1,4 @@
-/* The home page, the help guide and the privacy policy. As in the app, the
+/* The home page, the documentation and the privacy policy. As in the app, the
    page has no colour of its own: the colour comes from the book covers.
    Colours match src/library/ui/library.css and src/reader/settings/themes.ts. */
 @font-face {
@@ -52,7 +52,7 @@ body {
   font: 1.0625rem/1.6 var(--sans);
 }
 
-/* An article: the privacy policy, and the help guide's answers. */
+/* An article: the privacy policy, and the documentation's answers. */
 main {
   max-width: 42rem;
   margin: 0 auto;
@@ -136,7 +136,7 @@ footer {
   top: 1rem;
 }
 
-/* The bar at the top and the footer of the home page and the guide. */
+/* The bar at the top and the footer of the home page and the documentation. */
 .site-bar,
 .site-foot {
   display: flex;
@@ -355,13 +355,23 @@ footer {
   }
 }
 
-/* The help guide. */
+/* The documentation. */
 .guide {
   max-width: 80rem;
   padding: clamp(1.5rem, 4vw, 3rem) var(--edge) 0;
 }
 
+.contents h2 {
+  margin: 0 0 0.4rem;
+  font: 600 1.0625rem/1.4 var(--sans);
+  letter-spacing: 0;
+}
+
+/* With :target-current below, marks the section being read. Browsers without
+   the two skip them. Wide screens only: a phone has the contents out of sight
+   by then, and a bold first entry would look like a heading. */
 .contents ul {
+  scroll-target-group: auto;
   margin: 0 0 2rem;
   padding: 0;
   list-style: none;
@@ -387,6 +397,24 @@ footer {
 
 .answers {
   max-width: 42rem;
+}
+
+/* On narrow screens the contents scroll out of sight. This is the way back:
+   last in the answers, so it floats only while they are being read. */
+.to-contents {
+  display: flex;
+  align-items: center;
+  position: sticky;
+  bottom: 1rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  margin: 1rem 0 0 auto;
+  padding-inline: 1.1rem;
+  border-radius: 1.4rem;
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .answers section {
@@ -426,5 +454,44 @@ footer {
 
   .contents a {
     padding: 0.35rem 0;
+  }
+
+  .contents a:target-current {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .to-contents {
+    display: none;
+  }
+}
+
+/* Keeps "Documentation" on one line with the name on a phone. */
+@media (max-width: 30rem) {
+  .site-bar {
+    column-gap: 0.5rem;
+  }
+
+  .site-bar nav {
+    gap: 0.75rem;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .site-bar nav {
+    gap: 0.6rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Glide to a section, and fade between the pages. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @view-transition {
+    navigation: auto;
   }
 }

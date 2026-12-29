@@ -600,6 +600,8 @@ The user: "Should we plan public profiles for Readmax where users can display th
 - [x] The website: a home page at `/`, the guide at `/help/`, both in `site/`. The user approved it on 2026-12-28; published after 0.5.17. The pictures show public domain books from Standard Ebooks in a throwaway library.
   - Tried in the Windows app: adding books, groups, marks, text looks, search in a book, Define, Library problems, the message for a locked Kindle file.
   - Written from the code and docs, not tried: sign-in, sync, a new phone or account, every Android step, the installer warnings.
+- [ ] The user, 2026-12-29: rename Help to Documentation on the site, with smoother navigation there. The address stays `/help/`. CSS only: smooth scrolling, a fade between pages, the current section marked in the contents (wide screens), and an "On this page" link that floats on narrow ones. Built and checked at 320, 360 and 1280 px, light and dark. Waits for the user's yes to the pictures.
+  - Known limit: the last short sections cannot scroll to the top, so clicking "Readmax in the browser" marks "Report a problem".
 - [ ] When the full web version is live, change the one sentence about `/app/` on the home page (an HTML comment marks it in `site/index.html`), and "browser" in the guide.
 - [x] The user moved Google's Branding page to the new addresses on 2026-12-29. Google showed "Your branding has been verified and is being shown to users". The user reported the last two steps done: the old domain removed, and a sign-in on Windows and on the phone. Steps: README, "Google sign-in setup", step 3.
 
