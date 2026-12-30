@@ -3,18 +3,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Bounds } from "../../ui/bounds";
+import { platform } from "../../platform/abilities";
 import { isAndroid } from "../../ui/platform";
 
 /** Windows shows Google in Readmax's own sheet. Android raises a Chrome
  *  sheet by itself, and the web version opens a browser tab. */
-export const hasGoogleSheet = () => !__WEB__ && !isAndroid;
+export const hasGoogleSheet = () => platform !== "web" && !isAndroid;
 
 /** Android's Chrome sheet, or the user's browser. */
 export async function searchInBrowser(text: string): Promise<void> {
   // Android pauses this page once Chrome is up, so a selection cleared just
   // now must be drawn first. The web version may not wait: a browser blocks
   // a tab that opens long after the tap.
-  if (!__WEB__ && isAndroid) await nextPaint();
+  if (isAndroid) await nextPaint();
   return invoke<void>("search_web", { text });
 }
 

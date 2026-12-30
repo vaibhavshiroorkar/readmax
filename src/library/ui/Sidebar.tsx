@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { ScanProgress } from "../library";
 import type { View } from "../query";
+import { can } from "../../platform/abilities";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useSwipeClose } from "../../ui/useSwipeClose";
 import { placeOnScreen, useSidePlaces } from "./SidePlaces";
@@ -74,9 +75,19 @@ export function Sidebar({
           } as const,
         ]
       : []),
-    { to: { kind: "files" }, label: "My files", icon: "file" },
+    ...(can.files
+      ? [{ to: { kind: "files" }, label: "My files", icon: "file" } as const]
+      : []),
     // Last above the divider and the user's places.
-    { to: { kind: "internet" }, label: "Internet", icon: "compass" },
+    ...(can.websites
+      ? [
+          {
+            to: { kind: "internet" },
+            label: "Internet",
+            icon: "compass",
+          } as const,
+        ]
+      : []),
   ];
 
   return (
@@ -136,12 +147,16 @@ export function Sidebar({
               active={view.kind === "settings" && view.category !== "account"}
               onClick={() => onView({ kind: "settings" })}
             />
-            <Item
-              label="Account"
-              icon="person"
-              active={view.kind === "settings" && view.category === "account"}
-              onClick={() => onView({ kind: "settings", category: "account" })}
-            />
+            {can.signIn && (
+              <Item
+                label="Account"
+                icon="person"
+                active={view.kind === "settings" && view.category === "account"}
+                onClick={() =>
+                  onView({ kind: "settings", category: "account" })
+                }
+              />
+            )}
           </ul>
         </div>
       </nav>

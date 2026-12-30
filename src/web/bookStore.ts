@@ -1,6 +1,5 @@
-// Book bytes in IndexedDB: localStorage holds a few megabytes at most, and a
-// PDF or a comic is often larger.
-import type { BookStore } from "./backend";
+// Where the web version kept the last five books before it had a library.
+// Only carryOver.ts reads it now.
 
 const DB = "readmax-web";
 const STORE = "books";
@@ -31,8 +30,8 @@ function run<T>(
   );
 }
 
-export const indexedDbBooks: BookStore = {
-  get: (hash) => run("readonly", (s) => s.get(hash)),
-  put: (hash, bytes) => run("readwrite", (s) => s.put(bytes, hash)),
-  delete: (hash) => run("readwrite", (s) => s.delete(hash)),
+export const indexedDbBooks = {
+  get: (hash: string) =>
+    run<ArrayBuffer | undefined>("readonly", (s) => s.get(hash)),
+  delete: (hash: string) => run<void>("readwrite", (s) => s.delete(hash)),
 };

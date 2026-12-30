@@ -35,7 +35,10 @@ export function GroupTiles({
       ? {
           onContextMenu: (e: MouseEvent) => {
             e.preventDefault();
-            if (!isAndroid) onMenu(path);
+            const touch =
+              isAndroid ||
+              (e.nativeEvent as PointerEvent).pointerType === "touch";
+            if (!touch) onMenu(path);
           },
         }
       : hold(() => onMenu(path));

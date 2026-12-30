@@ -23,6 +23,7 @@ import { useSystemBars } from "../../ui/systemBars";
 import { useBackLayer } from "../../ui/useBackLayer";
 import { useSyncStatus } from "../../sync/useSync";
 import { useSnackbar, useSnackFor } from "../../ui/Snackbar";
+import { can } from "../../platform/abilities";
 import { isAndroid } from "../../ui/platform";
 import {
   droppedText,
@@ -273,8 +274,11 @@ export function LibraryScreen({
   };
   const newGroup = useNewGroup({ tree: lv.tree, parent: lv.node, run, org });
 
+  // The browser's own space always counts as a folder.
   const noLibrary =
-    lib.books !== null && lib.folders.length === 0 && books.length === 0;
+    lib.books !== null &&
+    books.length === 0 &&
+    (lib.folders.length === 0 || !can.folders);
 
   const showFind = !isPageView(view) && !noLibrary;
   const showPath =
@@ -372,6 +376,7 @@ export function LibraryScreen({
           covered={drawer || !active}
           problems={problems}
           onAddFolder={() => void addFolder()}
+          onAddFile={() => void addFile()}
           snack={snack}
         />
       </main>
@@ -389,7 +394,7 @@ export function LibraryScreen({
         <AddBooksSheet
           leaving={addSheet.leaving}
           onClose={() => setAdding(false)}
-          onAddFolder={() => void addFolder()}
+          onAddFolder={can.folders ? () => void addFolder() : undefined}
           onAddFile={() => void addFile()}
           onNewGroup={showPath ? newGroup.show : undefined}
           onFromLibrary={
@@ -398,7 +403,11 @@ export function LibraryScreen({
               : undefined
           }
           fromLibraryGroups={view.kind === "place"}
-          onOnline={() => setView({ kind: "internet", part: "catalogs" })}
+          onOnline={
+            can.catalogs
+              ? () => setView({ kind: "internet", part: "catalogs" })
+              : undefined
+          }
         />
       )}
       {detailsBook && (
@@ -467,7 +476,7 @@ export function LibraryScreen({
           }
         />
       )}
-      <FolderSetup onAdded={lib.reload} />
+      {can.folders && <FolderSetup onAdded={lib.reload} />}
       {active && snack.element}
     </div>
   );

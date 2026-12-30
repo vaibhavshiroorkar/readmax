@@ -1,11 +1,24 @@
 // Settings, About: the version and updates, links to the documentation
 // and the website, and the licences.
 import { useState } from "react";
+import { can } from "../platform/abilities";
 import { UpdateCheck } from "../update/UpdateCheck";
 import type { Updates } from "../update/useUpdate";
 import { logFailure } from "../util/log";
 import { OpenRow, Section } from "./Section";
 import { openSitePage, type SitePage } from "./sitePage";
+
+/** The web version: nothing to update, and one thing to know. */
+function InBrowser({ version }: { version: string | null }) {
+  return (
+    <Section title={version ? `Readmax ${version}` : "Readmax"}>
+      <p className="settings-item">
+        Your books are only in this browser. Clearing its data for this site
+        removes them.
+      </p>
+    </Section>
+  );
+}
 
 export function About({ updates }: { updates: Updates }) {
   const [error, setError] = useState<string | null>(null);
@@ -19,13 +32,17 @@ export function About({ updates }: { updates: Updates }) {
 
   return (
     <>
-      <UpdateCheck
-        state={updates.state}
-        version={updates.version}
-        checkedAt={updates.checkedAt}
-        onCheck={() => void updates.check()}
-        onInstall={() => void updates.install()}
-      />
+      {can.updater ? (
+        <UpdateCheck
+          state={updates.state}
+          version={updates.version}
+          checkedAt={updates.checkedAt}
+          onCheck={() => void updates.check()}
+          onInstall={() => void updates.install()}
+        />
+      ) : (
+        <InBrowser version={updates.version} />
+      )}
       <Section title="Documentation and website">
         {error && (
           <p className="settings-error" role="alert">

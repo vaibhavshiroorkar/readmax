@@ -1,6 +1,7 @@
 // Sync for the whole app: when it runs, whether it is on, and what the
 // Account page shows. One sync at a time; a request during a sync runs one
 // more right after it, so a page turn made meanwhile is not left behind.
+import { can } from "../platform/abilities";
 import { invoke } from "@tauri-apps/api/core";
 import { accessToken } from "../account/google";
 import { isAndroid } from "../ui/platform";
@@ -77,8 +78,7 @@ export function deviceId(): string {
 }
 
 let status: SyncStatus = {
-  // The web version has no account to sync with (src/web).
-  on: !__WEB__ && localStorage.getItem(OFF_KEY) !== "1",
+  on: can.signIn && localStorage.getItem(OFF_KEY) !== "1",
   running: false,
   lastSynced: Number(localStorage.getItem(LAST_KEY)) || null,
   error: null,

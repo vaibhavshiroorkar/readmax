@@ -11,9 +11,9 @@ addGroupBy(Object, Map);
 setEinkScreen(loadSettings().eink);
 initLook();
 
-// The web build (src/web) is the reader alone; __WEB__ is a build constant,
-// so each build carries only its own root.
-const Root = lazy(() => (__WEB__ ? import("./web/WebApp") : import("./App")));
+// In a browser, src/web opens the library before the same App. __WEB__ is a
+// build constant, so the apps carry none of it.
+const Root = lazy(() => (__WEB__ ? import("./web/WebShell") : import("./App")));
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

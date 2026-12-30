@@ -1,8 +1,8 @@
-/// <reference types="vitest/config" />
 import { fileURLToPath } from "node:url";
 import process from "node:process";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import type { Plugin } from "vite";
+import { configDefaults, defineConfig } from "vitest/config";
 import { patchFoliate } from "./scripts/lib/foliatePatches.ts";
 import { addWebCsp, webCsp } from "./scripts/lib/webCsp.ts";
 import tauri from "./src-tauri/tauri.conf.json" with { type: "json" };
@@ -45,6 +45,7 @@ const webAliases = (web: boolean): Record<string, string> =>
           "@tauri-apps/plugin-log": "tauri-log.ts",
           "@tauri-apps/plugin-process": "tauri-unsupported.ts",
           "@tauri-apps/plugin-updater": "tauri-unsupported.ts",
+          "readmax-core": "pkg/readmax_web.js",
         }).map(([from, file]) => [
           from,
           fileURLToPath(new URL(`./src/web/${file}`, import.meta.url)),
@@ -93,6 +94,13 @@ export default defineConfig(({ command, mode }) => ({
   },
 
   test: {
-    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
+    // The .wasm tests need the browser's Rust library, which takes minutes
+    // to build the first time (`npm run test:web`).
+    ...(mode === "web"
+      ? { include: ["src/web/**/*.wasm.test.{ts,tsx}"] }
+      : {
+          include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
+          exclude: [...configDefaults.exclude, "**/*.wasm.test.{ts,tsx}"],
+        }),
   },
 }));

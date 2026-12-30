@@ -28,6 +28,10 @@ describe("describeReason", () => {
 });
 
 describe("displayPath", () => {
+  it("shows a book kept by a browser by its name", () => {
+    expect(displayPath("browser:/Emma (2).epub")).toBe("Emma (2).epub");
+  });
+
   const tree =
     "content://com.android.externalstorage.documents/tree/primary%3ABooks";
 

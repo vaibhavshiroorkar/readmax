@@ -36,7 +36,7 @@ export function SelectionBar({
     // handles left there would take the tap that closes it.
     onDone();
     // Rust builds the Google link and opens it (web_search.rs); on the web
-    // src/web/backend.ts opens it.
+    // src/web/answers.ts opens it.
     searchInBrowser(text).catch((e: unknown) =>
       onError(`Could not open the search: ${logFailure("SEARCH_FAILED", e)}`),
     );

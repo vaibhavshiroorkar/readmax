@@ -5,6 +5,7 @@ import { LibraryScreen } from "./library/ui/LibraryScreen";
 import { ReaderScreen } from "./reader/ui/ReaderScreen";
 import { useSyncTriggers } from "./sync/useSync";
 import { usePresence } from "./ui/presence";
+import { keepOpenBook } from "./web/openBook";
 import "./App.css";
 
 // __BENCH_ENABLED__ is a compile-time constant (vite.config.ts). When it is false,
@@ -27,6 +28,7 @@ export default function App() {
   // where you were. Its page must not scroll behind the book meanwhile.
   useEffect(() => {
     document.documentElement.classList.toggle("reading", reading !== null);
+    if (__WEB__) keepOpenBook(reading?.hash ?? null);
   }, [reading]);
 
   if (bench && BenchScreen) {

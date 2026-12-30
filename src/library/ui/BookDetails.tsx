@@ -14,8 +14,10 @@ import {
   type CoverDirs,
   type FileEntry,
 } from "../library";
+import { FILE_FATE } from "../fileFate";
 import { displayTitle } from "../query";
 import { MARKS, progressStatus, STATUS_LABELS } from "../status";
+import { can } from "../../platform/abilities";
 import { logFailure } from "../../util/log";
 import { bookSyncSoon } from "../../sync/books/bookSync";
 import { Cover } from "./Cover";
@@ -207,8 +209,7 @@ export function BookDetails({
       {confirmDelete ? (
         <div>
           <p className="details-note">
-            Remove this book and its reading progress from Readmax? Your files
-            stay on your device.
+            Remove this book and its reading progress from Readmax? {FILE_FATE}
           </p>
           <div className="details-actions">
             <button
@@ -355,8 +356,9 @@ export function BookDetails({
         </ul>
         {book.copies === 0 && (
           <p className="details-note">
-            The file is gone. If you moved it, put it in a library folder to
-            pick up where you left off.
+            {can.folders
+              ? "The file is gone. If you moved it, put it in a library folder to pick up where you left off."
+              : "This browser no longer has the file. Add it again to pick up where you left off."}
           </p>
         )}
       </section>

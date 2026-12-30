@@ -6,6 +6,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
 import { useEffect, useState } from "react";
+import { can } from "../platform/abilities";
 import { logFailure } from "../util/log";
 import { checkApk, installApk } from "./apk";
 
@@ -30,12 +31,12 @@ type Installer = (setState: (s: UpdateState) => void) => Promise<void>;
 export type UpdateChannel = "desktop" | "android" | null;
 
 /** Dev builds skip the check: they would offer to replace themselves with
- *  the last release. */
+ *  the last release. A browser gets the newest version with a reload. */
 export function updateChannel(
   userAgent = navigator.userAgent,
   dev = import.meta.env.DEV,
 ): UpdateChannel {
-  if (dev) return null;
+  if (dev || !can.updater) return null;
   return /Android/i.test(userAgent) ? "android" : "desktop";
 }
 

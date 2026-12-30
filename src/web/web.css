@@ -1,29 +1,41 @@
-.web-home {
+/* A page of its own, when the library cannot be shown. */
+.lib.web-page {
+  display: block;
+  box-sizing: border-box;
+  padding: 20vh 1.25rem 2rem;
+}
+
+.web-page > * {
+  max-width: 28rem;
+  margin: 0 auto 1.25rem;
+}
+
+.web-page h1 {
+  font-size: 1.5rem;
+}
+
+.web-page p {
+  line-height: 1.5;
+}
+
+.web-page button {
+  display: block;
+}
+
+.lib.web-notice {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  z-index: 40;
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  min-height: 0;
   max-width: 36rem;
   margin: 0 auto;
-  padding: 2rem 1.25rem;
-  min-height: 100vh;
-  box-sizing: border-box;
-}
-
-.web-home h1 {
-  margin: 0 0 1rem;
-  font-size: 1.75rem;
-}
-
-.web-home h2 {
-  font-size: 1rem;
-  margin: 2rem 0 0.5rem;
-}
-
-.web-notice {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
   padding: 0.75rem 1rem;
-  margin-bottom: 1.5rem;
   border-radius: 0.75rem;
-  background: color-mix(in srgb, currentColor 7%, transparent);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
 }
 
 .web-notice p {
@@ -32,62 +44,32 @@
   line-height: 1.45;
 }
 
-.web-notice a {
-  color: inherit;
-  font-weight: 600;
+.web-welcome {
+  max-width: 30rem;
+  padding: 1.5rem 0;
 }
 
-.web-notice button,
-.web-forget {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
-  opacity: 0.7;
+.web-welcome h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.35rem;
 }
 
-.web-open {
-  font: inherit;
-  font-size: 1.05rem;
-  padding: 0.7rem 1.4rem;
-  border-radius: 999px;
-  border: none;
-  background: #3b5bdb;
-  color: white;
-  cursor: pointer;
+.web-welcome p {
+  margin: 0 0 1.25rem;
+  line-height: 1.5;
 }
 
-.web-error {
-  color: #c92a2a;
-}
-
-.web-books {
-  list-style: none;
+.web-welcome ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 1.5rem 0 0;
   padding: 0;
-  margin: 0;
+  list-style: none;
 }
 
-.web-books li {
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-}
-
-.web-book {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  text-align: left;
-  font: inherit;
+.web-welcome a {
+  display: inline-block;
+  padding: 0.5rem 0;
   color: inherit;
-  background: none;
-  border: none;
-  padding: 0.75rem 0;
-  cursor: pointer;
-}
-
-.web-book small {
-  opacity: 0.6;
 }

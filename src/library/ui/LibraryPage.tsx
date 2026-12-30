@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { lazy, Suspense, type ComponentProps } from "react";
 import { InternetView } from "../../internet/InternetView";
 import { ProblemsCategory } from "../../settings/ProblemsCategory";
 import { SettingsView } from "../../settings/SettingsView";
@@ -12,6 +12,8 @@ import { FoldersView } from "./FoldersView";
 import { useGroupMotion } from "./groupMotion";
 import type { LibraryView } from "./useLibraryView";
 
+const Welcome = __WEB__ ? lazy(() => import("../../web/Welcome")) : null;
+
 type BookProps = ComponentProps<typeof BookViews>;
 
 export function LibraryPage({
@@ -21,6 +23,7 @@ export function LibraryPage({
   noLibrary,
   covered,
   onAddFolder,
+  onAddFile,
   problems,
   snack,
   ...actions
@@ -32,6 +35,7 @@ export function LibraryPage({
   /** The side menu or a book is open over the page. */
   covered: boolean;
   onAddFolder: () => void;
+  onAddFile: () => void;
   problems: ProblemsState;
   snack: Pick<Snackbar, "show" | "dismiss">;
 }) {
@@ -87,7 +91,13 @@ export function LibraryPage({
     default:
       if (lib.books === null) return null;
       if (noLibrary && view.kind === "all")
-        return <p className="hint">Use + to add a book or folder.</p>;
+        return Welcome ? (
+          <Suspense fallback={null}>
+            <Welcome onAdd={onAddFile} />
+          </Suspense>
+        ) : (
+          <p className="hint">Use + to add a book or folder.</p>
+        );
       // Keyed by the group, so each change of group plays the entrance.
       return (
         <div key={path ?? ""} className={motion || undefined}>

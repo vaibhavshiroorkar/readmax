@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { BookEntry, ReadMark } from "../books";
+import { FILE_FATE } from "../fileFate";
 import { displayTitle } from "../query";
 import { flatten, type GroupNode } from "../groupTree";
 import {
@@ -289,7 +290,7 @@ export function SelectionBar({
             {hashes.length === 1
               ? "Remove this book and its reading progress from Readmax?"
               : `Remove these ${n} and their reading progress from Readmax?`}{" "}
-            Your files stay on your device.
+            {FILE_FATE}
           </p>
           <div className="sheet-actions">
             <button autoFocus onClick={() => setPicking(null)}>

@@ -41,17 +41,16 @@ export const COMMANDS: Record<string, Answer> = {
     "change_shelves",
     "covers_to_render",
     "mark_no_cover",
-    "get_app_settings",
-    "set_app_settings",
-  ]),
-  ...all("worker", [
-    "read_book",
-    "delete_book",
-    "covers_dir",
-    "save_cover",
     "reset_custom_cover",
   ]),
-  ...all("page", ["pick_books", "locate_book", "search_web"]),
+  ...all("worker", ["read_book", "delete_book", "covers_dir", "save_cover"]),
+  ...all("page", [
+    "pick_books",
+    "locate_book",
+    "open_incoming",
+    "search_web",
+    "open_site_page",
+  ]),
 
   ...hidden("My files comes with its own task (plan, task 8)", [
     "files_locations",
@@ -84,7 +83,6 @@ export const COMMANDS: Record<string, Answer> = {
   ]),
   ...hidden("the browser keeps one copy of each book", ["keep_one_copy"]),
   ...hidden("a browser hands no opened files to a page", [
-    "open_incoming",
     "keep_incoming",
     "debug_open_path",
   ]),
@@ -149,6 +147,10 @@ export const COMMANDS: Record<string, Answer> = {
     "list_fonts",
     "read_font",
     "remove_font",
+  ]),
+  ...hidden("a page has no window to keep in the tray", [
+    "get_app_settings",
+    "set_app_settings",
   ]),
   ...hidden("only the Android app has these", [
     "plugin:library|set_reader_mode",

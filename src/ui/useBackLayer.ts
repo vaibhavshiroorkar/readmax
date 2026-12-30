@@ -2,6 +2,8 @@ import { onBackButtonPress } from "@tauri-apps/api/app";
 import type { PluginListener } from "@tauri-apps/api/core";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { logFailure } from "../util/log";
+import { platform } from "../platform/abilities";
+import { LayerHistory } from "../web/history";
 import { createBackStack } from "./back";
 import { isAndroid } from "./platform";
 
@@ -20,6 +22,10 @@ const stack = createBackStack((active) => {
   }
 });
 
+/** The browser's Back button does the same on the web. */
+const browserBack =
+  platform === "web" ? new LayerHistory(() => stack.press()) : null;
+
 /** While `open`, Android's back button calls `onBack` (newest layer first).
  *  `page`: a whole page, closed after everything open in it. */
 export function useBackLayer(
@@ -33,6 +39,11 @@ export function useBackLayer(
   });
   useEffect(() => {
     if (!open) return;
-    return stack.push(() => latest.current(), page);
+    const remove = stack.push(() => latest.current(), page);
+    browserBack?.opened();
+    return () => {
+      remove();
+      browserBack?.closed();
+    };
   }, [open, page]);
 }

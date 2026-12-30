@@ -13,7 +13,8 @@ export function AddBooksSheet({
 }: {
   leaving: boolean;
   onClose: () => void;
-  onAddFolder: () => void;
+  /** Absent in a browser, which has no folders. */
+  onAddFolder?: () => void;
   onAddFile: () => void;
   /** In the library and inside a group: makes a group at that level. */
   onNewGroup?: () => void;
@@ -57,16 +58,18 @@ export function AddBooksSheet({
           <small>Pick one or several files</small>
         </span>
       </button>
-      <button
-        className="sheet-option"
-        onClick={() => {
-          onClose();
-          onAddFolder();
-        }}
-      >
-        <Icon name="folder" size={24} />
-        <span>Add a folder</span>
-      </button>
+      {onAddFolder && (
+        <button
+          className="sheet-option"
+          onClick={() => {
+            onClose();
+            onAddFolder();
+          }}
+        >
+          <Icon name="folder" size={24} />
+          <span>Add a folder</span>
+        </button>
+      )}
       {onNewGroup && (
         <button
           className="sheet-option"

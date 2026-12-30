@@ -28,6 +28,15 @@ function pageCommands(): string[] {
   });
 }
 
+/** The commands the shared library answers (src-tauri/web/src/library.rs). */
+function coreCommands(): string[] {
+  const body = /match command \{([\s\S]*?)\n\s*other => /.exec(
+    read("src-tauri/web/src/library.rs"),
+  );
+  if (!body) throw new Error("library.rs has no match on the command");
+  return [...body[1].matchAll(/^ {12}"(\w+)" =>/gm)].map((m) => m[1]);
+}
+
 const called = [...new Set([...appCommands(), ...pageCommands()])];
 
 describe("COMMANDS", () => {
@@ -52,6 +61,12 @@ describe("COMMANDS", () => {
     expect(Object.keys(COMMANDS).filter((n) => !called.includes(n))).toEqual(
       [],
     );
+  });
+
+  it("leaves to the shared library just what it answers", () => {
+    const core = Object.keys(COMMANDS).filter((n) => COMMANDS[n] === "core");
+    // The worker asks it to delete the book, then deletes the file itself.
+    expect(coreCommands().sort()).toEqual([...core, "delete_book"].sort());
   });
 
   it("says why a command is hidden", () => {

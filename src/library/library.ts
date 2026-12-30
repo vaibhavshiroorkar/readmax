@@ -253,9 +253,13 @@ export function coverUrl(
  *  storage) or "1234-ABCD:Books" (an SD card). A Windows drive is one letter. */
 const VOLUME = /^([^:/\\]{2,}):(.*)$/;
 
+/** Where the web version keeps its books (src-tauri/web/src/library.rs). */
+const BROWSER = "browser:/";
+
 /** A file or folder as the user knows it. Android content:// URIs and
  *  document ids become their place in storage; other paths stay as they are. */
 export function displayPath(path: string): string {
+  if (path.startsWith(BROWSER)) return path.slice(BROWSER.length);
   let id = path;
   if (path.startsWith("content://")) {
     const encoded = path.split("/document/")[1] ?? path.split("/tree/")[1];

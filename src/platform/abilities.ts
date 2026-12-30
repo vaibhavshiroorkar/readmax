@@ -6,6 +6,8 @@ export type Platform = "windows" | "android" | "web";
 export interface Abilities {
   /** The library comes from folders on this device. */
   folders: boolean;
+  /** My files: the real folders and files behind the library. */
+  files: boolean;
   signIn: boolean;
   /** Read a PC's books on the phone over the home network. */
   share: boolean;
@@ -24,6 +26,7 @@ export interface Abilities {
 
 const BOTH_APPS = {
   folders: true,
+  files: true,
   signIn: true,
   share: true,
   catalogs: true,
@@ -38,6 +41,7 @@ const ABILITIES: Record<Platform, Abilities> = {
   android: { ...BOTH_APPS, volumeKeys: true, closeToTray: false },
   web: {
     folders: false,
+    files: false,
     signIn: false,
     share: false,
     catalogs: false,

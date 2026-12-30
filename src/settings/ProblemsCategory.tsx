@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { allowWrites, isReadOnlyFolder } from "../catalog/api";
 import type { BookEntry } from "../library/books";
 import { formatSize } from "../library/files/model";
+import { FILE_FATE } from "../library/fileFate";
 import { deleteBook, displayPath } from "../library/library";
 import {
   copiesKey,
@@ -262,7 +263,7 @@ export function ProblemsCategory({
         >
           <p className="hint">
             Remove {displayTitle(shown.book)} and its reading progress from
-            Readmax? Your files stay on your device.
+            Readmax? {FILE_FATE}
           </p>
           <SyncNote />
           <div className="sheet-actions">
@@ -337,7 +338,7 @@ export function ProblemsCategory({
                 {shown.books.length === 2 ? "other leaves" : "others leave"}{" "}
                 Readmax. If you read another one more recently, the book you
                 keep opens where you stopped there. It may be a few pages off.
-                Your files stay on your device.
+                {FILE_FATE}
               </p>
               <SyncNote />
             </>
