@@ -737,3 +737,16 @@ The app's own store, covers and metadata code (0.5.17, schema 16) compiled to We
 - **GitHub's runner** builds it too, with its own clang, in under 5 minutes. Chrome passes every check there: 93 ms against 60 ms for the list. [The run](https://github.com/vaibhavshiroorkar/readmax/actions/runs/52433468302).
 - **Not tested:** Safari. The kills ended the browser, not the PC's power.
 - **For step 2:** an upgrade with an old backup already there fails ("output file already exists"), and metadata cannot be read from a path. Both were expected and are in the plan.
+
+## 2026-12-30: the library in a browser, as built
+
+Step 2 of [the web design](superpowers/specs/2026-12-24-web-full-design.md), from [its plan](superpowers/plans/2026-12-28-web-library.md). The page is the apps' own page: `src/web/` stands in for Tauri, and `src-tauri/web/` runs the shared Rust library in a worker.
+
+- **One tab has the library.** SQLite's browser storage opens for one worker only. A second tab asks the first to let go, and the first closes its book, which saves the place.
+- **What a browser cannot do is hidden,** by `src/platform/abilities.ts`. Every command is listed in `src/web/commands.ts` with who answers it, and a test fails if a screen calls a hidden one.
+- **The Back button** closes the top layer, through one history entry per open layer (`src/web/history.ts`).
+- **A reload opens the same book again.** A new tab starts on the library.
+- **Files that cannot be added** are named in the message after adding, not in Library problems: the browser keeps no copy to point at.
+- **The old web version's books** leave their old place only once they are in the library, so a stop halfway loses nothing.
+- **The C part of SQLite** compiles with the Android NDK's clang on this PC and on GitHub. No LLVM.
+- **My files waits.** It is about real folders, which a browser does not have.

@@ -98,6 +98,15 @@
   reads the working copy and fails. Write `path.write_bytes(s.encode())`, or
   run `npx prettier --write` on the file afterwards.
 
+- The web version needs `npm run build:core` once (the Rust library as
+  WebAssembly, into the git-ignored `src/web/pkg`), and again after a change
+  in `src-tauri/core` or `src-tauri/web`. It uses the Android NDK's clang.
+- `npm run test:web` runs the tests that use that build; `npm test` leaves
+  them out. A new command must be listed in `src/web/commands.ts`.
+- To try the real web build: `npx vite build --mode web`, then
+  `npx vite preview --mode web --outDir dist-web --host 127.0.0.1` and open
+  `/app/`. `localhost` and `127.0.0.1` keep separate libraries.
+
 ## Working in a worktree
 
 - A fresh worktree needs `git submodule update --init`, `npm ci` and

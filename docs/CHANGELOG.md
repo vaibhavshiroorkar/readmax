@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Readmax in a browser (readmax.shiroorkar.com/app/) now has your whole library, not one book at a time: covers, groups, places, favourites, tags, search, reading settings and Library problems, as in the apps. Add books with the button or drop them on the page.
+- The books you had open in the web version move into the library by themselves, with your place and bookmarks.
+- Books in a browser stay in that browser. There is no sign-in, sync or offline use there yet, and clearing the browser's data for the site removes them.
+- One browser tab at a time uses the library. A second one says so and can take over.
+- Not tested: Safari, iPhones and real phones.
+
 ## 0.5.18 (2026-12-30)
 
 - Settings > About links to the documentation and to the Readmax website. Both open in your browser.
