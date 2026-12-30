@@ -1,10 +1,10 @@
 //! Putting a file into the main folder: a plain copy on Windows, a document
 //! created through the folder's grant on Android.
 
-#[cfg(desktop)]
-use super::protocol::free_name;
 use crate::error::{Error, Result};
 use crate::library::models::Folder;
+#[cfg(desktop)]
+use readmax_core::books::free_name;
 #[cfg(desktop)]
 use std::path::Path;
 use tauri::AppHandle;

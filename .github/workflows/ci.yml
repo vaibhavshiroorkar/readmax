@@ -29,7 +29,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-          targets: aarch64-linux-android
+          targets: aarch64-linux-android, wasm32-unknown-unknown
 
       - uses: Swatinem/rust-cache@v2
         with:

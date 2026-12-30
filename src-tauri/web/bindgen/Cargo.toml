@@ -1,0 +1,10 @@
+# Writes the JavaScript beside the .wasm file. A crate and not an installed
+# wasm-bindgen: Cargo.lock then pins the same version on every machine.
+[package]
+name = "readmax-web-bindgen"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+wasm-bindgen-cli-support = "=0.2.130"

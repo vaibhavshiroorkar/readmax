@@ -6,8 +6,9 @@ authors = ["Readmax contributors"]
 edition = "2024"
 
 [workspace]
-# The library without Tauri, and Readmax-owned Tauri plugins.
-members = ["core", "plugins/*"]
+# The library without Tauri, the same for browsers, and Readmax-owned Tauri
+# plugins.
+members = ["core", "web", "web/bindgen", "plugins/*"]
 
 [lib]
 # The `_lib` suffix may seem redundant but it is necessary

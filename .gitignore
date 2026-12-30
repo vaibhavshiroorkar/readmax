@@ -39,3 +39,6 @@ public/fonts/
 # The offline dictionary: downloaded and built by scripts/assets/make-dictionary.ts
 /src-tauri/dictionary/
 dist-web
+
+# The library for browsers, built by scripts/assets/build-core.ts
+/src/web/pkg/

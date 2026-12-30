@@ -4,4 +4,4 @@ pub mod formats;
 pub mod hash;
 pub mod models;
 
-pub use formats::BOOK_FORMATS;
+pub use formats::{BOOK_FORMATS, free_name};

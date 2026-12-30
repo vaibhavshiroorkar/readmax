@@ -64,6 +64,15 @@ jobs:
           cache: npm
           cache-dependency-path: release/package-lock.json
 
+      # The library of the web version is Rust (scripts/assets/build-core.ts).
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: release/src-tauri
+
       - run: npm ci
         working-directory: release
 

@@ -6,13 +6,13 @@
 //! that vanished are flagged missing, never dropped.
 
 use super::covers::{self, CoverFiles};
-use super::meta::{self, BookMeta};
+use super::meta::{self, BookMeta, MetaError, ReadSeek};
 use super::models::Folder;
 use super::rules::{Reason, Rules};
 use super::series;
 use super::source;
 use super::walk::{Found, walk};
-use crate::books::formats::file_info;
+use crate::books::formats::{FileInfo, file_info};
 use crate::books::hash::partial_md5;
 use crate::books::models::BookEntry;
 use crate::error::{Error, Result};
@@ -265,7 +265,11 @@ fn import_file(
     };
     let mut meta = BookMeta::default();
     if needs_meta {
-        meta = read_meta_noting(path, &f.format, &label, &mut report.problems);
+        meta = noting(
+            meta::read_meta(path, &f.format),
+            &label,
+            &mut report.problems,
+        );
         if f.format == "pdf"
             && rules.min_pdf_pages > 0
             && meta
@@ -305,15 +309,14 @@ fn import_file(
     Ok(Some(hash))
 }
 
-/// Reads a book's metadata. A book whose metadata cannot be read is still
-/// imported under its file name, since the reader may open it anyway.
-fn read_meta_noting(
-    path: &Path,
-    format: &str,
+/// A book's metadata, as it was read. A book whose metadata cannot be read is
+/// still imported under its file name, since the reader may open it anyway.
+fn noting(
+    read: std::result::Result<BookMeta, MetaError>,
     label: &str,
     problems: &mut Vec<String>,
 ) -> BookMeta {
-    meta::read_meta(path, format).unwrap_or_else(|e| {
+    read.unwrap_or_else(|e| {
         problems.push(format!("{label}: no metadata: {e}"));
         BookMeta::default()
     })
@@ -360,31 +363,38 @@ fn save_meta(
     Ok(())
 }
 
-/// Reads and stores metadata and cover for a book that still needs them.
+/// Which book `fill_meta` fills.
+struct Filling<'a> {
+    hash: &'a str,
+    path: &'a str,
+    format: &'a str,
+}
+
+/// Stores metadata and cover for a book that still needs them. `read` is
+/// called only then, with the store unlocked.
 fn fill_meta(
     store: &Mutex<Store>,
     cover_files: &dyn CoverFiles,
-    hash: &str,
-    path: &str,
-    format: &str,
+    book: &Filling,
+    read: impl FnOnce() -> std::result::Result<BookMeta, MetaError>,
     now: i64,
     problems: &mut Vec<String>,
 ) -> Result<()> {
-    if !lock(store)?.needs_meta(hash)? {
+    if !lock(store)?.needs_meta(book.hash)? {
         return Ok(());
     }
-    let label = source::logical(path).display().to_string();
-    let meta = read_meta_noting(Path::new(path), format, &label, problems);
+    let label = source::logical(book.path).display().to_string();
+    let meta = noting(read(), &label, problems);
     let thumb = meta.cover.as_deref().map(covers::thumbnail);
     let s = lock(store)?;
-    if s.book_was_deleted(hash)? {
+    if s.book_was_deleted(book.hash)? {
         return Ok(());
     }
     save_meta(
         &s,
         cover_files,
-        hash,
-        format,
+        book.hash,
+        book.format,
         meta,
         thumb,
         now,
@@ -402,6 +412,34 @@ pub fn import_single(
     now: i64,
 ) -> Result<BookEntry> {
     let info = file_info(Path::new(path))?;
+    let read = || meta::read_meta(Path::new(path), &info.format);
+    add(store, cover_files, read, &info, path, hash, now)
+}
+
+/// `import_single` for a file that is open already. `path` is what the
+/// library calls it.
+pub fn add_file(
+    store: &Mutex<Store>,
+    cover_files: &dyn CoverFiles,
+    file: Box<dyn ReadSeek>,
+    info: &FileInfo,
+    path: &str,
+    hash: &str,
+    now: i64,
+) -> Result<BookEntry> {
+    let read = || meta::read_meta_from(file, &info.format);
+    add(store, cover_files, read, info, path, hash, now)
+}
+
+fn add(
+    store: &Mutex<Store>,
+    cover_files: &dyn CoverFiles,
+    read: impl FnOnce() -> std::result::Result<BookMeta, MetaError>,
+    info: &FileInfo,
+    path: &str,
+    hash: &str,
+    now: i64,
+) -> Result<BookEntry> {
     {
         let s = lock(store)?;
         s.upsert_book(hash, path, &info.format, info.size, info.mtime, now)?;
@@ -411,15 +449,12 @@ pub fn import_single(
         s.allow_book_import(hash)?;
     }
     let mut problems = Vec::new();
-    fill_meta(
-        store,
-        cover_files,
+    let book = Filling {
         hash,
         path,
-        &info.format,
-        now,
-        &mut problems,
-    )?;
+        format: &info.format,
+    };
+    fill_meta(store, cover_files, &book, read, now, &mut problems)?;
     for p in problems {
         log::warn!("{p}");
     }
@@ -439,15 +474,13 @@ pub fn fill_loose_books(
     let count = loose.len();
     let mut problems = Vec::new();
     for (hash, path, format) in loose {
-        if let Err(e) = fill_meta(
-            store,
-            cover_files,
-            &hash,
-            &path,
-            &format,
-            now,
-            &mut problems,
-        ) {
+        let book = Filling {
+            hash: &hash,
+            path: &path,
+            format: &format,
+        };
+        let read = || meta::read_meta(Path::new(&path), &format);
+        if let Err(e) = fill_meta(store, cover_files, &book, read, now, &mut problems) {
             problems.push(format!("{}: {e}", source::logical(&path).display()));
         }
     }
@@ -470,6 +503,54 @@ mod tests {
         write_zip(&books.join("Saga/Saga 02.cbz"), &[("1.png", b"x")]);
         pdf(&books.join("Real Book.pdf"), 40);
         pdf(&books.join("Boarding pass.pdf"), 1);
+    }
+
+    /// A browser has a picked file's bytes and no path. The book must be the
+    /// same one all the same.
+    #[test]
+    fn a_book_added_from_bytes_equals_one_added_from_a_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = crate::library::meta::testing_png();
+        let file = |name: &str| dir.path().join(name);
+        write_zip(&file("b.cbz"), &[("1.png", png.as_slice())]);
+        write_zip(&file("no-cover.cbz"), &[("1.png", b"x")]);
+        write_zip(&file("broken.epub"), &[("a.txt", b"x")]);
+        pdf(&file("b.pdf"), 3);
+        let fb2 = crate::library::meta::testing_fb2(&png);
+        std::fs::write(file("b.fb2"), fb2).unwrap();
+        let mobi = crate::library::meta::testing_mobi("Emma", "Austen", Some(&png), 0);
+        std::fs::write(file("b.mobi"), mobi).unwrap();
+
+        for name in [
+            "b.cbz",
+            "no-cover.cbz",
+            "broken.epub",
+            "b.pdf",
+            "b.fb2",
+            "b.mobi",
+        ] {
+            let path = file(name).display().to_string();
+            let hash = partial_md5(Path::new(&path)).unwrap();
+            let add = |kind: &str| {
+                let store = Mutex::new(Store::in_memory().unwrap());
+                let covers = dir.path().join(format!("{kind}-{name}"));
+                let covers_dir = CoverDir(&covers);
+                let book = if kind == "path" {
+                    import_single(&store, &covers_dir, &path, &hash, 9)
+                } else {
+                    let bytes = std::io::Cursor::new(std::fs::read(&path).unwrap());
+                    let info = file_info(Path::new(&path)).unwrap();
+                    add_file(&store, &covers_dir, Box::new(bytes), &info, &path, &hash, 9)
+                };
+                (
+                    book.unwrap(),
+                    std::fs::read(covers::path(&covers, &hash)).ok(),
+                )
+            };
+            let from_path = add("path");
+            assert_eq!(from_path.0.copies, 1, "{name}");
+            assert_eq!(add("bytes"), from_path, "{name}");
+        }
     }
 
     #[test]

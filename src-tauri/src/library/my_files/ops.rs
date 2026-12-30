@@ -3,7 +3,6 @@
 
 use super::disk::Disk;
 use super::{names, paths};
-use crate::book_sync::protocol::free_name;
 use crate::books::BOOK_FORMATS;
 use crate::books::hash::partial_md5;
 use crate::error::{Error, Result};
@@ -12,6 +11,7 @@ use crate::library::problems::Already;
 use crate::library::same::library_copy;
 use crate::library::source;
 use crate::store::Store;
+use readmax_core::books::free_name;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};

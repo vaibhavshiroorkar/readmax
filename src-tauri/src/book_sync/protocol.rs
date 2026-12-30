@@ -62,21 +62,6 @@ pub fn md5_hex<R: Read>(mut reader: R) -> io::Result<String> {
         .collect())
 }
 
-/// A name not yet taken in a folder: "Dune.epub", then "Dune (2).epub".
-pub fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
-    if !taken(name) {
-        return name.to_string();
-    }
-    let (stem, ext) = match name.rfind('.') {
-        Some(i) if i > 0 => (&name[..i], &name[i..]),
-        _ => (name, ""),
-    };
-    (2..)
-        .map(|n| format!("{stem} ({n}){ext}"))
-        .find(|candidate| !taken(candidate))
-        .expect("an unbounded range always finds a free name")
-}
-
 /// Checks a finished download before it may enter the library: the bytes
 /// Drive holds (`md5`) and the book the list promised (`hash`).
 pub fn verify_download(part: &Path, size: u64, md5: &str, hash: &str) -> Result<(), String> {
@@ -125,17 +110,6 @@ mod tests {
         assert_eq!(chunk_range(0, 10, 25), "bytes 0-9/25");
         assert_eq!(chunk_range(20, 5, 25), "bytes 20-24/25");
         assert_eq!(chunk_range(25, 0, 25), "bytes */25");
-    }
-
-    #[test]
-    fn a_taken_name_gets_a_number() {
-        let taken = ["Dune.epub", "Dune (2).epub"];
-        assert_eq!(
-            free_name("Dune.epub", |n| taken.contains(&n)),
-            "Dune (3).epub"
-        );
-        assert_eq!(free_name("Other.pdf", |n| taken.contains(&n)), "Other.pdf");
-        assert_eq!(free_name("README", |n| n == "README"), "README (2)");
     }
 
     #[test]

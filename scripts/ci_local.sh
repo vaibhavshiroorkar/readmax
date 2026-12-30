@@ -59,6 +59,13 @@ CC_aarch64_linux_android="$bin/aarch64-linux-android29-clang$cc_suffix" \
   AR_aarch64_linux_android="$bin/llvm-ar$ar_suffix" \
   cargo clippy --manifest-path src-tauri/Cargo.toml --locked --target aarch64-linux-android --lib -- -D warnings
 
+# The library in browsers is the same Rust, built for WebAssembly. What
+# compiles for Windows can still fail there (threads, files, clocks).
+step "Web library (clippy, build, tests)"
+node scripts/assets/build-core.ts --check
+npm run build:core
+npm run test:web
+
 # Clippy does not see the Kotlin plugin or MainActivity. Building the APK
 # does, so a Kotlin error shows up here and not first in a release. Without
 # keystore.properties (as in CI) Gradle leaves the APK unsigned.
