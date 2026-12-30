@@ -534,7 +534,7 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 
 ## Requested 2026-12-24: the full Readmax in a browser
 
-- [ ] **Try by hand before 0.5.18 is tagged** (the library code moved to `src-tauri/core/`; all other checks against 0.5.17 passed on 2026-12-29):
+- [x] **Tried by hand before 0.5.18 was tagged**, 2026-12-30, in a Windows debug build with made-up books: all of it works, Cancel in both dialogs too (the library code moved to `src-tauri/core/`; all other checks against 0.5.17 passed on 2026-12-29):
   - Windows: add a folder and add single books through the real folder and file dialogs.
   - Settings, Library problems: "Keep one copy", past its confirmation.
   - Known change: a cover over 20 MB for a book that no longer exists is still refused, but the error now names the missing book, not the size.
@@ -600,9 +600,9 @@ The user: "Should we plan public profiles for Readmax where users can display th
 - [x] The website: a home page at `/`, the guide at `/help/`, both in `site/`. The user approved it on 2026-12-28; published after 0.5.17. The pictures show public domain books from Standard Ebooks in a throwaway library.
   - Tried in the Windows app: adding books, groups, marks, text looks, search in a book, Define, Library problems, the message for a locked Kindle file.
   - Written from the code and docs, not tried: sign-in, sync, a new phone or account, every Android step, the installer warnings.
-- [ ] The user, 2026-12-29: rename Help to Documentation on the site, with smoother navigation there. The address stays `/help/`. CSS only: smooth scrolling, a fade between pages, the current section marked in the contents (wide screens), and an "On this page" link that floats on narrow ones. Built and checked at 320, 360 and 1280 px, light and dark. Waits for the user's yes to the pictures.
+- [x] The user, 2026-12-29: rename Help to Documentation on the site, with smoother navigation there. The address stays `/help/`. CSS only: smooth scrolling, a fade between pages, the current section marked in the contents (wide screens), and an "On this page" link that floats on narrow ones. Built and checked at 320, 360 and 1280 px, light and dark. The user approved the pictures. Published together with 0.5.18.
   - Known limit: the last short sections cannot scroll to the top, so clicking "Readmax in the browser" marks "Report a problem".
-- [ ] Settings > About links to the documentation and the website. Built, not released. The page test passes. The Rust and Kotlin parts are not compiled yet. Release it after the site is live, or Documentation opens a missing page.
+- [x] Settings > About links to the documentation and the website. Released in 0.5.18. Tried on 2026-12-30 in a Windows debug build and on the Android emulator: both open the right page, and Back returns to About.
 - [ ] When the full web version is live, change the one sentence about `/app/` on the home page (an HTML comment marks it in `site/index.html`), and "browser" in the guide.
 - [x] The user moved Google's Branding page to the new addresses on 2026-12-29. Google showed "Your branding has been verified and is being shown to users". The user reported the last two steps done: the old domain removed, and a sign-in on Windows and on the phone. Steps: README, "Google sign-in setup", step 3.
 
