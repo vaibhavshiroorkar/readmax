@@ -208,11 +208,14 @@
 6. The publish job makes the GitHub Release in readmax itself, with the
    built-in `GITHUB_TOKEN`. Check `latest.json` and `android.json` under
    `https://github.com/vaibhavshiroorkar/readmax/releases/latest/download/`.
-   A push that changes `site/` or `src/` also starts the Pages run, which
-   publishes the privacy page and the web version. If it fails with "No
-   artifacts named github-pages", do not rerun it: the rerun finds two and
-   fails too. Start a new one with `gh workflow run pages.yml --ref main`
-   (seen on 0.5.13), then read the live page.
+   Its last step starts the Pages run, which publishes the web version from
+   the new tag and `site/` from main. Check that run too: if it did not
+   start or failed, the site stays as it was; start one with
+   `gh workflow run pages.yml --ref main` (add `-f tag=vX.Y.Z` for an older
+   release). Never rerun a failed one: a rerun after "No artifacts named
+   github-pages" finds two and fails too (seen on 0.5.13). Then read the
+   live page. A push that changes `site/` publishes at once, with the web
+   version of the latest release; a push to `src/` alone publishes nothing.
 7. Update Readmax on this PC, without asking:
    `powershell -File scripts/release/install-local.ps1 X.Y.Z`. It downloads
    the setup, installs it silently, checks the exe version, and restarts

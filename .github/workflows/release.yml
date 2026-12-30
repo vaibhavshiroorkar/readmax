@@ -12,7 +12,8 @@ name: Release
 #
 # The publish job runs on a GitHub-hosted runner (free for a public repo) with
 # the built-in GITHUB_TOKEN: no extra secret, and write access to this repo
-# only.
+# only. Its last step starts pages.yml, which puts this release's web version
+# live.
 on:
   push:
     tags: ["v*"]
@@ -148,6 +149,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # To start pages.yml.
+      actions: write
     steps:
       - uses: actions/checkout@v5
         with:
@@ -170,3 +173,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release/publish.ts "$GITHUB_REF_NAME" artifacts
+
+      # On main: the github-pages environment refuses a tag.
+      - name: Publish the web version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main -f tag="$GITHUB_REF_NAME"

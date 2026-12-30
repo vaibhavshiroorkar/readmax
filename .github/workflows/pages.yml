@@ -1,34 +1,89 @@
 name: Pages
 
-# Publishes site/ (the homepage and the privacy policy that Google's consent
-# screen links to) at https://readmax.shiroorkar.com/, and the reader-only
-# web version (src/web, `npm run build:web`) under /app/. Needs
-# Settings, Pages, Source set to "GitHub Actions". A workflow, not the
+# Publishes https://readmax.shiroorkar.com/ from two sources:
+#   site/ (home page, documentation, and the privacy policy that Google's
+#   consent screen links to) as it is on main, and
+#   /app/, the web version (`npm run build:web`), from a published release.
+# So a push to src/ never reaches the people who read in a browser before
+# the release that carries it.
+#
+# Starts on a push to main that changes the site, at the end of each release
+# (release.yml), and by hand:
+#   gh workflow run pages.yml --ref main                  the latest release
+#   gh workflow run pages.yml --ref main -f tag=v0.5.18   that release
+# On any other branch it builds the site and stops: a safe way to test it.
+#
+# Needs Settings, Pages, Source set to "GitHub Actions". A workflow, not the
 # /docs branch folder, because docs/ holds the project's Markdown notes.
 on:
   push:
     branches: [main]
     paths:
       - "site/**"
-      - "src/**"
-      - "vendor/**"
-      - "index.html"
-      - "package*.json"
-      - "vite.config.ts"
-      - "scripts/assets/**"
-      - "scripts/lib/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release to build the web version from. Empty: the latest."
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Asking GitHub for the release, not only the tag: a tag whose release
+      # failed has no release, and must not go live.
+      - name: Find the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          tag="$(gh release view ${TAG:+"$TAG"} --json tagName --jq .tagName)"
+          echo "Web version from $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          path: release
+          submodules: true
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: release/package-lock.json
+
+      - run: npm ci
+        working-directory: release
+
+      - run: npm run build:web
+        working-directory: release
+
+      # The home page at the root, the web version beside it. privacy.html
+      # keeps its URL: Google's OAuth consent screen links to it.
+      - name: Put the site together
+        run: |
+          cp -r site _site
+          cp -r release/dist-web _site/app
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
   deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -37,31 +92,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          submodules: true
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-
-      - run: npm ci
-
-      - run: npm run build:web
-
-      # The homepage at the root, the web reader beside it. privacy.html
-      # keeps its URL: Google's OAuth consent screen links to it.
-      - name: Put the site together
-        run: |
-          cp -r site _site
-          cp -r dist-web _site/app
-
       - uses: actions/configure-pages@v6
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
 
       - id: deploy
         uses: actions/deploy-pages@v5
