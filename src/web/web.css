@@ -1,13 +1,25 @@
 /* A page of its own, when the library cannot be shown. */
 .lib.web-page {
-  display: block;
+  grid-template-columns: minmax(0, 28rem);
+  place-content: start center;
+  justify-items: start;
   box-sizing: border-box;
   padding: 20vh 1.25rem 2rem;
 }
 
 .web-page > * {
-  max-width: 28rem;
-  margin: 0 auto 1.25rem;
+  margin: 0 0 1.25rem;
+}
+
+/* Only a slow start shows it: most are over before anyone could read it. */
+.web-page .web-starting {
+  animation: web-starting 0.2s 1s backwards;
+}
+
+@keyframes web-starting {
+  from {
+    opacity: 0;
+  }
 }
 
 .web-page h1 {
@@ -16,10 +28,6 @@
 
 .web-page p {
   line-height: 1.5;
-}
-
-.web-page button {
-  display: block;
 }
 
 .lib.web-notice {
@@ -57,6 +65,13 @@
 .web-welcome p {
   margin: 0 0 1.25rem;
   line-height: 1.5;
+}
+
+/* A phone has nothing to drop. */
+@media (hover: none) {
+  .web-drop {
+    display: none;
+  }
 }
 
 .web-welcome ul {

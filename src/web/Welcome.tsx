@@ -13,7 +13,8 @@ export default function Welcome({ onAdd }: { onAdd: () => void }) {
     <section className="web-welcome">
       <h2>Read your books here</h2>
       <p>
-        Add {FORMAT_NAMES} files, or drop them on this page.{" "}
+        Add {FORMAT_NAMES} files
+        <span className="web-drop">, or drop them on this page</span>.{" "}
         {lasts
           ? "They stay in this browser: nothing is uploaded."
           : "This window keeps nothing: your books and places go when you close it. Use a normal window, not a private one, to keep them."}

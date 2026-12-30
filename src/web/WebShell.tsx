@@ -32,9 +32,12 @@ export default function WebShell() {
   useEffect(() => (ready ? acceptDrops() : undefined), [ready]);
 
   switch (stage.kind) {
-    // A moment, so no words that would only flash by.
     case "starting":
-      return null;
+      return (
+        <main className="lib web-page">
+          <p className="web-starting">Opening your library...</p>
+        </main>
+      );
     case "ready":
       return (
         <>

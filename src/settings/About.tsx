@@ -14,7 +14,7 @@ function InBrowser({ version }: { version: string | null }) {
     <Section title={version ? `Readmax ${version}` : "Readmax"}>
       <p className="settings-item">
         Your books are only in this browser. Clearing its data for this site
-        removes them.
+        removes them. The Windows and Android apps are on the website.
       </p>
     </Section>
   );
