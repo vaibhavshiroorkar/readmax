@@ -16,7 +16,7 @@ A short index for the next session. Each item has its details under the heading 
 4. Choose which folders sync, and custom covers in sync: "Requested 2026-12-15: books on both devices".
 5. Catalogs that need a login: "Requested 2026-12-12".
 6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
-7. The full Readmax in a browser, trial says yes, step 2 (the library) built, waiting for your look: "Requested 2026-12-24: the full Readmax in a browser".
+7. The full Readmax in a browser, trial says yes, step 2 (the library) built, waiting for your OK on the privacy page words: "Requested 2026-12-24: the full Readmax in a browser".
 8. Suggested, not approved: block web pictures in books: "Release follow-ups".
 9. Tier lists and sharing them, approved, after the full web library: "Requested 2026-12-26: favourites, tier lists, public profiles". Favourites is released.
 
@@ -553,7 +553,9 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
   - Approved: Rust's browser target, and a C compiler if needed. The Android NDK's clang can build for it, so none should be. It compiles Rust, so no other build should run beside it (jobs side by side crashed on 2026-12-24 with 3.4 GB of memory free).
 - [ ] Step 2: the library in the browser, without an account. The Rust store moves to `src-tauri/core/`. The releases it waited for (0.5.9, 0.5.10) are out. No other session should change `store/`, `books/` or `library/` meanwhile.
   - Built 2026-12-30 on a branch, not live. Seen by hand in the built-in browser with made-up books: add, covers, read an EPUB and a PDF, Back, reload, rename, custom cover, heart, tag, new group, remove, second tab, phone width, and the change-over from today's live version (both books, the place and the bookmark). `scripted.epub` still ran nothing.
-  - From the user: a look at the result, and an OK for the new words on the privacy page.
+  - The user looked at pictures at phone and PC width on 2026-12-30: "Looks good".
+  - Checked in Chrome, Edge and Firefox on this PC, 2026-12-30: 10,000 made-up books are the same after a restart, an 80 MB book comes back whole, six kills while saving lose nothing reported as saved, a second tab takes over, and an old database upgrades. Adding 10,000 books in Firefox took about 8 minutes.
+  - From the user: an OK for the new words on the privacy page.
   - Not tested: Safari, an iPhone, a real Android phone.
   - Later: My files in the browser (task 8 of the plan).
   - Publish the web with each release from here on, not on each push to main (`pages.yml`), so unreleased code never touches a real library.

@@ -750,3 +750,4 @@ Step 2 of [the web design](superpowers/specs/2026-12-24-web-full-design.md), fro
 - **The old web version's books** leave their old place only once they are in the library, so a stop halfway loses nothing.
 - **The C part of SQLite** compiles with the Android NDK's clang on this PC and on GitHub. No LLVM.
 - **My files waits.** It is about real folders, which a browser does not have.
+- **Testing a crash in Firefox:** several kills in a row put Firefox in safe mode. It restarts itself without its command line and keeps the profile locked, which looks like a library that hangs. Set `toolkit.startup.max_resumed_crashes` to -1 in the test profile.
