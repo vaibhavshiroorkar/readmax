@@ -555,6 +555,8 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
   - Built 2026-12-30 on a branch, not live. Seen by hand in the built-in browser with made-up books: add, covers, read an EPUB and a PDF, Back, reload, rename, custom cover, heart, tag, new group, remove, second tab, phone width, and the change-over from today's live version (both books, the place and the bookmark). `scripted.epub` still ran nothing.
   - The user looked at pictures at phone and PC width on 2026-12-30: "Looks good".
   - Checked in Chrome, Edge and Firefox on this PC, 2026-12-30: 10,000 made-up books are the same after a restart, an 80 MB book comes back whole, six kills while saving lose nothing reported as saved, a second tab takes over, and an old database upgrades. Adding 10,000 books in Firefox took about 8 minutes.
+  - Builds on GitHub's Linux runner too (Pages run 52765899780, 2026-12-30, on a test branch that is deleted; nothing was published).
+  - The shared Rust against the build before it, 2026-12-30: 185 Windows and 181 Android answers equal, APK 0.37% larger, a scan of 1,000 books 0.9% slower, a list of 10,003 books 1.2% slower. Both apps tried by hand. The Windows file and folder dialogs were not opened: their Rust code is the same as in 0.5.18.
   - From the user: an OK for the new words on the privacy page.
   - Not tested: Safari, an iPhone, a real Android phone.
   - Later: My files in the browser (task 8 of the plan).
