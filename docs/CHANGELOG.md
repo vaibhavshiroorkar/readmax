@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.18 (2026-12-30)
+
 - Settings > About links to the documentation and to the Readmax website. Both open in your browser.
 
 ## 0.5.17 (2026-12-29)
