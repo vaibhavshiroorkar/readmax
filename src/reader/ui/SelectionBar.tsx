@@ -5,6 +5,7 @@ import { Icon } from "../../ui/Icon";
 import { hasGoogleSheet, searchInBrowser } from "../google/api";
 import { logFailure } from "../../util/log";
 import "./SelectionBar.css";
+import { can } from "../../platform/abilities";
 
 export interface BookSelection {
   /** The selection on one line, for Search Google. */
@@ -42,7 +43,7 @@ export function SelectionBar({
   }
   return (
     <div className="selection-bar" role="toolbar" aria-label="Selected text">
-      {word && !__WEB__ && (
+      {word && can.words && (
         <button onClick={() => onDefine(word)}>
           Define <b>{word}</b>
         </button>

@@ -2,6 +2,7 @@
 // here each one becomes a blob URL for book frames and a FontFace for the
 // app's own UI, so the Text sheet can preview it.
 import { invoke } from "@tauri-apps/api/core";
+import { can } from "../../platform/abilities";
 
 export interface UserFont {
   id: string;
@@ -62,6 +63,7 @@ let cache: Promise<FontFile[]> | null = null;
 /** Every added font, loaded. A file that fails to load is logged and left
  *  out, so one bad file does not hide the rest. */
 export function loadUserFonts(): Promise<FontFile[]> {
+  if (!can.ownFonts) return Promise.resolve([]);
   cache ??= invoke<UserFont[]>("list_fonts").then(async (list) => {
     const loaded = await Promise.allSettled(list.map(load));
     return loaded.flatMap((r, i) => {

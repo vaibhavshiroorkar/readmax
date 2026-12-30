@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { abilitiesOf } from "../platform/abilities";
 import { CATEGORIES, listedCategories } from "./categories";
 
 const labels = (android: boolean, group: "reading" | "app") =>
@@ -25,6 +26,17 @@ describe("the Settings list", () => {
       "About",
     ]);
     expect(listedCategories(false).some((c) => c.id === "account")).toBe(false);
+  });
+
+  it("shows a browser only the pages that work there", () => {
+    const shown = listedCategories(false, abilitiesOf("web"));
+    expect(shown.map((c) => c.label)).toEqual([
+      "Text",
+      "Colours",
+      "Pages",
+      "Library problems",
+      "About",
+    ]);
   });
 
   it("keeps each hint short", () => {

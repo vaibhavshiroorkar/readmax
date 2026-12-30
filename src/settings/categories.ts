@@ -1,5 +1,6 @@
 // The Settings page's categories, in the order the list shows them: the
 // reading pages first, then the library and the app.
+import { can, type Abilities } from "../platform/abilities";
 import type { IconName } from "../ui/Icon";
 
 export type SettingsCategory =
@@ -21,6 +22,8 @@ export interface CategoryInfo {
   group: "reading" | "app";
   /** Shown only on a PC. */
   desktopOnly?: boolean;
+  /** Shown only where Readmax can do this. */
+  needs?: keyof Abilities;
 }
 
 export const CATEGORIES: readonly CategoryInfo[] = [
@@ -30,6 +33,7 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     hint: "Sign in with Google for sync",
     icon: "person",
     group: "app",
+    needs: "signIn",
   },
   {
     id: "text",
@@ -58,6 +62,7 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     hint: "Watched folders, what to skip",
     icon: "folder",
     group: "app",
+    needs: "folders",
   },
   {
     id: "problems",
@@ -72,6 +77,7 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     hint: "Close button",
     icon: "window",
     group: "app",
+    needs: "closeToTray",
     desktopOnly: true,
   },
   {
@@ -80,6 +86,7 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     hint: "Read PC books on your phone",
     icon: "globe",
     group: "app",
+    needs: "share",
     desktopOnly: true,
   },
   {
@@ -92,9 +99,15 @@ export const CATEGORIES: readonly CategoryInfo[] = [
 ];
 
 /** The list's rows: Account has its own entry in the side menu. */
-export function listedCategories(android: boolean): CategoryInfo[] {
+export function listedCategories(
+  android: boolean,
+  able: Abilities = can,
+): CategoryInfo[] {
   return CATEGORIES.filter(
-    (c) => c.id !== "account" && !(c.desktopOnly && android),
+    (c) =>
+      c.id !== "account" &&
+      !(c.desktopOnly && android) &&
+      (!c.needs || able[c.needs]),
   );
 }
 

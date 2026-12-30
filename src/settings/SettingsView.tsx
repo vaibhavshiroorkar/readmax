@@ -10,6 +10,7 @@ import {
   type ReaderSettings,
 } from "../reader/settings/settings";
 import { loadUserFonts, type FontFile } from "../reader/settings/userFonts";
+import { can } from "../platform/abilities";
 import { isAndroid } from "../ui/platform";
 import { logFailure } from "../util/log";
 import {
@@ -65,7 +66,7 @@ export function SettingsView({
     loadUserFonts().then(setUserFonts, (e: unknown) =>
       setError(logFailure("FONTS load failed", e)),
     );
-    if (!isAndroid)
+    if (can.closeToTray)
       getAppSettings().then(setApp, (e: unknown) =>
         setError(logFailure("APP_SETTINGS load failed", e)),
       );

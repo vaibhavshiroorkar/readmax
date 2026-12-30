@@ -19,6 +19,7 @@ import {
 } from "../settings/userFonts";
 import { Slider, type Change } from "./controls";
 import { HyphenationControl, SheetMore, SpacingControls } from "./MoreControls";
+import { can } from "../../platform/abilities";
 
 export const FONTS: [BuiltInFont, string, string][] = [
   ["garamond", "Garamond", '"EB Garamond Variable", Georgia, serif'],
@@ -141,7 +142,7 @@ export function TextControls({
             <small className="font-card-name">{family}</small>
           </button>
         ))}
-        {!__WEB__ && (
+        {can.ownFonts && (
           <button
             className="font-card font-card-add"
             onClick={() => void addFont()}
