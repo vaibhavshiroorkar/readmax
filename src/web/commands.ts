@@ -43,7 +43,13 @@ export const COMMANDS: Record<string, Answer> = {
     "mark_no_cover",
     "reset_custom_cover",
   ]),
-  ...all("worker", ["read_book", "delete_book", "covers_dir", "save_cover"]),
+  ...all("worker", [
+    "read_book",
+    "delete_book",
+    "covers_dir",
+    "save_cover",
+    "cover_file",
+  ]),
   ...all("page", [
     "pick_books",
     "locate_book",

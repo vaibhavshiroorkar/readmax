@@ -1,9 +1,10 @@
 // Covers in a browser are files that only code can read, so each becomes a
 // blob address while its tile is near the screen. The library draws every
 // tile, and reading thousands of covers at once would take seconds.
+// The apps' build reads this file too, so nothing here may import session.ts.
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState, type RefObject } from "react";
 import { logFailure } from "../util/log";
-import { session } from "./session";
 
 /** How far outside the screen a cover is read, so scrolling meets it ready. */
 const NEAR = "600px";
@@ -23,7 +24,7 @@ export function useCoverSrc(
     let live = true;
     const load = async () => {
       const path = url.replace(/\?.*/, "");
-      const blob = await session.call<Blob | null>("cover_file", { path });
+      const blob = await invoke<Blob | null>("cover_file", { path });
       if (!live) return;
       if (blob) made = URL.createObjectURL(blob);
       setRead({ url, src: made ?? NO_PICTURE });

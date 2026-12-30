@@ -10,12 +10,10 @@ import { useCoverSrc } from "./covers";
 
 const files = new Map<string, Blob>();
 const asked: string[] = [];
-vi.mock("./session", () => ({
-  session: {
-    call: (_: string, { path }: { path: string }) => {
-      asked.push(path);
-      return Promise.resolve(files.get(path) ?? null);
-    },
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (_: string, { path }: { path: string }) => {
+    asked.push(path);
+    return Promise.resolve(files.get(path) ?? null);
   },
 }));
 

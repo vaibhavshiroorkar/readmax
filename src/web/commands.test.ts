@@ -19,7 +19,8 @@ function appCommands(): string[] {
 function pageCommands(): string[] {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" })
     .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
-    .filter((f) => !/^web[\\/]/.test(f));
+    // Of src/web only covers.ts calls like the page; the rest answers.
+    .filter((f) => !/^web[\\/](?!covers\.ts$)/.test(f));
   const call = /\b(?:invoke|organize)(?:<[^()]*>)?\(\s*"([^"]+)"/g;
   const plugin = /"(plugin:library\|\w+)"/g;
   return files.flatMap((f) => {
