@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  backSteps,
   booksFor,
   coverTone,
   COVER_TONES,
@@ -103,5 +104,18 @@ describe("library query", () => {
     const h = "d43e595bc343230278262018d2f198cf";
     expect(coverTone(h)).toBe(coverTone(h));
     expect(COVER_TONES).toContain(coverTone("zz"));
+  });
+});
+
+describe("backSteps", () => {
+  it("counts the presses of Back to All books", () => {
+    expect(backSteps({ kind: "all" }, "")).toBe(0);
+    expect(backSteps({ kind: "all" }, "emma")).toBe(1);
+    expect(backSteps({ kind: "favourites" }, "")).toBe(1);
+    expect(backSteps({ kind: "group", path: "A/B" }, "")).toBe(2);
+    expect(backSteps({ kind: "group", path: "A/B", place: "p" }, "x")).toBe(4);
+    expect(backSteps({ kind: "settings" }, "")).toBe(1);
+    expect(backSteps({ kind: "settings", category: "about" }, "")).toBe(2);
+    expect(backSteps({ kind: "settings", category: "account" }, "")).toBe(1);
   });
 });

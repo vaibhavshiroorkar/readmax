@@ -15,6 +15,10 @@ interface Look {
   known: string | null;
 }
 
+type Added =
+  | { added: BookEntry; already?: undefined }
+  | { added?: undefined; already: PickedBooks["already"][number] };
+
 /** True when two files hold the same bytes. */
 async function sameBytes(a: Blob, b: Blob): Promise<boolean> {
   if (a.size !== b.size) return false;
@@ -46,6 +50,7 @@ export class LibraryService {
   answer(command: string, args: Args = {}): Promise<unknown> {
     // No database needed, so covers do not wait for a book being added.
     if (command === "cover_file") return this.coverFile(String(args.path));
+    if (command === "add_books") return this.addBooks(args.files as File[]);
     return this.inTurn(() => this.run(command, args));
   }
 
@@ -77,8 +82,8 @@ export class LibraryService {
 
   private async handle(command: string, args: Args): Promise<unknown> {
     switch (command) {
-      case "add_books":
-        return this.addBooks(args.files as File[]);
+      case "add_book":
+        return this.addBook(args.file as File);
       case "locate":
         return this.locate(String(args.hash), args.files as File[]);
       case "move_in":
@@ -141,29 +146,46 @@ export class LibraryService {
     return JSON.parse(this.core.look(file)) as Look;
   }
 
-  /** Adds each file. One that fails does not stop the rest. */
+  /** Adds each file. One that fails does not stop the rest. Each takes its
+   *  own turn, so a place read meanwhile is saved between two of them. */
   private async addBooks(files: File[]): Promise<PickedBooks> {
     const out: PickedBooks = { added: [], already: [], failed: [] };
     for (const file of files) {
       try {
-        const picked = await this.picked(file);
-        const { hash, known } = this.look(picked);
-        const kept = known ? await this.files.read("books", hash) : null;
-        if (!known || !kept) {
-          out.added.push(await this.keep(file, picked, hash));
-        } else if (await sameBytes(kept, file)) {
-          out.already.push({ name: file.name, path: known, hash });
-        } else {
-          throw new Error(
-            `Readmax cannot tell it from "${known.slice(known.lastIndexOf("/") + 1)}", which is already in your library.`,
-          );
-        }
+        const one = await this.inTurn(() => this.run("add_book", { file }));
+        const { added, already } = one as Added;
+        if (added) out.added.push(added);
+        else out.already.push(already);
       } catch (e) {
-        if (e instanceof WebAssembly.RuntimeError) throw e;
+        if (this.broken) throw e;
         out.failed.push(`${file.name}: ${logFailure("ADD_BOOK_FAILED", e)}`);
       }
     }
     return out;
+  }
+
+  private async addBook(file: File): Promise<Added> {
+    const picked = await this.picked(file);
+    const { hash, known } = this.look(picked);
+    if (known && (await this.hasFile(hash, known, file)))
+      return { already: { name: file.name, path: known, hash } };
+    return { added: await this.keep(file, picked, hash) };
+  }
+
+  /** Whether the library has this very file. False when it lost its own.
+   *  An id reads only parts of a file, so two files can share one. */
+  private async hasFile(
+    hash: string,
+    known: string,
+    file: File,
+  ): Promise<boolean> {
+    const kept = await this.files.read("books", hash);
+    if (!kept) return false;
+    if (await sameBytes(kept, file)) return true;
+    const name = known.slice(known.lastIndexOf("/") + 1);
+    throw new Error(
+      `Readmax cannot tell it from "${name}", which is already in your library.`,
+    );
   }
 
   /** The file first, then the book: a book never points at no file. */
@@ -174,10 +196,9 @@ export class LibraryService {
     now = this.now(),
   ): Promise<BookEntry> {
     await this.files.write("books", hash, file);
+    let added: string;
     try {
-      const added = this.core.add(picked, hash, now);
-      await this.writeCovers();
-      return JSON.parse(added) as BookEntry;
+      added = this.core.add(picked, hash, now);
     } catch (e) {
       // Rust cannot be asked any more; the next start clears the file.
       if (e instanceof WebAssembly.RuntimeError) throw e;
@@ -185,6 +206,11 @@ export class LibraryService {
         await this.files.remove("books", hash);
       throw e;
     }
+    // The book is in: without its picture it shows a made cover.
+    await this.writeCovers().catch((e: unknown) =>
+      logFailure("COVER_WRITE_FAILED", e),
+    );
+    return JSON.parse(added) as BookEntry;
   }
 
   /** Adds a book of the version without a library, with its own times. What
@@ -193,8 +219,13 @@ export class LibraryService {
     const { entry, position, marks } = old;
     const picked = await this.picked(old.file);
     const { hash, known } = this.look(picked);
-    if (!known) {
+    if (!known || !(await this.hasFile(hash, known, old.file)))
       await this.keep(old.file, picked, hash, entry.addedAt);
+    const book = this.call<BookEntry[]>("library_books").find(
+      (b) => b.hash === hash,
+    );
+    // Not opened yet: new, or the last try stopped before it got this far.
+    if (!book?.lastOpened) {
       // It kept the title it read in the book as a renamed one.
       this.call("set_book_meta", {
         hash,

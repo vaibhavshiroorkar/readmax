@@ -107,6 +107,34 @@ describe("adding books", () => {
     expect(out.failed).toEqual(["a.fb2: There is no room"]);
     expect(await books()).toEqual([]);
   });
+
+  it("lets a place be saved between two of many files", async () => {
+    const { add, ask } = setup();
+    const [{ hash }] = (await add(fb2("a.fb2", "Emma"))).added;
+    const done: string[] = [];
+    const adding = add(fb2("b.fb2", "Dune"), fb2("c.fb2", "Ulysses")).then(() =>
+      done.push("added"),
+    );
+    const locator = { kind: "cfi", cfi: "/6/2", fraction: 0.5, snippet: null };
+    await ask("save_position", { hash, locator }).then(() =>
+      done.push("place"),
+    );
+    await adding;
+    expect(done).toEqual(["place", "added"]);
+  });
+
+  it("has added a book whose cover found no room", async () => {
+    const files = memoryFiles();
+    const { write } = files;
+    files.write = (folder, name, data) =>
+      folder === "books"
+        ? write(folder, name, data)
+        : Promise.reject(new Error("There is no room"));
+    const { add } = setup(files);
+    const out = await add(fb2("a.fb2", "Emma"));
+    expect(out.failed).toEqual([]);
+    expect(out.added).toHaveLength(1);
+  });
 });
 
 describe("files and books stay together", () => {

@@ -1,9 +1,13 @@
 // The browser's Back button closes the newest open layer (a sheet, a book),
 // as Android's does in the app (ui/back.ts). Each open layer has one entry in
-// the tab's history, so Back never leaves Readmax while something is open.
+// the tab's history, or one for each of its levels, so Back never leaves
+// Readmax while something is open. An entry added after Back would not do:
+// Chrome's Back skips entries that a page adds without a tap.
 const KEY = "readmaxLayers";
 /** Time for the page to close a layer after Back. */
 const CLOSING_MS = 30;
+/** Time for the page to open again what was open before a reload. */
+const START_MS = 2000;
 /** A step back that never arrives must not stop everything after it. */
 const STEP_MS = 500;
 
@@ -16,17 +20,24 @@ export class LayerHistory {
   private matching = false;
 
   /** `press` closes the newest layer, as Android's back button does. */
-  constructor(private readonly press: () => void) {
+  constructor(
+    private readonly press: () => void,
+    startMs = START_MS,
+  ) {
+    // The entries are layers, not pages: going back must not scroll.
+    history.scrollRestoration = "manual";
     addEventListener("popstate", this.onPop);
+    // Entries from before a reload, whose layers did not come back.
+    if (entries()) this.matchSoon(startMs);
   }
 
-  opened(): void {
-    this.open += 1;
+  opened(steps = 1): void {
+    this.open += steps;
     this.matchSoon(0);
   }
 
-  closed(): void {
-    this.open -= 1;
+  closed(steps = 1): void {
+    this.open -= steps;
     this.matchSoon(0);
   }
 

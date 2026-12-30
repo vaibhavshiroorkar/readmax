@@ -136,3 +136,56 @@ it("has nothing to do for a new reader", async () => {
   kv.clear();
   expect(await moveIn(ask, old)).toBeNull();
 });
+
+it("leaves the books where they are when this window keeps nothing", async () => {
+  const { ask, old, bytes } = setup();
+  expect(await moveIn(ask, old, "memory")).toMatch(/keeps nothing/);
+  expect(await ask("library_books")).toHaveLength(1);
+  expect(bytes.size).toBe(1);
+  expect(old.kv.getItem("readmax.web.recent")).toContain(OLD);
+  expect(old.kv.getItem(`readmax.web.position.${OLD}`)).not.toBeNull();
+});
+
+/** The id reads 1 KB at 1, 4 and 16 KB: byte 3000 is in none of them. */
+const twin = (c: string) =>
+  `<FictionBook><body><p>Text</p></body></FictionBook>${" ".repeat(2900)}${c}${" ".repeat(5000)}`;
+
+it("keeps a different book that has the id of one in the library", async () => {
+  const { ask, old, bytes } = setup();
+  await ask("add_books", { files: [new File([twin("a")], "a.fb2")] });
+  bytes.set(OLD, new TextEncoder().encode(twin("b")).buffer);
+  expect(await moveIn(ask, old)).toMatch(/Emma.*cannot tell it from "a\.fb2"/);
+  expect(bytes.size).toBe(1);
+  const [{ hash }] = await ask<BookEntry[]>("library_books");
+  expect(await ask("book_marks", { hash })).toEqual([]);
+});
+
+it("gives a book back the file that the library lost", async () => {
+  const { ask, old, bytes, files } = setup();
+  const file = new File([bytes.get(OLD)!.slice(0)], "a.fb2");
+  await ask("add_books", { files: [file] });
+  const [{ hash }] = await ask<BookEntry[]>("library_books");
+  await files.remove("books", hash);
+  expect(await moveIn(ask, old)).toBeNull();
+  expect(await files.names("books")).toEqual([hash]);
+});
+
+it("keeps the title when it was stopped just after the book went in", async () => {
+  const { ask, old } = setup();
+  let stopped = false;
+  const stopping = <T>(command: string, args?: Record<string, unknown>) => {
+    if (stopped) return ask<T>(command, args);
+    stopped = true;
+    const { file } = (args as { book: { file: File } }).book;
+    return ask("add_books", { files: [file] }).then(() => {
+      throw new Error("the tab was closed");
+    });
+  };
+  await moveIn(stopping, old);
+  await moveIn(stopping, old);
+  expect((await ask<BookEntry[]>("library_books"))[0]).toMatchObject({
+    title: "Emma",
+    author: "Jane Austen",
+    lastOpened: 200,
+  });
+});

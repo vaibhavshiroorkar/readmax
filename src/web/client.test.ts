@@ -54,6 +54,8 @@ describe("startLibrary", () => {
     const starting = startLibrary(() => worker);
     worker.say({ failed: "the database is damaged" });
     await expect(starting).rejects.toThrow("the database is damaged");
+    // Left running, it could keep the library from every other tab.
+    expect(worker.stopped).toBe(true);
   });
 
   it("waits for a save before it closes", async () => {

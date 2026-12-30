@@ -73,3 +73,39 @@ it("says why the library did not open", async () => {
   await session.begin();
   expect(session.stage).toEqual({ kind: "failed", message: "damaged" });
 });
+
+it("finishes opening before it lets go, so the library is closed", async () => {
+  test += 1;
+  const log: string[] = [];
+  let opened = () => {};
+  const first = tab(async () => {
+    await new Promise<void>((done) => (opened = done));
+    log.push("first opened");
+    return client({
+      close: () => Promise.resolve(void log.push("first closed")),
+    });
+  });
+  const second = tab(() => {
+    log.push("second opened");
+    return Promise.resolve(client());
+  });
+  const beginning = first.session.begin();
+  await second.session.begin();
+  const taking = second.session.takeOver();
+  await new Promise((done) => setTimeout(done, 50));
+  opened();
+  await Promise.all([beginning, taking]);
+  expect(log).toEqual(["first opened", "first closed", "second opened"]);
+  expect(first.session.stage.kind).toBe("elsewhere");
+});
+
+it("tells the move whether this window keeps anything", async () => {
+  test += 1;
+  const moveIn = vi.fn(() => Promise.resolve(null));
+  const { session } = tab(
+    () => Promise.resolve(client({ kept: "memory" })),
+    moveIn,
+  );
+  await session.begin();
+  expect(moveIn).toHaveBeenCalledWith(expect.anything(), "memory");
+});

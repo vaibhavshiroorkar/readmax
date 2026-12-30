@@ -36,6 +36,24 @@ export function hoverText(books: number | null): string | null {
   return `Drop to add ${plural(books, "book")}`;
 }
 
+/** How many reasons the message names. */
+const MOST_REASONS = 3;
+
+/** The apps list several failed files under Library problems. A browser keeps
+ *  no list of them, so there the message itself says why. */
+function why(failed: string[]): string | null {
+  if (!failed.length) return null;
+  if (failed.length === 1) return `Could not add ${failed[0]}.`;
+  const count = `Could not add ${plural(failed.length, "file")}.`;
+  if (can.files) return count;
+  const rest = failed.length - MOST_REASONS;
+  return [
+    count,
+    ...failed.slice(0, MOST_REASONS),
+    ...(rest > 0 ? [`And ${rest} more.`] : []),
+  ].join(" ");
+}
+
 /** What the library says after a drop. `titleOf` names a book it has. */
 export function droppedText(
   d: Dropped,
@@ -58,10 +76,10 @@ export function droppedText(
     parts.push(
       `Left out ${d.skipped.length === 1 ? d.skipped[0] : plural(d.skipped.length, "item")}: Readmax adds ${FORMAT_NAMES} files${can.folders ? ", and folders through Add books" : ""}.`,
     );
-  const error = d.failed.length
-    ? `Could not add ${d.failed.length === 1 ? d.failed[0] : plural(d.failed.length, "file")}.`
-    : null;
-  return { notice: parts.length ? parts.join(" ") : null, error };
+  return {
+    notice: parts.length ? parts.join(" ") : null,
+    error: why(d.failed),
+  };
 }
 
 /** Listens for drops. Returns how many books hover, or null. */

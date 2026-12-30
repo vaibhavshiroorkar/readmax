@@ -42,7 +42,10 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** The browser's disk space for this site, or null where it gives none (a
  *  private window in Firefox or Safari). */
 async function ownDisk(): Promise<FileSystemDirectoryHandle | null> {
-  if (!("createSyncAccessHandle" in FileSystemFileHandle.prototype))
+  if (
+    typeof FileSystemFileHandle === "undefined" ||
+    !("createSyncAccessHandle" in FileSystemFileHandle.prototype)
+  )
     return null;
   try {
     return await navigator.storage.getDirectory();

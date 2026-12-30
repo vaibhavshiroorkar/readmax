@@ -18,9 +18,10 @@ export function memoryFiles(): Files {
   return {
     read: (folder, name) =>
       Promise.resolve(kept.get(`${folder}/${name}`) ?? null),
-    write: (folder, name, data) => {
-      kept.set(`${folder}/${name}`, data);
-      return Promise.resolve();
+    // A copy: a picked file stops opening once it is moved or changed.
+    write: async (folder, name, data) => {
+      const copy = new Blob([await data.arrayBuffer()], { type: data.type });
+      kept.set(`${folder}/${name}`, copy);
     },
     remove: (folder, name) => {
       kept.delete(`${folder}/${name}`);

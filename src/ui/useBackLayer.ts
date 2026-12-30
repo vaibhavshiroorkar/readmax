@@ -22,16 +22,17 @@ const stack = createBackStack((active) => {
   }
 });
 
-/** The browser's Back button does the same on the web. */
+/** The browser's Back button does the same in a browser. */
 const browserBack =
   platform === "web" ? new LayerHistory(() => stack.press()) : null;
 
 /** While `open`, Android's back button calls `onBack` (newest layer first).
- *  `page`: a whole page, closed after everything open in it. */
+ *  `page`: a whole page, closed after everything open in it. `steps`: how
+ *  many presses close it, for a page with levels. */
 export function useBackLayer(
   open: boolean,
   onBack: () => void,
-  { page = false }: { page?: boolean } = {},
+  { page = false, steps = 1 }: { page?: boolean; steps?: number } = {},
 ) {
   const latest = useRef(onBack);
   useLayoutEffect(() => {
@@ -39,11 +40,11 @@ export function useBackLayer(
   });
   useEffect(() => {
     if (!open) return;
-    const remove = stack.push(() => latest.current(), page);
-    browserBack?.opened();
-    return () => {
-      remove();
-      browserBack?.closed();
-    };
+    return stack.push(() => latest.current(), page);
   }, [open, page]);
+  useEffect(() => {
+    if (!open || !browserBack) return;
+    browserBack.opened(steps);
+    return () => browserBack.closed(steps);
+  }, [open, steps]);
 }

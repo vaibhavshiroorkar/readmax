@@ -84,9 +84,20 @@ beforeAll(() => {
 });
 
 let root: ReturnType<typeof createRoot> | null = null;
+/** Each test loads the page's code anew, but all share one window: the last
+ *  page's Back listener would answer for the next one. */
+const listen = window.addEventListener.bind(window);
+let page = new AbortController();
+window.addEventListener = (
+  name: string,
+  heard: EventListenerOrEventListenerObject,
+  options?: boolean | AddEventListenerOptions,
+) =>
+  listen(name, heard, name === "popstate" ? { signal: page.signal } : options);
 
 beforeEach(async () => {
   vi.resetModules();
+  page = new AbortController();
   localStorage.clear();
   sessionStorage.clear();
   errors.length = 0;
@@ -104,6 +115,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root?.unmount());
+  page.abort();
   document.body.innerHTML = "";
   vi.restoreAllMocks();
 });
@@ -173,6 +185,16 @@ it("says what a dropped file that is no book can be, without folders", async () 
   await drop(new File(["x"], "notes.txt"));
   expect(text()).toContain("Left out notes.txt");
   expect(text()).not.toContain("folders");
+});
+
+it("says why, when several files cannot be added", async () => {
+  // One id: it reads 1 KB at 1, 4 and 16 KB, and byte 3000 is in none.
+  const twin = (c: string) =>
+    new File([" ".repeat(3000) + c + " ".repeat(5000)], `${c}.fb2`);
+  await drop(twin("a"));
+  await drop(twin("b"), twin("c"));
+  expect(text()).toContain("Could not add 2 files");
+  expect(text()).toContain('b.fb2: Readmax cannot tell it from "a.fb2"');
 });
 
 it("calls no hidden command from any page", async () => {

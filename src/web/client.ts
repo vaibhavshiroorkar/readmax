@@ -33,6 +33,7 @@ export function startLibrary(
   const waiting = new Map<number, Waiting>();
   let nextId = 0;
   let closed = false;
+  let ready = false;
 
   function call<T>(command: string, args?: Record<string, unknown>) {
     if (closed)
@@ -63,6 +64,7 @@ export function startLibrary(
   return new Promise((resolve, reject) => {
     const fail = (text: string) => {
       const error = new Error(text);
+      if (!ready) worker.terminate();
       reject(error);
       for (const w of waiting.values()) w.reject(error);
       waiting.clear();
@@ -70,7 +72,10 @@ export function startLibrary(
     worker.onerror = (e) =>
       fail(e.message || "The library could not be started.");
     worker.onmessage = ({ data }) => {
-      if ("ready" in data) return resolve({ call, close, kept: data.ready });
+      if ("ready" in data) {
+        ready = true;
+        return resolve({ call, close, kept: data.ready });
+      }
       if ("failed" in data) return fail(data.failed);
       const asked = waiting.get(data.id);
       waiting.delete(data.id);

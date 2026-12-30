@@ -30,13 +30,19 @@ export interface OldBook {
 }
 
 /** Moves the books in. One leaves the old place only once it is in the
- *  library, so a stop halfway loses nothing. Answers what went wrong. */
-export async function moveIn(ask: Ask, old: OldBooks): Promise<string | null> {
+ *  library, so a stop halfway loses nothing. A library in "memory" ends with
+ *  this window, so it gets copies. Answers what the user should know. */
+export async function moveIn(
+  ask: Ask,
+  old: OldBooks,
+  kept: "browser" | "memory" = "browser",
+): Promise<string | null> {
   const read = <T>(key: string, none: T): T => {
     const text = old.kv.getItem(key);
     return text ? (JSON.parse(text) as T) : none;
   };
   const failed: string[] = [];
+  let copied = false;
   for (const entry of read<BookEntry[]>(RECENT_KEY, [])) {
     const { hash } = entry;
     try {
@@ -51,6 +57,10 @@ export async function moveIn(ask: Ask, old: OldBooks): Promise<string | null> {
           marks: read(marksKey(hash), []),
         };
         await ask("move_in", { book });
+        if (kept === "memory") {
+          copied = true;
+          continue;
+        }
         await old.drop(hash);
       }
       old.kv.removeItem(placeKey(hash));
@@ -64,6 +74,8 @@ export async function moveIn(ask: Ask, old: OldBooks): Promise<string | null> {
       failed.push(`${displayTitle(entry)}: ${logFailure("MOVE_IN_FAILED", e)}`);
     }
   }
+  if (copied)
+    return "This window keeps nothing: new books and places go when you close it. The books you had before stay in this browser.";
   if (!failed.length) return null;
   return `Not in your library yet: ${failed.join(" ")} Readmax tries again the next time it opens.`;
 }

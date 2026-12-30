@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pickBooks, type BookEntry } from "../books";
 import { bookSyncSoon } from "../../sync/books/bookSync";
-import { displayTitle, isPageView } from "../query";
+import { backSteps, displayTitle, isPageView } from "../query";
 import { Icon } from "../../ui/Icon";
 import {
   addPickedFolder,
@@ -167,7 +167,7 @@ export function LibraryScreen({
         setView({ kind: "settings" });
       else setView({ kind: "all" });
     },
-    { page: true },
+    { page: true, steps: backSteps(view, search) },
   );
   useBackLayer(drawer, () => setDrawer(false));
   useBackLayer(requestedDetails !== null, () => setRequestedDetails(null));
@@ -216,7 +216,7 @@ export function LibraryScreen({
         await lib.reload();
         setView({ kind: view.kind === "files" ? "files" : "all" });
       }
-      // A failed file is now listed under Library problems.
+      // In the apps a failed file is now listed under Library problems.
       else if (failed.length) await lib.reload();
       sayAdded({ added, already, failed, copied: [], skipped: [] });
     });

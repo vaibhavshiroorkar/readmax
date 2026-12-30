@@ -24,6 +24,22 @@ export function isPageView(view: View): boolean {
   return view.kind === "settings" || view.kind === "internet";
 }
 
+/** How often Back must be pressed to be at All books: it clears the search,
+ *  then goes up level by level (LibraryScreen.tsx). */
+export function backSteps(view: View, search: string): number {
+  const cleared = search ? 1 : 0;
+  switch (view.kind) {
+    case "all":
+      return cleared;
+    case "group":
+      return cleared + view.path.split("/").length + (view.place ? 1 : 0);
+    case "settings":
+      return cleared + (view.category && view.category !== "account" ? 2 : 1);
+    default:
+      return cleared + 1;
+  }
+}
+
 export type SortKey =
   "manual" | "title" | "author" | "added" | "opened" | "progress";
 
