@@ -169,6 +169,12 @@ it("adds a dropped book, and says once that it is there already", async () => {
   expect(errors).toEqual([]);
 });
 
+it("says what a dropped file that is no book can be, without folders", async () => {
+  await drop(new File(["x"], "notes.txt"));
+  expect(text()).toContain("Left out notes.txt");
+  expect(text()).not.toContain("folders");
+});
+
 it("calls no hidden command from any page", async () => {
   await drop(emma());
   await act(async () =>

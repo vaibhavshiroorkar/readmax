@@ -1,5 +1,6 @@
 // Book files dragged in from File Explorer (src-tauri/src/books/drop.rs).
 // Rust adds them; the page shows where to drop and says what arrived.
+import { can } from "../../platform/abilities";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import type { BookEntry } from "../books";
@@ -55,7 +56,7 @@ export function droppedText(
   if (already) parts.push(already);
   if (d.skipped.length)
     parts.push(
-      `Left out ${d.skipped.length === 1 ? d.skipped[0] : plural(d.skipped.length, "item")}: Readmax adds ${FORMAT_NAMES} files, and folders through Add books.`,
+      `Left out ${d.skipped.length === 1 ? d.skipped[0] : plural(d.skipped.length, "item")}: Readmax adds ${FORMAT_NAMES} files${can.folders ? ", and folders through Add books" : ""}.`,
     );
   const error = d.failed.length
     ? `Could not add ${d.failed.length === 1 ? d.failed[0] : plural(d.failed.length, "file")}.`
