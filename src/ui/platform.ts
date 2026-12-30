@@ -1,2 +1,4 @@
-/** Android's WebView names the platform in its user agent. */
-export const isAndroid = navigator.userAgent.includes("Android");
+import { platform } from "../platform/abilities";
+
+/** The Android app, not a browser on an Android phone. */
+export const isAndroid = platform === "android";
