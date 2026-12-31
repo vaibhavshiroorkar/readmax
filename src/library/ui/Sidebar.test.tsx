@@ -58,6 +58,23 @@ const dialogs = () =>
   );
 
 describe("Sidebar", () => {
+  it("always has Tier lists, right after the favourites", () => {
+    expect(show({ kind: "all" }).labels.slice(0, 2)).toEqual([
+      "All books",
+      "Tier lists",
+    ]);
+    const { labels, button, onView } = show(
+      { kind: "tiers", list: "l1" },
+      undefined,
+      0,
+      true,
+    );
+    expect(labels.slice(1, 3)).toEqual(["Favourites", "Tier lists"]);
+    expect(button("Tier lists").getAttribute("aria-current")).toBe("page");
+    act(() => button("Tier lists").click());
+    expect(onView).toHaveBeenCalledWith({ kind: "tiers" });
+  });
+
   it("puts Settings directly above Account, and Folders in neither", () => {
     const { labels } = show({ kind: "all" });
     expect(labels.slice(-2)).toEqual(["Settings", "Account"]);

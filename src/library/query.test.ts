@@ -114,6 +114,8 @@ describe("backSteps", () => {
     expect(backSteps({ kind: "favourites" }, "")).toBe(1);
     expect(backSteps({ kind: "group", path: "A/B" }, "")).toBe(2);
     expect(backSteps({ kind: "group", path: "A/B", place: "p" }, "x")).toBe(4);
+    expect(backSteps({ kind: "tiers" }, "")).toBe(1);
+    expect(backSteps({ kind: "tiers", list: "l1" }, "")).toBe(2);
     expect(backSteps({ kind: "settings" }, "")).toBe(1);
     expect(backSteps({ kind: "settings", category: "about" }, "")).toBe(2);
     expect(backSteps({ kind: "settings", category: "account" }, "")).toBe(1);

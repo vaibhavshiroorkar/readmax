@@ -39,6 +39,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const TIER_LIST = { id: "l1", name: "Fantasy", rows: [] };
+
 function show(
   hashes: string[],
   memberships: number[] = [],
@@ -53,6 +55,7 @@ function show(
     (change) => void change(),
   );
   const say = vi.fn<(text: string) => void>();
+  const onTierList = vi.fn();
   const host = document.createElement("div");
   document.body.append(host);
   act(() =>
@@ -84,6 +87,8 @@ function show(
         place={place}
         path={inGroup ? "Fiction" : null}
         say={say}
+        tierLists={[TIER_LIST]}
+        onTierList={onTierList}
       />,
     ),
   );
@@ -91,7 +96,7 @@ function show(
     [...document.querySelectorAll<HTMLButtonElement>("button")].find(
       (b) => b.textContent === label,
     );
-  return { button, run, onDetails, say };
+  return { button, run, onDetails, say, onTierList };
 }
 
 // The user (2026-12-21): "Remove inside a sub-library should only remove
@@ -133,6 +138,18 @@ describe("removing inside a place", () => {
 
 // The user (2026-12-17): "Allow me to delete multiple if I select multiple,
 // flexibility should always exist".
+it("adds the selected books to a tier list, or to a new one", () => {
+  const { button, onTierList } = show(["a", "b"]);
+  act(() =>
+    document
+      .querySelector<HTMLButtonElement>('[aria-label="More actions"]')!
+      .click(),
+  );
+  act(() => button("Add to a tier list")!.click());
+  act(() => button("Fantasy")!.click());
+  expect(onTierList).toHaveBeenCalledWith(TIER_LIST, ["a", "b"]);
+});
+
 describe("removing selected books", () => {
   it("offers Remove from library for several books, and asks first", async () => {
     const { button, run } = show(["a", "b", "c"]);

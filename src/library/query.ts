@@ -8,6 +8,8 @@ export type View =
   | { kind: "all" }
   /** Every favourite in one flat list, the grouped ones too. */
   | { kind: "favourites" }
+  /** The tier lists, or the one whose id is `list` (src/tiers). */
+  | { kind: "tiers"; list?: string }
   /** `place`: the group was opened inside that place, so up and the path
    *  lead back to it. */
   | { kind: "group"; path: string; place?: string }
@@ -21,7 +23,7 @@ export type View =
 /** Views that show a page of their own rather than books: no search box,
  *  no pull to refresh. */
 export function isPageView(view: View): boolean {
-  return view.kind === "settings" || view.kind === "internet";
+  return ["settings", "internet", "tiers"].includes(view.kind);
 }
 
 /** How often Back must be pressed to be at All books: it clears the search,
@@ -35,6 +37,8 @@ export function backSteps(view: View, search: string): number {
       return cleared + view.path.split("/").length + (view.place ? 1 : 0);
     case "settings":
       return cleared + (view.category && view.category !== "account" ? 2 : 1);
+    case "tiers":
+      return cleared + (view.list ? 2 : 1);
     default:
       return cleared + 1;
   }

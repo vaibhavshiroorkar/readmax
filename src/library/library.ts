@@ -129,8 +129,11 @@ export const setSeries = (
   series: string | null,
   index: number | null,
 ): Promise<void> => invoke("set_series", { hash, series, index });
-/** Calls a command that changes groups or tags, then tells sync. */
-function organize<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
+/** Calls a command that changes groups, tags or tier lists, then tells sync. */
+export function organize<T>(
+  cmd: string,
+  args: Record<string, unknown>,
+): Promise<T> {
   return invoke<T>(cmd, args).then((r) => {
     settingsChanged();
     return r;

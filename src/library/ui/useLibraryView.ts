@@ -84,6 +84,7 @@ function groupScope(node: GroupNode): string {
 const TITLES: Record<View["kind"], string> = {
   all: "Library",
   favourites: "Favourites",
+  tiers: "Tier lists",
   group: "Library",
   place: "Library",
   files: "My files",

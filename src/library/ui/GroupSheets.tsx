@@ -5,21 +5,29 @@ import { parentPath, type GroupNode } from "../groupTree";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 
-/** A slash would nest a group. Book titles can contain slashes. */
+const NAME_LABELS = {
+  book: "Title",
+  group: "Group name",
+  list: "List name",
+};
+
+/** A slash would nest a group. Other names can contain slashes. */
 export function NameForm({
   kind,
   initial,
   action,
   onName,
   keepInitial = false,
+  maxLength,
 }: {
-  kind: "book" | "group";
+  kind: keyof typeof NAME_LABELS;
   initial: string;
   action: string;
   /** Called with the trimmed name, when it is not empty. */
   onName: (name: string) => void;
   /** Accept the initial name unchanged: a suggestion, not the old name. */
   keepInitial?: boolean;
+  maxLength?: number;
 }) {
   const [typed, setTyped] = useState(initial);
   const name = typed.trim();
@@ -37,7 +45,8 @@ export function NameForm({
         value={typed}
         autoFocus
         onFocus={(e) => e.target.select()}
-        aria-label={kind === "book" ? "Title" : "Group name"}
+        maxLength={maxLength}
+        aria-label={NAME_LABELS[kind]}
         enterKeyHint="done"
         onChange={(e) => {
           const value = e.target.value;

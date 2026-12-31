@@ -6,12 +6,18 @@ export function LibraryAppBar({
   lv,
   onMenu,
   path,
+  onBack,
+  end,
 }: {
   lv: LibraryView;
   onMenu: () => void;
   /** Inside a group, its path takes the title's place, so opening a group
    *  adds no row and nothing below moves. */
   path?: ReactNode;
+  /** One level up, on a page inside another. */
+  onBack?: { label: string; run: () => void };
+  /** A button at the end of the bar. */
+  end?: ReactNode;
 }) {
   const { view, setView } = lv;
   // A settings category steps back to the list. Account is a drawer entry of
@@ -20,6 +26,11 @@ export function LibraryAppBar({
     view.kind === "settings" &&
     view.category !== undefined &&
     view.category !== "account";
+  const back =
+    onBack ??
+    (inCategory
+      ? { label: "Back to Settings", run: () => setView({ kind: "settings" }) }
+      : null);
   return (
     <header className="appbar">
       <button
@@ -29,16 +40,13 @@ export function LibraryAppBar({
       >
         <Icon name="menu" size={24} />
       </button>
-      {inCategory && (
-        <button
-          className="icon-btn"
-          aria-label="Back to Settings"
-          onClick={() => setView({ kind: "settings" })}
-        >
+      {back && (
+        <button className="icon-btn" aria-label={back.label} onClick={back.run}>
           <Icon name="back" size={24} />
         </button>
       )}
       {path ?? <h1>{lv.title}</h1>}
+      {end}
     </header>
   );
 }

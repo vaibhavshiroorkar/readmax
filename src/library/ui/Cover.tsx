@@ -35,12 +35,28 @@ export function Cover({ book, dir }: { book: BookEntry; dir: CoverDirs }) {
       />
     );
   return (
-    <div
-      className="cover cover-made"
-      style={{ background: coverTone(book.hash) }}
-    >
-      <span className="cover-made-title">{displayTitle(book)}</span>
-      {book.author && <span className="cover-made-author">{book.author}</span>}
+    <MadeCover
+      hash={book.hash}
+      title={displayTitle(book)}
+      author={book.author}
+    />
+  );
+}
+
+/** A drawn cover: a tone and the title. */
+export function MadeCover({
+  hash,
+  title,
+  author,
+}: {
+  hash: string;
+  title: string;
+  author: string | null;
+}) {
+  return (
+    <div className="cover cover-made" style={{ background: coverTone(hash) }}>
+      <span className="cover-made-title">{title}</span>
+      {author && <span className="cover-made-author">{author}</span>}
     </div>
   );
 }

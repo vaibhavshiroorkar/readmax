@@ -75,6 +75,7 @@ export function Sidebar({
           } as const,
         ]
       : []),
+    { to: { kind: "tiers" }, label: "Tier lists", icon: "tiers" },
     ...(can.files
       ? [{ to: { kind: "files" }, label: "My files", icon: "file" } as const]
       : []),

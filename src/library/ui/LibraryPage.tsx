@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentProps } from "react";
+import { lazy, Suspense, type ComponentProps, type ReactNode } from "react";
 import { InternetView } from "../../internet/InternetView";
 import { ProblemsCategory } from "../../settings/ProblemsCategory";
 import { SettingsView } from "../../settings/SettingsView";
@@ -26,6 +26,7 @@ export function LibraryPage({
   onAddFile,
   problems,
   snack,
+  tiersPage,
   ...actions
 }: Omit<BookProps, "dir"> & {
   lv: LibraryView;
@@ -38,6 +39,7 @@ export function LibraryPage({
   onAddFile: () => void;
   problems: ProblemsState;
   snack: Pick<Snackbar, "show" | "dismiss">;
+  tiersPage: ReactNode;
 }) {
   const { view, setView } = lv;
   const path = lv.node?.path ?? null;
@@ -76,6 +78,8 @@ export function LibraryPage({
           onOpen={actions.onOpen}
         />
       );
+    case "tiers":
+      return tiersPage;
     case "files":
       return (
         <MyFiles

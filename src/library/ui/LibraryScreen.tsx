@@ -53,6 +53,9 @@ import { booksIn } from "../groupTree";
 import { fillPlace } from "../places";
 import { editPlaces } from "../placesStore";
 import { useSelection } from "./useSelection";
+import { addToList, TiersView } from "../../tiers/TiersView";
+import { useTierMenu } from "../../tiers/TierMenu";
+import { useTiers } from "../../tiers/useTiers";
 import "./library.css";
 
 interface Props {
@@ -73,6 +76,7 @@ export function LibraryScreen({
 }: Props) {
   const lib = useLibrary();
   const problems = useProblems(lib.books);
+  const tiers = useTiers();
   const { dark } = useLook();
   // The library page colors in library.css.
   useSystemBars(dark ? "#0f1012" : "#ffffff", !dark, active);
@@ -87,6 +91,11 @@ export function LibraryScreen({
   const sel = useSelection();
   const lv = useLibraryView(lib, sel.clear);
   const { view, setView, search, setSearch, books } = lv;
+  // Null on every other page, and once another device deleted the list.
+  const tierList =
+    (view.kind === "tiers" &&
+      tiers.data?.lists.find((l) => l.id === view.list)) ||
+    null;
   // Selected books still in the library: a rescan may have dropped some.
   const chosen = useMemo(
     () => lv.shelved.filter((b) => sel.picked.has(b.hash)),
@@ -106,6 +115,11 @@ export function LibraryScreen({
     snack,
     "library-error",
     lib.error ? { text: lib.error, tone: "error" } : null,
+  );
+  useSnackFor(
+    snack,
+    "tiers-error",
+    tiers.error ? { text: tiers.error, tone: "error" } : null,
   );
   useSnackFor(
     snack,
@@ -159,6 +173,7 @@ export function LibraryScreen({
     () => {
       if (search) setSearch("");
       else if (view.kind === "group") lv.up();
+      else if (tierList) setView({ kind: "tiers" });
       else if (
         view.kind === "settings" &&
         view.category !== undefined &&
@@ -167,7 +182,13 @@ export function LibraryScreen({
         setView({ kind: "settings" });
       else setView({ kind: "all" });
     },
-    { page: true, steps: backSteps(view, search) },
+    {
+      page: true,
+      steps: backSteps(
+        view.kind === "tiers" && !tierList ? { kind: "tiers" } : view,
+        search,
+      ),
+    },
   );
   useBackLayer(drawer, () => setDrawer(false));
   useBackLayer(requestedDetails !== null, () => setRequestedDetails(null));
@@ -274,6 +295,15 @@ export function LibraryScreen({
   };
   const newGroup = useNewGroup({ tree: lv.tree, parent: lv.node, run, org });
 
+  const changeTiers = (change: () => Promise<void>) =>
+    attempt("CHANGE_TIER_LIST_FAILED", () => tiers.change(change));
+  const tierMenu = useTierMenu({
+    list: tierList,
+    change: changeTiers,
+    say: setNotice,
+    onGone: () => setView({ kind: "tiers" }),
+  });
+
   // The browser's own space always counts as a folder.
   const noLibrary =
     lib.books !== null &&
@@ -292,6 +322,7 @@ export function LibraryScreen({
     view.kind !== "internet" &&
     // My files has its own +: add files or a folder where it is.
     view.kind !== "files" &&
+    view.kind !== "tiers" &&
     !selecting &&
     !drawer;
 
@@ -334,13 +365,28 @@ export function LibraryScreen({
             place={place}
             path={lv.node?.path ?? null}
             say={say}
+            tierLists={tiers.data?.lists ?? []}
+            onTierList={(to, hashes) =>
+              void changeTiers(async () => say(await addToList(to, hashes)))
+            }
           />
         ) : (
           <LibraryAppBar
             lv={lv}
+            onBack={
+              tierList
+                ? {
+                    label: "Back to Tier lists",
+                    run: () => setView({ kind: "tiers" }),
+                  }
+                : undefined
+            }
+            end={tierMenu.button}
             onMenu={() => setDrawer(true)}
             path={
-              showPath && lv.node ? (
+              tierList ? (
+                <h1>{tierList.name}</h1>
+              ) : showPath && lv.node ? (
                 <GroupPath
                   current={lv.node}
                   root={place ? { label: place.name, skip: 0 } : undefined}
@@ -378,6 +424,21 @@ export function LibraryScreen({
           onAddFolder={() => void addFolder()}
           onAddFile={() => void addFile()}
           snack={snack}
+          tiersPage={
+            tiers.data && (
+              <TiersView
+                tiers={tiers.data}
+                list={tierList}
+                books={books}
+                dir={lib.coverDir}
+                change={changeTiers}
+                say={setNotice}
+                onOpen={onOpen}
+                onDetails={(b) => setRequestedDetails({ hash: b.hash })}
+                onList={(list) => setView({ kind: "tiers", list })}
+              />
+            )
+          }
         />
       </main>
       {showAdd && (
@@ -462,6 +523,7 @@ export function LibraryScreen({
       )}
       {groupMenu.sheets}
       {newGroup.sheet}
+      {tierMenu.sheets}
       {preview && (
         <ImportDialog
           preview={preview}

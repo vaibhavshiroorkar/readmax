@@ -19,12 +19,21 @@ import { usePresence } from "../../ui/presence";
 import { useBackLayer } from "../../ui/useBackLayer";
 import { removeInPlace, type Place } from "../places";
 import { editPlaces } from "../placesStore";
+import { MAX_NAME, type TierList } from "../../tiers/tiers";
+import { ChooseOrName } from "./ChooseOrName";
 import { ChoosePlace, putInPlace } from "./ChoosePlace";
 import { GroupPicker } from "./GroupPicker";
 import { NameForm } from "./GroupSheets";
 
 type Picking =
-  "organize" | "rename" | "ungroup" | "add" | "move" | "place" | "remove";
+  | "organize"
+  | "rename"
+  | "ungroup"
+  | "add"
+  | "move"
+  | "place"
+  | "tiers"
+  | "remove";
 
 const books = (n: number) => (n === 1 ? "1 book" : `${n} books`);
 
@@ -41,6 +50,8 @@ export function SelectionBar({
   place,
   path,
   say,
+  tierLists,
+  onTierList,
 }: {
   /** The selected books that are still in the library. */
   selected: BookEntry[];
@@ -64,6 +75,9 @@ export function SelectionBar({
   path: string | null;
   /** Says what a change to a place did and ends selecting. */
   say: (text: string) => void;
+  tierLists: TierList[];
+  /** Adds the books to a tier list, or to a new one with this name. */
+  onTierList: (to: TierList | string, hashes: string[]) => void;
 }) {
   const [picking, setPicking] = useState<Picking | null>(null);
   const sheet = usePresence(picking);
@@ -248,6 +262,9 @@ export function SelectionBar({
           <button className="sheet-option" onClick={() => setPicking("place")}>
             Add to a place
           </button>
+          <button className="sheet-option" onClick={() => setPicking("tiers")}>
+            Add to a tier list
+          </button>
           {toFavourite(true).length > 0 && (
             <button className="sheet-option" onClick={() => favourite(true)}>
               Add to favourites
@@ -277,6 +294,21 @@ export function SelectionBar({
           onPick={(to) => {
             setPicking(null);
             say(`Added ${n} to ${putInPlace(to, { books: hashes })}.`);
+          }}
+        />
+      )}
+      {sheet.shown === "tiers" && (
+        <ChooseOrName
+          title="Add to a tier list"
+          icon="tiers"
+          items={tierLists}
+          newLabel="New list"
+          maxLength={MAX_NAME}
+          leaving={sheet.leaving}
+          onClose={() => setPicking(null)}
+          onPick={(to) => {
+            setPicking(null);
+            onTierList(to, hashes);
           }}
         />
       )}

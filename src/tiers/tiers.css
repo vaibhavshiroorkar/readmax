@@ -1,0 +1,166 @@
+.tier-lists .file-list {
+  max-width: 40rem;
+  margin-bottom: 1rem;
+}
+
+/* Each row: its name on a colour, then its covers in as many lines as they
+   need. */
+.tier-board {
+  --cover: 5.25rem;
+
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+}
+
+.tier-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+}
+
+.tier-row + .tier-row {
+  border-top: 1px solid var(--line);
+}
+
+/* A row can have a name of 20 characters. */
+.tier-row h2 {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0.25rem;
+  background: var(--tier);
+  color: #121212;
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tier-books {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tier-row .tier-books {
+  box-sizing: border-box;
+  /* As high as one line of covers, so an empty row does not shrink. */
+  min-height: calc(var(--cover) * 1.5 + 1.2rem);
+  padding: 0.6rem;
+  background: var(--raised);
+}
+
+.lib .tier-book {
+  display: block;
+  width: var(--cover);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+}
+
+.tier-book .cover {
+  border-radius: 6px;
+}
+
+.tier-book .cover-made {
+  padding: 0.4rem 0.35rem;
+}
+
+.tier-book .cover-made-title {
+  font-size: 0.78rem;
+}
+
+.tier-book .cover-made-author {
+  display: none;
+}
+
+.tier-unranked {
+  --cover: 5.25rem;
+
+  margin-top: 1.5rem;
+}
+
+.tier-unranked-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.tier-unranked h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* The sheet of one book */
+.tier-pick,
+.tier-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.lib .tier-pick button {
+  min-width: 3rem;
+  min-height: 3rem;
+  padding: 0 0.9rem;
+  border-radius: 0.85rem;
+}
+
+.lib .tier-pick .tier-pick-row {
+  border-color: transparent;
+  background: var(--tier);
+  color: #121212;
+  font-weight: 650;
+}
+
+/* The row the book is in: a ring, since colour alone would not show it. */
+.lib .tier-pick button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.tier-steps button {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 760px) {
+  .tier-board,
+  .tier-unranked {
+    --cover: 3.6rem;
+  }
+
+  .tier-row {
+    grid-template-columns: 3rem minmax(0, 1fr);
+  }
+
+  .tier-row h2 {
+    font-size: 1rem;
+  }
+
+  .tier-books,
+  .tier-row .tier-books {
+    gap: 0.45rem;
+  }
+
+  .tier-row .tier-books {
+    min-height: calc(var(--cover) * 1.5 + 0.9rem);
+    padding: 0.45rem;
+  }
+
+  .tier-book .cover-made {
+    padding: 0.3rem 0.25rem;
+  }
+
+  .tier-book .cover-made-title {
+    font-size: 0.62rem;
+  }
+}
