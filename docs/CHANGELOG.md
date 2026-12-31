@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.20 (2026-12-31)
+
 - Tier lists: rank your books in rows from S to D. Open Tier lists in the side menu, make a list and add books to it. You can have several lists.
 - Tap a book in a list to pick its row, move it earlier or later in the row, open it, or take it out of the list. No dragging yet.
 - Books you select in the library can go to a list too: the ... menu at the top, Add to a tier list.
