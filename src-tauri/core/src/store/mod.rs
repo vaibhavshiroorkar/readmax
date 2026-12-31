@@ -12,6 +12,7 @@ mod my_files;
 mod share;
 mod sync;
 mod sync_library;
+mod tiers;
 
 pub use book_sync::{SyncLibrary, name_from_path};
 pub use failures::{ExtraCopies, FailedFile, Failure};
@@ -19,6 +20,7 @@ pub use library::{FileState, ImportedMeta};
 pub use marks::{Mark, MarksState};
 pub use sync::{OwnPosition, SyncedPosition};
 pub use sync_library::{LibraryChanges, LibraryState};
+pub use tiers::{TierList, Tiers};
 
 use rusqlite::Connection;
 use std::path::Path;
@@ -177,6 +179,23 @@ const MIGRATIONS: &[&str] = &[
      CREATE INDEX marks_by_hash ON marks(hash)",
     // 16: favourites, apart from the status: a finished book can be one.
     "ALTER TABLE books ADD COLUMN favourite INTEGER NOT NULL DEFAULT 0",
+    // 17: tier lists. As with marks, an entry does not point at `books`: a
+    // book that leaves the library stays in its lists. `rows` is JSON.
+    "CREATE TABLE tier_lists (
+         id         TEXT PRIMARY KEY,
+         name       TEXT NOT NULL,
+         rows       TEXT NOT NULL,
+         created_at INTEGER NOT NULL
+     );
+     CREATE TABLE tier_books (
+         list_id TEXT NOT NULL REFERENCES tier_lists(id) ON DELETE CASCADE,
+         hash    TEXT NOT NULL,
+         row     INTEGER,
+         spot    INTEGER NOT NULL,
+         title   TEXT NOT NULL,
+         author  TEXT,
+         PRIMARY KEY (list_id, hash)
+     )",
 ];
 
 pub struct Store {
@@ -629,7 +648,11 @@ mod tests {
             dump(&conn)
         };
 
-        let mut store = Store::open(&path).unwrap();
+        // Compared at 16: later versions add tables of their own.
+        let at_16 = dir.path().join("at-16.db");
+        std::fs::copy(&path, &at_16).unwrap();
+        let at_16 = Connection::open(&at_16).unwrap();
+        migrate_to(&at_16, 16).unwrap();
         // The definition of `books` changes; each of its rows gains a 0.
         let is_definition = |line: &String| line.starts_with("books: CREATE");
         let expected: Vec<_> = before
@@ -640,11 +663,12 @@ mod tests {
                 _ => line.clone(),
             })
             .collect();
-        let after: Vec<_> = dump(&store.conn)
+        let after: Vec<_> = dump(&at_16)
             .into_iter()
             .filter(|line| !is_definition(line))
             .collect();
         assert_eq!(after, expected);
+        let mut store = Store::open(&path).unwrap();
         assert!(store.library_state().unwrap().favourites.is_empty());
 
         // The heart is kept when the app starts again.
@@ -654,6 +678,52 @@ mod tests {
         assert_eq!(store.library_state().unwrap().favourites, ["h4"]);
 
         let backup = Connection::open(dir.path().join("readmax.db.v15.bak")).unwrap();
+        assert_eq!(dump(&backup), before);
+    }
+
+    /// A 0.5.19 library file, opened as the update opens it: every row of
+    /// every table stays, and there are two new tables without rows.
+    #[test]
+    fn v17_keeps_every_row_and_adds_two_empty_tables() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("readmax.db");
+        let before = {
+            let conn = Connection::open(&path).unwrap();
+            conn.pragma_update(None, "foreign_keys", true).unwrap();
+            migrate_to(&conn, 16).unwrap();
+            fill_library(&conn);
+            conn.execute_batch(
+                "UPDATE books SET favourite = 1 WHERE hash = 'h6';
+                 INSERT INTO marks (id, hash, kind, locator, created_at, updated_at)
+                     VALUES ('m1', 'h1', 'bookmark', '{}', 1, 1);",
+            )
+            .unwrap();
+            dump(&conn)
+        };
+
+        // Compared at 17: later versions may change these tables.
+        let at_17 = dir.path().join("at-17.db");
+        std::fs::copy(&path, &at_17).unwrap();
+        let at_17 = Connection::open(&at_17).unwrap();
+        migrate_to(&at_17, 17).unwrap();
+        let (tiers, kept): (Vec<_>, Vec<_>) = dump(&at_17)
+            .into_iter()
+            .partition(|line| line.starts_with("tier_"));
+        assert_eq!(kept, before);
+        assert_eq!(tiers.len(), 2, "the tables alone, without rows");
+
+        let mut store = Store::open(&path).unwrap();
+        assert_eq!(store.library_state().unwrap().favourites, ["h6"]);
+        assert_eq!(store.tiers().unwrap(), Tiers::default());
+
+        // A list is kept when the app starts again.
+        let list = store.create_tier_list("Fantasy", 1).unwrap();
+        store.add_to_tier_list(&list.id, &["h4".into()]).unwrap();
+        let made = store.tiers().unwrap();
+        drop(store);
+        assert_eq!(Store::open(&path).unwrap().tiers().unwrap(), made);
+
+        let backup = Connection::open(dir.path().join("readmax.db.v16.bak")).unwrap();
         assert_eq!(dump(&backup), before);
     }
 

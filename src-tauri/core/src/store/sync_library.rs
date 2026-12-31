@@ -1,10 +1,11 @@
-//! Groups, their books, tags, renamed titles, reading marks and favourites as
-//! sync sees them. The page turns these into registers and merges them with
+//! Groups, their books, tags, renamed titles, reading marks, favourites and
+//! tier lists as sync sees them. The page turns these into registers and merges them with
 //! other devices' (src/sync/organization.ts); this side only reads the tables and applies what the merge decided. Groups are
 //! matched by name ignoring case, as `create_shelf` does, never by row id:
 //! ids differ between devices.
 
 use super::Store;
+use super::tiers::{self, TierBook, TierList, TierSpot};
 use crate::books::models::ReadMark;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
@@ -57,6 +58,9 @@ pub struct LibraryState {
     pub read_marks: Vec<SyncReadMark>,
     /// Hashes of the favourites.
     pub favourites: Vec<String>,
+    pub tier_lists: Vec<TierList>,
+    /// Also the ones whose book is not in this library.
+    pub tier_books: Vec<TierBook>,
 }
 
 /// What to change. Removals run last, so a group renamed elsewhere (old name
@@ -78,6 +82,11 @@ pub struct LibraryChanges {
     pub remove_read_marks: Vec<String>,
     pub add_favourites: Vec<String>,
     pub remove_favourites: Vec<String>,
+    pub set_tier_lists: Vec<TierList>,
+    /// Ids. Their books go with them.
+    pub remove_tier_lists: Vec<String>,
+    pub set_tier_books: Vec<TierBook>,
+    pub remove_tier_books: Vec<TierSpot>,
 }
 
 fn key(name: &str) -> String {
@@ -165,6 +174,7 @@ impl Store {
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;
+        let tiers = self.tiers()?;
         Ok(LibraryState {
             library: self.library_id()?,
             hashes: strings("SELECT hash FROM books ORDER BY hash")?,
@@ -174,6 +184,8 @@ impl Store {
             titles,
             read_marks,
             favourites: strings("SELECT hash FROM books WHERE favourite = 1 ORDER BY hash")?,
+            tier_lists: tiers.lists,
+            tier_books: tiers.books,
         })
     }
 
@@ -261,6 +273,7 @@ impl Store {
                 )?;
             }
         }
+        tiers::apply(&tx, c, now)?;
         for name in &c.remove_groups {
             if let Some(id) = ids.remove(&key(name)) {
                 tx.execute("DELETE FROM shelves WHERE id = ?1", [id])?;
