@@ -18,7 +18,7 @@ A short index for the next session. Each item has its details under the heading 
 6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
 7. The full Readmax in a browser, step 2 (the library) released in 0.5.19, next is step 3 (install and offline): "Requested 2026-12-24: the full Readmax in a browser".
 8. Suggested, not approved: block web pictures in books: "Release follow-ups".
-9. Tier lists and sharing them, approved, after the full web library: "Requested 2026-12-26: favourites, tier lists, public profiles". Favourites is released.
+9. Tier lists, next is 2b (dragging, row names and colours), then sharing them, approved: "Requested 2026-12-26: favourites, tier lists, public profiles". Favourites and tap to rank are released.
 
 ## M4: Android (v0.5.0)
 
@@ -583,13 +583,22 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 
 The user: "Should we plan public profiles for Readmax where users can display their favs and tier list in community mode?" Agreed the same day: favourites, tier lists and sharing without a server first, public profiles later.
 
-- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Release 1 is out, the others are not started. Tier lists come after the full web library. In short, one session each:
+- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Releases 1 and 2a are out, the others are not started. In short, one session each:
   - [x] 1. Favourites, synced. Schema version 16. Released in 0.5.17, and installed on this PC on 2026-12-29: the library was the same before and after, except for the new empty column and the time of the last folder scan. `readmax.db.v15.bak` was kept.
     - Verified 2026-12-28 by tests: two devices with the fake Drive, an older version in between, a lost library database, another account, and the schema step comparing every row.
     - Verified 2026-12-28 in debug builds without a Google account: on Windows and on the emulator, the heart, the menu for a mixed selection, the row, the page and a restart. An update over 0.5.16 on the emulator kept every row and made `readmax.db.v15.bak`.
     - Not checked: hearts between two real devices through the real Drive.
-  - [ ] 2a. Tier lists: several lists, tap to rank, synced. One schema step. Start from "What release 1 left for 2a" in the design.
-  - [ ] 2b. Dragging between rows, row names and colours.
+  - [x] 2a. Tier lists: several lists, tap to rank, synced. Schema version 17. Released in 0.5.20.
+    - The user approved the pictures and the privacy sentence on 2026-12-31 ("Yes").
+    - Verified 2026-12-31 by tests: two devices with the fake Drive ranking at once, an older version in between, a lost library database, the account join choices, and the schema step comparing every row.
+    - Verified 2026-12-31 by hand, without a Google account: a Windows debug build, the Android emulator and the browser build. An update over an older build kept every row in the browser and on the emulator, and made `readmax.db.v16.bak`. That build said 0.5.18, but had the library code of 0.5.19.
+    - Not checked: tier lists between two real devices through the real Drive.
+    - Known limit, from the design: a list deleted on one device and renamed later, offline, on another comes back without its books.
+  - [ ] 2b. Dragging between rows, row names and colours. What 2a left for it:
+    - Rows have an `id` apart from the name, and a colour from 1 to 8 (`src/tiers/colours.ts`), and both sync already. No command changes a row yet: `rename_tier_list` changes only the list's name.
+    - `place_tier_book` takes a row and the book to stand in front of, which is what a drop needs.
+    - Dragging in the library is in `drag.ts` and `useBookDrag.ts`. The design wants its shared part in one file for both.
+    - The Not ranked strip stays at the bottom of the phone screen while you drag (design). Now it is below the rows, and above them while the list is empty.
   - [ ] 3. Share a picture.
   - [ ] 4. Share a link, and the page on readmax.shiroorkar.com that shows it.
   - Still open (decision 9): the user approves the privacy text of releases 2a, 3 and 4 before each release. The design has the wording.

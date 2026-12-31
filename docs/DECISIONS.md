@@ -696,13 +696,14 @@ The web version gets the apps' library and Drive sync. Options compared and sour
 
 ## 2026-12-27: favourites, tier lists, and sharing without a server
 
-The user approved decisions 1 to 8 of [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md) as recommended. Each privacy text needs their approval before its release. They approved the one for favourites on 2026-12-28: the word "favourites" in the list of what syncs, published with that release. Nothing is built yet.
+The user approved decisions 1 to 8 of [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md) as recommended. Each privacy text needs their approval before its release. They approved the one for favourites on 2026-12-28: the word "favourites" in the list of what syncs, published with that release. They approved the one for tier lists on 2026-12-31, published with 0.5.20.
 
 - **Favourites are apart from the status.** A finished book can be a favourite, and reading never changes the heart. Refused: a third status, and a hidden tag.
   - Kept as `books.favourite`, and `favourite.<hash>` in the settings file. The key is in `isOrganizationKey`, so a lost library database gets its hearts back instead of removing them everywhere.
   - A drawn cover starts its title below the heart, which would cover the first letter.
 - **Tier lists:** several named lists, only with books the user adds, five rows with a name and a colour. A book that leaves the library stays in its lists, greyed.
 - **Sync:** one entry per book in the settings file, as To read marks do, so books ranked on two devices both stay ranked. Older versions pass the entries on unchanged.
+  - Kept as `tierList.<id>` and `tierBook.<list>|<hash>`. A book's place in its row is a whole number, 65,536 apart, so a move writes one entry. Refused: decimals, whose last digit can change on the way through JSON and make sync repeat itself.
   - **Runner-up:** a file of its own, as places have. The newest whole list would win and drop the other device's changes.
 - **Sharing:** a picture made on the device, or a link that holds up to 100 books after the `#`. The page draws its covers and contacts no other site.
   - **Refused:** short links to lists kept on a server. That would hold users' data.
