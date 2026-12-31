@@ -205,6 +205,11 @@
    `git push https://github.com/vaibhavshiroorkar/readmax.git HEAD:main`.
    HTTP holds no connection open during the hook. Seen 2026-12-21: two
    SSH pushes got exit 141 and the HTTPS push went through.
+   To put new `site/` text live together with the release: push the release
+   and tag first, then the text as its own commit with `[skip ci]` in its
+   message, and start the runner after both pushes. The release's own Pages
+   run publishes them together (done for 0.5.19). A change to `pages.yml`
+   in the release starts a Pages run too, with the previous release's app.
 5. Watch the Release run by the FULL commit SHA:
    `gh run list --workflow release.yml --commit <full sha>`. A short SHA
    finds nothing. Before waiting, confirm the tag with

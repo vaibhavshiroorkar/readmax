@@ -557,7 +557,9 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
   - Checked in Chrome, Edge and Firefox on this PC, 2026-12-30: 10,000 made-up books are the same after a restart, an 80 MB book comes back whole, six kills while saving lose nothing reported as saved, a second tab takes over, and an old database upgrades. Adding 10,000 books in Firefox took about 8 minutes.
   - Builds on GitHub's Linux runner too (Pages run 52765899780, 2026-12-30, on a test branch that is deleted; nothing was published).
   - The shared Rust against the build before it, 2026-12-30: 185 Windows and 181 Android answers equal, APK 0.37% larger, a scan of 1,000 books 0.9% slower, a list of 10,003 books 1.2% slower. Both apps tried by hand. The Windows file and folder dialogs were not opened: their Rust code is the same as in 0.5.18.
-  - The user approved the new words on the privacy page on 2026-12-31 ("Use those words"). They go live with the release.
+  - The user approved the new words on the privacy page on 2026-12-31 ("Use those words"). They went live together with 0.5.19.
+  - Live since 2026-12-31. Tried on the live page in the built-in browser with a made-up FB2: added, still there after a reload, read, and reopened at its place (17%). The three site texts, `latest.json` and `android.json` are right. 0.5.19 is installed on this PC, every table of the library the same before and after. Readmax was closed, so 0.5.19 had not opened the library yet.
+  - Known, small, left for later: a crash within milliseconds of adding a book can leave it listed without its file (adding it again repairs it). A stop while a book's details are read leaves it without its title or cover. About says "only in this browser" also in a window that keeps nothing.
   - Not tested: Safari, an iPhone, a real Android phone.
   - Later: My files in the browser (task 8 of the plan).
   - Publish the web with each release from here on, not on each push to main (`pages.yml`), so unreleased code never touches a real library.
@@ -610,7 +612,7 @@ The user: "Should we plan public profiles for Readmax where users can display th
 - [x] The user, 2026-12-29: rename Help to Documentation on the site, with smoother navigation there. The address stays `/help/`. CSS only: smooth scrolling, a fade between pages, the current section marked in the contents (wide screens), and an "On this page" link that floats on narrow ones. Built and checked at 320, 360 and 1280 px, light and dark. The user approved the pictures. Published together with 0.5.18 and checked at the live address on 2026-12-30: the wording, 320 to 1280 px, and the fade 8 of 8 times.
   - Known limit: the last short sections cannot scroll to the top, so clicking "Readmax in the browser" marks "Report a problem".
 - [x] Settings > About links to the documentation and the website. Released in 0.5.18. Tried on 2026-12-30 in a Windows debug build and on the Android emulator: both open the right page, and Back returns to About. 0.5.18 was installed on this PC on 2026-12-30: every table of the library was the same before and after. Readmax was closed, so 0.5.18 had not opened the library yet at that point.
-- [ ] When the full web version is live, change the one sentence about `/app/` on the home page (an HTML comment marks it in `site/index.html`), and "browser" in the guide.
+- [x] When the full web version is live, change the one sentence about `/app/` on the home page, and "browser" in the guide. Done with 0.5.19. Both change again when sign-in and sync are live (an HTML comment marks the sentence in `site/index.html`).
 - [x] The user moved Google's Branding page to the new addresses on 2026-12-29. Google showed "Your branding has been verified and is being shown to users". The user reported the last two steps done: the old domain removed, and a sign-in on Windows and on the phone. Steps: README, "Google sign-in setup", step 3.
 
 Found while writing the guide, not built:
