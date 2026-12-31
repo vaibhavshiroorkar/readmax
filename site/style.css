@@ -16,6 +16,7 @@
   --ink: #121212;
   --ink-soft: #5f6166;
   --line: #e3e3e0;
+  --rule: #c9c9c4;
   --serif: "EB Garamond", Georgia, "Times New Roman", serif;
   --sans:
     Roboto, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
@@ -31,6 +32,7 @@
     --ink: #ececea;
     --ink-soft: #a4a7ad;
     --line: #2b2d32;
+    --rule: #45484f;
   }
 }
 
@@ -166,8 +168,9 @@ footer {
   text-decoration: none;
 }
 
-.site-bar nav a[aria-current] {
-  color: var(--ink);
+/* The menu looks the same on every page, so nothing in it moves or changes. */
+.site-bar {
+  border-bottom: 1px solid var(--rule);
 }
 
 @media (hover: hover) {
@@ -370,10 +373,25 @@ footer {
 /* With :target-current below, marks the section being read. Browsers without
    the two skip them. Wide screens only: a phone has the contents out of sight
    by then, and a bold first entry would look like a heading. */
-.contents ul {
+.columns {
+  margin-top: 2rem;
+}
+
+.contents {
   scroll-target-group: auto;
-  margin: 0 0 2rem;
+  margin-bottom: 3rem;
+}
+
+.contents h3 {
+  margin: 1.1rem 0 0.35rem;
+  font: 600 0.875rem/1.4 var(--sans);
+  letter-spacing: 0;
+}
+
+.contents ul {
+  margin: 0;
   padding: 0;
+  border-left: 2px solid var(--line);
   list-style: none;
 }
 
@@ -383,7 +401,9 @@ footer {
 
 .contents a {
   display: block;
-  padding: 0.55rem 0;
+  margin-left: -2px;
+  padding: 0.55rem 0 0.55rem 0.9rem;
+  border-left: 2px solid transparent;
   color: var(--ink-soft);
   text-decoration: none;
 }
@@ -417,17 +437,43 @@ footer {
   text-decoration: none;
 }
 
-.answers section {
-  scroll-margin-top: 1rem;
-  padding-bottom: 1rem;
+/* Three clear steps: a thick line and a large name for a group, a thin line
+   for a topic, only a heading inside one. */
+.answers .part {
+  margin: 6rem 0 0;
+  padding-top: 1.5rem;
+  border-top: 3px solid var(--ink);
+  font-size: 2.125rem;
+  line-height: 1.2;
 }
 
-.answers h2 {
-  margin: 1.5rem 0 0.75rem;
+.answers .part:first-child {
+  margin-top: 0;
+}
+
+/* A link stops with the heading a little below the top edge, whether or not
+   the topic starts with a line and space. */
+.part + section {
+  margin-top: 2.25rem;
+  scroll-margin-top: 1.5rem;
+}
+
+.answers section + section {
+  margin-top: 3.5rem;
+  padding-top: 3rem;
+  scroll-margin-top: -1.5rem;
+  border-top: 1px solid var(--rule);
 }
 
 .answers h3 {
-  margin-top: 1.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.answers h4 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.0625rem;
 }
 
 .answers ul,
@@ -453,12 +499,13 @@ footer {
   }
 
   .contents a {
-    padding: 0.35rem 0;
+    padding-block: 0.25rem;
+    font-size: 0.9375rem;
   }
 
   .contents a:target-current {
+    border-left-color: var(--ink);
     color: var(--ink);
-    font-weight: 600;
   }
 
   .to-contents {
@@ -485,13 +532,9 @@ footer {
   }
 }
 
-/* Glide to a section, and fade between the pages. */
+/* Glide to a section. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
-  }
-
-  @view-transition {
-    navigation: auto;
   }
 }
