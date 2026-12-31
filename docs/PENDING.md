@@ -592,6 +592,8 @@ The user: "Should we plan public profiles for Readmax where users can display th
     - The user approved the pictures and the privacy sentence on 2026-12-31 ("Yes").
     - Verified 2026-12-31 by tests: two devices with the fake Drive ranking at once, an older version in between, a lost library database, the account join choices, and the schema step comparing every row.
     - Verified 2026-12-31 by hand, without a Google account: a Windows debug build, the Android emulator and the browser build. An update over an older build kept every row in the browser and on the emulator, and made `readmax.db.v16.bak`. That build said 0.5.18, but had the library code of 0.5.19.
+    - Live since 2026-12-31, and installed on this PC: the library was the same before and after, except for the two new empty tables and one book. That book got a Finished mark and a heart by sync, both set on 2026-12-30. `readmax.db.v16.bak` was kept. The live files, the privacy text, the guide and a list made on the live page are right.
+    - The release run needed a second try: a restart of the Claude app ended the runner during the Android job. The Windows job then ran, and `gh run rerun <id> --failed` did Android and the publish.
     - Not checked: tier lists between two real devices through the real Drive.
     - Known limit, from the design: a list deleted on one device and renamed later, offline, on another comes back without its books.
   - [ ] 2b. Dragging between rows, row names and colours. What 2a left for it:
