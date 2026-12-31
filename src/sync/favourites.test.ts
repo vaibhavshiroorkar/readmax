@@ -40,6 +40,8 @@ function device(
     titles: [],
     readMarks: [],
     favourites: old ? [] : [...hearts],
+    tierLists: [],
+    tierBooks: [],
   });
   const settings: SettingsDeps = {
     snapshot: async () => ({

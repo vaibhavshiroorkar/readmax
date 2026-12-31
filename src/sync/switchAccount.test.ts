@@ -501,6 +501,7 @@ describe("signing in", () => {
 
   it.each([
     ["a group", { snap: { "group.a": { name: "A", position: null } } }],
+    ["a tier list", { snap: { "tierList.a": { name: "A", rows: [] } } }],
     ["a place", { places: addPlace([], "P", 1) }],
   ])("asks when this device only has %s", async (_what, patch) => {
     const accounts = twoAccounts({}, TABLET);

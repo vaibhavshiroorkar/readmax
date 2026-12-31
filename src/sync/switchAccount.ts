@@ -15,6 +15,7 @@ import type { DriveFile } from "./drive";
 import { planJoin, type Choice, type LocalLibrary } from "./join";
 import { readJoined } from "./keptOut";
 import { parseSettingsFile } from "./settingsFile";
+import { touches } from "./signals";
 
 export const MOVED_FILE = "moved.json";
 
@@ -256,7 +257,7 @@ const sameEmail = (a: string | null, b: string | null) =>
 const holdsNothing = (l: LocalLibrary) =>
   l.books.length === 0 &&
   l.places.every((p) => p.deleted) &&
-  !Object.keys(l.snap).some((key) => key.startsWith("group."));
+  !touches(Object.keys(l.snap), "group.", "tierList.");
 
 const CHOICES: Record<Direction, Choice[]> = {
   both: ["combine", "mine", "theirs"],

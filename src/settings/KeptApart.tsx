@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useReducer, useState } from "react";
 import { bookSyncNow } from "../sync/books/bookSync";
 import { joinKept, readKeptOut, type Side } from "../sync/keptOut";
+import { touches } from "../sync/signals";
 import { syncNow } from "../sync/sync";
 import { useSyncStatus } from "../sync/useSync";
 import { logFailure } from "../util/log";
@@ -14,9 +15,8 @@ import { ActionRow, Button, Section } from "./Section";
 function line(side: Side, books: number, where: string): string | null {
   if (books)
     return `${count(books, "book")} ${books === 1 ? "is" : "are"} ${where}.`;
-  const groups = side.keys.some((key) => key.startsWith("group."));
-  return groups || side.places.length
-    ? `Some groups or places are ${where}.`
+  return touches(side.keys, "group.", "tierList.") || side.places.length
+    ? `Some groups, places or tier lists are ${where}.`
     : null;
 }
 

@@ -68,7 +68,14 @@ it("brings the account's books here when asked", async () => {
 it("names groups and places when no book stays apart", async () => {
   await show({ there: { ...side, keys: ["group.a"] } });
   expect(host.textContent).toContain(
-    "Some groups or places are only in the account.",
+    "Some groups, places or tier lists are only in the account.",
+  );
+});
+
+it("names tier lists when only they stay apart", async () => {
+  await show({ here: { ...side, keys: ["tierList.a", "tierBook.a|x"] } });
+  expect(host.textContent).toContain(
+    "Some groups, places or tier lists are only on this device.",
   );
 });
 

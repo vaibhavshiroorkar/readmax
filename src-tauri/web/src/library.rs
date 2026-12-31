@@ -173,6 +173,25 @@ impl Library {
                 let hashes: Vec<String> = arg(&args, "hashes")?;
                 json(&s.change_shelves(&hashes, arg(&args, "add")?, arg(&args, "remove")?)?)
             }
+            "tier_lists" => json(&s.tiers()?),
+            "create_tier_list" => json(&s.create_tier_list(&arg::<String>(&args, "name")?, now)?),
+            "rename_tier_list" => {
+                let (id, name): (String, String) = (arg(&args, "id")?, arg(&args, "name")?);
+                json(&s.rename_tier_list(&id, &name)?)
+            }
+            "delete_tier_list" => json(&s.delete_tier_list(&arg::<String>(&args, "id")?)?),
+            "add_to_tier_list" => {
+                let id: String = arg(&args, "id")?;
+                json(&s.add_to_tier_list(&id, &arg::<Vec<String>>(&args, "hashes")?)?)
+            }
+            "place_tier_book" => {
+                let id: String = arg(&args, "id")?;
+                let before: Option<String> = arg(&args, "before")?;
+                json(&s.place_tier_book(&id, &hash()?, arg(&args, "row")?, before.as_deref())?)
+            }
+            "remove_from_tier_list" => {
+                json(&s.remove_from_tier_list(&arg::<String>(&args, "id")?, &hash()?)?)
+            }
             "covers_to_render" => json(&s.covers_to_render()?),
             "mark_no_cover" => json(&s.mark_cover_failed(&hash()?)?),
             "reset_custom_cover" => json(&actions::reset_custom_cover(s, &covers, &hash()?)?),
@@ -516,6 +535,33 @@ mod tests {
         assert_eq!(lib.ask("library_files", json!({}))[0]["hash"], *hash);
         lib.ask("mark_no_cover", json!({"hash": hash}));
         assert_eq!(lib.ask("covers_to_render", json!({})), json!([]));
+    }
+
+    /// The arguments are those src/tiers/api.ts sends.
+    #[test]
+    fn tier_lists_work_as_in_the_apps() {
+        let mut lib = library();
+        let hash = &lib.put(&book("a"), "Dune.fb2")["hash"];
+        let list = lib.ask("create_tier_list", json!({"name": "Fantasy"}));
+        let id = &list["id"];
+        assert_eq!(
+            lib.ask("add_to_tier_list", json!({"id": id, "hashes": [hash]})),
+            1
+        );
+        lib.ask(
+            "place_tier_book",
+            json!({"id": id, "hash": hash, "row": 1, "before": null}),
+        );
+        lib.ask("rename_tier_list", json!({"id": id, "name": "Best"}));
+        lib.ask("delete_book", json!({"hash": hash}));
+        let now = lib.ask("tier_lists", json!({}));
+        assert_eq!(now["lists"][0]["name"], "Best");
+        let entry = &now["books"][0];
+        assert_eq!((&entry["hash"], &entry["row"]), (hash, &json!(1)));
+        lib.ask("remove_from_tier_list", json!({"id": id, "hash": hash}));
+        assert_eq!(lib.ask("tier_lists", json!({}))["books"], json!([]));
+        lib.ask("delete_tier_list", json!({"id": id}));
+        assert_eq!(lib.ask("tier_lists", json!({}))["lists"], json!([]));
     }
 
     #[test]

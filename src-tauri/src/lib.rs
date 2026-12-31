@@ -17,6 +17,7 @@ mod marks;
 mod net;
 mod share;
 mod sync;
+mod tiers;
 #[cfg(desktop)]
 mod tray;
 mod web_search;
@@ -160,6 +161,13 @@ pub fn run() {
             book_sync::commands::book_sync_device,
             sync::sync_library_state,
             sync::sync_apply_library,
+            tiers::tier_lists,
+            tiers::create_tier_list,
+            tiers::rename_tier_list,
+            tiers::delete_tier_list,
+            tiers::add_to_tier_list,
+            tiers::place_tier_book,
+            tiers::remove_from_tier_list,
             library::commands::library_books,
             library::commands::library_files,
             library::problems::commands::library_problems,

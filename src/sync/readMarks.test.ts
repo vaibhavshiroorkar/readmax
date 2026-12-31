@@ -38,6 +38,8 @@ function device(
     tags: [],
     titles: [],
     favourites: [],
+    tierLists: [],
+    tierBooks: [],
     readMarks: old ? [] : [...marks].map(([hash, mark]) => ({ hash, mark })),
   });
   const settings: SettingsDeps = {

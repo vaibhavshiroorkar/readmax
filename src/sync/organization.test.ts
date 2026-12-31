@@ -17,6 +17,12 @@ const state: OrganizationState = {
   titles: [{ hash: "aa", title: "Mine" }],
   readMarks: [{ hash: "bb", mark: "toRead" }],
   favourites: ["bb"],
+  tierLists: [
+    { id: "l1", name: "Best", rows: [{ id: 1, name: "S", colour: 1 }] },
+  ],
+  tierBooks: [
+    { list: "l1", hash: "cc", row: 1, spot: -5, title: "Dune", author: null },
+  ],
 };
 
 describe("library registers", () => {
@@ -35,6 +41,10 @@ describe("library registers", () => {
       removeReadMarks: [],
       addFavourites: ["bb"],
       removeFavourites: [],
+      setTierLists: state.tierLists,
+      removeTierLists: [],
+      setTierBooks: state.tierBooks,
+      removeTierBooks: [],
     });
   });
 
@@ -50,6 +60,9 @@ describe("library registers", () => {
     expect(known("readMark.cc")).toBe(false);
     expect(known("favourite.aa")).toBe(true);
     expect(known("favourite.cc")).toBe(false);
+    // A tier list shows a book before it arrives, and after it left.
+    expect(known("tierBook.l1|cc")).toBe(true);
+    expect(known("tierList.l2")).toBe(true);
   });
 
   it("a book removed from a group on the phone leaves it on the PC", () => {
@@ -139,6 +152,41 @@ describe("library registers", () => {
     expect(
       organizationChanges({ set: { "favourite.aa": "gold" }, remove: [] }),
     ).toBeNull();
+  });
+
+  it("takes a tier list and one of its books out", () => {
+    const c = organizationChanges({
+      set: {},
+      remove: ["tierList.l1", "tierBook.l1|aa"],
+    });
+    expect(c?.removeTierLists).toEqual(["l1"]);
+    expect(c?.removeTierBooks).toEqual([{ list: "l1", hash: "aa" }]);
+    expect(keyParts("tierBook.l1|aa")).toEqual({
+      group: "tierList.l1",
+      book: "aa",
+    });
+  });
+
+  it("leaves out tier lists and entries it cannot read", () => {
+    const book = { row: null, spot: 1, title: "Dune", author: null };
+    const row = { id: 1, name: "S", colour: 1 };
+    const bad = {
+      "tierList.a": { name: "No rows" },
+      "tierList.b": { name: "Bad row", rows: [{ ...row, id: "s" }] },
+      "tierList.c": { name: 5, rows: [row] },
+      "tierBook.l1|a": { ...book, spot: 0.5 },
+      "tierBook.l1|b": { ...book, title: null },
+      "tierBook.l1|c": { ...book, row: "S" },
+      "tierBook.l1|d": "S",
+    };
+    expect(organizationChanges({ set: bad, remove: [] })).toBeNull();
+    const good = {
+      "tierBook.l1|e": book,
+      "tierList.d": { name: "D", rows: [row] },
+    };
+    const c = organizationChanges({ set: { ...bad, ...good }, remove: [] });
+    expect(c?.setTierBooks).toEqual([{ list: "l1", hash: "e", ...book }]);
+    expect(c?.setTierLists).toEqual([{ id: "d", name: "D", rows: [row] }]);
   });
 
   it("says nothing when nothing changed", () => {

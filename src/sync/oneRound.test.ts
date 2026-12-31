@@ -94,6 +94,8 @@ vi.mock("@tauri-apps/api/core", () => ({
           titles: [],
           readMarks: [],
           favourites: [],
+          tierLists: [],
+          tierBooks: [],
         } satisfies OrganizationState;
       case "sync_apply_library":
         for (const g of (args!.changes as { groups: { name: string }[] })

@@ -23,6 +23,8 @@ const EMPTY: Library = {
   titles: [],
   readMarks: [],
   favourites: [],
+  tierLists: [],
+  tierBooks: [],
 };
 const FULL: Library = {
   hashes: ["aa"],
@@ -32,6 +34,12 @@ const FULL: Library = {
   titles: [{ hash: "aa", title: "Mine" }],
   readMarks: [{ hash: "aa", mark: "toRead" }],
   favourites: ["aa"],
+  tierLists: [
+    { id: "l1", name: "Fantasy", rows: [{ id: 1, name: "S", colour: 1 }] },
+  ],
+  tierBooks: [
+    { list: "l1", hash: "aa", row: 1, spot: 0, title: "Dune", author: null },
+  ],
 };
 
 /** A Drive app-data folder in memory. */
@@ -128,6 +136,16 @@ function device(drive: ReturnType<typeof fakeDrive>, name: string) {
             l.favourites = [
               ...new Set(l.favourites.concat(o.addFavourites)),
             ].filter((h) => !o.removeFavourites.includes(h));
+            l.tierLists = l.tierLists
+              .filter((t) => !o.setTierLists.some((s) => s.id === t.id))
+              .concat(o.setTierLists)
+              .filter((t) => !o.removeTierLists.includes(t.id));
+            const at = (b: { list: string; hash: string }) => b.list + b.hash;
+            l.tierBooks = l.tierBooks
+              .filter((b) => !o.setTierBooks.some((s) => at(s) === at(b)))
+              .concat(o.setTierBooks)
+              .filter((b) => !o.removeTierBooks.some((r) => at(r) === at(b)))
+              .filter((b) => l.tierLists.some((t) => t.id === b.list));
           },
         },
       }),
@@ -173,6 +191,19 @@ describe("a library lost while the sync notes stay", () => {
     expect(drive.sentBy("pc").registers["favourite.aa"].v).toBe(true);
     expect(phone.library.favourites).toEqual(["aa"]);
     expect(pc.library.favourites).toEqual(["aa"]);
+  });
+
+  it("deletes no tier list anywhere, and gets its own back", async () => {
+    const { drive, pc, phone, both } = await pair();
+    pc.replaceLibrary(EMPTY);
+    await both();
+    const sent = drive.sentBy("pc").registers;
+    expect(sent["tierList.l1"].v).not.toBeNull();
+    expect(sent["tierBook.l1|aa"].v).not.toBeNull();
+    for (const d of [pc, phone]) {
+      expect(d.library.tierLists).toEqual(FULL.tierLists);
+      expect(d.library.tierBooks).toEqual(FULL.tierBooks);
+    }
   });
 
   it("keeps tags, titles, marks and groups of books that a scan found again", async () => {
