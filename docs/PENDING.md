@@ -16,7 +16,7 @@ A short index for the next session. Each item has its details under the heading 
 4. Choose which folders sync, and custom covers in sync: "Requested 2026-12-15: books on both devices".
 5. Catalogs that need a login: "Requested 2026-12-12".
 6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
-7. The full Readmax in a browser, trial says yes, step 2 (the library) built, waiting for your OK on the privacy page words: "Requested 2026-12-24: the full Readmax in a browser".
+7. The full Readmax in a browser, step 2 (the library) released in 0.5.19, next is step 3 (install and offline): "Requested 2026-12-24: the full Readmax in a browser".
 8. Suggested, not approved: block web pictures in books: "Release follow-ups".
 9. Tier lists and sharing them, approved, after the full web library: "Requested 2026-12-26: favourites, tier lists, public profiles". Favourites is released.
 
@@ -539,7 +539,7 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
   - Settings, Library problems: "Keep one copy", past its confirmation.
   - Known change: a cover over 20 MB for a book that no longer exists is still refused, but the error now names the missing book, not the size.
 
-"also setup readmax to be identical to software and app for browser". [Design](superpowers/specs/2026-12-24-web-full-design.md), with choices in DECISIONS, 2026-12-24. The user approved it with all six recommendations on 2026-12-24 ("Approve all"). The safety fix is live. The design is up to date with 0.5.16 and favourites, and step 2 has [a plan](superpowers/plans/2026-12-28-web-library.md). **Next: run the trial (step 1), after 0.5.17 and when the main chat gives the build slot.**
+"also setup readmax to be identical to software and app for browser". [Design](superpowers/specs/2026-12-24-web-full-design.md), with choices in DECISIONS, 2026-12-24. The user approved it with all six recommendations on 2026-12-24 ("Approve all"). The safety fix is live. The design is up to date with 0.5.16 and favourites, and step 2 has [a plan](superpowers/plans/2026-12-28-web-library.md). **Next: step 3.**
 
 - [x] What the main address opens: a home page with an Open Readmax button. Readmax stays at `/app/`, and `/help/` is a guide. Decided by the user on 2026-12-28 ("okay let's do it for all right"). It replaced "Open Readmax" (the app at `/`, information at `/about/`) of earlier that day.
 - [ ] From the user: correct the old `vaibhavshiroorkar.github.io` addresses in Google Cloud, if they are still there. They redirect now (checked 2026-12-28), and Google's rules refuse a home page that redirects. Nothing is known to be broken. The chat `readmax-site`, which makes the home page and the guide, has the steps.
@@ -551,13 +551,13 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 - [x] Step 1: trial of the Rust library code in a browser, in a scratch crate that is thrown away. It answers: does it build here and in GitHub's runner, how large is it, how fast with 10,000 books, does the library survive a restart. The limits for a "no" are in DECISIONS.
   - Yes, 2026-12-29, here and on GitHub's runner. Chrome and Edge pass every limit. Firefox loses nothing but lists 10,000 books in about 0.16 s, over twice Windows' time: accepted. Numbers: DECISIONS, 2026-12-29. The trial's branch and code are deleted.
   - Approved: Rust's browser target, and a C compiler if needed. The Android NDK's clang can build for it, so none should be. It compiles Rust, so no other build should run beside it (jobs side by side crashed on 2026-12-24 with 3.4 GB of memory free).
-- [ ] Step 2: the library in the browser, without an account. The Rust store moves to `src-tauri/core/`. The releases it waited for (0.5.9, 0.5.10) are out. No other session should change `store/`, `books/` or `library/` meanwhile.
-  - Built 2026-12-30 on a branch, not live. Seen by hand in the built-in browser with made-up books: add, covers, read an EPUB and a PDF, Back, reload, rename, custom cover, heart, tag, new group, remove, second tab, phone width, and the change-over from today's live version (both books, the place and the bookmark). `scripted.epub` still ran nothing.
+- [x] Step 2: the library in the browser, without an account. Released in 0.5.19. The Rust store moves to `src-tauri/core/`. The releases it waited for (0.5.9, 0.5.10) are out. No other session should change `store/`, `books/` or `library/` meanwhile.
+  - Built 2026-12-30. Seen by hand in the built-in browser with made-up books: add, covers, read an EPUB and a PDF, Back, reload, rename, custom cover, heart, tag, new group, remove, second tab, phone width, and the change-over from today's live version (both books, the place and the bookmark). `scripted.epub` still ran nothing.
   - The user looked at pictures at phone and PC width on 2026-12-30: "Looks good".
   - Checked in Chrome, Edge and Firefox on this PC, 2026-12-30: 10,000 made-up books are the same after a restart, an 80 MB book comes back whole, six kills while saving lose nothing reported as saved, a second tab takes over, and an old database upgrades. Adding 10,000 books in Firefox took about 8 minutes.
   - Builds on GitHub's Linux runner too (Pages run 52765899780, 2026-12-30, on a test branch that is deleted; nothing was published).
   - The shared Rust against the build before it, 2026-12-30: 185 Windows and 181 Android answers equal, APK 0.37% larger, a scan of 1,000 books 0.9% slower, a list of 10,003 books 1.2% slower. Both apps tried by hand. The Windows file and folder dialogs were not opened: their Rust code is the same as in 0.5.18.
-  - From the user: an OK for the new words on the privacy page.
+  - The user approved the new words on the privacy page on 2026-12-31 ("Use those words"). They go live with the release.
   - Not tested: Safari, an iPhone, a real Android phone.
   - Later: My files in the browser (task 8 of the plan).
   - Publish the web with each release from here on, not on each push to main (`pages.yml`), so unreleased code never touches a real library.
