@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Tier lists: rank your books in rows from S to D. Open Tier lists in the side menu, make a list and add books to it. You can have several lists.
+- Tap a book in a list to pick its row, move it earlier or later in the row, open it, or take it out of the list. No dragging yet.
+- Books you select in the library can go to a list too: the ... menu at the top, Add to a tier list.
+- A book that leaves the library stays in its lists, greyed, with its title. Add the book again and it is itself again, in the same row.
+- Tier lists sync between your devices, newest change per book first, so books ranked on two devices both stay ranked. A device on an older Readmax ignores them and passes them on.
+- They work in the browser version too, without sync, like the rest of the library there.
+- A list holds up to 200 books, and all lists together 2,000.
+
 ## 0.5.19 (2026-12-31)
 
 - Readmax in a browser (readmax.shiroorkar.com/app/) now has your whole library, not one book at a time: covers, groups, places, favourites, tags, search, reading settings and Library problems, as in the apps. Add books with the button or drop them on the page.

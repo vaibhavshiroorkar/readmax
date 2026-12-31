@@ -1,5 +1,5 @@
 // The Tier lists page: your lists by name, or one of them with its rows.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { BookEntry } from "../library/books";
 import type { CoverDirs } from "../library/library";
 import { Cover, MadeCover } from "../library/ui/Cover";
@@ -126,6 +126,7 @@ function OneList({
 }: Omit<Props, "list" | "onList"> & { list: TierList }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const unranked = useRef<HTMLElement>(null);
   const bookSheet = usePresence(picked);
   const addSheet = usePresence(adding || null);
   const board = boardOf(list, tiers.books, books);
@@ -154,29 +155,46 @@ function OneList({
     </ul>
   );
 
+  const rows = (
+    <div className="tier-board">
+      {board.rows.map((r) => (
+        <section className="tier-row" key={r.id} aria-label={r.name}>
+          <h2 style={tierColour(r.colour)}>{r.name}</h2>
+          {covers(r.books)}
+        </section>
+      ))}
+    </div>
+  );
+  const notRanked = (
+    <section className="tier-unranked" aria-label="Not ranked" ref={unranked}>
+      <div className="tier-unranked-head">
+        <h2>Not ranked ({board.unranked.length})</h2>
+        <button className="with-icon" onClick={() => setAdding(true)}>
+          <Icon name="plus" />
+          Add books
+        </button>
+      </div>
+      {all.length === 0 && (
+        <p className="hint">Add books, then tap one to pick its row.</p>
+      )}
+      {covers(board.unranked)}
+    </section>
+  );
+
   return (
     <>
-      <div className="tier-board">
-        {board.rows.map((r) => (
-          <section className="tier-row" key={r.id} aria-label={r.name}>
-            <h2 style={tierColour(r.colour)}>{r.name}</h2>
-            {covers(r.books)}
-          </section>
-        ))}
-      </div>
-      <section className="tier-unranked" aria-label="Not ranked">
-        <div className="tier-unranked-head">
-          <h2>Not ranked ({board.unranked.length})</h2>
-          <button className="with-icon" onClick={() => setAdding(true)}>
-            <Icon name="plus" />
-            Add books
-          </button>
-        </div>
-        {all.length === 0 && (
-          <p className="hint">Add books, then tap one to pick its row.</p>
-        )}
-        {covers(board.unranked)}
-      </section>
+      {/* Below the rows of an empty list, Add books would be off the screen. */}
+      {all.length === 0 ? (
+        <>
+          {notRanked}
+          {rows}
+        </>
+      ) : (
+        <>
+          {rows}
+          {notRanked}
+        </>
+      )}
       {book && (
         <TierBookSheet
           book={book}
@@ -206,7 +224,9 @@ function OneList({
           onDone={({ books: hashes }) => {
             setAdding(false);
             if (hashes.length)
-              void change(async () => say(await addToList(list, hashes)));
+              void change(async () => say(await addToList(list, hashes))).then(
+                () => unranked.current?.scrollIntoView(),
+              );
           }}
         />
       )}

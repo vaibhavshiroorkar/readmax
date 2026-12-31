@@ -82,6 +82,11 @@
 .tier-unranked {
   --cover: 5.25rem;
 
+  scroll-margin-top: 5rem;
+}
+
+.tier-board + .tier-unranked,
+.tier-unranked + .tier-board {
   margin-top: 1.5rem;
 }
 
@@ -106,6 +111,12 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
+}
+
+/* Room for the ring of the chosen row, which the sheet would cut off. */
+.tier-pick {
+  margin: 0 -4px calc(0.75rem - 4px);
+  padding: 4px;
 }
 
 .lib .tier-pick button {
@@ -157,10 +168,10 @@
   }
 
   .tier-book .cover-made {
-    padding: 0.3rem 0.25rem;
+    padding: 0.3rem 0.2rem;
   }
 
   .tier-book .cover-made-title {
-    font-size: 0.62rem;
+    font-size: 0.59rem;
   }
 }

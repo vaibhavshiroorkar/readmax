@@ -22,6 +22,8 @@ import { TiersView } from "./TiersView";
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
+// jsdom has no layout, so it has no scrolling.
+Element.prototype.scrollIntoView = () => {};
 
 const at = (hash: string, row: number | null): TierBook => ({
   list: "l1",
@@ -167,4 +169,29 @@ it("adds books, offering only those not in the list", async () => {
   await press("Done");
   expect(api.addToTierList).toHaveBeenCalledWith("l1", ["cc"]);
   expect(said).toHaveBeenCalledWith("Added 1 book to Fantasy.");
+});
+
+const order = () =>
+  [...document.querySelectorAll("section")].map((s) =>
+    s.getAttribute("aria-label"),
+  );
+
+it("shows Not ranked, with Add books, first while the list is empty", async () => {
+  await show("l1", { ...tiers, books: [] });
+  expect(order()).toEqual(["Not ranked", "S", "A"]);
+  unmount();
+  await show("l1");
+  expect(order()).toEqual(["S", "A", "Not ranked"]);
+});
+
+it("scrolls to Not ranked after adding books, where they land", async () => {
+  const scrolled: (string | null)[] = [];
+  Element.prototype.scrollIntoView = function () {
+    scrolled.push(this.getAttribute("aria-label"));
+  };
+  await show("l1");
+  await press("Add books");
+  await press("Ulysses");
+  await press("Done");
+  expect(scrolled).toEqual(["Not ranked"]);
 });
