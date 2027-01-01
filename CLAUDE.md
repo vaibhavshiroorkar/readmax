@@ -189,6 +189,13 @@
    two build jobs take about 40 minutes; the publish job then runs on a
    GitHub-hosted runner. When the build jobs end, stop the runner with
    `taskkill /PID <pid> /T /F`.
+   A restart of the Claude app (an update, for example) can still kill a
+   runner started this way, and the Release run then stays queued with no
+   error (seen on 0.5.20: almost two hours lost). If you can, start
+   `run.cmd` as a background task of the session instead. After an app
+   restart, check that the runner is online:
+   `gh api repos/vaibhavshiroorkar/readmax/actions/runners`. If it is not,
+   start it again, let the run end, then `gh run rerun <id> --failed`.
 4. Push: `git push origin HEAD:main vX.Y.Z` (the pre-push hook runs the CI).
    If main moves during that CI, GitHub rejects main but still takes the
    tag, even with `--atomic` (seen three times on 0.4.20), and a Release
