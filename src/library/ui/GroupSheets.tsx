@@ -9,6 +9,7 @@ const NAME_LABELS = {
   book: "Title",
   group: "Group name",
   list: "List name",
+  row: "Row name",
 };
 
 /** A slash would nest a group. Other names can contain slashes. */
@@ -19,6 +20,7 @@ export function NameForm({
   onName,
   keepInitial = false,
   maxLength,
+  autoFocus = true,
 }: {
   kind: keyof typeof NAME_LABELS;
   initial: string;
@@ -28,6 +30,7 @@ export function NameForm({
   /** Accept the initial name unchanged: a suggestion, not the old name. */
   keepInitial?: boolean;
   maxLength?: number;
+  autoFocus?: boolean;
 }) {
   const [typed, setTyped] = useState(initial);
   const name = typed.trim();
@@ -43,7 +46,7 @@ export function NameForm({
       <input
         className="group-filter"
         value={typed}
-        autoFocus
+        autoFocus={autoFocus}
         onFocus={(e) => e.target.select()}
         maxLength={maxLength}
         aria-label={NAME_LABELS[kind]}

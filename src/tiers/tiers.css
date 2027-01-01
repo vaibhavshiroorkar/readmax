@@ -15,7 +15,11 @@
 
 .tier-row {
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
+  grid-template-columns: var(--tier-name, 5rem) minmax(0, 1fr);
+}
+
+.tier-board-wide {
+  --tier-name: 7.5rem;
 }
 
 .tier-row + .tier-row {
@@ -25,22 +29,44 @@
 /* A row can have a name of 20 characters. */
 .tier-row h2 {
   display: grid;
-  place-items: center;
   margin: 0;
-  padding: 0.25rem;
   background: var(--tier);
-  color: #121212;
   font-size: 1.15rem;
+}
+
+.lib .tier-row h2 button {
+  min-width: 0;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #121212;
+  font: inherit;
   font-weight: 650;
   line-height: 1.15;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
+.lib .tier-row h2 button:hover {
+  background: rgb(0 0 0 / 0.07);
+}
+
+.lib .tier-row h2 button:focus-visible {
+  outline: 2px solid #121212;
+  outline-offset: -4px;
+}
+
+.tier-board-wide h2 {
+  font-size: 1rem;
+}
+
 .tier-books {
+  --tier-gap: 0.6rem;
+
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: var(--tier-gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -104,6 +130,50 @@
   font-weight: 600;
 }
 
+/* Dragging (useTierDrag). */
+.tier-books li {
+  position: relative;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity 0.2s ease;
+}
+
+.tier-books li[data-lifted] .cover {
+  scale: 1.06;
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.28);
+}
+
+.book-dragging .tier-books li[data-lifted] {
+  opacity: 0.3;
+}
+
+/* Where the book will stand: a line beside a cover, a ring in an empty row. */
+.tier-books li[data-drop-over]::before {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  z-index: 1;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--ink);
+  content: "";
+  pointer-events: none;
+}
+
+.tier-books li[data-drop-over="before"]::before {
+  left: calc(var(--tier-gap) / -2 - 2px);
+}
+
+.tier-books li[data-drop-over="after"]::before {
+  right: calc(var(--tier-gap) / -2 - 2px);
+}
+
+[data-tier-row][data-drop-over] .tier-books {
+  outline: 3px solid var(--ink);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
 /* The sheet of one book */
 .tier-pick,
 .tier-steps {
@@ -143,23 +213,72 @@
   flex: 1 1 auto;
 }
 
+/* The sheet of one row */
+.tier-colours {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.6rem;
+  max-width: 30rem;
+  margin: 1rem 0 0.5rem;
+  padding: 4px;
+}
+
+.lib .tier-colours button {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 0.85rem;
+  background: var(--tier);
+  color: #121212;
+}
+
+.lib .tier-colours button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 @media (max-width: 760px) {
   .tier-board,
   .tier-unranked {
     --cover: 3.6rem;
   }
 
-  .tier-row {
-    grid-template-columns: 3rem minmax(0, 1fr);
+  .tier-board {
+    --tier-name: 3rem;
+  }
+
+  .tier-board-wide {
+    --tier-name: 5rem;
   }
 
   .tier-row h2 {
     font-size: 1rem;
   }
 
-  .tier-books,
-  .tier-row .tier-books {
-    gap: 0.45rem;
+  .tier-board-wide h2 {
+    font-size: 0.85rem;
+  }
+
+  .tier-books {
+    --tier-gap: 0.45rem;
+  }
+
+  .tier-colours {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* While a book is dragged, Not ranked stays at the foot of the screen
+     (useTierDrag, pinStrip). The shadow covers the page's side margins. */
+  .book-dragging .tier-unranked {
+    position: sticky;
+    bottom: var(--tier-strip, 0);
+    z-index: 2;
+    background: var(--page);
+    box-shadow:
+      0 -0.75rem 0 var(--page),
+      0 calc(-0.75rem - 1px) 0 var(--line);
   }
 
   .tier-row .tier-books {

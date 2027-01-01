@@ -13,6 +13,18 @@ const COLOURS = [
   "#c5c7cb",
 ];
 
+/** What the sheet of a row calls them, for screen readers. */
+export const COLOUR_NAMES = [
+  "Red",
+  "Orange",
+  "Yellow",
+  "Green",
+  "Blue",
+  "Purple",
+  "Pink",
+  "Grey",
+];
+
 /** A row's colour for tiers.css. One this version does not know is grey. */
 export const tierColour = (n: number) =>
   ({ "--tier": COLOURS[n - 1] ?? COLOURS[7] }) as CSSProperties;

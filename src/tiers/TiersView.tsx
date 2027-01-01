@@ -6,16 +6,19 @@ import { Cover, MadeCover } from "../library/ui/Cover";
 import { NameForm } from "../library/ui/GroupSheets";
 import { PlacePicker } from "../library/ui/PlacePicker";
 import { Icon } from "../ui/Icon";
+import { isAndroid } from "../ui/platform";
 import { usePresence } from "../ui/presence";
 import { Sheet } from "../ui/Sheet";
 import {
   addToTierList,
+  changeTierRow,
   createTierList,
   placeTierBook,
   removeFromTierList,
 } from "./api";
 import { tierColour } from "./colours";
 import { TierBookSheet } from "./TierBookSheet";
+import { TierRowSheet } from "./TierRowSheet";
 import {
   addedText,
   boardOf,
@@ -25,6 +28,7 @@ import {
   type TierList,
   type Tiers,
 } from "./tiers";
+import { useTierDrag } from "./useTierDrag";
 import "./tiers.css";
 
 interface Props {
@@ -125,19 +129,35 @@ function OneList({
   onDetails,
 }: Omit<Props, "list" | "onList"> & { list: TierList }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [pickedRow, setPickedRow] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const unranked = useRef<HTMLElement>(null);
+  const place = (hash: string, row: number | null, before: string | null) =>
+    void change(() => placeTierBook(list.id, hash, row, before));
+  useTierDrag({ onPlace: place, onHeld: setPicked });
   const bookSheet = usePresence(picked);
+  const rowSheet = usePresence(pickedRow);
   const addSheet = usePresence(adding || null);
   const board = boardOf(list, tiers.books, books);
   const all = [...board.rows.flatMap((r) => r.books), ...board.unranked];
   const book = all.find((b) => b.hash === bookSheet.shown);
+  const row = list.rows.find((r) => r.id === rowSheet.shown);
+  // A name wider than a letter or two needs a wider column.
+  const wide = list.rows.some((r) => r.name.length > 3);
   const listed = new Set(all.map((b) => b.hash));
 
   const covers = (row: Shown[]) => (
     <ul className="tier-books">
       {row.map((b) => (
-        <li key={b.hash}>
+        <li
+          key={b.hash}
+          data-tier-book={b.hash}
+          onContextMenu={(e) => {
+            // A finger that holds is about to drag.
+            const { pointerType } = e.nativeEvent as PointerEvent;
+            if (isAndroid || pointerType === "touch") e.preventDefault();
+          }}
+        >
           <button
             className={b.entry?.copies ? "tier-book" : "tier-book book-missing"}
             title={b.title}
@@ -156,17 +176,35 @@ function OneList({
   );
 
   const rows = (
-    <div className="tier-board">
+    <div className={wide ? "tier-board tier-board-wide" : "tier-board"}>
       {board.rows.map((r) => (
-        <section className="tier-row" key={r.id} aria-label={r.name}>
-          <h2 style={tierColour(r.colour)}>{r.name}</h2>
+        <section
+          className="tier-row"
+          key={r.id}
+          aria-label={r.name}
+          data-tier-row={r.id}
+        >
+          <h2 style={tierColour(r.colour)}>
+            <button
+              aria-label={`${r.name}: name and colour`}
+              title="Name and colour"
+              onClick={() => setPickedRow(r.id)}
+            >
+              {r.name}
+            </button>
+          </h2>
           {covers(r.books)}
         </section>
       ))}
     </div>
   );
   const notRanked = (
-    <section className="tier-unranked" aria-label="Not ranked" ref={unranked}>
+    <section
+      className="tier-unranked"
+      aria-label="Not ranked"
+      data-tier-row=""
+      ref={unranked}
+    >
       <div className="tier-unranked-head">
         <h2>Not ranked ({board.unranked.length})</h2>
         <button className="with-icon" onClick={() => setAdding(true)}>
@@ -175,7 +213,9 @@ function OneList({
         </button>
       </div>
       {all.length === 0 && (
-        <p className="hint">Add books, then tap one to pick its row.</p>
+        <p className="hint">
+          Add books, then drag each one to a row, or tap it to pick a row.
+        </p>
       )}
       {covers(board.unranked)}
     </section>
@@ -201,15 +241,23 @@ function OneList({
           board={board}
           leaving={bookSheet.leaving}
           onClose={() => setPicked(null)}
-          onPlace={(row, before) =>
-            void change(() => placeTierBook(list.id, book.hash, row, before))
-          }
+          onPlace={(row, before) => place(book.hash, row, before)}
           onOpen={(b) => (b.copies ? onOpen(b) : onDetails(b))}
           onRemove={() =>
             void change(async () => {
               await removeFromTierList(list.id, book.hash);
               say(`Took ${book.title} out of ${list.name}.`);
             })
+          }
+        />
+      )}
+      {row && (
+        <TierRowSheet
+          row={row}
+          leaving={rowSheet.leaving}
+          onClose={() => setPickedRow(null)}
+          onChange={(to) =>
+            void change(() => changeTierRow(list.id, row.id, to))
           }
         />
       )}

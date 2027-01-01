@@ -38,6 +38,8 @@ export interface Tiers {
 
 /** The longest name of a list (store/tiers.rs, MAX_NAME). */
 export const MAX_NAME = 60;
+/** The longest name of a row (store/tiers.rs, MAX_ROW_NAME). */
+export const MAX_ROW_NAME = 20;
 
 /** One book of a list as the page shows it. */
 export interface Shown {
