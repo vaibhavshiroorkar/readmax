@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Tier lists: drag a book to another row, to a place inside its row, or to and from Not ranked. With a mouse, just drag. With a finger, hold the book for half a second first. A line shows where the book will go.
+- On a phone, Not ranked stays at the bottom of the screen while you drag. The page scrolls when you hold a book near the top or the bottom.
+- Escape puts a book back where it was. Tapping a book to pick its row works as before, also with a keyboard.
+- Tap a row's letter to give the row your own name, up to 20 characters, or one of eight colours. Names and colours sync with the list.
+- If two devices change rows of the same list before they sync, the newest change decides all row names and colours of that list. Ranked books are not affected.
+
 ## 0.5.20 (2026-12-31)
 
 - Tier lists: rank your books in rows from S to D. Open Tier lists in the side menu, make a list and add books to it. You can have several lists.

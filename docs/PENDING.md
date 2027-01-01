@@ -596,11 +596,15 @@ The user: "Should we plan public profiles for Readmax where users can display th
     - The release run needed a second try: a restart of the Claude app ended the runner during the Android job. The Windows job then ran, and `gh run rerun <id> --failed` did Android and the publish.
     - Not checked: tier lists between two real devices through the real Drive.
     - Known limit, from the design: a list deleted on one device and renamed later, offline, on another comes back without its books.
-  - [ ] 2b. Dragging between rows, row names and colours. What 2a left for it:
-    - Rows have an `id` apart from the name, and a colour from 1 to 8 (`src/tiers/colours.ts`), and both sync already. No command changes a row yet: `rename_tier_list` changes only the list's name.
-    - `place_tier_book` takes a row and the book to stand in front of, which is what a drop needs.
-    - Dragging in the library is in `drag.ts` and `useBookDrag.ts`. The design wants its shared part in one file for both.
-    - The Not ranked strip stays at the bottom of the phone screen while you drag (design). Now it is below the rows, and above them while the list is empty.
+  - [ ] 2b. Dragging between rows, row names and colours. Built, waiting for the user's yes to the pictures.
+    - The library's drag is shared now: `dragSession.ts` has the moving cover, the edge scroll and the pointer events. `useBookDrag.ts` and `useTierDrag.ts` hold the rules of each page. `drag.ts` did not change.
+    - Verified 2027-01-01: the library's own drag gives the same result before and after the split, 18 gestures with a mouse on Windows and 20 with a finger on the Android emulator.
+    - Verified 2027-01-01 by hand-like input (real mouse and touch events) in a Windows debug build, on the emulator and in a browser at phone and PC width: drops in every place, Escape, a cancelled touch, a swipe, a hold, the scroll, and a row's name and colour kept after a reload.
+    - Verified by tests: two devices that change rows of one list at once agree on the newest change, and a book ranked meanwhile stays ranked.
+    - Known limit: all rows of a list sync as one entry, so the older of two row changes made at once is lost.
+    - Escape does not stop a drag in the library, only in tier lists. That is how the library was before.
+    - Not checked: a real phone, and two real devices through the real Drive.
+    - What it leaves for 3: a row's name can have 20 characters, and a name longer than 3 makes the name column wider (`tier-board-wide` in `tiers.css`). The picture needs room for that too. Adding and removing rows is not built.
   - [ ] 3. Share a picture.
   - [ ] 4. Share a link, and the page on readmax.shiroorkar.com that shows it.
   - Still open (decision 9): the user approves the privacy text of releases 2a, 3 and 4 before each release. The design has the wording.

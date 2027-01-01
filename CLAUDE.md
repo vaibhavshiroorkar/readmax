@@ -56,6 +56,10 @@
   with the real Drive like any other device.
 - A release build (not `--debug`) with the real identifier is the real app:
   it uses the real sign-in and library. Give it another identifier.
+- A test window looks like the real Readmax. Open it only while a check runs
+  and close it at once: on 2027-01-01 one that stayed open was signed in to
+  the user's real account. It was closed before a library was chosen, so
+  nothing synced.
 - Do not press Update in a test build: the installer replaces the installed
   Readmax.
 
@@ -80,6 +84,8 @@
   Send `input motionevent DOWN x y`, wait a second, then `UP` (2026-12-26).
 - With more than one emulator attached, set `ANDROID_SERIAL`, or `adb` and
   `shot.ps1` can reach another project's.
+- If `adb devices` says "unauthorized" for an emulator you started, it came
+  back from an old snapshot. Start it again with `-no-snapshot` (2027-01-01).
 - In Git Bash, set `MSYS_NO_PATHCONV=1` before `adb shell` with a
   `/sdcard/...` path, or Bash rewrites it into a Windows path.
 
