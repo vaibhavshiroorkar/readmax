@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.21 (2027-01-01)
+
 - Tier lists: drag a book to another row, to a place inside its row, or to and from Not ranked. With a mouse, just drag. With a finger, hold the book for half a second first. A line shows where the book will go.
 - On a phone, Not ranked stays at the bottom of the screen while you drag. The page scrolls when you hold a book near the top or the bottom.
 - Escape puts a book back where it was. Tapping a book to pick its row works as before, also with a keyboard.
