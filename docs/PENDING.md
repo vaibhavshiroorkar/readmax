@@ -18,7 +18,7 @@ A short index for the next session. Each item has its details under the heading 
 6. Faster search and scrolling in large libraries (virtualize the grid): "From the 2026-12-14 research".
 7. The full Readmax in a browser, step 2 (the library) released in 0.5.19, next is step 3 (install and offline): "Requested 2026-12-24: the full Readmax in a browser".
 8. Suggested, not approved: block web pictures in books: "Release follow-ups".
-9. Tier lists, next is 2b (dragging, row names and colours), then sharing them, approved: "Requested 2026-12-26: favourites, tier lists, public profiles". Favourites and tap to rank are released.
+9. Tier lists, next is 3 (share a picture), then 4 (share a link), approved: "Requested 2026-12-26: favourites, tier lists, public profiles". Favourites, tap to rank, dragging, and row names and colours are released.
 
 ## M4: Android (v0.5.0)
 
@@ -583,7 +583,7 @@ The user: "The PC view is so limited, we need alot more options I think for PC a
 
 The user: "Should we plan public profiles for Readmax where users can display their favs and tier list in community mode?" Agreed the same day: favourites, tier lists and sharing without a server first, public profiles later.
 
-- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Releases 1 and 2a are out, the others are not started. In short, one session each:
+- [ ] **Favourites, tier lists, and sharing them as a picture or a link.** Approved by the user on 2026-12-27, decisions 1 to 8 as recommended: [the design](superpowers/specs/2026-12-26-favourites-and-tier-lists-design.md). Releases 1, 2a and 2b are out, the others are not started. In short, one session each:
   - [x] 1. Favourites, synced. Schema version 16. Released in 0.5.17, and installed on this PC on 2026-12-29: the library was the same before and after, except for the new empty column and the time of the last folder scan. `readmax.db.v15.bak` was kept.
     - Verified 2026-12-28 by tests: two devices with the fake Drive, an older version in between, a lost library database, another account, and the schema step comparing every row.
     - Verified 2026-12-28 in debug builds without a Google account: on Windows and on the emulator, the heart, the menu for a mixed selection, the row, the page and a restart. An update over 0.5.16 on the emulator kept every row and made `readmax.db.v15.bak`.
@@ -596,7 +596,8 @@ The user: "Should we plan public profiles for Readmax where users can display th
     - The release run needed a second try: a restart of the Claude app ended the runner during the Android job. The Windows job then ran, and `gh run rerun <id> --failed` did Android and the publish.
     - Not checked: tier lists between two real devices through the real Drive.
     - Known limit, from the design: a list deleted on one device and renamed later, offline, on another comes back without its books.
-  - [ ] 2b. Dragging between rows, row names and colours. Built, waiting for the user's yes to the pictures.
+  - [x] 2b. Dragging between rows, row names and colours. Released in 0.5.21.
+    - The user approved the pictures on 2027-01-01 ("Yes, release it").
     - The library's drag is shared now: `dragSession.ts` has the moving cover, the edge scroll and the pointer events. `useBookDrag.ts` and `useTierDrag.ts` hold the rules of each page. `drag.ts` did not change.
     - Verified 2027-01-01: the library's own drag gives the same result before and after the split, 18 gestures with a mouse on Windows and 20 with a finger on the Android emulator.
     - Verified 2027-01-01 by hand-like input (real mouse and touch events) in a Windows debug build, on the emulator and in a browser at phone and PC width: drops in every place, Escape, a cancelled touch, a swipe, a hold, the scroll, and a row's name and colour kept after a reload.
