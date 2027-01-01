@@ -598,6 +598,7 @@ The user: "Should we plan public profiles for Readmax where users can display th
     - Known limit, from the design: a list deleted on one device and renamed later, offline, on another comes back without its books.
   - [x] 2b. Dragging between rows, row names and colours. Released in 0.5.21.
     - The user approved the pictures on 2027-01-01 ("Yes, release it").
+    - Live since 2027-01-02, and installed on this PC: every table of the library was the same before and after. The live files, the guide, and a drag and a renamed row on the live page are right.
     - The library's drag is shared now: `dragSession.ts` has the moving cover, the edge scroll and the pointer events. `useBookDrag.ts` and `useTierDrag.ts` hold the rules of each page. `drag.ts` did not change.
     - Verified 2027-01-01: the library's own drag gives the same result before and after the split, 18 gestures with a mouse on Windows and 20 with a finger on the Android emulator.
     - Verified 2027-01-01 by hand-like input (real mouse and touch events) in a Windows debug build, on the emulator and in a browser at phone and PC width: drops in every place, Escape, a cancelled touch, a swipe, a hold, the scroll, and a row's name and colour kept after a reload.
