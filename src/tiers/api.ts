@@ -8,6 +8,12 @@ export const createTierList = (name: string): Promise<TierList> =>
   organize("create_tier_list", { name });
 export const renameTierList = (id: string, name: string): Promise<void> =>
   organize("rename_tier_list", { id, name });
+/** Renames or recolours one row. What is left out stays as it is. */
+export const changeTierRow = (
+  id: string,
+  row: number,
+  { name = null, colour = null }: { name?: string; colour?: number },
+): Promise<void> => organize("change_tier_row", { id, row, name, colour });
 export const deleteTierList = (id: string): Promise<void> =>
   organize("delete_tier_list", { id });
 /** Puts books at the end of Not ranked. Resolves to how many were new. */

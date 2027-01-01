@@ -179,6 +179,11 @@ impl Library {
                 let (id, name): (String, String) = (arg(&args, "id")?, arg(&args, "name")?);
                 json(&s.rename_tier_list(&id, &name)?)
             }
+            "change_tier_row" => {
+                let (id, row): (String, i64) = (arg(&args, "id")?, arg(&args, "row")?);
+                let name: Option<String> = arg(&args, "name")?;
+                json(&s.change_tier_row(&id, row, name.as_deref(), arg(&args, "colour")?)?)
+            }
             "delete_tier_list" => json(&s.delete_tier_list(&arg::<String>(&args, "id")?)?),
             "add_to_tier_list" => {
                 let id: String = arg(&args, "id")?;
@@ -553,9 +558,19 @@ mod tests {
             json!({"id": id, "hash": hash, "row": 1, "before": null}),
         );
         lib.ask("rename_tier_list", json!({"id": id, "name": "Best"}));
+        for change in [
+            json!({"id": id, "row": 1, "name": "Loved", "colour": null}),
+            json!({"id": id, "row": 1, "name": null, "colour": 6}),
+        ] {
+            lib.ask("change_tier_row", change);
+        }
         lib.ask("delete_book", json!({"hash": hash}));
         let now = lib.ask("tier_lists", json!({}));
         assert_eq!(now["lists"][0]["name"], "Best");
+        assert_eq!(
+            now["lists"][0]["rows"][0],
+            json!({"id": 1, "name": "Loved", "colour": 6})
+        );
         let entry = &now["books"][0];
         assert_eq!((&entry["hash"], &entry["row"]), (hash, &json!(1)));
         lib.ask("remove_from_tier_list", json!({"id": id, "hash": hash}));

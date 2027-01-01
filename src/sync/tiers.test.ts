@@ -1,7 +1,7 @@
 // Tier lists between devices: the real snapshot, merge and change code
 // (organization.ts, settingsSync.ts) over a fake Drive.
 import { describe, expect, it } from "vitest";
-import type { TierBook, TierList } from "../tiers/tiers";
+import type { TierBook, TierList, TierRow } from "../tiers/tiers";
 import { readAccountLibrary } from "./accountLibrary";
 import { planJoin, type Choice } from "./join";
 import { joinKept } from "./keptOut";
@@ -89,6 +89,18 @@ function device(
         title: `Title ${hash}`,
         author: null,
       }),
+    /** As `change_tier_row` in Rust: the other rows stay as they are. */
+    changeRow: (list: string, id: number, to: Partial<TierRow>) => {
+      const l = lists.get(list)!;
+      const rows = l.rows.map((r) => (r.id === id ? { ...r, ...to } : r));
+      lists.set(list, { ...l, rows });
+    },
+    /** A list's rows: "S1 A2", each with its colour. */
+    rows: (list: string) =>
+      lists
+        .get(list)!
+        .rows.map((r) => r.name + r.colour)
+        .join(" "),
     takeOut: (list: string, hash: string) => ranked.delete(at(list, hash)),
     dropList,
     /** Each list by name with its books: "Fantasy: aa=1 bb=null". */
@@ -171,6 +183,44 @@ describe("tier lists between two devices", () => {
     await syncAll(pc, phone, pc);
     for (const d of [pc, phone])
       expect(d.shows()).toEqual(["Best of fantasy: aa=1 bb=null"]);
+  });
+
+  it("agrees on the newer rows when two devices change them at once", async () => {
+    const { drive, pc, phone } = await pair();
+    pc.changeRow("l1", 1, { name: "Loved" });
+    phone.changeRow("l1", 2, { colour: 7 });
+    pc.rank("l1", "aa", 1);
+    phone.rank("l1", "bb", 2);
+    await syncAll(pc, phone, pc);
+    // The design's rule: a list's rows are one entry, and the newer one wins.
+    // The phone stamped its change later, when it synced.
+    for (const d of [pc, phone]) {
+      expect(d.rows("l1")).toBe("S1 A7");
+      expect(d.shows()).toEqual(["Fantasy: aa=1 bb=2"]);
+    }
+    const before = [sent(drive, "pc"), sent(drive, "phone")];
+    await syncAll(phone, pc, phone);
+    expect([sent(drive, "pc"), sent(drive, "phone")]).toEqual(before);
+  });
+
+  it("keeps the changes to two rows made one after the other", async () => {
+    const { pc, phone } = await pair();
+    pc.changeRow("l1", 1, { name: "Loved" });
+    await syncAll(pc, phone);
+    phone.changeRow("l1", 2, { colour: 7 });
+    await syncAll(phone, pc);
+    for (const d of [pc, phone]) expect(d.rows("l1")).toBe("Loved1 A7");
+  });
+
+  it("keeps a book dropped in a row that another device renames", async () => {
+    const { pc, phone } = await pair();
+    pc.changeRow("l1", 1, { name: "Loved", colour: 5 });
+    phone.rank("l1", "aa", 1);
+    await syncAll(phone, pc, phone);
+    for (const d of [pc, phone]) {
+      expect(d.rows("l1")).toBe("Loved5 A2");
+      expect(d.shows()).toEqual(["Fantasy: aa=1 bb=null"]);
+    }
   });
 
   it("keeps both lists when two devices make one with the same name", async () => {

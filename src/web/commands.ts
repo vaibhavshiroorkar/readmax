@@ -42,6 +42,7 @@ export const COMMANDS: Record<string, Answer> = {
     "tier_lists",
     "create_tier_list",
     "rename_tier_list",
+    "change_tier_row",
     "delete_tier_list",
     "add_to_tier_list",
     "place_tier_book",

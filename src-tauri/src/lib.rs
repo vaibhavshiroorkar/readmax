@@ -164,6 +164,7 @@ pub fn run() {
             tiers::tier_lists,
             tiers::create_tier_list,
             tiers::rename_tier_list,
+            tiers::change_tier_row,
             tiers::delete_tier_list,
             tiers::add_to_tier_list,
             tiers::place_tier_book,

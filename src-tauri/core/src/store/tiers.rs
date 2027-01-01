@@ -16,6 +16,10 @@ pub const MAX_IN_LIST: usize = 200;
 pub const MAX_IN_ALL: usize = 2000;
 /// The longest name of a list, in characters.
 pub const MAX_NAME: usize = 60;
+/// The longest name of a row, in characters.
+pub const MAX_ROW_NAME: usize = 20;
+/// The colours a row can have, as numbers in the page's palette.
+const COLOURS: std::ops::RangeInclusive<i64> = 1..=8;
 
 /// The space between two neighbours, so that a book moved between them
 /// changes no entry but its own. Whole numbers: a fraction could change on
@@ -80,17 +84,24 @@ fn refused(text: impl Into<String>) -> Error {
     Error::Internal(text.into())
 }
 
-fn clean_name(name: &str) -> Result<&str> {
+fn no_row() -> Error {
+    refused("This row is not in the tier list.")
+}
+
+/// The name of `what`, a tier list or a row of one.
+fn clean_name<'a>(name: &'a str, what: &str, max: usize) -> Result<&'a str> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(refused("A tier list needs a name."));
+        return Err(refused(format!("{what} needs a name.")));
     }
-    if name.chars().count() > MAX_NAME {
-        return Err(refused(format!(
-            "A tier list's name can have {MAX_NAME} characters."
-        )));
+    if name.chars().count() > max {
+        return Err(refused(format!("{what}'s name can have {max} characters.")));
     }
     Ok(name)
+}
+
+fn clean_list_name(name: &str) -> Result<&str> {
+    clean_name(name, "A tier list", MAX_NAME)
 }
 
 fn to_json(rows: &[TierRow]) -> rusqlite::Result<String> {
@@ -215,7 +226,7 @@ impl Store {
             .query_row("SELECT lower(hex(randomblob(16)))", [], |r| r.get(0))?;
         let list = TierList {
             id,
-            name: clean_name(name)?.to_owned(),
+            name: clean_list_name(name)?.to_owned(),
             rows: first_rows(),
         };
         save_list(&self.conn, &list, now)?;
@@ -223,11 +234,38 @@ impl Store {
     }
 
     pub fn rename_tier_list(&self, id: &str, name: &str) -> Result<()> {
-        let name = clean_name(name)?.to_owned();
+        let name = clean_list_name(name)?.to_owned();
         let list = TierList {
             name,
             ..self.tier_list(id)?.0
         };
+        Ok(save_list(&self.conn, &list, 0)?)
+    }
+
+    /// Gives a row a new name, a new colour, or both. None keeps what the row
+    /// has, which another device may have changed since the page read it.
+    pub fn change_tier_row(
+        &self,
+        id: &str,
+        row: i64,
+        name: Option<&str>,
+        colour: Option<i64>,
+    ) -> Result<()> {
+        let mut list = self.tier_list(id)?.0;
+        let row = list
+            .rows
+            .iter_mut()
+            .find(|r| r.id == row)
+            .ok_or_else(no_row)?;
+        if let Some(name) = name {
+            row.name = clean_name(name, "A row", MAX_ROW_NAME)?.to_owned();
+        }
+        if let Some(colour) = colour {
+            if !COLOURS.contains(&colour) {
+                return Err(refused("A row's colour is a number from 1 to 8."));
+            }
+            row.colour = colour;
+        }
         Ok(save_list(&self.conn, &list, 0)?)
     }
 
@@ -301,7 +339,7 @@ impl Store {
     ) -> Result<()> {
         let (list, mut books) = self.tier_list(id)?;
         if row.is_some_and(|row| list.rows.iter().all(|r| r.id != row)) {
-            return Err(refused("This row is not in the tier list."));
+            return Err(no_row());
         }
         let at = books
             .iter()
@@ -416,6 +454,69 @@ mod tests {
         assert!(s.rename_tier_list(&id, "").is_err());
         s.rename_tier_list(&id, "Read in 2026").unwrap();
         assert_eq!(s.tiers().unwrap().lists[0].name, "Read in 2026");
+    }
+
+    /// One row as (name, colour).
+    fn look(s: &Store, n: usize) -> (String, i64) {
+        let row = s.tiers().unwrap().lists[0].rows[n].clone();
+        (row.name, row.colour)
+    }
+
+    /// The page sends only what was changed, so a page that has not shown
+    /// another device's change yet cannot undo it.
+    #[test]
+    fn a_row_gets_a_name_or_a_colour_and_keeps_the_rest() {
+        let (mut s, id) = list_of(&["a", "b"]);
+        s.place_tier_book(&id, "a", Some(1), None).unwrap();
+        let books = s.tiers().unwrap().books;
+        s.change_tier_row(&id, 1, Some(" Loved "), None).unwrap();
+        assert_eq!(look(&s, 0), ("Loved".to_owned(), 1));
+        s.change_tier_row(&id, 1, None, Some(8)).unwrap();
+        assert_eq!(look(&s, 0), ("Loved".to_owned(), 8));
+        assert_eq!(look(&s, 1), ("A".to_owned(), 2));
+        // No book moves, and no entry is written again for sync.
+        assert_eq!(s.tiers().unwrap().books, books);
+        assert_eq!(s.tiers().unwrap().lists[0].name, "Fantasy");
+    }
+
+    #[test]
+    fn a_row_always_shows_a_name_and_a_known_colour() {
+        let (s, id) = list_of(&[]);
+        assert!(s.change_tier_row(&id, 1, Some("  "), None).is_err());
+        let long = "\u{e9}".repeat(MAX_ROW_NAME + 1);
+        assert!(s.change_tier_row(&id, 1, Some(&long), None).is_err());
+        for colour in [0, 9, -1] {
+            // All or nothing: the good name is not kept either.
+            let both = s.change_tier_row(&id, 1, Some("Loved"), Some(colour));
+            assert!(both.is_err(), "{colour}");
+        }
+        assert!(s.change_tier_row(&id, 77, Some("x"), None).is_err());
+        assert!(s.change_tier_row("gone", 1, Some("x"), None).is_err());
+        assert_eq!(look(&s, 0), ("S".to_owned(), 1));
+        let most = "\u{e9}".repeat(MAX_ROW_NAME);
+        s.change_tier_row(&id, 1, Some(&most), None).unwrap();
+        assert_eq!(look(&s, 0).0, most);
+    }
+
+    /// Another device's rows arrive while this one shows the old ones: a
+    /// change here keeps theirs, and every book stays in its row.
+    #[test]
+    fn a_row_change_keeps_the_rows_another_device_just_sent() {
+        let (mut s, id) = list_of(&["a"]);
+        s.place_tier_book(&id, "a", Some(2), None).unwrap();
+        let mut list = s.tiers().unwrap().lists[0].clone();
+        list.rows[1].name = "Good".into();
+        list.rows.push(TierRow {
+            id: 9,
+            name: "From a newer Readmax".into(),
+            colour: 12,
+        });
+        apply(&mut s, json!({"setTierLists": [list]}));
+        s.change_tier_row(&id, 1, None, Some(5)).unwrap();
+        assert_eq!(look(&s, 0), ("S".to_owned(), 5));
+        assert_eq!(look(&s, 1), ("Good".to_owned(), 2));
+        assert_eq!(look(&s, 5), ("From a newer Readmax".to_owned(), 12));
+        assert_eq!(row(&s, Some(2)), ["a"]);
     }
 
     #[test]

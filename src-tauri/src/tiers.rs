@@ -20,6 +20,18 @@ pub fn rename_tier_list(id: String, name: String, store: State<'_, SharedStore>)
     lock(&store)?.rename_tier_list(&id, &name)
 }
 
+/// Renames or recolours one row. None keeps what the row has.
+#[tauri::command]
+pub fn change_tier_row(
+    id: String,
+    row: i64,
+    name: Option<String>,
+    colour: Option<i64>,
+    store: State<'_, SharedStore>,
+) -> Result<()> {
+    lock(&store)?.change_tier_row(&id, row, name.as_deref(), colour)
+}
+
 #[tauri::command]
 pub fn delete_tier_list(id: String, store: State<'_, SharedStore>) -> Result<()> {
     lock(&store)?.delete_tier_list(&id)
